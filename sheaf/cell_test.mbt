@@ -1,0 +1,40 @@
+// 胞腔層與層拉普拉斯
+
+///|
+fn mk_compatible() -> @sheaf.CellSheaf {
+  // α = β = 1（δ⁰ s(e) = s(u)+s(v)）；相容 γ 由核求解
+  let alpha = [1.0, 1.0, 1.0]
+  let beta = [1.0, 1.0, 1.0]
+  let gamma = @sheaf.compatible_gamma(alpha, beta)
+  @sheaf.mk_cell(alpha, beta, gamma)
+}
+
+///|
+test "T4-cell-1 相容映射 δ¹δ⁰ = 0；破壞 γ → 見證" {
+  let c = mk_compatible()
+  close4(@sheaf.coboundary_residual(c), 0.0, 1.0e-9)
+  // 破壞：gamma 改為非核向量
+  let bad = @sheaf.mk_cell([1.0, 1.0, 1.0], [1.0, 1.0, 1.0], [1.0, 0.0, 0.0])
+  assert_true(@sheaf.coboundary_residual(bad) > 1.0e-6, msg="破壞見證")
+}
+
+///|
+test "T4-lap-1 正半定恆等 + 調和刻畫" {
+  let c = mk_compatible()
+  let x = [0.5, -1.0, 2.0]
+  close4(@sheaf.lap_psd_residual0(c, x), 0.0, 1.0e-12)
+  let t = [1.0, 2.0, -0.5]
+  close4(@sheaf.lap_psd_residual1(c, t), 0.0, 1.0e-12)
+  close4(@sheaf.harmonic_residual1(c, t), 0.0, 1.0e-12)
+  // 零向量：兩側同零（_iff 另一半）
+  close4(@sheaf.harmonic_residual1(c, [0.0, 0.0, 0.0]), 0.0, 1.0e-12)
+  // L 半正定：⟨x, L⁰x⟩ ≥ 0
+  let l = @sheaf.sheaf_lap0(c)
+  let lx = [
+    l[0] * x[0] + l[1] * x[1] + l[2] * x[2],
+    l[3] * x[0] + l[4] * x[1] + l[5] * x[2],
+    l[6] * x[0] + l[7] * x[1] + l[8] * x[2],
+  ]
+  let q = x[0] * lx[0] + x[1] * lx[1] + x[2] * lx[2]
+  assert_true(q >= -1.0e-12, msg="⟨x,Lx⟩ ≥ 0")
+}

@@ -304,11 +304,60 @@ e_tambara/e_six/e_groth/e_blex/e_bvar/e_popt/e_fb/e_dyn）+ 3 底層（e_cl/e_dm
     − Σ⟨ln ψ⟩，BP 固定點 = −ln Z（樹上精確）；**T3-bf-2** 擾動消息信念 F ≥ −ln Z。
 
 eDSL：見 README 範疇3 表（`fep/edsl3.mbt` 檔頭對照表）；
-報告 T3-* 16 條（`moon run cmd/main` 86/86）。
+報告 T3-* 16 條（86/86）；範疇4 見 §29。
 
 ---
 
-## 編碼約定（三套，跨界必須轉換）
+## 29. 範疇4 · 層論與黏合原理（`sheaf/`，25 tests）
+
+馬可夫範疇公理基底（A1–A5，見 §1）之上構造層論；兩套世界分檔不混用：
+**函式層/點世界**（開集 = 位元遮罩、截面 = 長 n 向量、限制 = 外點清零，
+`fn_restrict` ≠ cat1 marginalize）與**分佈世界**（沿用 cat1 全局位元遮罩）。
+
+- **預層與限制**（`site.mbt`、`order.mbt`）：限制映射族 M_ij 滿足
+  恆等與結合（`functorial_residual = 0`）；`is_monotone` 判定序相容。
+- **景與格羅滕迪克拓撲**（`site.mbt`）：子集格聯集覆蓋；J1（極大篩 + 生成元真覆蓋）、
+  J2（穩定性：u ∧ g 聯集 ⊇ g）、J3（局部性：向下封閉篩列舉 2^|↓j| 驗蘊涵）——
+  `j_axioms(subset_coverage(3)) = true`。
+- **層條件/下降**（`descent.mbt`）：函式層相容截面唯一黏合（`fn_glue`/`fn_glue_unique`）；
+  分佈預層存在（`glue2`/`joint_from_pair_marginals`）但**不唯一**——
+  奇偶見證 `parity_witness`：同邊緣、異聯合（0.25/0 vs 0.5/0.5）。
+- **莖與芽**（`stalk.mbt`）：`germ_restrict_residual = 0`（穩定性）、
+  `germs_determine`（函式層芽決定截面）；分佈預層反例 `germ_presheaf_failure`：
+  單點芽全同而聯合相異——非層。
+- **層化函子**（`sheafify.mbt`）：常數預層 `const_presheaf_failure`（空交覆蓋
+  交集為空、全同芽）；F⁺（常數→函式層）`sheafify_glue_ok`、單位自然 `sheafify_unit_natural`。
+- **幾何態射**（`geom.mbt`）：拉回 i* 與限制交換（`pullback_natural_residual = 0`）、
+  前推 ε∘η = id（`counit_identity`）、單位自然（`unit_natural_residual = 0`）。
+- **胞腔層與上邊界**（`cellular.mbt`）：δ⁰s(e_ij) = α_ij s_i + β_ij s_j；
+  `compatible_gamma` 高斯消元求 δ¹δ⁰ = 0 之核 γ（`coboundary_residual = 0`，
+  破壞 γ 見證 > 0）。
+- **層拉普拉斯**（`laplacian.mbt`）：L⁰ = (δ⁰)ᵀδ⁰、L¹ = δ⁰(δ⁰)ᵀ + (δ¹)ᵀδ¹；
+  PSD 恆等 ⟨x, L⁰x⟩ = ‖δ⁰x‖²、⟨t, L¹t⟩ = ‖δ⁰ᵀt‖² + (δ¹t)²（`lap_psd_residual* = 0`）；
+  調和刻畫 L¹t = 0 ⟺ δ⁰ᵀt = 0 ∧ δ¹t = 0（`harmonic_residual1` 零集一致）。
+- **切赫上同調**（`cech.mbt`）：δ⁰/δ¹ 以高斯消元求秩，
+  H⁰ = |X|（單點與成對覆蓋）、好覆蓋 H¹ = 0（`cech_h1_dim = 0`）。
+- **沃羅比約夫定理**（`vorobev.mbt`）：連結樹情境 `glue_along_tree`
+  （邊緣復原 `marginals_restored`）；三角環 `triangle_contextuality`
+  → （無連結樹、不相容證書 = true）——μ_AB=B、μ_BC=C 函式、μ_AC=A≠C，
+  三單邊緣全同而無聯合。
+- **條件獨立黏合/最大熵提升**（`ci.mbt`）：IPFP 逐遮罩校正
+  `p.buf[col] *= μ[key]/p_M[key]` + 歸一（`ipfp_marginal_residual < 1e-9`）；
+  最大熵 `maxent_witness`（KL(q‖p*) ≥ 0）、`maxent_entropy_order`（H(q) ≤ H(p*)），
+  奇偶 q 見證嚴格小（H = ln4 < ln8）。
+- **時間區間行為層**（`behaviour.mbt`）：區間遮罩、`behaviour_functorial_residual = 0`、
+  相容黏合復原軌跡、不相容無黏合。
+- **底層三件套**（`perf4.mbt`）：**BSR** 分塊壓縮（`bsr_residual = 0`、省存儲）、
+  **髒標記局部影響域擴散**（拓撲序增量 = 全量 `dirty_equivalence_residual = 0`、
+  髒集合 = 影響域閉包 `dirty_closure_residual = 0`）、
+  **zero-copy 視圖**（切片/複合/別名 `zview_*`，底層變更即時可見）。
+
+eDSL：見 README 範疇4 表（`sheaf/edsl4.mbt` 檔頭對照表，14 高階 + 3 底層 = 17）；
+報告 T4-* 17 條（`moon run cmd/main` 103/103）。
+
+---
+
+## 編碼約定（四套，跨界必須轉換）
 
 1. **全域位元遮罩**（joint/cond_mi/restrict/glue/blanket）：
    `col = Σ_v a_v·2^v`、`mask_size(m)` 緩衝、洞位恒 0、`restrict = col & n`。
@@ -316,20 +365,23 @@ eDSL：見 README 範疇3 表（`fep/edsl3.mbt` 檔頭對照表）；
 3. **rank 打包**（bn_joint CPD、ci_glue 的 K_B/K_C）：遮罩內依序打包
    `rank = Σ 2^{rank_in_mask}`；跨界經 `rank_of(key, mask)` 轉換
    （白箱測試固定 `rank_of(5,5)=3`、`rank_of(4,6)=2`）。
+4. **函式層/點世界**（`sheaf/` 之 site/descent/stalk/sheafify/geom/behaviour）：
+   截面 = 長 n 向量（`fn_restrict` 外點清零）、開集 = 位元遮罩、
+   恆等檢查 `fn_eq`；與分佈世界（遮罩緩衝、`collect_marg` 投影）分檔不混用。
 
 測試常用位元位：`j3 = (y·2+y′)·2+p`（Y=bit2, Y′=bit1, P=bit0）；
 CI 點黏合 A=bit0, B=bit1, C=bit2。
 
 ## 驗證策略（邏輯閉環自洽）
 
-- **黑盒**：30 個 `*_test.mbt`（根包 16 + `optics/` 9 + `fep/` 5，按定理域分檔），
-  只走公開 API；
+- **黑盒**：38 個 `*_test.mbt`（根包 16 + `optics/` 9 + `fep/` 5 + `sheaf/` 8，
+  按定理域分檔），只走公開 API；
   `check_close`/`check_kernel`（範疇1）、`check_close2`/`check_kernel2`（範疇2）、
-  `close3`/`kernel3`（範疇3）；
+  `close3`/`kernel3`（範疇3）、`close4`（範疇4）；
 - **白盒**：`markov_wbtest.mbt`（遮罩工具、normalize、重寫輔助）；
-- **定理報告**：`cmd/main` 86 項條目（範疇1 53 + 範疇2 17 + 範疇3 16）與測試 ID 對應，
-  獨立實例重算，`moon run cmd/main` 一鍵復核；
+- **定理報告**：`cmd/main` 103 項條目（範疇1 53 + 範疇2 17 + 範疇3 16 + 範疇4 17）
+  與測試 ID 對應，獨立實例重算，`moon run cmd/main` 一鍵復核；
 - **閘門**：`moon check --deny-warn`、`moon fmt`（CI diff 檢查）、
-  `moon test --target all` 與 `--release`（116/116 × 4 目標 × 2 profile）；
+  `moon test --target all` 與 `--release`（141/141 × 4 目標 × 2 profile）；
 - 數值：所有比較以 `|a−b| < eps`（eps = 1e-9）手動進行，避免 `Double ==`
   的 IEEE 語義（NaN ≠ NaN）。

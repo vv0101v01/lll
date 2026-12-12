@@ -445,10 +445,232 @@ fn t3_sypack() -> Bool {
   z(@fep.sypack_matvec_residual(full, n4, x4)) && @fep.edsl3_export() == 16
 }
 
+// ————— 範疇4 條目（層論與黏合原理）—————
+
+///|
+fn t4_presheaf() -> Bool {
+  // 序：恆等單調；限制函子性；函式層限制結合
+  let p = @sheaf.subset_poset(3)
+  let id = [0, 1, 2, 3, 4, 5, 6, 7]
+  let pos = @sheaf.mk_poset(3, [
+    true, true, true, false, true, true, false, false, true,
+  ])
+  let f = @sheaf.mk_restriction(pos, 2, [
+    [1.0, 0.0, 0.0, 1.0],
+    [1.0, 0.5, 0.0, 1.0],
+    [2.5, 0.5, 1.0, 1.0],
+    Array::make(0, 0.0),
+    [1.0, 0.0, 0.0, 1.0],
+    [2.0, 0.0, 1.0, 1.0],
+    Array::make(0, 0.0),
+    Array::make(0, 0.0),
+    [1.0, 0.0, 0.0, 1.0],
+  ])
+  let v = [1.0, 2.0, 3.0, 4.0]
+  @sheaf.is_monotone(p, p, id) &&
+  z(@sheaf.functorial_residual(f)) &&
+  @sheaf.fn_eq(
+    @sheaf.fn_restrict(@sheaf.fn_restrict(v, 0b1111, 0b0111), 0b0111, 0b0011),
+    @sheaf.fn_restrict(v, 0b1111, 0b0011),
+  )
+}
+
+///|
+fn t4_site() -> Bool {
+  @sheaf.j_axioms(@sheaf.subset_coverage(3))
+}
+
+///|
+fn t4_descent() -> Bool {
+  @sheaf.fn_glue_unique(
+    [1.0, 2.0, 3.0, 0.0],
+    0b0111,
+    [0.0, 2.0, 3.0, 4.0],
+    0b1110,
+  ) &&
+  @sheaf.parity_witness() &&
+  @sheaf.joint_from_pair_marginals()
+}
+
+///|
+fn t4_germ() -> Bool {
+  z(@sheaf.germ_restrict_residual([1.0, 2.0, 3.0, 4.0], 0b1111, 0b0111)) &&
+  @sheaf.germ_presheaf_failure()
+}
+
+///|
+fn t4_sheaf() -> Bool {
+  @sheaf.const_presheaf_failure() &&
+  @sheaf.sheafify_glue_ok(2.5, 0b011, 0b110, 3)
+}
+
+///|
+fn t4_pull() -> Bool {
+  z(
+    @sheaf.pullback_natural_residual(
+      [1.0, 2.0, 0.0, 0.0],
+      0b0111,
+      0b0011,
+      0b0001,
+    ),
+  )
+}
+
+///|
+fn t4_push() -> Bool {
+  @sheaf.counit_identity([5.0, 6.0, 7.0, 0.0], 0b0111) &&
+  z(@sheaf.unit_natural_residual([1.0, 2.0, 3.0, 4.0], 0b0111, 0b1111, 0b0111))
+}
+
+///|
+fn t4_cell() -> Bool {
+  let c = @sheaf.mk_cell(
+    [1.0, 1.0, 1.0],
+    [1.0, 1.0, 1.0],
+    @sheaf.compatible_gamma([1.0, 1.0, 1.0], [1.0, 1.0, 1.0]),
+  )
+  let bad = @sheaf.mk_cell([1.0, 1.0, 1.0], [1.0, 1.0, 1.0], [1.0, 0.0, 0.0])
+  z(@sheaf.coboundary_residual(c)) && @sheaf.coboundary_residual(bad) > 1.0e-6
+}
+
+///|
+fn t4_lap() -> Bool {
+  let c = @sheaf.mk_cell(
+    [1.0, 1.0, 1.0],
+    [1.0, 1.0, 1.0],
+    @sheaf.compatible_gamma([1.0, 1.0, 1.0], [1.0, 1.0, 1.0]),
+  )
+  z(@sheaf.lap_psd_residual0(c, [0.5, -1.0, 2.0])) &&
+  z(@sheaf.lap_psd_residual1(c, [1.0, 2.0, -0.5])) &&
+  z(@sheaf.harmonic_residual1(c, [1.0, 2.0, -0.5])) &&
+  z(@sheaf.harmonic_residual1(c, [0.0, 0.0, 0.0]))
+}
+
+///|
+fn t4_cech() -> Bool {
+  let cov = [0b011, 0b110, 0b101]
+  @sheaf.cech_cover_ok(cov, 3) &&
+  @sheaf.cech_h0_dim(cov, 3) == 3 &&
+  @sheaf.cech_h1_dim(cov, 3) == 0
+}
+
+///|
+fn t4_vorobev() -> Bool {
+  let (jt, cert) = @sheaf.triangle_contextuality()
+  !jt && cert && @sheaf.has_join_tree([0b011, 0b110])
+}
+
+///|
+fn t4_uniform_marg(mask : Int32) -> @markov.Kernel {
+  // 遮罩支撐上的均勻分佈（合法邊緣：總質量 1）
+  let size = 1
+  let mut s = size
+  while s <= mask {
+    s = s * 2
+  }
+  // 支撐大小 = 2^{popcount}（非最高位）
+  let mut bits = 0
+  let mut m = mask
+  while m > 0 {
+    if (m & 1) == 1 {
+      bits = bits + 1
+    }
+    m = m >> 1
+  }
+  let w = 1.0 / (1 << bits).to_double()
+  @markov.mk_kernel(1, s, fn(_, col) {
+    if (col & mask) == col {
+      w
+    } else {
+      0.0
+    }
+  })
+}
+
+///|
+fn t4_ci() -> Bool {
+  let margs = [
+    t4_uniform_marg(0b011),
+    t4_uniform_marg(0b110),
+    t4_uniform_marg(0b101),
+  ]
+  let masks = [0b011, 0b110, 0b101]
+  let p = @sheaf.ipfp(margs, masks, 3, 50)
+  @sheaf.ipfp_marginal_residual(p, margs, masks) <= 1.0e-9
+}
+
+///|
+fn t4_maxent() -> Bool {
+  let margs = [
+    t4_uniform_marg(0b011),
+    t4_uniform_marg(0b110),
+    t4_uniform_marg(0b101),
+  ]
+  let masks = [0b011, 0b110, 0b101]
+  let p_star = @sheaf.ipfp(margs, masks, 3, 50)
+  let q = @markov.mk_kernel(1, 8, fn(_, col) {
+    let par = (col & 1) + ((col >> 1) & 1) + ((col >> 2) & 1)
+    if par % 2 == 0 {
+      0.25
+    } else {
+      0.0
+    }
+  })
+  @sheaf.maxent_witness(p_star, q, masks) &&
+  @sheaf.maxent_entropy_order(p_star, q) &&
+  @markov.entropy(q) < @markov.entropy(p_star)
+}
+
+///|
+fn t4_behav() -> Bool {
+  let (g, ok) = @sheaf.behaviour_glue(
+    [0.0, 1.0, 0.0, 0.0],
+    [0.0, 1.0, 2.0, 3.0],
+    6,
+  )
+  z(@sheaf.behaviour_functorial_residual(6)) &&
+  ok &&
+  @sheaf.fn_eq(g, [0.0, 1.0, 2.0, 3.0])
+}
+
+///|
+fn t4_bsr() -> Bool {
+  let full = [
+    1.0, 2.0, 0.0, 0.0, 3.0, 4.0, 0.0, 0.0, 0.0, 0.0, 5.0, 6.0, 0.0, 0.0, 7.0, 8.0,
+  ]
+  z(@sheaf.bsr_residual(full, 4, 2, [1.0, -2.0, 0.5, 3.0])) &&
+  @sheaf.bsr_saves_storage(full, 4, 2)
+}
+
+///|
+fn t4_dirty() -> Bool {
+  z(
+    @sheaf.dirty_equivalence_residual(
+      [[], [0], [1]],
+      [[0.0], [2.0], [3.0]],
+      [1.0, 0.5, -1.0],
+      [1.0, 2.5, 6.5],
+      0,
+      4.0,
+    ),
+  ) &&
+  z(@sheaf.dirty_closure_residual([[], [0], [1]], 0))
+}
+
+///|
+fn t4_zview() -> Bool {
+  let base = [10.0, 20.0, 30.0, 40.0]
+  let v = @sheaf.zview(base, 1, 3)
+  z(@sheaf.zview_readslice_residual(v)) &&
+  z(@sheaf.zview_compose_residual(v, 1, 2)) &&
+  @sheaf.zview_alias_witness(v, 0, 99.0) &&
+  @sheaf.edsl4_export() == 17
+}
+
 ///|
 fn main {
   println(
-    "════ 馬可夫範疇 · 定理報告（範疇1 14 + 範疇2 17 + 範疇3 16 eDSL = 47）════",
+    "════ 馬可夫範疇 · 定理報告（eDSL：範疇1 14 + 範疇2 17 + 範疇3 16 + 範疇4 17 = 64）════",
   )
   let thms = [
     // —— 公理層（局部可執行公理套件；不公設 copy 自然性）——
@@ -1776,6 +1998,85 @@ fn main {
       id: "T3-sypack",
       name: "e_sypack：半存儲 matvec 等值（eDSL 16）",
       ok: t3_sypack(),
+    },
+    // —— 範疇4（層論與黏合原理；一 eDSL 一條）——
+    Thm::{ id: "——", name: "範疇4（層論與黏合原理）", ok: true, },
+    Thm::{
+      id: "T4-poset/res/fn",
+      name: "預層：序單調 + 限制函子性 + 函式層結合",
+      ok: t4_presheaf(),
+    },
+    Thm::{
+      id: "T4-site",
+      name: "景：J1∧J2∧J3（聯集覆蓋拓撲）",
+      ok: t4_site(),
+    },
+    Thm::{
+      id: "T4-descent",
+      name: "下降：函式層唯一 + 分佈奇偶非層",
+      ok: t4_descent(),
+    },
+    Thm::{
+      id: "T4-germ",
+      name: "芽：限制穩定 + 單點芽同而聯合異",
+      ok: t4_germ(),
+    },
+    Thm::{
+      id: "T4-sheaf",
+      name: "層化：常數預層非層 + F⁺ 層條件",
+      ok: t4_sheaf(),
+    },
+    Thm::{
+      id: "T4-pull",
+      name: "拉回自然性：i* 與限制交換",
+      ok: t4_pull(),
+    },
+    Thm::{
+      id: "T4-push",
+      name: "前推：餘單位恆等 + 單位自然",
+      ok: t4_push(),
+    },
+    Thm::{
+      id: "T4-cell",
+      name: "胞腔層：δ¹δ⁰ = 0 + 破壞見證",
+      ok: t4_cell(),
+    },
+    Thm::{
+      id: "T4-lap",
+      name: "層拉普拉斯：PSD 恆等 + 調和刻畫",
+      ok: t4_lap(),
+    },
+    Thm::{
+      id: "T4-cech",
+      name: "切赫：H⁰ = |X| + 好覆蓋 H¹ = 0",
+      ok: t4_cech(),
+    },
+    Thm::{
+      id: "T4-vorobev",
+      name: "沃羅比約夫：樹黏合 + 三角語境性",
+      ok: t4_vorobev(),
+    },
+    Thm::{ id: "T4-ci", name: "條件獨立：IPFP 邊緣復原", ok: t4_ci(), },
+    Thm::{
+      id: "T4-maxent",
+      name: "最大熵提升：KL ≥ 0 + H(q) ≤ H(p*)",
+      ok: t4_maxent(),
+    },
+    Thm::{
+      id: "T4-behav",
+      name: "時間區間行為層：函子性 + 黏合",
+      ok: t4_behav(),
+    },
+    Thm::{ id: "T4-bsr", name: "e_bsr：BSR matvec = 稠密", ok: t4_bsr(), },
+    Thm::{
+      id: "T4-dirty",
+      name: "e_dirty：髒擴散增量 = 全量",
+      ok: t4_dirty(),
+    },
+    Thm::{
+      id: "T4-zview",
+      name: "e_zview：zero-copy 別名（+eDSL 總數 17）",
+      ok: t4_zview(),
     },
   ]
   let mut pass = 0

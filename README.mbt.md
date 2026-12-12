@@ -1,19 +1,21 @@
-# markov — 馬可夫範疇 · 14+17+16 種 eDSL 語法 · MoonBit
+# markov — 馬可夫範疇 · 14+17+16+17 種 eDSL 語法 · MoonBit
 
 以專業、簡潔的 MoonBit 實作馬可夫範疇（Markov category）公理基底（範疇1）、
-參數化態射、雙向光學、貝氏透鏡引擎（範疇2）與自由能原理／主動推論（範疇3），
-共 **47 種 eDSL 語法**（範疇1：12 高階 + 2 底層；範疇2：14 高階 + 3 底層——Cache Line、
-DMA、雙緩衝；範疇3：13 高階 + 3 底層——scratch、查表、半存儲），
+參數化態射、雙向光學、貝氏透鏡引擎（範疇2）、自由能原理／主動推論（範疇3）
+與層論黏合原理（範疇4），
+共 **64 種 eDSL 語法**（範疇1：12 高階 + 2 底層；範疇2：14 高階 + 3 底層——Cache Line、
+DMA、雙緩衝；範疇3：13 高階 + 3 底層——scratch、查表、半存儲；
+範疇4：14 高階 + 3 底層——BSR、髒標記局部影響域擴散、zero-copy 視圖），
 並從可執行計算中推論出定理與算法——所有定理皆有測試與定理報告支撐
-（`moon check --deny-warn` 0 警告、`moon test --target all` 116/116（debug+release）、
-`moon run cmd/main` 86/86 全綠）。
+（`moon check --deny-warn` 0 警告、`moon test --target all` 141/141（debug+release）、
+`moon run cmd/main` 103/103 全綠）。
 
 ## 快速開始
 
 ```bash
 moon check --deny-warn   # 靜態檢查（0 errors / 0 warnings）
-moon test --target all   # 116 項定理測試（62+32+22，黑盒 + 白盒 × 4 目標）
-moon run cmd/main   # 定理報告：86 項可執行定理逐條 PASS/FAIL
+moon test --target all   # 141 項定理測試（62+32+22+25，黑盒 + 白盒 × 4 目標）
+moon run cmd/main   # 定理報告：103 項可執行定理逐條 PASS/FAIL
 moon fmt      # 格式化（v0.10.x 規範：Int → Int32 等）
 ```
 
@@ -86,6 +88,30 @@ moon fmt      # 格式化（v0.10.x 規範：Int → Int32 等）
 | 15 | `e_logtab` 對數查表（底層） | perf | T3-pf-2 |
 | 16 | `e_sypack` 對稱半存儲 matvec（底層） | perf | T3-pf-3 |
 
+## 範疇4 · 17 種 eDSL 語法（`sheaf/edsl4.mbt`，檔頭有對照表）
+
+馬可夫範疇公理基底同範疇1–3（局部可執行公理套件，不公設 copy 自然性）。
+
+| # | 語法 | 模組 | 定理 |
+|---|------|------|------|
+| 1 | `e_restrict` 預層限制 | site | T4-res-1 |
+| 2 | `e_site` 景 J 公理（J1∧J2∧J3） | site | T4-site-1 |
+| 3 | `e_descent` 層條件/下降黏合 | descent | T4-descent-1a/1b |
+| 4 | `e_germ` 截面莖與芽 | stalk | T4-germ-1a/1b |
+| 5 | `e_sheafify` 層化函子 F⁺ | sheafify | T4-sheaf-1a/1b |
+| 6 | `e_pullback` 拉回自然性 | geom | T4-geo-pull-1 |
+| 7 | `e_pushforward` 前推餘單位 | geom | T4-geo-push-1 |
+| 8 | `e_cellular` 胞腔層 δ¹δ⁰=0 | cellular | T4-cell-1 |
+| 9 | `e_laplacian` 層拉普拉斯 PSD | laplacian | T4-lap-1 |
+| 10 | `e_cech` 切赫上同調 H⁰/H¹ | cech | T4-cech-1/2 |
+| 11 | `e_vorobev` 沃羅比約夫語境性 | vorobev | T4-vorobev-1a/1b |
+| 12 | `e_ci` 條件獨立黏合（IPFP） | ci | T4-ci-1 |
+| 13 | `e_maxent` 最大熵提升 | ci | T4-maxent-1 |
+| 14 | `e_behaviour` 時間區間行為層 | behaviour | T4-behav-1 |
+| 15 | `e_bsr` BSR 分塊壓縮（底層） | perf4 | T4-pf-1 |
+| 16 | `e_dirty` 髒標記影響域擴散（底層） | perf4 | T4-pf-2 |
+| 17 | `e_zview` zero-copy 視圖（底層） | perf4 | T4-pf-3 |
+
 ## 檔案地圖
 
 | 檔案 | 內容 |
@@ -112,13 +138,19 @@ moon fmt      # 格式化（v0.10.x 規範：Int → Int32 等）
 | `fep/ness.mbt` / `fp.mbt` / `motion.mbt` | 非平衡穩態、Fokker–Planck/亥姆霍茲、廣義運動座標 |
 | `fep/sync.mbt` / `pc.mbt` / `bethe.mbt` | 同步映射、預測編碼、貝特/菊池自由能 |
 | `fep/perf.mbt` / `edsl3.mbt` | scratch/查表/半存儲三底層 + 16 語法薄包裝 |
-| `cmd/main/main.mbt` | **定理報告**（86 項，與測試 ID 一一對應） |
+| `sheaf/order.mbt` / `section.mbt` / `site.mbt` | 偏序態射、函式層截面、景（J1/J2/J3 公理） |
+| `sheaf/descent.mbt` / `stalk.mbt` / `sheafify.mbt` | 下降黏合、莖與芽、層化函子 |
+| `sheaf/geom.mbt` / `cellular.mbt` / `laplacian.mbt` | 拉回/前推、胞腔層與上邊界、層拉普拉斯 |
+| `sheaf/cech.mbt` / `vorobev.mbt` / `ci.mbt` / `behaviour.mbt` | 切赫上同調、沃羅比約夫、IPFP/最大熵、行為層 |
+| `sheaf/perf4.mbt` / `edsl4.mbt` | BSR/髒擴散/視圖三底層 + 17 語法薄包裝 |
+| `cmd/main/main.mbt` | **定理報告**（103 項，與測試 ID 一一對應） |
 | `THEORY.md` | 數學結構、定理清單與編碼約定 |
 
 ## 測試與驗證策略
 
 - **黑盒** `*_test.mbt`：只走公開 API，共享 `check_close`/`check_kernel`（範疇1）、
-  `check_close2`/`check_kernel2`（範疇2）與 `close3`/`kernel3`（範疇3）輔助；
+  `check_close2`/`check_kernel2`（範疇2）、`close3`/`kernel3`（範疇3）
+  與 `close4`（範疇4）輔助；
 - **白盒** `markov_wbtest.mbt`：內部不變量（遮罩編碼、normalize、重寫輔助）；
 - **定理報告** `cmd/main`：同一定理的獨立實例，逐條可執行 Bool；
 - 數值律一律手動 eps 比較（避免 `Double ==` 的 IEEE 語義，NaN ≠ NaN）。
