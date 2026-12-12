@@ -1,0 +1,1203 @@
+// cmd/main —— 定理報告
+// 計算中推論：每個條目即一項可執行定理驗證（Bool），全綠 = 邏輯閉環自洽。
+// 條目 ID 與 *_test.mbt 一一對應（同一定理、獨立實例）。
+
+///|
+struct Thm {
+  id : String
+  name : String
+  ok : Bool
+}
+
+///|
+fn approx(a : Double, b : Double) -> Bool {
+  let d = if a > b { a - b } else { b - a }
+  d < 1.0e-9
+}
+
+///|
+fn keq(a : @markov.Kernel, b : @markov.Kernel) -> Bool {
+  @markov.max_diff(a, b) < 1.0e-9
+}
+
+///|
+fn z(v : Double) -> Bool {
+  approx(v, 0.0)
+}
+
+///|
+fn main {
+  println(
+    "════ 馬可夫範疇 · 14 種 eDSL 語法定理報告 ════",
+  )
+  let thms = [
+    // —— 公理層（局部可執行公理套件；不公設 copy 自然性）——
+    Thm::{ id: "——", name: "公理層 (A1)-(A5)", ok: true, },
+    Thm::{
+      id: "A1",
+      name: "範疇公理：單位與結合",
+      ok: {
+        let f = @markov.random_kernel(2, 3, 1)
+        let g = @markov.random_kernel(3, 2, 2)
+        let h = @markov.random_kernel(2, 4, 3)
+        z(@markov.law_id_left(f)) &&
+        z(@markov.law_id_right(f)) &&
+        z(@markov.law_assoc(f, g, h))
+      },
+    },
+    Thm::{
+      id: "A2",
+      name: "單範疇公理：交換、重括號、張量函子性與單位",
+      ok: {
+        let f = @markov.random_kernel(2, 3, 1)
+        let g = @markov.random_kernel(3, 2, 2)
+        z(@markov.law_swap_involute(2, 3)) &&
+        z(@markov.law_reassoc(2, 3, 2)) &&
+        z(@markov.law_tensor_functorial(f, g, f, g)) &&
+        z(@markov.law_tensor_unit(f))
+      },
+    },
+    Thm::{
+      id: "A3",
+      name: "餘代數公理：Δ 結合/餘交換/餘單位",
+      ok: z(@markov.law_copy_coassoc(3)) &&
+      z(@markov.law_copy_counit(3)) &&
+      z(@markov.law_copy_swap(3)),
+    },
+    Thm::{
+      id: "A4",
+      name: "單位終結：X→1 唯一（皆 = !_X）",
+      ok: z(@markov.law_discard_unique(@markov.discard(3))),
+    },
+    Thm::{
+      id: "A5",
+      name: "謹慎宣告：copy 自然性於隨機態射【不成立】、於確定態射成立",
+      ok: {
+        let f = @markov.random_kernel(2, 3, 1)
+        let d = @markov.mk_det(2, [0, 1, 1])
+        @markov.law_copy_naturality(f) > 1.0e-9 &&
+        z(@markov.law_copy_naturality(d))
+      },
+    },
+    // —— 確定性 · 條件化 · 貝氏 · a.e.（批次 A）——
+    Thm::{
+      id: "——",
+      name: "確定性 · 解體 · 貝氏反演 · 幾乎處等",
+      ok: true,
+    },
+    Thm::{
+      id: "T-det-1",
+      name: "確定性對 ∘、⊗、⟨·,·⟩ 封閉",
+      ok: {
+        let a = @markov.mk_det(3, [0, 2, 1])
+        let b = @markov.mk_det(2, [1, 0, 1])
+        let c = @markov.mk_det(2, [0, 1, 0])
+        @markov.is_deterministic(@markov.compose(b, a)) &&
+        @markov.is_deterministic(@markov.tensor(a, c)) &&
+        @markov.is_deterministic(@markov.pair(b, c))
+      },
+    },
+    Thm::{
+      id: "T-det-2",
+      name: "copy 與 discard 皆確定",
+      ok: @markov.is_deterministic(@markov.copy(4)) &&
+      @markov.is_deterministic(@markov.discard(4)),
+    },
+    Thm::{
+      id: "T-det-3",
+      name: "特徵定理：保 copy ⟺ 確定（樣本族雙向）",
+      ok: {
+        let samples : Array[@markov.Kernel] = [
+          @markov.mk_det(2, [0, 1, 1]),
+          @markov.mk_det(3, [2, 2, 0, 1]),
+          @markov.random_kernel(3, 3, 61),
+          @markov.random_kernel(2, 4, 62),
+          @markov.idn(3),
+          @markov.copy(2),
+          @markov.discard(3),
+          @markov.tensor(@markov.mk_det(2, [1, 0]), @markov.mk_det(2, [0, 1])),
+          @markov.compose(
+            @markov.mk_det(2, [1, 0]),
+            @markov.random_kernel(3, 2, 63),
+          ),
+        ]
+        let mut good = true
+        for f in samples {
+          if @markov.preserves_copy(f) != @markov.is_deterministic(f) {
+            good = false
+          }
+        }
+        good
+      },
+    },
+    Thm::{
+      id: "T-dis-1/2",
+      name: "解體重建與條件核隨機性（含零邊緣列）",
+      ok: {
+        let f = @markov.mk_kernel(3, 6, fn(x, c) {
+          let y = c / 2
+          let z = c % 2
+          if x == 0 {
+            if y == 0 {
+              if z == 0 {
+                0.6
+              } else {
+                0.4
+              }
+            } else {
+              0.0
+            }
+          } else {
+            1.0 / 6.0
+          }
+        })
+        let f2 = @markov.random_kernel(4, 6, 71)
+        let d = @markov.disintegrate(f, 2)
+        let d2 = @markov.disintegrate(f2, 2)
+        @markov.is_stochastic(f) &&
+        @markov.is_stochastic(d.given) &&
+        keq(@markov.reconstruct(d, 2), f) &&
+        keq(@markov.reconstruct(d2, 2), f2)
+      },
+    },
+    Thm::{
+      id: "T-dis-3",
+      name: "條件核即貝氏後驗 P(z | x, y)",
+      ok: {
+        let f = @markov.random_kernel(3, 12, 72) // Y=3, Z=4
+        let d = @markov.disintegrate(f, 4)
+        let mut good = true
+        for x in 0..<3 {
+          for y in 0..<3 {
+            let m = @markov.at(d.marginal, x, y)
+            if m > 1.0e-9 {
+              for zz in 0..<4 {
+                if !approx(
+                    @markov.at(d.given, x * 3 + y, zz),
+                    @markov.at(f, x, y * 4 + zz) / m,
+                  ) {
+                  good = false
+                }
+              }
+            }
+          }
+        }
+        good
+      },
+    },
+    Thm::{
+      id: "T-bayes-1",
+      name: "貝氏恆等式：μ(x)f(x)(y) = ν(y)f†(y)(x)",
+      ok: {
+        let f = @markov.random_kernel(3, 2, 81)
+        let mu = @markov.mk_dist(3, fn(x) { [0.2, 0.5, 0.3][x] })
+        let d = @markov.bayes(f, mu)
+        let nu = @markov.pushforward(mu, f)
+        let mut good = true
+        for x in 0..<3 {
+          for y in 0..<2 {
+            if !approx(
+                @markov.at(mu, 0, x) * @markov.at(f, x, y),
+                @markov.at(nu, 0, y) * @markov.at(d, y, x),
+              ) {
+              good = false
+            }
+          }
+        }
+        good
+      },
+    },
+    Thm::{
+      id: "T-bayes-2",
+      name: "往返：全支援先驗精確復原；零支援列 a.e. 復原",
+      ok: {
+        let f = @markov.random_kernel(3, 2, 82)
+        let full = @markov.mk_dist(3, fn(x) { [0.2, 0.5, 0.3][x] })
+        let partial = @markov.mk_dist(3, fn(x) {
+          if x == 2 {
+            0.0
+          } else {
+            0.5
+          }
+        })
+        let round = @markov.bayes(
+          @markov.bayes(f, full),
+          @markov.pushforward(full, f),
+        )
+        let round2 = @markov.bayes(
+          @markov.bayes(f, partial),
+          @markov.pushforward(partial, f),
+        )
+        keq(round, f) &&
+        @markov.ae_eq(round2, f, partial) &&
+        @markov.max_diff(round2, f) > 0.0
+      },
+    },
+    Thm::{
+      id: "T-bayes-3",
+      name: "隨機同構匕首三律",
+      ok: {
+        let p1 = @markov.mk_det(3, [2, 0, 1])
+        let p2 = @markov.mk_det(3, [1, 2, 0])
+        keq(@markov.dagger_iso(@markov.idn(3)), @markov.idn(3)) &&
+        keq(@markov.dagger_iso(@markov.dagger_iso(p1)), p1) &&
+        keq(
+          @markov.dagger_iso(@markov.compose(p2, p1)),
+          @markov.compose(@markov.dagger_iso(p1), @markov.dagger_iso(p2)),
+        )
+      },
+    },
+    Thm::{
+      id: "T-bayes-4",
+      name: "可逆列隨機必為置換（候選反例之逆含負元）",
+      ok: {
+        let f = @markov.mk_kernel(2, 2, fn(i, j) {
+          if i == 0 {
+            if j == 0 {
+              0.6
+            } else {
+              0.4
+            }
+          } else if j == 0 {
+            0.3
+          } else {
+            0.7
+          }
+        })
+        -0.4 / 0.3 < 0.0 &&
+        @markov.is_stochastic(f) &&
+        !@markov.is_stochastic_iso(f)
+      },
+    },
+    Thm::{
+      id: "T-ae-1..3",
+      name: "a.e. 相等為等價關係、推前不變、解體約定差異僅 a.e.",
+      ok: {
+        let base = @markov.random_kernel(3, 2, 91)
+        let g = @markov.mk_kernel(3, 2, fn(i, j) {
+          if i == 0 {
+            1.0 - @markov.at(base, i, j)
+          } else {
+            @markov.at(base, i, j)
+          }
+        })
+        let h = @markov.mk_kernel(3, 2, fn(i, j) {
+          if i == 0 {
+            0.5
+          } else {
+            @markov.at(base, i, j)
+          }
+        })
+        let mu = @markov.mk_dist(3, fn(x) { if x == 0 { 0.0 } else { 0.5 } })
+        let f2 = @markov.random_kernel(3, 2, 92)
+        let g2 = @markov.mk_kernel(3, 2, fn(i, j) {
+          if i == 1 {
+            0.0
+          } else {
+            @markov.at(f2, i, j)
+          }
+        })
+        let mu2 = @markov.mk_dist(3, fn(x) { if x == 1 { 0.0 } else { 0.5 } })
+        @markov.ae_eq(base, base, mu) &&
+        @markov.ae_eq(base, g, mu) &&
+        @markov.ae_eq(g, h, mu) &&
+        @markov.ae_eq(base, h, mu) &&
+        @markov.ae_gap(base, g, mu) == 0.0 &&
+        @markov.ae_eq(f2, g2, mu2) &&
+        keq(@markov.pushforward(mu2, f2), @markov.pushforward(mu2, g2))
+      },
+    },
+    // —— 柯爾莫哥洛夫乘積 · 參數化 · 索引 · 透鏡 · 布萊克威爾（批次 B）——
+    Thm::{
+      id: "——",
+      name: "資訊論 · 參數化 · 索引範疇 · 透鏡 · 布萊克威爾",
+      ok: true,
+    },
+    Thm::{
+      id: "T-kp-1",
+      name: "乘積邊緣復原",
+      ok: {
+        let mu = @markov.mk_dist(2, fn(x) { [0.3, 0.7][x] })
+        let nu = @markov.mk_dist(3, fn(y) { [0.2, 0.5, 0.3][y] })
+        let j = @markov.indep(mu, nu)
+        @markov.is_stochastic(j) &&
+        keq(@markov.marginal(j, 2, 0), mu) &&
+        keq(@markov.marginal(j, 2, 1), nu)
+      },
+    },
+    Thm::{
+      id: "T-kp-2",
+      name: "KL 可加性",
+      ok: {
+        let mu = @markov.mk_dist(2, fn(x) { [0.3, 0.7][x] })
+        let rho = @markov.mk_dist(2, fn(x) { [0.6, 0.4][x] })
+        let nu = @markov.mk_dist(3, fn(y) { [0.2, 0.5, 0.3][y] })
+        let sig = @markov.mk_dist(3, fn(y) { [0.1, 0.1, 0.8][y] })
+        approx(
+          @markov.kl(@markov.indep(mu, nu), @markov.indep(rho, sig)),
+          @markov.kl(mu, rho) + @markov.kl(nu, sig),
+        )
+      },
+    },
+    Thm::{
+      id: "T-kp-3",
+      name: "鏈式法則 KL(p‖μ⊗ν) = KL(p_X‖μ) + KL(p‖p_X⊗ν)",
+      ok: {
+        let p = @markov.mk_dist(6, fn(k) { [0.1, 0.2, 0.15, 0.25, 0.1, 0.2][k] })
+        let mu = @markov.mk_dist(2, fn(x) { [0.4, 0.6][x] })
+        let nu = @markov.mk_dist(3, fn(y) {
+          [1.0 / 3.0, 1.0 / 3.0, 1.0 / 3.0][y]
+        })
+        let px = @markov.marginal(p, 2, 0)
+        approx(
+          @markov.kl(p, @markov.indep(mu, nu)),
+          @markov.kl(px, mu) + @markov.kl(p, @markov.indep(px, nu)),
+        )
+      },
+    },
+    Thm::{
+      id: "T-kp-4",
+      name: "獨立刻畫：I(X;Y)=0 ⟺ 乘積；相依 > 0",
+      ok: {
+        let mu = @markov.mk_dist(2, fn(x) { [0.3, 0.7][x] })
+        let nu = @markov.mk_dist(3, fn(y) { [0.2, 0.5, 0.3][y] })
+        let dep = @markov.mk_dist(4, fn(k) {
+          if k == 0 || k == 3 {
+            0.5
+          } else {
+            0.0
+          }
+        })
+        z(@markov.mutual_info(@markov.indep(mu, nu), 2)) &&
+        @markov.mutual_info(dep, 2) > 0.5 &&
+        @markov.entropy(@markov.indep(mu, nu)) > 0.0
+      },
+    },
+    Thm::{
+      id: "T-kp-5",
+      name: "條件互信息：CI 點黏合為 0、相依為正",
+      ok: {
+        let mu = @markov.mk_dist(2, fn(a) { [0.4, 0.6][a] })
+        let kb = @markov.mk_kernel(2, 2, fn(a, b) {
+          if a == b {
+            0.8
+          } else {
+            0.2
+          }
+        })
+        let kc = @markov.mk_kernel(2, 2, fn(a, c) {
+          if a == c {
+            0.7
+          } else {
+            0.3
+          }
+        })
+        let j = @markov.glue(mu, 1, kb, 2, kc, 4)
+        let dep = @markov.mk_dist(8, fn(k) {
+          let b = k / 2 % 2
+          let c = k / 4 % 2
+          if b == c {
+            0.25
+          } else {
+            0.0
+          }
+        })
+        z(@markov.cond_mi(j, 2, 4, 1)) &&
+        @markov.cond_mi(j, 2, 4, 0) > 1.0e-3 &&
+        @markov.cond_mi(dep, 2, 4, 1) > 0.1
+      },
+    },
+    Thm::{
+      id: "T-par-1",
+      name: "Kleisli 單位律：Dirac 為單位、族合成逐點滿足範疇律",
+      ok: {
+        let f = @markov.random_kernel(3, 2, 101)
+        let row1 = @markov.mk_kernel(1, 2, fn(_, j) { @markov.at(f, 1, j) })
+        let fs = @markov.mk_family(2, [
+          @markov.random_kernel(2, 3, 102),
+          @markov.random_kernel(2, 3, 103),
+        ])
+        let gs = @markov.mk_family(2, [
+          @markov.random_kernel(3, 2, 104),
+          @markov.random_kernel(3, 2, 105),
+        ])
+        let hs = @markov.mk_family(2, [
+          @markov.random_kernel(2, 2, 106),
+          @markov.random_kernel(2, 2, 107),
+        ])
+        let lhs = @markov.fam_seq(@markov.fam_seq(fs, gs), hs)
+        let rhs = @markov.fam_seq(fs, @markov.fam_seq(gs, hs))
+        let fi = @markov.fam_seq(fs, @markov.fam_id(2, 3))
+        let fx = @markov.fam_seq(@markov.fam_id(2, 2), fs)
+        let mut good = keq(@markov.pushforward(@markov.dirac(3, 1), f), row1)
+        for p in 0..<2 {
+          if !keq(lhs.ks[p], rhs.ks[p]) ||
+            !keq(fi.ks[p], fs.ks[p]) ||
+            !keq(fx.ks[p], fs.ks[p]) {
+            good = false
+          }
+        }
+        good
+      },
+    },
+    Thm::{
+      id: "T-par-2",
+      name: "強制子定律：P 保留、邊緣復原、丟棄 P 還原 f",
+      ok: {
+        let f = @markov.random_kernel(2, 3, 111)
+        let nu = @markov.mk_dist(2, fn(p) { [0.25, 0.75][p] })
+        let st = @markov.lift(f, nu)
+        let mu_x = @markov.mk_dist(2, fn(x) { [0.4, 0.6][x] })
+        let joint = @markov.pushforward(@markov.indep(mu_x, nu), st)
+        keq(@markov.marginal(joint, 3, 0), @markov.pushforward(mu_x, f)) &&
+        keq(@markov.marginal(joint, 3, 1), nu) &&
+        keq(
+          @markov.compose(@markov.discard(3 * 2), st),
+          @markov.compose(
+            @markov.discard(3),
+            @markov.compose(f, @markov.fst(2, 2)),
+          ),
+        )
+      },
+    },
+    Thm::{
+      id: "T-par-3/4",
+      name: "共享參數：混合分解 + I(Y;Y'|P) = 0",
+      ok: {
+        let fs = @markov.mk_family(2, [
+          @markov.random_kernel(2, 2, 121),
+          @markov.random_kernel(2, 2, 122),
+        ])
+        let gs = @markov.mk_family(2, [
+          @markov.random_kernel(2, 2, 123),
+          @markov.random_kernel(2, 2, 124),
+        ])
+        let nu = @markov.mk_dist(2, fn(p) { [0.3, 0.7][p] })
+        let mu1 = @markov.mk_dist(2, fn(x) { [0.4, 0.6][x] })
+        let mu2 = @markov.mk_dist(2, fn(x) { [0.5, 0.5][x] })
+        let j3 = @markov.mk_dist(8, fn(k) {
+          let p = k % 2
+          let t = k / 2
+          let y2 = t % 2
+          let y = t / 2
+          let fy = @markov.pushforward(mu1, fs.ks[p])
+          let gy = @markov.pushforward(mu2, gs.ks[p])
+          @markov.at(nu, 0, p) * @markov.at(fy, 0, y) * @markov.at(gy, 0, y2)
+        })
+        let input = @markov.indep(@markov.indep(mu1, mu2), nu)
+        let out = @markov.pushforward(input, @markov.shared_param(fs, gs))
+        let j3_marg = @markov.mk_kernel(1, 4, fn(_, c) {
+          @markov.at(j3, 0, c * 2) + @markov.at(j3, 0, c * 2 + 1)
+        })
+        z(@markov.cond_mi(j3, 4, 2, 1)) && keq(out, j3_marg)
+      },
+    },
+    Thm::{
+      id: "T-idx-1",
+      name: "索引範疇函子性：逐點單位與結合",
+      ok: {
+        let src = [2, 3, 2]
+        let mid = [3, 2, 4]
+        let f = @markov.FiberMap::{
+          ks: [
+            @markov.random_kernel(2, 3, 131),
+            @markov.random_kernel(3, 2, 132),
+            @markov.random_kernel(2, 4, 133),
+          ],
+        }
+        let g = @markov.FiberMap::{
+          ks: [
+            @markov.random_kernel(3, 2, 134),
+            @markov.random_kernel(2, 2, 135),
+            @markov.random_kernel(4, 3, 136),
+          ],
+        }
+        let h = @markov.FiberMap::{
+          ks: [
+            @markov.random_kernel(2, 2, 137),
+            @markov.random_kernel(2, 5, 138),
+            @markov.random_kernel(3, 2, 139),
+          ],
+        }
+        let lhs = @markov.fiber_seq(@markov.fiber_seq(f, g), h)
+        let rhs = @markov.fiber_seq(f, @markov.fiber_seq(g, h))
+        let idm = @markov.fiber_id(src)
+        z(@markov.fiber_max_diff(lhs, rhs)) &&
+        z(@markov.fiber_max_diff(@markov.fiber_seq(idm, f), f)) &&
+        z(
+          @markov.fiber_max_diff(@markov.fiber_seq(f, @markov.fiber_id(mid)), f),
+        )
+      },
+    },
+    Thm::{
+      id: "T-lens-1",
+      name: "典範投影透鏡三律皆成立",
+      ok: {
+        let l = @markov.projection_lens(3, 2)
+        z(@markov.law_lens_getput(l)) &&
+        z(@markov.law_lens_putget(l)) &&
+        z(@markov.law_lens_putput(l))
+      },
+    },
+    Thm::{
+      id: "T-lens-2",
+      name: "後驗式貝氏透鏡違反 GetPut（遺忘隱狀態）",
+      ok: {
+        let get = @markov.random_kernel(6, 2, 141)
+        let bl = @markov.bayes_lens(get, @markov.uniform(6))
+        @markov.law_lens_getput(bl) > 1.0e-3
+      },
+    },
+    Thm::{
+      id: "T-lens-3",
+      name: "更新定理：後驗透鏡 PutGet ⟺ 觀測無噪",
+      ok: {
+        let mu = @markov.uniform(6)
+        let clean = @markov.mk_det(2, [0, 0, 0, 1, 1, 1])
+        let bl_clean = @markov.bayes_lens(clean, mu)
+        let noisy = @markov.random_kernel(6, 2, 142)
+        let bl_noisy = @markov.bayes_lens(noisy, mu)
+        z(@markov.law_lens_putget(bl_clean)) &&
+        @markov.law_lens_putget(bl_noisy) > 1.0e-3
+      },
+    },
+    Thm::{
+      id: "T-bl-1",
+      name: "布萊克威爾序：自反與傳遞性",
+      ok: {
+        let e = @markov.random_kernel(4, 3, 51)
+        let e2 = @markov.random_kernel(4, 3, 53)
+        let e1 = @markov.compose(@markov.mk_det(2, [0, 1, 0]), e2)
+        let e3 = @markov.mk_det(4, [2, 0, 3, 1])
+        let refl = match @markov.blackwell_le(e, e) {
+          Some(g) => z(@markov.garbling_residual(e, e, g))
+          None => false
+        }
+        let trans = match
+          (@markov.blackwell_le(e1, e2), @markov.blackwell_le(e2, e3)) {
+          (Some(g12), Some(g23)) =>
+            z(@markov.garbling_residual(e1, e2, g12)) &&
+            z(@markov.garbling_residual(e2, e3, g23)) &&
+            z(@markov.garbling_residual(e1, e3, @markov.compose(g12, g23)))
+          _ => false
+        }
+        refl && trans
+      },
+    },
+    Thm::{
+      id: "T-bl-2",
+      name: "確定實驗：e1 ⪯ e2 ⟺ fiber(e2) 細化 fiber(e1)",
+      ok: {
+        let fine = @markov.mk_det(4, [0, 1, 2, 3])
+        let coarse = @markov.mk_det(4, [0, 0, 1, 1])
+        @markov.blackwell_le(coarse, fine) is Some(_) &&
+        !(@markov.blackwell_le(fine, coarse) is Some(_)) &&
+        @markov.refines(@markov.fiber_class(fine), @markov.fiber_class(coarse)) &&
+        !@markov.refines(@markov.fiber_class(coarse), @markov.fiber_class(fine)) &&
+        @markov.certify_no_garbling(fine, coarse) &&
+        !@markov.certify_no_garbling(coarse, fine)
+      },
+    },
+    Thm::{
+      id: "T-bl-3",
+      name: "有噪 ≼ 無噪（同構推送）；信息不減（證書）",
+      ok: {
+        let clean = @markov.mk_det(2, [1, 0])
+        let noisy = @markov.mk_kernel(2, 2, fn(w, y) {
+          if (w + y) % 2 == 0 {
+            0.9
+          } else {
+            0.1
+          }
+        })
+        let det_exp = @markov.mk_det(4, [0, 1, 0, 1])
+        let const_exp = @markov.mk_kernel(4, 2, fn(_, _) { 0.5 })
+        let found = match @markov.blackwell_le(noisy, clean) {
+          Some(g) => z(@markov.garbling_residual(noisy, clean, g))
+          None => false
+        }
+        found &&
+        @markov.certify_no_garbling(det_exp, const_exp) &&
+        !(@markov.blackwell_le(det_exp, const_exp) is Some(_)) &&
+        @markov.blackwell_le(const_exp, det_exp) is Some(_)
+      },
+    },
+    Thm::{
+      id: "T-bl-4",
+      name: "非可比對：雙向皆由證書證偽",
+      ok: {
+        let e1 = @markov.mk_det(3, [0, 1, 1])
+        let e2 = @markov.mk_det(3, [0, 0, 1])
+        !(@markov.blackwell_le(e1, e2) is Some(_)) &&
+        !(@markov.blackwell_le(e2, e1) is Some(_)) &&
+        @markov.certify_no_garbling(e1, e2) &&
+        @markov.certify_no_garbling(e2, e1)
+      },
+    },
+    // —— 煤炭數 · 預層 · 因果毯 · 標準實例 · 重寫 · zero-copy（批次 C-E）——
+    Thm::{
+      id: "——",
+      name: "煤炭數 · 預層黏合 · 因果毯 · 標準實例",
+      ok: true,
+    },
+    Thm::{
+      id: "T-co-1",
+      name: "行為函式 = 路徑和；step 邊緣一致",
+      ok: {
+        let c = @markov.random_kernel(3, 6, 151)
+        let st = @markov.step(c, 2)
+        let mu = @markov.mk_dist(3, fn(x) { [0.2, 0.5, 0.3][x] })
+        let pc = @markov.pushforward(mu, c)
+        let pst = @markov.pushforward(mu, st)
+        let mut good = keq(
+            @markov.behavior(c, 2, 2),
+            @markov.behavior_paths(c, 2, 2),
+          ) &&
+          keq(@markov.behavior(c, 2, 3), @markov.behavior_paths(c, 2, 3)) &&
+          @markov.is_stochastic(st)
+        for xp in 0..<3 {
+          if !approx(
+              @markov.at(pst, 0, xp),
+              @markov.at(pc, 0, xp * 2) + @markov.at(pc, 0, xp * 2 + 1),
+            ) {
+            good = false
+          }
+        }
+        good
+      },
+    },
+    Thm::{
+      id: "T-co-2",
+      name: "冪迭代求平穩分布（解析解 4/7）",
+      ok: {
+        let p = @markov.mk_kernel(2, 2, fn(i, j) {
+          if i == 0 {
+            if j == 0 {
+              0.7
+            } else {
+              0.3
+            }
+          } else if j == 0 {
+            0.4
+          } else {
+            0.6
+          }
+        })
+        let pi = @markov.stationary(p, 500)
+        z(@markov.max_diff(@markov.pushforward(pi, p), pi)) &&
+        approx(@markov.at(pi, 0, 0), 4.0 / 7.0)
+      },
+    },
+    Thm::{
+      id: "T-co-3",
+      name: "多項式系統（F=x+1、全混雜）：平穩均勻、熵率 = ln 4",
+      ok: {
+        let m = 4
+        let noise = @markov.mk_kernel(m, m, fn(_, _) { 0.25 })
+        let sys = @markov.poly_system([1.0, 1.0], m, noise)
+        let pi = @markov.stationary(sys, 300)
+        let mut uni = true
+        for i in 0..<m {
+          if !approx(@markov.at(pi, 0, i), 0.25) {
+            uni = false
+          }
+        }
+        @markov.is_stochastic(sys) &&
+        z(@markov.max_diff(@markov.pushforward(pi, sys), pi)) &&
+        uni &&
+        approx(@markov.entropy_rate(sys, pi), 1.3862943611198906) // ln 4
+      },
+    },
+    Thm::{
+      id: "T-pf-1",
+      name: "預層：限制結合（μ|N|M = μ|(N∩M)）與單位",
+      ok: {
+        let j = @markov.random_kernel(1, 8, 161)
+        keq(
+          @markov.restrict(@markov.restrict(j, 7, 6), 6, 4),
+          @markov.restrict(j, 7, 4),
+        ) &&
+        keq(@markov.restrict(j, 7, 7), j)
+      },
+    },
+    Thm::{
+      id: "T-pf-2",
+      name: "兩集黏合：邊緣復原、給定交集 CI、選取 CI 耦合",
+      ok: {
+        let j = @markov.random_kernel(1, 8, 162)
+        let mu_m = @markov.restrict(j, 7, 3)
+        let mu_n = @markov.restrict(j, 7, 6)
+        let g = @markov.glue2(mu_m, 3, mu_n, 6)
+        @markov.is_stochastic(g) &&
+        keq(@markov.restrict(g, 7, 3), mu_m) &&
+        keq(@markov.restrict(g, 7, 6), mu_n) &&
+        z(@markov.cond_mi(g, 1, 4, 2)) &&
+        @markov.max_diff(g, j) > 1.0e-6
+      },
+    },
+    Thm::{
+      id: "T-pf-3",
+      name: "CI 點黏合：邊緣復原且 I(B;C|A) = 0",
+      ok: {
+        let mu_a = @markov.mk_dist(2, fn(a) { [0.4, 0.6][a] })
+        let kb = @markov.mk_kernel(2, 2, fn(a, b) {
+          if a == b {
+            0.8
+          } else {
+            0.2
+          }
+        })
+        let kc = @markov.mk_kernel(2, 2, fn(a, c) {
+          if a == c {
+            0.7
+          } else {
+            0.3
+          }
+        })
+        let j = @markov.glue(mu_a, 1, kb, 2, kc, 4)
+        keq(@markov.restrict(j, 7, 1), mu_a) && z(@markov.cond_mi(j, 2, 4, 1))
+      },
+    },
+    Thm::{
+      id: "T-pf-4",
+      name: "邊緣不決定聯合：奇偶族同成對邊緣、異聯合",
+      ok: {
+        let j0 = @markov.mk_dist(8, fn(_) { 0.125 })
+        let j1 = @markov.mk_dist(8, fn(k) {
+          let bits = k % 2 + k / 2 % 2 + k / 4 % 2
+          let sign = if bits % 2 == 0 { 1.0 } else { -1.0 }
+          0.125 * (1.0 + 0.5 * sign)
+        })
+        keq(@markov.restrict(j0, 7, 3), @markov.restrict(j1, 7, 3)) &&
+        keq(@markov.restrict(j0, 7, 5), @markov.restrict(j1, 7, 5)) &&
+        keq(@markov.restrict(j0, 7, 6), @markov.restrict(j1, 7, 6)) &&
+        @markov.max_diff(j0, j1) > 0.05
+      },
+    },
+    Thm::{
+      id: "T-pf-5",
+      name: "不相容證書：矛盾邊緣必被識破、相容不誤報",
+      ok: {
+        let mu_ab = @markov.mk_dist(4, fn(k) {
+          if k == 0 || k == 3 {
+            0.5
+          } else {
+            0.0
+          }
+        })
+        let mu_ac = @markov.mk_dist(8, fn(k) {
+          if k == 0 || k == 5 {
+            0.5
+          } else {
+            0.0
+          }
+        })
+        let bad = @markov.mk_dist(8, fn(k) {
+          if k == 2 || k == 4 {
+            0.5
+          } else {
+            0.0
+          }
+        })
+        let ok_m = @markov.mk_dist(8, fn(k) {
+          if k == 0 || k == 6 {
+            0.5
+          } else {
+            0.0
+          }
+        })
+        @markov.certify_inconsistent(mu_ab, 3, mu_ac, 5, bad, 6) &&
+        !@markov.certify_inconsistent(mu_ab, 3, mu_ac, 5, ok_m, 6)
+      },
+    },
+    Thm::{
+      id: "T-ca-1",
+      name: "d-分離 ⟺ BN 條件獨立（鏈與撞點）",
+      ok: {
+        let dag = @markov.mk_dag(3, [(0, 1), (1, 2)])
+        let cpd0 = @markov.mk_kernel(1, 2, fn(_, v) {
+          if v == 0 {
+            0.3
+          } else {
+            0.7
+          }
+        })
+        let cpd1 = @markov.mk_kernel(2, 2, fn(r, v) {
+          if r == 0 {
+            if v == 0 {
+              0.8
+            } else {
+              0.2
+            }
+          } else if v == 0 {
+            0.1
+          } else {
+            0.9
+          }
+        })
+        let cpd2 = @markov.mk_kernel(2, 2, fn(r, v) {
+          if r == 0 {
+            if v == 0 {
+              0.6
+            } else {
+              0.4
+            }
+          } else if v == 0 {
+            0.35
+          } else {
+            0.65
+          }
+        })
+        let j = @markov.bn_joint(dag, [cpd0, cpd1, cpd2])
+        let col = @markov.mk_dag(3, [(0, 1), (2, 1)])
+        let b0 = @markov.mk_kernel(1, 2, fn(_, v) {
+          if v == 0 {
+            0.4
+          } else {
+            0.6
+          }
+        })
+        let b2 = @markov.mk_kernel(1, 2, fn(_, v) {
+          if v == 0 {
+            0.55
+          } else {
+            0.45
+          }
+        })
+        let b1 = @markov.mk_kernel(4, 2, fn(r, v) {
+          let a0 = r % 2
+          let a2 = r / 2
+          let p = if a0 == a2 { 0.75 } else { 0.25 }
+          if v == 0 {
+            p
+          } else {
+            1.0 - p
+          }
+        })
+        let jc = @markov.bn_joint(col, [b0, b1, b2])
+        @markov.is_stochastic(j) &&
+        z(@markov.cond_mi(j, 1, 4, 2)) &&
+        @markov.cond_mi(j, 1, 4, 0) > 1.0e-3 &&
+        z(@markov.cond_mi(jc, 1, 4, 0)) &&
+        @markov.cond_mi(jc, 1, 4, 2) > 1.0e-3
+      },
+    },
+    Thm::{
+      id: "T-ca-2",
+      name: "馬可夫毯局部定理：v ⊥ non-desc∖MB | MB",
+      ok: {
+        let dag = @markov.mk_dag(4, [(0, 1), (1, 2), (0, 3)])
+        let cpd0 = @markov.mk_kernel(1, 2, fn(_, v) {
+          if v == 0 {
+            0.45
+          } else {
+            0.55
+          }
+        })
+        let cpd1 = @markov.mk_kernel(2, 2, fn(r, v) {
+          if r == 0 {
+            if v == 0 {
+              0.7
+            } else {
+              0.3
+            }
+          } else if v == 0 {
+            0.25
+          } else {
+            0.75
+          }
+        })
+        let cpd2 = @markov.mk_kernel(2, 2, fn(r, v) {
+          if r == 0 {
+            if v == 0 {
+              0.62
+            } else {
+              0.38
+            }
+          } else if v == 0 {
+            0.31
+          } else {
+            0.69
+          }
+        })
+        let cpd3 = @markov.mk_kernel(2, 2, fn(r, v) {
+          if r == 0 {
+            if v == 0 {
+              0.85
+            } else {
+              0.15
+            }
+          } else if v == 0 {
+            0.2
+          } else {
+            0.8
+          }
+        })
+        let j = @markov.bn_joint(dag, [cpd0, cpd1, cpd2, cpd3])
+        @markov.blanket(dag, 2) == 1 << 1 &&
+        @markov.query(dag, 2, 0, 1 << 1) &&
+        @markov.query(dag, 2, 3, 1 << 1) &&
+        !@markov.query(dag, 2, 0, 0) &&
+        z(@markov.cond_mi(j, 4, 1, 2)) &&
+        z(@markov.cond_mi(j, 4, 8, 2)) &&
+        @markov.cond_mi(j, 4, 1, 0) > 1.0e-3
+      },
+    },
+    Thm::{
+      id: "T-ca-3",
+      name: "鏈/叉/撞點經典模式與後代開啟",
+      ok: {
+        let chain = @markov.mk_dag(3, [(0, 1), (1, 2)])
+        let fork = @markov.mk_dag(3, [(1, 0), (1, 2)])
+        let collider = @markov.mk_dag(3, [(0, 1), (2, 1)])
+        let g4 = @markov.mk_dag(4, [(0, 1), (2, 1), (1, 3)])
+        @markov.query(chain, 0, 2, 1 << 1) &&
+        !@markov.query(chain, 0, 2, 0) &&
+        @markov.query(fork, 0, 2, 1 << 1) &&
+        !@markov.query(fork, 0, 2, 0) &&
+        @markov.query(collider, 0, 2, 0) &&
+        !@markov.query(collider, 0, 2, 1 << 1) &&
+        @markov.query(collider, 0, 2, 1 << 0) &&
+        !@markov.query(g4, 0, 2, 1 << 3)
+      },
+    },
+    Thm::{
+      id: "T-std-1",
+      name: "公理總檢：(A1)-(A5) 全 PASS（13 條）",
+      ok: {
+        let r = @markov.axiom_report()
+        let mut good = r.length() == 13
+        for line in r {
+          if !line.contains("PASS") {
+            good = false
+          }
+        }
+        good
+      },
+    },
+    Thm::{
+      id: "T-std-2",
+      name: "線路圖：求值 = 層核合成（含隨機盒）",
+      ok: {
+        let sizes = [2, 2]
+        let b1 = [@markov.mk_det(2, [1, 0]), @markov.mk_det(2, [0, 1])]
+        let perm1 = [1, 0]
+        let b2 = [@markov.mk_det(2, [0, 1]), @markov.mk_det(2, [1, 0])]
+        let perm2 = [0, 1]
+        let w = @markov.Wiring::{
+          sizes,
+          layers: [b1, b2],
+          perms: [perm1, perm2],
+        }
+        let g1 = @markov.layer_kernel(sizes, b1, perm1)
+        let g2 = @markov.layer_kernel(sizes, b2, perm2)
+        let rb = [
+          @markov.random_kernel(2, 2, 191),
+          @markov.random_kernel(2, 2, 192),
+        ]
+        keq(@markov.eval_wiring(w), @markov.compose(g2, g1)) &&
+        keq(
+          @markov.eval_wiring(@markov.Wiring::{
+            sizes,
+            layers: [rb],
+            perms: [[0, 1]],
+          }),
+          @markov.layer_kernel(sizes, rb, [0, 1]),
+        )
+      },
+    },
+    Thm::{
+      id: "T-std-3",
+      name: "確定封閉與恆等層插入不變",
+      ok: {
+        let sizes = [2, 2]
+        let b1 = [@markov.mk_det(2, [1, 0]), @markov.mk_det(2, [0, 1])]
+        let perm1 = [1, 0]
+        let b2 = [@markov.mk_det(2, [0, 1]), @markov.mk_det(2, [1, 0])]
+        let perm2 = [0, 1]
+        let ev = @markov.eval_wiring(@markov.Wiring::{
+          sizes,
+          layers: [b1, b2],
+          perms: [perm1, perm2],
+        })
+        let ev2 = @markov.eval_wiring(@markov.Wiring::{
+          sizes,
+          layers: [b1, [@markov.idn(2), @markov.idn(2)], b2],
+          perms: [perm1, [0, 1], perm2],
+        })
+        @markov.is_deterministic(ev) && keq(ev2, ev)
+      },
+    },
+    Thm::{
+      id: "T-rw-1/2",
+      name: "圖重寫保義 + 單位冗餘嚴格下降",
+      ok: {
+        let a = @markov.EAtom(@markov.random_kernel(3, 2, 201))
+        let b = @markov.EAtom(@markov.random_kernel(2, 4, 202))
+        let e = @markov.EComp(
+          @markov.EComp(@markov.EId(3), a),
+          @markov.EComp(b, @markov.EId(4)),
+        )
+        let o = @markov.rewrite(e)
+        keq(@markov.eval(o), @markov.eval(e)) &&
+        @markov.expr_size(o) == 1 &&
+        @markov.expr_size(o) < @markov.expr_size(e)
+      },
+    },
+    Thm::{
+      id: "T-rw-4",
+      name: "複製推送 Δ;(f⊗g) → ⟨f,g⟩ 與 (!⊗!)∘Δ → !",
+      ok: {
+        let f = @markov.EAtom(@markov.random_kernel(2, 2, 211))
+        let g = @markov.EAtom(@markov.random_kernel(2, 3, 212))
+        let e1 = @markov.EComp(@markov.EDup(2), @markov.EPar(f, g))
+        let o1 = @markov.rewrite(e1)
+        let e2 = @markov.EComp(
+          @markov.EDup(3),
+          @markov.EPar(@markov.EDisc(3), @markov.EDisc(3)),
+        )
+        let o2 = @markov.rewrite(e2)
+        let is_fork = match o1 {
+          @markov.EFork(_, _) => true
+          _ => false
+        }
+        let is_disc = match o2 {
+          @markov.EDisc(_) => true
+          _ => false
+        }
+        is_fork &&
+        is_disc &&
+        keq(@markov.eval(o1), @markov.eval(e1)) &&
+        keq(@markov.eval(o2), @markov.eval(e2))
+      },
+    },
+    Thm::{
+      id: "T-zc-1",
+      name: "zero-copy 視圖別名（視圖寫入 = 原核寫入）",
+      ok: {
+        let k = @markov.random_kernel(3, 4, 171)
+        let v = @markov.view(k, 1)
+        @markov.zset(v, 0, 0.123)
+        approx(@markov.at(k, 1, 0), 0.123)
+      },
+    },
+    Thm::{
+      id: "T-zc-2",
+      name: "zero-copy：compose_into 同緩衝且等值",
+      ok: {
+        let f = @markov.random_kernel(3, 2, 172)
+        let g = @markov.random_kernel(2, 4, 173)
+        let out = Array::make(12, 0.0)
+        let r = @markov.compose_into(out, g, f)
+        physical_equal(r, out) &&
+        keq(@markov.mk_flat(3, 4, r), @markov.compose(g, f))
+      },
+    },
+    Thm::{
+      id: "T-zc-3",
+      name: "zero-copy：mk_flat 與列視圖共享 Array",
+      ok: {
+        let buf = Array::make(6, 0.5)
+        let k = @markov.mk_flat(2, 3, buf)
+        let v = @markov.zrow(k, 0)
+        physical_equal(k.buf, buf) &&
+        physical_equal(v.buf, buf) &&
+        ({
+          @markov.zset(v, 2, 0.999)
+          approx(buf[2], 0.999)
+        })
+      },
+    },
+    // —— eDSL 14 種語法 ——
+    Thm::{
+      id: "——",
+      name: "eDSL 14 種語法（12 高階 + 2 底層）冒煙",
+      ok: true,
+    },
+    Thm::{
+      id: "T-dsl-1",
+      name: "高階 12：dagger/dis/ae/glue/query/order/indep/lift/fiberwise/lens/evolve/det",
+      ok: {
+        let f = @markov.random_kernel(2, 3, 181)
+        let mu = @markov.mk_dist(2, fn(x) { [0.4, 0.6][x] })
+        let dag = @markov.mk_dag(3, [(0, 1), (1, 2)])
+        let pl = @markov.projection_lens(3, 2)
+        let l = @markov.lens(6, 3, pl.get, pl.put)
+        @markov.is_stochastic(@markov.dagger(f, mu)) &&
+        @markov.is_stochastic(
+          @markov.dis(@markov.random_kernel(2, 6, 182), 3).given,
+        ) &&
+        @markov.ae(f, f, mu) &&
+        @markov.is_stochastic(
+          @markov.glue(
+            @markov.mk_dist(2, fn(a) { [0.5, 0.5][a] }),
+            1,
+            @markov.idn(2),
+            2,
+            @markov.idn(2),
+            4,
+          ),
+        ) &&
+        @markov.query(dag, 0, 2, 1 << 1) &&
+        @markov.order(@markov.mk_kernel(2, 2, fn(_, _) { 0.5 }), @markov.idn(2))
+        is Some(_) &&
+        @markov.is_stochastic(@markov.indep(mu, mu)) &&
+        @markov.is_stochastic(@markov.lift(f, mu)) &&
+        @markov.fiberwise(@markov.FiberMap::{ ks: [f], }, @markov.FiberMap::{
+          ks: [@markov.random_kernel(3, 2, 184)],
+        }).ks.length() ==
+        1 &&
+        z(@markov.law_lens_getput(l)) &&
+        @markov.is_stochastic(
+          @markov.evolve(@markov.random_kernel(2, 4, 185), 2, 3),
+        ) &&
+        @markov.is_deterministic(@markov.det(2, [0, 1, 1]))
+      },
+    },
+    Thm::{
+      id: "T-dsl-2",
+      name: "底層 2：rewrite（圖重寫）/ view（zero-copy 視圖）",
+      ok: {
+        let e = @markov.EComp(
+          @markov.EId(3),
+          @markov.EAtom(@markov.random_kernel(3, 2, 186)),
+        )
+        let eo = @markov.rewrite(e)
+        let v = @markov.view(@markov.random_kernel(2, 5, 187), 1)
+        keq(@markov.eval(eo), @markov.eval(e)) &&
+        @markov.expr_size(eo) == 1 &&
+        v.len == 5
+      },
+    },
+    Thm::{
+      id: "T-wb",
+      name: "白箱：遮罩編碼工具（mask_size/rank_of/mask_bits）",
+      ok: @markov.mask_size(0) == 1 &&
+      @markov.mask_size(5) == 8 &&
+      @markov.rank_of(5, 5) == 3 &&
+      @markov.rank_of(4, 6) == 2 &&
+      @markov.mask_bits(5).length() == 2 &&
+      @markov.mask_bits(5)[0] == 0 &&
+      @markov.mask_bits(5)[1] == 2,
+    },
+  ]
+  let mut pass = 0
+  let mut fail = 0
+  for t in thms {
+    if t.id == "——" {
+      println("\n\{t.name}")
+    } else if t.ok {
+      pass = pass + 1
+      println("  ✓ \{t.id}  \{t.name}")
+    } else {
+      fail = fail + 1
+      println("  ✗ \{t.id}  \{t.name}")
+    }
+  }
+  println(
+    "\n════ 合計：\{pass + fail} 項定理，通過 \{pass}，失敗 \{fail} ════",
+  )
+  if fail > 0 {
+    println("!! 存在未閉合條目")
+  }
+}

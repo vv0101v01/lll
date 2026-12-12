@@ -1,0 +1,159 @@
+// 因果馬可夫毯與 d-分離定理（T-ca-1..3）
+
+///|
+test "T-ca-3 鏈/叉/撞點：d-分離經典模式" {
+  // 鏈 0→1→2
+  let chain = @markov.mk_dag(3, [(0, 1), (1, 2)])
+  assert_true(@markov.query(chain, 0, 2, 1 << 1), msg="鏈給定中間分離")
+  assert_true(!@markov.query(chain, 0, 2, 0), msg="鏈未給定相依")
+  // 叉 0←1→2
+  let fork = @markov.mk_dag(3, [(1, 0), (1, 2)])
+  assert_true(@markov.query(fork, 0, 2, 1 << 1), msg="叉給定共同因分離")
+  assert_true(!@markov.query(fork, 0, 2, 0), msg="叉未給定相依")
+  // 撞點 0→1←2
+  let collider = @markov.mk_dag(3, [(0, 1), (2, 1)])
+  assert_true(@markov.query(collider, 0, 2, 0), msg="撞點未給定分離")
+  assert_true(
+    !@markov.query(collider, 0, 2, 1 << 1),
+    msg="conditioning 撞點開啟",
+  )
+  assert_true(
+    @markov.query(collider, 0, 2, 1 << 0),
+    msg="conditioning 父（非後代）不開啟撞點",
+  )
+}
+
+///|
+test "T-ca-3 撞點後代 conditioning 也開啟（1→3）" {
+  let g = @markov.mk_dag(4, [(0, 1), (2, 1), (1, 3)])
+  assert_true(@markov.query(g, 0, 2, 0), msg="分離")
+  assert_true(!@markov.query(g, 0, 2, 1 << 3), msg="後代開啟撞點")
+  assert_true(@markov.query(g, 0, 2, 1 << 0), msg="conditioning 父不開啟")
+}
+
+///|
+test "T-ca-1 d-分離 ⟺ BN 條件獨立（soundness + completeness 實例）" {
+  // 鏈 0→1→2，全支援 CPD
+  let dag = @markov.mk_dag(3, [(0, 1), (1, 2)])
+  let cpd0 = @markov.mk_kernel(1, 2, fn(_, v) { if v == 0 { 0.3 } else { 0.7 } })
+  let cpd1 = @markov.mk_kernel(2, 2, fn(r, v) {
+    if r == 0 {
+      if v == 0 {
+        0.8
+      } else {
+        0.2
+      }
+    } else if v == 0 {
+      0.1
+    } else {
+      0.9
+    }
+  })
+  let cpd2 = @markov.mk_kernel(2, 2, fn(r, v) {
+    if r == 0 {
+      if v == 0 {
+        0.6
+      } else {
+        0.4
+      }
+    } else if v == 0 {
+      0.35
+    } else {
+      0.65
+    }
+  })
+  let j = @markov.bn_joint(dag, [cpd0, cpd1, cpd2])
+  assert_true(@markov.is_stochastic(j), msg="BN 聯合列隨機")
+  // soundness：d-分離 ⟹ CMI ≈ 0
+  check_close(@markov.cond_mi(j, 1, 4, 2), 0.0, 1.0e-9) // 0 ⊥ 2 | 1
+  // completeness 實例：未分離 ⟹ CMI > 0
+  assert_true(@markov.cond_mi(j, 1, 4, 0) > 1.0e-3, msg="鏈邊緣相依")
+  // 撞點圖：邊緣獨立、給定撞點相依
+  let col = @markov.mk_dag(3, [(0, 1), (2, 1)])
+  let b0 = @markov.mk_kernel(1, 2, fn(_, v) { if v == 0 { 0.4 } else { 0.6 } })
+  let b2 = @markov.mk_kernel(1, 2, fn(_, v) { if v == 0 { 0.55 } else { 0.45 } })
+  let b1 = @markov.mk_kernel(4, 2, fn(r, v) {
+    // 父升序 [0,2]：row = a0 + 2·a2（rank）
+    let a0 = r % 2
+    let a2 = r / 2
+    let p = if a0 == a2 { 0.75 } else { 0.25 }
+    if v == 0 {
+      p
+    } else {
+      1.0 - p
+    }
+  })
+  let jc = @markov.bn_joint(col, [b0, b1, b2])
+  check_close(@markov.cond_mi(jc, 1, 4, 0), 0.0, 1.0e-9) // 邊緣獨立
+  assert_true(@markov.cond_mi(jc, 1, 4, 2) > 1.0e-3, msg="給定撞點相依")
+}
+
+///|
+test "T-ca-2 馬可夫毯局部定理：v ⊥ non-desc∖MB | MB" {
+  // 圖 0→1, 1→2, 0→3；MB(2) = {1}
+  let dag = @markov.mk_dag(4, [(0, 1), (1, 2), (0, 3)])
+  let mb = @markov.blanket(dag, 2)
+  assert_true(mb == 1 << 1, msg="MB(2) = parents = {1}")
+  // non-desc 由 descendants 定義（含自身）；MB ∩ desc = ∅
+  let nd = @markov.descendants(dag, 1 << 2)
+  assert_true(nd == 1 << 2, msg="descendants(2) = {2}")
+  assert_true(
+    @markov.descendants(dag, 1 << 0) == 0b1111,
+    msg="descendants(0) = 全體",
+  )
+  assert_true((mb & nd) == 0, msg="毯與後代不相交")
+  assert_true(@markov.query(dag, 2, 0, mb), msg="2 ⊥ 0 | MB")
+  assert_true(@markov.query(dag, 2, 3, mb), msg="2 ⊥ 3 | MB")
+  assert_true(!@markov.query(dag, 2, 0, 0), msg="邊緣相依")
+  // 行為驗證（全支援 CPD）
+  let cpd0 = @markov.mk_kernel(1, 2, fn(_, v) {
+    if v == 0 {
+      0.45
+    } else {
+      0.55
+    }
+  })
+  let cpd1 = @markov.mk_kernel(2, 2, fn(r, v) {
+    if r == 0 {
+      if v == 0 {
+        0.7
+      } else {
+        0.3
+      }
+    } else if v == 0 {
+      0.25
+    } else {
+      0.75
+    }
+  })
+  let cpd2 = @markov.mk_kernel(2, 2, fn(r, v) {
+    if r == 0 {
+      if v == 0 {
+        0.62
+      } else {
+        0.38
+      }
+    } else if v == 0 {
+      0.31
+    } else {
+      0.69
+    }
+  })
+  let cpd3 = @markov.mk_kernel(2, 2, fn(r, v) {
+    if r == 0 {
+      if v == 0 {
+        0.85
+      } else {
+        0.15
+      }
+    } else if v == 0 {
+      0.2
+    } else {
+      0.8
+    }
+  })
+  let j = @markov.bn_joint(dag, [cpd0, cpd1, cpd2, cpd3])
+  check_close(@markov.cond_mi(j, 4, 1, 2), 0.0, 1.0e-9) // I(2;0|1)
+  check_close(@markov.cond_mi(j, 4, 8, 2), 0.0, 1.0e-9) // I(2;3|1)
+  assert_true(@markov.cond_mi(j, 4, 1, 0) > 1.0e-3, msg="邊緣 2,0 相依")
+}

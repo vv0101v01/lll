@@ -1,0 +1,105 @@
+// 圖重寫定理（T-rw-1..3）
+
+///|
+/// 型別導向隨機表達式產生器（可重現：由下標算術決定分支）。
+fn gen(i : Int32, o : Int32, depth : Int32, salt : Int32) -> @markov.Expr {
+  let c = (salt * 131 + i * 17 + o * 31 + depth * 7) % 6
+  if depth <= 0 {
+    return @markov.EAtom(@markov.random_kernel(i, o, salt + i * 5 + o * 3))
+  }
+  if c == 0 && i == o {
+    @markov.EId(i)
+  } else if c == 1 && o == i * i {
+    @markov.EDup(i)
+  } else if c == 2 && o == 1 {
+    @markov.EDisc(i)
+  } else if c == 3 {
+    let k = 1 + (salt + i * 3) % (i + o)
+    @markov.EComp(
+      gen(i, k, depth - 1, salt + 1),
+      gen(k, o, depth - 1, salt + 2),
+    )
+  } else if c == 4 && i >= 2 && o >= 2 {
+    let i1 = if i % 2 == 0 { 2 } else { 1 }
+    let i2 = i / i1
+    let o1 = if o % 2 == 0 { 2 } else { 1 }
+    let o2 = o / o1
+    @markov.EPar(
+      gen(i1, o1, depth - 1, salt + 3),
+      gen(i2, o2, depth - 1, salt + 4),
+    )
+  } else if c == 5 && i >= 2 {
+    let o1 = if o % 2 == 0 { 2 } else { 1 }
+    let o2 = o / o1
+    @markov.EFork(
+      gen(i, o1, depth - 1, salt + 5),
+      gen(i, o2, depth - 1, salt + 6),
+    )
+  } else {
+    @markov.EAtom(@markov.random_kernel(i, o, salt + i * 5 + o * 3))
+  }
+}
+
+///|
+test "T-rw-1/2 保義性與節點單調（隨機表達式性質測試）" {
+  for salt in 0..<40 {
+    let e = gen(2, 3, 3, salt)
+    let o = @markov.rewrite(e)
+    check_kernel(@markov.eval(o), @markov.eval(e), 1.0e-9)
+    assert_true(
+      @markov.expr_size(o) <= @markov.expr_size(e),
+      msg="節點數不增（salt=\{salt}：\{@markov.expr_size(e)} → \{@markov.expr_size(o)}）",
+    )
+  }
+}
+
+///|
+test "T-rw-2 單位冗餘與原子折疊嚴格下降" {
+  let a = @markov.EAtom(@markov.random_kernel(3, 2, 201))
+  let b = @markov.EAtom(@markov.random_kernel(2, 4, 202))
+  // id 消除 + 右結合 + 原子折疊
+  let e = @markov.EComp(
+    @markov.EComp(@markov.EId(3), a),
+    @markov.EComp(b, @markov.EId(4)),
+  )
+  let o = @markov.rewrite(e)
+  assert_true(@markov.expr_size(o) == 1, msg="折疊為單一原子")
+  check_kernel(@markov.eval(o), @markov.eval(e), 1.0e-9)
+  assert_true(@markov.expr_size(o) < @markov.expr_size(e), msg="嚴格下降")
+}
+
+///|
+test "T-rw-4 複製推送與餘單位重寫" {
+  // Δ;(f⊗g) → ⟨f,g⟩
+  let f = @markov.EAtom(@markov.random_kernel(2, 2, 211))
+  let g = @markov.EAtom(@markov.random_kernel(2, 3, 212))
+  let e1 = @markov.EComp(@markov.EDup(2), @markov.EPar(f, g))
+  let o1 = @markov.rewrite(e1)
+  match o1 {
+    @markov.EFork(_, _) => ()
+    _ => assert_true(false, msg="應重寫為 EFork")
+  }
+  check_kernel(@markov.eval(o1), @markov.eval(e1), 1.0e-9)
+  // (!⊗!)∘Δ → !
+  let e2 = @markov.EComp(
+    @markov.EDup(3),
+    @markov.EPar(@markov.EDisc(3), @markov.EDisc(3)),
+  )
+  let o2 = @markov.rewrite(e2)
+  match o2 {
+    @markov.EDisc(_) => ()
+    _ => assert_true(false, msg="應重寫為 EDisc")
+  }
+  check_kernel(@markov.eval(o2), @markov.eval(e2), 1.0e-9)
+  // (id⊗!)∘Δ → id
+  let e3 = @markov.EComp(
+    @markov.EDup(2),
+    @markov.EPar(@markov.EId(2), @markov.EDisc(2)),
+  )
+  let o3 = @markov.rewrite(e3)
+  match o3 {
+    @markov.EId(_) => ()
+    _ => assert_true(false, msg="應重寫為 EId")
+  }
+  check_kernel(@markov.eval(o3), @markov.eval(e3), 1.0e-9)
+}

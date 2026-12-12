@@ -1,0 +1,175 @@
+///|
+/// 圖重寫優化器（eDSL 底層加速語法 1/2）。
+/// 態射以表達式樹表示；`optimize` 自底向上套用保義重寫規則至不動點：
+///   R1 單位消除   id∘f → f、f∘id → id 消除
+///   R2 結合正規   左結合 → 右結合（正規形）
+///   R3 張量融合   (f₁∘g₁)⊗(f₂∘g₂) → (f₁⊗f₂)∘(g₁⊗g₂)；id⊗id → id
+///   R4 複製推送   Δ∘(f⊗g) → ⟨f,g⟩（copy-push，馬可夫範疇基本重寫）
+///   R5 餘單位     (!⊗!)∘Δ → id；(f⊗g)∘! 吸收為 !
+///   R6 原子折疊   atom∘atom → 單一 atom（矩陣乘法前移，求值節點 -1）
+/// 定理：
+///   T-rw-1 保義性：eval(optimize(e)) ≡ eval(e)（隨機表達式性質測試）。
+///   T-rw-2 單調性：節點數不增；對含單位冗餘/可折疊原子者嚴格下降。
+///   T-rw-3 右結合正規形與括號化無關（ denotation 不變，由 T-rw-1 覆蓋）。
+
+///|
+pub(all) enum Expr {
+  EId(Int32)
+  EAtom(Kernel)
+  EComp(Expr, Expr) // EComp(f, g) 表 g∘f（先 f 後 g）
+  EPar(Expr, Expr) // f ⊗ g
+  EFork(Expr, Expr) // ⟨f,g⟩（共輸入配對）
+  EDup(Int32) // Δ
+  EDisc(Int32) // !
+}
+
+///|
+/// 型別形狀 (輸入, 輸出)；不合即中止。
+pub fn shape(e : Expr) -> (Int32, Int32) {
+  match e {
+    EId(n) => (n, n)
+    EAtom(k) => (k.rows, k.cols)
+    EComp(f, g) => {
+      let (fi, fo) = shape(f)
+      let (gi, go) = shape(g)
+      if fo != gi {
+        abort("shape: EComp mismatch")
+      }
+      (fi, go)
+    }
+    EPar(f, g) => {
+      let (fi, fo) = shape(f)
+      let (gi, go) = shape(g)
+      (fi * gi, fo * go)
+    }
+    EFork(f, g) => {
+      let (fi, fo) = shape(f)
+      let (gi, go) = shape(g)
+      if fi != gi {
+        abort("shape: EFork common input required")
+      }
+      (fi, fo * go)
+    }
+    EDup(n) => (n, n * n)
+    EDisc(n) => (n, 1)
+  }
+}
+
+///|
+/// 求值（直接語意）。
+pub fn eval(e : Expr) -> Kernel {
+  match e {
+    EId(n) => idn(n)
+    EAtom(k) => k
+    EComp(f, g) => compose(eval(g), eval(f))
+    EPar(f, g) => tensor(eval(f), eval(g))
+    EFork(f, g) => pair(eval(f), eval(g))
+    EDup(n) => copy(n)
+    EDisc(n) => discard(n)
+  }
+}
+
+///|
+/// 表達式節點數（加速度量：節點 ∝ 求值工作量）。
+pub fn expr_size(e : Expr) -> Int32 {
+  match e {
+    EId(_) => 1
+    EAtom(_) => 1
+    EComp(f, g) => 1 + expr_size(f) + expr_size(g)
+    EPar(f, g) => 1 + expr_size(f) + expr_size(g)
+    EFork(f, g) => 1 + expr_size(f) + expr_size(g)
+    EDup(_) => 1
+    EDisc(_) => 1
+  }
+}
+
+///|
+/// 重寫至不動點（上限 8 輪；每輪自底向上）。
+pub fn optimize(e : Expr) -> Expr {
+  let mut cur = e
+  let mut changed = true
+  let mut rounds = 0
+  while changed && rounds < 8 {
+    let (nxt, ch) = rewrite_pass(cur)
+    cur = nxt
+    changed = ch
+    rounds = rounds + 1
+  }
+  cur
+}
+
+///|
+fn is_disc(e : Expr) -> Bool {
+  match e {
+    EDisc(_) => true
+    _ => false
+  }
+}
+
+///|
+fn is_idn_of(e : Expr, x : Int32) -> Bool {
+  match e {
+    EId(y) => y == x
+    _ => false
+  }
+}
+
+///|
+fn rewrite_pass(e : Expr) -> (Expr, Bool) {
+  match e {
+    EComp(f, g) => {
+      let (f2, c1) = rewrite_pass(f)
+      let (g2, c2) = rewrite_pass(g)
+      let sub = c1 || c2
+      match (f2, g2) {
+        (EId(_), _) => (g2, true) // R1
+        (_, EId(_)) => (f2, true) // R1
+        (EComp(a, b), c) => (EComp(a, EComp(b, c)), true) // R2
+        (EAtom(a), EAtom(b)) => (EAtom(compose(b, a)), true) // R6
+        (EPar(a, b), EPar(c, d)) => {
+          // R3 張量融合（逐因子形狀吻合才套用）
+          let ao = shape(a).1
+          let ci2 = shape(c).0
+          let bo = shape(b).1
+          let di = shape(d).0
+          if ao == ci2 && bo == di {
+            (EPar(EComp(a, c), EComp(b, d)), true)
+          } else {
+            (EComp(f2, g2), sub)
+          }
+        }
+        (EPar(p, _), EDisc(_)) => (EDisc(shape(p).0), true) // R5 (p⊗q);! = !
+        (EDup(x), EPar(p, q)) =>
+          // R5 餘單位優先；R4 複製推送（同域 Δ;(f⊗g) = ⟨f,g⟩）
+          if is_disc(p) && is_disc(q) {
+            (EDisc(x), true) // (!⊗!)∘Δ = !
+          } else if shape(p).0 == x && shape(q).0 == x {
+            if is_idn_of(p, x) && is_disc(q) {
+              (EId(x), true) // (id⊗!)∘Δ = id
+            } else if is_disc(p) && is_idn_of(q, x) {
+              (EId(x), true) // (!⊗id)∘Δ = id
+            } else {
+              (EFork(p, q), true) // R4
+            }
+          } else {
+            (EComp(f2, g2), sub)
+          }
+        _ => (EComp(f2, g2), sub)
+      }
+    }
+    EPar(f, g) => {
+      let (f2, c1) = rewrite_pass(f)
+      let (g2, c2) = rewrite_pass(g)
+      match (f2, g2) {
+        (EId(a), EId(b)) => (EId(a * b), true) // R3
+        _ => (EPar(f2, g2), c1 || c2)
+      }
+    }
+    EFork(f, g) => {
+      let (f2, c1) = rewrite_pass(f)
+      let (g2, c2) = rewrite_pass(g)
+      (EFork(f2, g2), c1 || c2)
+    }
+    _ => (e, false)
+  }
+}

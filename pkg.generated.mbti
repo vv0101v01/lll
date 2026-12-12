@@ -1,0 +1,305 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "markov"
+
+// Values
+pub fn ae(Kernel, Kernel, Kernel) -> Bool
+
+pub fn ae_eq(Kernel, Kernel, Kernel) -> Bool
+
+pub fn ae_gap(Kernel, Kernel, Kernel) -> Double
+
+pub fn ancestors(Dag, Int32) -> Int32
+
+pub fn assoc_l(Int32, Int32, Int32) -> Kernel
+
+pub fn assoc_r(Int32, Int32, Int32) -> Kernel
+
+pub fn at(Kernel, Int32, Int32) -> Double
+
+pub fn axiom_report() -> Array[String]
+
+pub fn bayes(Kernel, Kernel) -> Kernel
+
+pub fn bayes_lens(Kernel, Kernel) -> Lens
+
+pub fn behavior(Kernel, Int32, Int32) -> Kernel
+
+pub fn behavior_paths(Kernel, Int32, Int32) -> Kernel
+
+pub fn blackwell_le(Kernel, Kernel) -> Kernel?
+
+pub fn blanket(Dag, Int32) -> Int32
+
+pub fn bn_joint(Dag, Array[Kernel]) -> Kernel
+
+pub fn certify_inconsistent(Kernel, Int32, Kernel, Int32, Kernel, Int32) -> Bool
+
+pub fn certify_no_garbling(Kernel, Kernel) -> Bool
+
+pub fn ci_glue(Kernel, Int32, Kernel, Int32, Kernel, Int32) -> Kernel
+
+pub fn collect_marg(Kernel, Int32) -> Array[Double]
+
+pub fn compose(Kernel, Kernel) -> Kernel
+
+pub fn compose_into(Array[Double], Kernel, Kernel) -> Array[Double]
+
+pub fn cond_mi(Kernel, Int32, Int32, Int32) -> Double
+
+pub fn copy(Int32) -> Kernel
+
+pub fn d_separate(Dag, Int32, Int32, Int32) -> Bool
+
+pub fn dagger(Kernel, Kernel) -> Kernel
+
+pub fn dagger_iso(Kernel) -> Kernel
+
+pub fn descendants(Dag, Int32) -> Int32
+
+pub fn det(Int32, Array[Int32]) -> Kernel
+
+pub fn dirac(Int32, Int32) -> Kernel
+
+pub fn dis(Kernel, Int32) -> Disintegration
+
+pub fn discard(Int32) -> Kernel
+
+pub fn disintegrate(Kernel, Int32) -> Disintegration
+
+pub fn entropy(Kernel) -> Double
+
+pub fn entropy_rate(Kernel, Kernel) -> Double
+
+pub fn eval(Expr) -> Kernel
+
+pub fn eval_wiring(Wiring) -> Kernel
+
+pub fn evolve(Kernel, Int32, Int32) -> Kernel
+
+pub fn expr_size(Expr) -> Int32
+
+pub fn fam_id(Int32, Int32) -> Family
+
+pub fn fam_seq(Family, Family) -> Family
+
+pub fn fiber_class(Kernel) -> Array[Int32]
+
+pub fn fiber_id(Array[Int32]) -> FiberMap
+
+pub fn fiber_max_diff(FiberMap, FiberMap) -> Double
+
+pub fn fiber_seq(FiberMap, FiberMap) -> FiberMap
+
+pub fn fiberwise(FiberMap, FiberMap) -> FiberMap
+
+pub fn fst(Int32, Int32) -> Kernel
+
+pub fn garbling_const(Kernel, Kernel) -> Kernel?
+
+pub fn garbling_det(Kernel, Kernel) -> Kernel?
+
+pub fn garbling_push(Kernel, Kernel) -> Kernel?
+
+pub fn garbling_residual(Kernel, Kernel, Kernel) -> Double
+
+pub fn glue(Kernel, Int32, Kernel, Int32, Kernel, Int32) -> Kernel
+
+pub fn glue2(Kernel, Int32, Kernel, Int32) -> Kernel
+
+pub fn idn(Int32) -> Kernel
+
+pub fn indep(Kernel, Kernel) -> Kernel
+
+pub fn is_deterministic(Kernel) -> Bool
+
+pub fn is_stochastic(Kernel) -> Bool
+
+pub fn is_stochastic_iso(Kernel) -> Bool
+
+pub fn kl(Kernel, Kernel) -> Double
+
+pub fn kproduct(Kernel, Kernel) -> Kernel
+
+pub fn law_assoc(Kernel, Kernel, Kernel) -> Double
+
+pub fn law_copy_coassoc(Int32) -> Double
+
+pub fn law_copy_counit(Int32) -> Double
+
+pub fn law_copy_naturality(Kernel) -> Double
+
+pub fn law_copy_swap(Int32) -> Double
+
+pub fn law_discard_unique(Kernel) -> Double
+
+pub fn law_id_left(Kernel) -> Double
+
+pub fn law_id_right(Kernel) -> Double
+
+pub fn law_lens_getput(Lens) -> Double
+
+pub fn law_lens_putget(Lens) -> Double
+
+pub fn law_lens_putput(Lens) -> Double
+
+pub fn law_reassoc(Int32, Int32, Int32) -> Double
+
+pub fn law_swap_involute(Int32, Int32) -> Double
+
+pub fn law_tensor_functorial(Kernel, Kernel, Kernel, Kernel) -> Double
+
+pub fn law_tensor_unit(Kernel) -> Double
+
+pub fn layer_kernel(Array[Int32], Array[Kernel], Array[Int32]) -> Kernel
+
+pub fn lens(Int32, Int32, Kernel, Kernel) -> Lens
+
+pub fn lift(Kernel, Kernel) -> Kernel
+
+pub fn marginal(Kernel, Int32, Int32) -> Kernel
+
+pub fn mask_bits(Int32) -> Array[Int32]
+
+pub fn mask_size(Int32) -> Int32
+
+pub fn max_diff(Kernel, Kernel) -> Double
+
+pub fn mk_dag(Int32, Array[(Int32, Int32)]) -> Dag
+
+pub fn mk_det(Int32, Array[Int32]) -> Kernel
+
+pub fn mk_dist(Int32, (Int32) -> Double) -> Kernel
+
+pub fn mk_family(Int32, Array[Kernel]) -> Family
+
+pub fn mk_flat(Int32, Int32, Array[Double]) -> Kernel
+
+pub fn mk_kernel(Int32, Int32, (Int32, Int32) -> Double) -> Kernel
+
+pub fn mk_lens(Int32, Int32, Kernel, Kernel) -> Lens
+
+pub fn mutual_info(Kernel, Int32) -> Double
+
+pub fn normalize_rows(Kernel) -> Kernel
+
+pub fn optimize(Expr) -> Expr
+
+pub fn order(Kernel, Kernel) -> Kernel?
+
+pub fn pair(Kernel, Kernel) -> Kernel
+
+pub fn poly_system(Array[Double], Int32, Kernel) -> Kernel
+
+pub fn preserves_copy(Kernel) -> Bool
+
+pub fn projection_lens(Int32, Int32) -> Lens
+
+pub fn pushforward(Kernel, Kernel) -> Kernel
+
+pub fn query(Dag, Int32, Int32, Int32) -> Bool
+
+pub fn random_kernel(Int32, Int32, Int32) -> Kernel
+
+pub fn rank_of(Int32, Int32) -> Int32
+
+pub fn reconstruct(Disintegration, Int32) -> Kernel
+
+pub fn refines(Array[Int32], Array[Int32]) -> Bool
+
+pub fn restrict(Kernel, Int32, Int32) -> Kernel
+
+pub fn rewrite(Expr) -> Expr
+
+pub fn shape(Expr) -> (Int32, Int32)
+
+pub fn shared_param(Family, Family) -> Kernel
+
+pub fn snd(Int32, Int32) -> Kernel
+
+pub fn stationary(Kernel, Int32) -> Kernel
+
+pub fn step(Kernel, Int32) -> Kernel
+
+pub fn strength(Kernel, Kernel) -> Kernel
+
+pub fn swap(Int32, Int32) -> Kernel
+
+pub fn tensor(Kernel, Kernel) -> Kernel
+
+pub fn transpose(Kernel) -> Kernel
+
+pub fn transpose_into(Array[Double], Kernel) -> Array[Double]
+
+pub fn uniform(Int32) -> Kernel
+
+pub fn view(Kernel, Int32) -> ZView
+
+pub fn zget(ZView, Int32) -> Double
+
+pub fn zrow(Kernel, Int32) -> ZView
+
+pub fn zset(ZView, Int32, Double) -> Unit
+
+pub fn zsub(ZView, Int32, Int32, Int32) -> ZView
+
+// Errors
+
+// Types and methods
+pub(all) struct Dag {
+  n : Int32
+  par : Array[Array[Int32]]
+}
+
+pub(all) struct Disintegration {
+  marginal : Kernel
+  given : Kernel
+}
+
+pub(all) enum Expr {
+  EId(Int32)
+  EAtom(Kernel)
+  EComp(Expr, Expr)
+  EPar(Expr, Expr)
+  EFork(Expr, Expr)
+  EDup(Int32)
+  EDisc(Int32)
+}
+
+pub(all) struct Family {
+  p : Int32
+  ks : Array[Kernel]
+}
+
+pub(all) struct FiberMap {
+  ks : Array[Kernel]
+}
+
+pub(all) struct Kernel {
+  rows : Int32
+  cols : Int32
+  buf : Array[Double]
+}
+
+pub(all) struct Lens {
+  s : Int32
+  a : Int32
+  get : Kernel
+  put : Kernel
+}
+
+pub(all) struct Wiring {
+  sizes : Array[Int32]
+  layers : Array[Array[Kernel]]
+  perms : Array[Array[Int32]]
+}
+
+pub(all) struct ZView {
+  buf : Array[Double]
+  off : Int32
+  len : Int32
+  stride : Int32
+}
+
+// Type aliases
+
+// Traits

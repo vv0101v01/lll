@@ -1,0 +1,5 @@
+import {
+  "markov",
+}
+
+pkgtype(kind: "executable")
