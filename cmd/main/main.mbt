@@ -355,7 +355,7 @@ fn t3_fisher() -> Bool {
   let ns = @fep.e_fisher(2.0, [1.0, 0.0])
   approx(ns[0], 2.0) &&
   z(ns[1]) &&
-  z(@fep.natural_invariance_residual(1.0, 2.0, [0.3, -0.7])) &&
+  z(@fep.natural_invariance_residual(2.0, [0.3, -0.7])) &&
   @fep.plain_gradient_coord_witness([0.3, -0.7])
 }
 
@@ -386,25 +386,12 @@ fn t3_sync() -> Bool {
   let p3 = @markov.mk_kernel(3, 3, fn(i, j) {
     [0.6, 0.3, 0.1, 0.2, 0.5, 0.3, 0.1, 0.4, 0.5][i * 3 + j]
   })
-  let h3 = [1, 2, 0]
-  let q3 = @markov.mk_kernel(3, 3, fn(i, j) {
-    @markov.at(p3, h_inv(h3, i), h_inv(h3, j))
-  })
+  let q3 = @fep.conjugate(p3, [1, 2, 0])
   let r = @fep.e_sync(p3, q3)
   r is Some(_)
 }
 
 ///|
-fn h_inv(h : Array[Int32], i : Int32) -> Int32 {
-  let mut k = 0
-  while k < h.length() {
-    if h[k] == i {
-      return k
-    }
-    k = k + 1
-  }
-  abort("h_inv: not a permutation")
-}
 
 ///|
 fn t3_pc() -> Bool {

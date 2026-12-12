@@ -26,6 +26,8 @@ pub fn complexity(VarFree, @markov.Kernel) -> Double
 
 pub fn conditional_surprisal(@markov.Kernel, Int32, Int32) -> Double
 
+pub fn conjugate(@markov.Kernel, Array[Int32]) -> @markov.Kernel
+
 pub fn e_bethe(BetheChain) -> Double
 
 pub fn e_complex(VarFree, @markov.Kernel) -> Double
@@ -60,6 +62,8 @@ pub fn e_vfe(VarFree, @markov.Kernel, Int32) -> Double
 
 pub fn edsl3_export() -> Int32
 
+pub fn elbo_vfe(VarFree, @markov.Kernel, Int32) -> Double
+
 pub fn entropy_production_rate(@markov.Kernel, @markov.Kernel) -> Double
 
 pub fn epistemic_identity_residual(Fep, Int32) -> Double
@@ -72,7 +76,7 @@ pub fn fact(Int32) -> Int64
 
 pub fn find_sync(@markov.Kernel, @markov.Kernel) -> Array[Int32]?
 
-pub fn fisher_gaussian(Double, Double) -> Array[Double]
+pub fn fisher_gaussian(Double) -> Array[Double]
 
 pub fn fp_stationary_residual(Array[Double], Double, Double, Double) -> Double
 
@@ -130,11 +134,9 @@ pub fn mv2(Array[Double], Array[Double]) -> Array[Double]
 
 pub fn mv_row(Array[Double], Array[Double], Int32) -> Array[Double]
 
-pub fn natural_invariance_residual(Double, Double, Array[Double]) -> Double
+pub fn natural_invariance_residual(Double, Array[Double]) -> Double
 
 pub fn natural_step(Array[Double], Array[Double]) -> Array[Double]
-
-pub fn neg_evidence_bound(VarFree, @markov.Kernel, Int32) -> Double
 
 pub fn nth_perm(Int32, Int64) -> Array[Int32]
 

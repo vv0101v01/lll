@@ -32,6 +32,15 @@ test "T3-vfe-1 下界恆等式：F = KL(q‖post) − ln ν；q=post 等號；F 
   let p = @fep.vfe_post(v, 1)
   let nu = @fep.vfe_predict(v)
   close3(@fep.vfe(v, p, 1), -@math.ln(@markov.at(nu, 0, 1)), 1.0e-9)
+  // ELBO 恆等式：ELBO = −F = ln ν − KL(q‖post)；證據上界 ELBO ≤ ln ν；q = post 取等
+  for yy in 0..<v.y {
+    close3(@fep.elbo_vfe(v, q, yy), -@fep.vfe(v, q, yy), 1.0e-12)
+    assert_true(
+      @fep.elbo_vfe(v, q, yy) <= @math.ln(@markov.at(nu, 0, yy)) + 1.0e-9,
+      msg="ELBO ≤ ln ν（證據上界）",
+    )
+  }
+  close3(@fep.elbo_vfe(v, p, 1), @math.ln(@markov.at(nu, 0, 1)), 1.0e-9)
 }
 
 ///|

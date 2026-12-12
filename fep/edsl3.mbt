@@ -44,7 +44,7 @@ pub fn e_precision(gamma : Array[Double], e : Array[Double]) -> Double {
 ///|
 /// e_fisher —— 自然梯度步 F⁻¹g（高斯族費雪）。
 pub fn e_fisher(sig2 : Double, g : Array[Double]) -> Array[Double] {
-  natural_step(fisher_gaussian(0.0, sig2), g)
+  natural_step(fisher_gaussian(sig2), g)
 }
 
 ///|

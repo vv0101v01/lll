@@ -45,6 +45,20 @@ pub fn pc_free_energy(
 }
 
 ///|
+/// 自由能梯度 ∇F(x₀,x₁)（精度加權預測誤差形式）。
+fn pc_grad(
+  p : PCParams,
+  x0 : Double,
+  x1 : Double,
+  y : Double,
+) -> (Double, Double) {
+  let e0 = x0 - p.m0
+  let e1 = x1 - p.a * x0
+  let e2 = y - x1
+  (e0 / p.p0 - p.a * e1 / p.q, e1 / p.q - e2 / p.r)
+}
+
+///|
 /// 預測編碼迭代（步長 rate、n 步）：回傳末態 (x₀, x₁)。
 pub fn pc_iterate(
   p : PCParams,
@@ -58,11 +72,7 @@ pub fn pc_iterate(
   let mut x0 = p.m0
   let mut x1 = p.a * p.m0
   for _ in 0..<steps {
-    let e0 = x0 - p.m0
-    let e1 = x1 - p.a * x0
-    let e2 = y - x1
-    let g0 = e0 / p.p0 - p.a * e1 / p.q
-    let g1 = e1 / p.q - e2 / p.r
+    let (g0, g1) = pc_grad(p, x0, x1, y)
     x0 = x0 - rate * g0
     x1 = x1 - rate * g1
   }
@@ -97,16 +107,15 @@ pub fn pc_free_energy_rise(
   steps : Int32,
   rate : Double,
 ) -> Double {
+  if steps < 1 || rate <= 0.0 {
+    abort("pc_free_energy_rise: bad steps/rate")
+  }
   let mut x0 = p.m0
   let mut x1 = p.a * p.m0
   let mut fprev = pc_free_energy(p, x0, x1, y)
   let mut rise = -1.0e300
   for _ in 0..<steps {
-    let e0 = x0 - p.m0
-    let e1 = x1 - p.a * x0
-    let e2 = y - x1
-    let g0 = e0 / p.p0 - p.a * e1 / p.q
-    let g1 = e1 / p.q - e2 / p.r
+    let (g0, g1) = pc_grad(p, x0, x1, y)
     x0 = x0 - rate * g0
     x1 = x1 - rate * g1
     let f = pc_free_energy(p, x0, x1, y)

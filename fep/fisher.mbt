@@ -10,8 +10,8 @@
 ///     對照：一般梯度 ∇_φ L = J⁻ᵀ∇_θ L ≠ J·∇_θ L（非向量 → 坐標依賴見證）。
 
 ///|
-/// 費雪矩陣（2×2，row-major 長度 4）。
-pub fn fisher_gaussian(_mu : Double, sig2 : Double) -> Array[Double] {
+/// 費雪矩陣（2×2，row-major 長度 4）；高斯族費雪與 μ 無關（僅依 σ²）。
+pub fn fisher_gaussian(sig2 : Double) -> Array[Double] {
   if sig2 <= 0.0 {
     abort("fisher_gaussian: variance must be positive")
   }
@@ -55,17 +55,13 @@ pub fn natural_step(f : Array[Double], g : Array[Double]) -> Array[Double] {
 }
 
 ///|
-/// T3-fig-1 殘差：‖F_φ⁻¹g_φ − J⁻¹(F_θ⁻¹g_θ)‖_max。
+/// T3-fig-1 殘差：‖F_φ⁻¹g_φ − J·(F_θ⁻¹g_θ)‖_max（自然梯度逆變）。
 /// h(θ) = (θ₀ + 2θ₁, 3θ₀ + θ₁)（J = [[1,2],[3,1]]，非對稱 → 普通梯度不變性失效）。
-pub fn natural_invariance_residual(
-  mu : Double,
-  sig2 : Double,
-  g : Array[Double],
-) -> Double {
+pub fn natural_invariance_residual(sig2 : Double, g : Array[Double]) -> Double {
   if g.length() != 2 {
     abort("natural_invariance_residual: g must have length 2")
   }
-  let f = fisher_gaussian(mu, sig2)
+  let f = fisher_gaussian(sig2)
   let step = natural_step(f, g)
   // J = [[1,2],[3,1]]：det = −5、J⁻¹ = (1/det)·[[1,−2],[−3,1]]
   let jd = 1.0 * 1.0 - 2.0 * 3.0 // det = −5

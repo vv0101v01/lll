@@ -1,7 +1,8 @@
 ///|
 /// ---------------- 範疇3：貝特自由能 / 菊池自由能 ----------------
-/// 樹狀馬可夫鏈 A—B—C（節點勢 ψ、邊勢 ψ_AB、ψ_BC）：
-///   F_Bethe(b) = Σ_i Σ b_i ln b_i − Σ_e Σ b_e ln b_e
+/// 樹狀馬可夫鏈 A—B—C（節點勢 ψ、邊勢 ψ_AB、ψ_BC；樹熵 H = Σ_e H(b_e) − Σ_內部 H(b_i)，
+/// 葉節點熵已含於其唯一邊）：
+///   F_Bethe(b) = Σ_e Σ b_e ln b_e − Σ_內部 Σ b_i ln b_i
 ///               − Σ_i Σ b_i ln ψ_i − Σ_e Σ b_e ln ψ_e
 /// （菊池一階邊聚類展開於成對勢下與貝特同式。）
 /// 定理：
@@ -34,6 +35,32 @@ pub fn mk_bethe(
     p01.length() != k * k ||
     p12.length() != k * k {
     abort("mk_bethe: shape mismatch")
+  }
+  // 勢函數須為正（ln 定義域；防止 1e300 靜默路徑）
+  for v in u0 {
+    if v <= 0.0 {
+      abort("mk_bethe: potentials must be positive")
+    }
+  }
+  for v in u1 {
+    if v <= 0.0 {
+      abort("mk_bethe: potentials must be positive")
+    }
+  }
+  for v in u2 {
+    if v <= 0.0 {
+      abort("mk_bethe: potentials must be positive")
+    }
+  }
+  for v in p01 {
+    if v <= 0.0 {
+      abort("mk_bethe: potentials must be positive")
+    }
+  }
+  for v in p12 {
+    if v <= 0.0 {
+      abort("mk_bethe: potentials must be positive")
+    }
   }
   BetheChain::{ k, u0, u1, u2, p01, p12, }
 }
@@ -76,9 +103,11 @@ pub fn bethe_messages(c : BetheChain) -> (Array[Double], Array[Double]) {
 }
 
 ///|
-/// 由消息構造一致信念族 (b0, b1, b2, b01, b12)：
-///   b1 ∝ m_AB·m_CB；b01(i,j) ∝ ψ_A(i)ψ_AB(i,j)m_AB(j)；
-///   b0(i) = Σ_j b01；b12 同構；b2 = Σ_i b12。
+/// 由消息構造一致信念族 (b0, b1, b2, b01, b12)（任意正消息下邊緣相容）：
+///   b1 ∝ ψ_B·m_AB·m_CB（含節點勢 ψ_B）；
+///   b01(i,j) = b1(j)·ψ_A(i)ψ_AB(i,j)/m_AB(j)（Σ_i 恰 = b1）；
+///   b12(j,l) = b1(j)·ψ_BC(j,l)ψ_C(l)/m_CB(j)（Σ_l 恰 = b1）；
+///   b0 = Σ_j b01；b2 = Σ_j b12。
 pub fn bethe_beliefs(
   c : BetheChain,
   mab : Array[Double],
@@ -207,16 +236,11 @@ pub fn bethe_variation_witness(c : BetheChain, scale : Double) -> Bool {
   if scale <= 0.0 {
     abort("bethe_variation_witness: scale must be positive")
   }
-  // 擾動消息 A→B：mab'(j) = mab(j)·(1 + scale·(−1)^j)
+  // 擾動消息 A→B：mab'(j) = mab(j)·exp(±scale)（恆正；任意 scale 皆為有效競爭者）
   let mab = Array::makei(c.k, fn(j) {
     let sgn = if j % 2 == 0 { 1.0 } else { -1.0 }
-    mab0[j] * (1.0 + scale * sgn)
+    mab0[j] * @math.exp(scale * sgn)
   })
-  for j in 0..<c.k {
-    if mab[j] <= 0.0 {
-      return true // 非法擾動方向：視作滿足
-    }
-  }
   let (b0, b1, b2, b01, b12) = bethe_beliefs(c, mab, mcb0)
   let f = bethe_free_energy(c, b0, b1, b2, b01, b12)
   f >= -@math.ln(bethe_z(c)) - 1.0e-9

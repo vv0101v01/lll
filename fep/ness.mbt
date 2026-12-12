@@ -75,7 +75,9 @@ pub fn stationary(p : @markov.Kernel) -> @markov.Kernel {
     a[n - 1][j] = 1.0
   }
   b[n - 1] = 1.0
-  @markov.mk_dist(n, fn(i) { solve_linear(a, b)[i] })
+  // 只求解一次（原實作在 mk_dist 閉包內重解 n 次，O(n⁴) 浪費）
+  let pi = solve_linear(a, b)
+  @markov.mk_dist(n, fn(i) { pi[i] })
 }
 
 ///|

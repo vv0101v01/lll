@@ -6,9 +6,7 @@ test "T3-sync-1 共軛對 ↔ 同步映射殘差 0；非共軛 → None（窮盡
   let p = @markov.mk_kernel(3, 3, fn(i, j) {
     [0.6, 0.3, 0.1, 0.2, 0.5, 0.3, 0.1, 0.4, 0.5][i * 3 + j]
   })
-  let q = @markov.mk_kernel(3, 3, fn(i, j) {
-    @markov.at(p, h_inv3(i), h_inv3(j))
-  })
+  let q = @fep.conjugate(p, [1, 2, 0])
   let found = @fep.find_sync(p, q)
   assert_true(found is Some(_), msg="共軛 → 找到同步映射")
   match found {
@@ -24,16 +22,6 @@ test "T3-sync-1 共軛對 ↔ 同步映射殘差 0；非共軛 → None（窮盡
 }
 
 ///|
-fn h_inv3(i : Int32) -> Int32 {
-  // h = [1,2,0]：h(0)=1, h(1)=2, h(2)=0；逆 h⁻¹(0)=2, h⁻¹(1)=0, h⁻¹(2)=1
-  match i {
-    0 => 2
-    1 => 0
-    2 => 1
-    _ => abort("h_inv3: out of range")
-  }
-}
-
 // 預測編碼（T3-pc-1）
 
 ///|

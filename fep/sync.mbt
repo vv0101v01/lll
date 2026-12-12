@@ -43,7 +43,28 @@ pub fn nth_perm(n : Int32, k : Int64) -> Array[Int32] {
 }
 
 ///|
-/// 同步殘差：max_{i,j} |P[i][j] − Q[h(i)][h(j)]|。
+/// 共軛構造：給定置換 h，Q = h∘P∘h⁻¹（即 Q[h(i)][h(j)] = P[i][j]）。
+/// h 非置換 → abort（明確契約，避免索引陷阱）。
+pub fn conjugate(p : @markov.Kernel, h : Array[Int32]) -> @markov.Kernel {
+  let n = p.rows
+  if p.cols != n || h.length() != n {
+    abort("conjugate: shape mismatch")
+  }
+  let inv = Array::make(n, 0)
+  let used = Array::make(n, false)
+  for i in 0..<n {
+    let hi = h[i]
+    if hi < 0 || hi >= n || used[hi] {
+      abort("conjugate: h is not a permutation")
+    }
+    used[hi] = true
+    inv[hi] = i
+  }
+  @markov.mk_kernel(n, n, fn(a, b) { @markov.at(p, inv[a], inv[b]) })
+}
+
+///|
+/// 同步殘差：max_{i,j} |P[i][j] − Q[h(i)][h(j)]|（h 元素須在 [0,n)）。
 pub fn sync_residual(
   h : Array[Int32],
   p : @markov.Kernel,
@@ -52,6 +73,11 @@ pub fn sync_residual(
   let n = p.rows
   if h.length() != n || q.rows != n {
     abort("sync_residual: shape mismatch")
+  }
+  for i in 0..<n {
+    if h[i] < 0 || h[i] >= n {
+      abort("sync_residual: h out of range")
+    }
   }
   let mut m = 0.0
   for i in 0..<n {

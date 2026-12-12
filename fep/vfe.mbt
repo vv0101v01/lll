@@ -75,18 +75,16 @@ pub fn vfe(v : VarFree, q : @markov.Kernel, yy : Int32) -> Double {
 }
 
 ///|
-/// 負證據下界（ELBO）：ln ν(y) − F(q; y)（應 ≥ 0）。
-pub fn neg_evidence_bound(
-  v : VarFree,
-  q : @markov.Kernel,
-  yy : Int32,
-) -> Double {
+/// ELBO（邊際似然下界）：ELBO = −F(q;y) = ln ν(y) − KL(q‖post_y) ≤ ln ν(y)
+/// （log 為證據上界；q = post_y 時取等）。舊實作 lnν − F = 2lnν − KL 為誤，已修正。
+pub fn elbo_vfe(v : VarFree, q : @markov.Kernel, yy : Int32) -> Double {
   let nu = vfe_predict(v)
   let w = @markov.at(nu, 0, yy)
   if w <= 1.0e-300 {
-    abort("neg_evidence_bound: zero marginal evidence")
+    abort("elbo_vfe: zero marginal evidence")
   }
-  @math.ln(w) - vfe(v, q, yy)
+  // −F；恆等檢查：= ln ν − KL(q‖post)
+  -vfe(v, q, yy)
 }
 
 ///|

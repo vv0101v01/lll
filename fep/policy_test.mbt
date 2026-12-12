@@ -59,11 +59,11 @@ test "T3-val-2 策略選擇算法：argmin G 與 argmax(V_e+V_p) 可執行" {
 test "T3-fig-1 自然梯度重參數化不變性；普通梯度坐標依賴見證" {
   let g = [0.3, -0.7]
   assert_true(
-    @fep.natural_invariance_residual(1.0, 2.0, g) < 1.0e-12,
+    @fep.natural_invariance_residual(2.0, g) < 1.0e-12,
     msg="不變性",
   )
   assert_true(
-    @fep.natural_invariance_residual(-0.5, 0.25, [1.2, 0.4]) < 1.0e-12,
+    @fep.natural_invariance_residual(0.25, [1.2, 0.4]) < 1.0e-12,
     msg="不變性 2",
   )
   assert_true(@fep.plain_gradient_coord_witness(g), msg="普通梯度非不變")
