@@ -26,9 +26,274 @@ fn z(v : Double) -> Bool {
 }
 
 ///|
+
+// ————— 範疇2 條目（每函式 = 一項可執行定理驗證）—————
+
+fn t2_ac() -> Bool {
+  // 等變：p∘σ = τ∘p 與迭代閉合（共軛構造）
+  let s2 = @markov.mk_det(2, [1, 0])
+  let p = @markov.mk_det(2, [1, 0])
+  let tau = @optics.conjugate_action(s2, p)
+  z(@optics.action_hom_residual(s2, tau, p)) &&
+  z(@optics.action_iter_residual(p, s2, tau, 3))
+}
+
+///|
+fn t2_pd() -> Bool {
+  // 重參數化 2-態射：恆等 cell 與共軛方塊
+  let f = @optics.mk_param1(2, 3, 2, @markov.random_kernel(4, 6, 21))
+  if !z(@optics.repar2_residual(@markov.idn(2), f, f)) {
+    return false
+  }
+  let v = @markov.mk_det(2, [1, 0])
+  let g = @optics.repar1_via(v, f)
+  @optics.repar2(v, f, g)
+}
+
+///|
+fn t2_op() -> Bool {
+  // 雙向光學合成封閉
+  let l = @markov.projection_lens(2, 3)
+  let l2 = @markov.mk_lens(
+    2,
+    2,
+    @markov.idn(2),
+    @markov.mk_kernel(4, 2, fn(r, c) { if c == r % 2 { 1.0 } else { 0.0 } }),
+  )
+  z(@optics.lens_law_max(@optics.comp_lens(l, l2)))
+}
+
+///|
+fn t2_co() -> Bool {
+  // 餘端：連通 zigzag 單類、分離兩類
+  let seed = @optics.CoendData::{ n: 2, pts: [1, 1], edges: [], }
+  let d1 = @optics.CoendData::{
+    n: 2,
+    pts: [1, 1],
+    edges: @optics.dina_pairs(seed, 0, 1, [0], [0]),
+  }
+  let d2 = @optics.CoendData::{ n: 2, pts: [1, 1], edges: [], }
+  @optics.n_classes(@optics.coend_classes(d1)) == 1 &&
+  @optics.n_classes(@optics.coend_classes(d2)) == 2
+}
+
+///|
+fn t2_rs() -> Bool {
+  let mu = @markov.mk_dist(3, fn(x) { [0.3, 0.4, 0.3][x] })
+  let f = @markov.random_kernel(3, 4, 22)
+  let c = @optics.remember(mu, f)
+  z(@optics.total_probability_residual(c)) &&
+  z(@optics.bayes_identity_residual(c))
+}
+
+///|
+fn t2_tm() -> Bool {
+  let iso = @optics.tambara_iso(2, 3, 2)
+  let inv = @optics.tambara_inv(2, 3, 2)
+  keq(@markov.compose(inv, iso), @markov.idn(3 * 2 * 2)) &&
+  z(@optics.tambara_natural_residual(2, 3, 2, @markov.random_kernel(2, 3, 23)))
+}
+
+///|
+fn t2_sx() -> Bool {
+  let put = @markov.mk_kernel(4, 2, fn(r, c) {
+    if c == r % 2 {
+      1.0
+    } else {
+      0.0
+    }
+  })
+  let l = @markov.mk_lens(2, 2, @markov.idn(2), put)
+  let fl = @optics.mk_fiber_lens([2, 2], [2, 2], [l, l])
+  z(@optics.fiber_lens_residual(fl))
+}
+
+///|
+fn t2_gr() -> Bool {
+  let put = @markov.mk_kernel(4, 2, fn(r, c) {
+    if c == r % 2 {
+      1.0
+    } else {
+      0.0
+    }
+  })
+  let l = @markov.mk_lens(2, 2, @markov.idn(2), put)
+  let fl = @optics.mk_fiber_lens([2, 2], [2, 2], [l, l])
+  z(@optics.groth_structure_residual(fl)) &&
+  z(@optics.lens_law_max(@optics.groth_total(fl)))
+}
+
+///|
+fn t2_ex() -> Bool {
+  let mu = @markov.mk_dist(4, fn(x) { [0.1, 0.2, 0.3, 0.4][x] })
+  let d = @optics.mk_exact(mu, @markov.random_kernel(4, 3, 24))
+  let dd = @optics.mk_exact(mu, @markov.mk_det(2, [0, 1, 0, 1]))
+  z(@optics.ex_getput_residual(d)) &&
+  z(@optics.ex_putget_residual(dd)) &&
+  @optics.ex_putget_residual(d) > 1.0e-3 // 反證法：噪聲破壞 PutGet
+}
+
+///|
+fn t2_vb() -> Bool {
+  let mu = @markov.mk_dist(3, fn(x) { [0.4, 0.3, 0.3][x] })
+  let o = @markov.random_kernel(3, 2, 25)
+  let eb = @optics.mk_exact(mu, o)
+  let p = @optics.ex_post(eb, 0)
+  let q = @markov.mk_dist(3, fn(x) { [0.5, 0.25, 0.25][x] })
+  let gap = @optics.elbo_gap(mu, o, 0, q)
+  z((gap - @optics.kl_q_post(mu, o, 0, q)).abs()) &&
+  z(@optics.elbo_gap(mu, o, 0, p)) &&
+  @optics.elbo_gap(mu, o, 1, @optics.project_to_support(p, 0b011)) > 1.0e-4
+}
+
+///|
+fn t2_po() -> Bool {
+  let get = @markov.mk_kernel(4, 2, fn(r, c) {
+    if c == r / 2 {
+      1.0
+    } else {
+      0.0
+    }
+  })
+  let put = @markov.mk_kernel(8, 4, fn(r, c) {
+    if c == r % 2 * 2 + r / 2 % 2 {
+      1.0
+    } else {
+      0.0
+    }
+  })
+  let l = @optics.mk_popt(2, 2, 2, get, put)
+  let bad = @optics.mk_popt(
+    2,
+    2,
+    2,
+    get,
+    @markov.mk_kernel(8, 4, fn(r, c) {
+      if c == (r + 1) % 4 {
+        1.0
+      } else {
+        0.0
+      }
+    }),
+  )
+  z(@optics.popt_law_max(l)) && @optics.popt_law_max(bad) > 1.0e-3
+}
+
+///|
+fn t2_fb() -> Bool {
+  let mu = @markov.mk_dist(4, fn(x) { [0.25, 0.25, 0.25, 0.25][x] })
+  let o = @markov.random_kernel(4, 3, 26)
+  let l = @optics.mk_feedback(
+    @optics.mk_exact(mu, o),
+    @markov.mk_dist(4, fn(x) { [0.7, 0.1, 0.1, 0.1][x] }),
+  )
+  z((@optics.fb_bridge_lhs(l) - @optics.fb_bridge_rhs(l)).abs()) &&
+  z(@optics.fb_bridge_residual(l, 1))
+}
+
+///|
+fn t2_dy() -> Bool {
+  let put = @markov.mk_kernel(8, 4, fn(r, c) {
+    if c == r / 2 / 2 * 2 + r % 2 {
+      1.0
+    } else {
+      0.0
+    }
+  })
+  let mk = fn() -> @optics.DynLens {
+    @optics.mk_dyn(
+      4,
+      2,
+      4,
+      @markov.mk_det(2, [0, 1, 0, 1]),
+      put,
+      @markov.mk_det(4, [0, 1, 2, 3]),
+    )
+  }
+  let l = mk()
+  let g = mk()
+  z(@optics.dyn_law_max(l)) &&
+  z(@optics.dyn_trace_residual(l, g, 3)) &&
+  z(@optics.dyn_reopen_law_max(l))
+}
+
+///|
+fn t2_pf1() -> Bool {
+  // 行主序命中率 > stride；率和 = 1
+  let rm = Array::make(8, 0.0)
+  for i in 0..<8 {
+    rm[i] = (i * 8).to_double()
+  }
+  let st = Array::make(8, 0.0)
+  for i in 0..<8 {
+    st[i] = (i * 4 * 8).to_double()
+  }
+  let (h1, m1) = @optics.cl_stats(rm, 4, 4)
+  let (h2, m2) = @optics.cl_stats(st, 4, 1)
+  h1 > h2 && approx(h1 + m1, 1.0) && approx(h2 + m2, 1.0)
+}
+
+///|
+fn t2_pf2() -> Bool {
+  let src = Array::make(10, 0.0)
+  for i in 0..<10 {
+    src[i] = (i * 7).to_double()
+  }
+  let out = @optics.dma_stage(src, 2, 6, Array::make(4, -1.0), 3)
+  if out.length() != 6 {
+    return false
+  }
+  let mut ok = true
+  for i in 0..<6 {
+    if out[i] != src[2 + i] {
+      ok = false
+    }
+  }
+  ok
+}
+
+///|
+fn t2_pf3() -> Bool {
+  let b = @optics.mk_dbl_buf(3)
+  @optics.write_active(b, 0, 9.5)
+  @optics.swap_buf(b)
+  approx(b.back[0], 9.5) && approx(b.front[0], 0.0)
+}
+
+///|
+fn t2_edsl() -> Bool {
+  // 17 種語法抽樣（全 17 之完整 smoke 見 optics/edsl2_test.mbt）
+  let mu = @markov.mk_dist(3, fn(x) { [0.2, 0.5, 0.3][x] })
+  let f = @markov.random_kernel(3, 4, 27)
+  z(@optics.e_action(@markov.idn(3), @markov.idn(4), f)) &&
+  z(@optics.e_residual(mu, f)) &&
+  z(
+    @optics.e_optic(
+      @markov.projection_lens(2, 3),
+      @markov.mk_lens(
+        2,
+        2,
+        @markov.idn(2),
+        @markov.mk_kernel(4, 2, fn(r, c) { if c == r % 2 { 1.0 } else { 0.0 } }),
+      ),
+    ),
+  ) &&
+  ({
+    let arr = Array::make(4, 0.0)
+    for i in 0..<4 {
+      arr[i] = (i * 8).to_double()
+    }
+    let (h, m) = @optics.e_cl(arr, 2, 2)
+    h + m > 0.999
+  })
+}
+
+// ————— 範疇2 條目插入 —————
+
+///|
 fn main {
   println(
-    "════ 馬可夫範疇 · 14 種 eDSL 語法定理報告 ════",
+    "════ 馬可夫範疇 · 定理報告（範疇1 14 eDSL + 範疇2 17 eDSL）════",
   )
   let thms = [
     // —— 公理層（局部可執行公理套件；不公設 copy 自然性）——
@@ -1179,6 +1444,97 @@ fn main {
       @markov.mask_bits(5).length() == 2 &&
       @markov.mask_bits(5)[0] == 0 &&
       @markov.mask_bits(5)[1] == 2,
+    },
+    // —— 範疇2：參數化態射、雙向光學與貝氏透鏡（17 eDSL 對應 17 條目）——
+    Thm::{
+      id: "——",
+      name: "範疇2 · 參數化態射與雙向光學",
+      ok: true,
+    },
+    Thm::{
+      id: "T2-ac",
+      name: "作用範疇：等變殘差與共軛自同構",
+      ok: t2_ac(),
+    },
+    Thm::{
+      id: "T2-pd",
+      name: "參數化雙範疇：重參數化 2-態射封閉",
+      ok: t2_pd(),
+    },
+    Thm::{
+      id: "T2-op",
+      name: "單態/雙向光學：合成封閉（get 確定）",
+      ok: t2_op(),
+    },
+    Thm::{
+      id: "T2-co",
+      name: "餘端與雙自然性：π₀ 實例",
+      ok: t2_co(),
+    },
+    Thm::{
+      id: "T2-rs",
+      name: "殘差物件：全概率復原 + 貝氏恆等",
+      ok: t2_rs(),
+    },
+    Thm::{
+      id: "T2-tm",
+      name: "坦巴拉模組：同構 + 自然性",
+      ok: t2_tm(),
+    },
+    Thm::{
+      id: "T2-sx",
+      name: "狀態索引範疇：纖維族律",
+      ok: t2_sx(),
+    },
+    Thm::{
+      id: "T2-gr",
+      name: "格羅滕迪克構造：結構映射 + 總空間律",
+      ok: t2_gr(),
+    },
+    Thm::{
+      id: "T2-ex",
+      name: "精確貝氏透鏡：精確性 + 反證法見證",
+      ok: t2_ex(),
+    },
+    Thm::{
+      id: "T2-vb",
+      name: "變分貝氏：ELBO 恆等式 + 機率法見證",
+      ok: t2_vb(),
+    },
+    Thm::{
+      id: "T2-po",
+      name: "參數化光學：三律 + 破壞見證",
+      ok: t2_po(),
+    },
+    Thm::{
+      id: "T2-fb",
+      name: "散度反饋：橋恆等式 + τ=1 精確",
+      ok: t2_fb(),
+    },
+    Thm::{
+      id: "T2-dy",
+      name: "動態透鏡：三律 + 軌跡不變量 + 重開",
+      ok: t2_dy(),
+    },
+    Thm::{
+      id: "T2-pf-1",
+      name: "Cache Line：行主序 > stride",
+      ok: t2_pf1(),
+    },
+    Thm::{
+      id: "T2-pf-2",
+      name: "DMA 分段：= 直接複製（無撕裂）",
+      ok: t2_pf2(),
+    },
+    Thm::{
+      id: "T2-pf-3",
+      name: "雙緩衝：swap 零拷貝切換",
+      ok: t2_pf3(),
+    },
+    Thm::{
+      id: "T2-edsl",
+      name: "範疇2 eDSL 17 語法（抽樣）",
+      ok: t2_edsl(),
     },
   ]
   let mut pass = 0

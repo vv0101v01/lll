@@ -170,6 +170,96 @@ fiberwise/lens/evolve/det）+ 2 種底層加速（rewrite 圖重寫、view zero-
 
 ---
 
+## 13. 範疇2 · 作用範疇與參數化雙範疇（`optics/action.mbt`、`pdouble.mbt`）
+
+以範疇1 馬可夫公理為基底的態射層：
+
+- **作用範疇**：對自同構 σ、τ，f 等變 ⇔ `f∘σ = τ∘f`（T2-ac-1 殘差 = 0）；
+  迭代 n 次閉合（T2-ac-2，n ≤ 8）；共軛構造 `conjugate = p∘σ∘p⁻¹` 自動等變。
+- **參數化雙範疇**：`Param1 f : X×P → Y×P`；2-態射 v : f ⇒ g ⇔
+  `(id_Y⊗v)∘f = g∘(id_X⊗v)`（T2-pd-1 恆等、T2-pd-2 重參數化共軛方塊與垂直黏合、
+  T2-pd-3 非交換方塊被殘差檢出）；`repar1_via` 由參數同構構造 g。
+
+## 14. 單態光學與雙向光學（`optics/optic.mbt`）
+
+- `MonoOptic`（僅 get）忘卻函子 `mono_of : Lens → MonoOptic` 保 get 與合成
+  （T2-op-3）；雙向合成 `comp_lens` **要求兩 get 確定**（確定性定理的應用），
+  put 按核積公式黏合，合成後三律殘差 = 0（T2-op-2）；`lens_law_max` 回報
+  GetPut/PutGet/PutPut 三律殘差最大值（T2-op-1）。
+
+## 15. 餘端與雙自然性（`optics/coend.mbt`）
+
+有限 profunctor P 的餘端 `∫^c P(c,c) = ∐_c P(c,c)/~`，~ 由雙自然性配對
+`dina_pairs` 生成，union-find 求商（T2-co-2：連通 zigzag → 單類、分離 → 兩類 = π₀）。
+泛性質（T2-co-1）：h 常數於同類 ⇔ 存在唯一因子 `coend_factor`（機械驗證唯一性
+由商映射滿射保證）；非雙自然 h 無因子（反例可計算）。
+
+## 16. 殘差物件與上下文記憶（`optics/residual.mbt`）
+
+`Ctx = (μ 先驗, f 似然)`：`remember` 保留似然、`update(y)` 以觀測重加權先驗、
+`recall` 回憶不變。定理：T2-rs-1 全概率復原 `Σ_y ν(y)·後驗_y = μ`；
+T2-rs-2 逐點貝氏恆等式（與範疇1 T-bayes 跨模組閉環）。
+
+## 17. 坦巴拉模組（`optics/tambara.mbt`）
+
+固定 D 的分配律同構 `iso_{x,y} = id_x ⊗ swap(y,d) : x*y*d ≅ x*d*y`：
+T2-tm-1 與逆皆為恆等；T2-tm-2 對 g : y→y′ 自然（方塊交換殘差 = 0）。
+
+## 18. 狀態索引範疇（`optics/six.mbt`）
+
+`FiberLens`：索引族 {L_i : S_i → A_i}（範疇1 Lens 為底）。T2-sx-1 逐點律 =
+max_i 纖維殘差，合法族逐點合成仍合法；T2-sx-2 忘卻索引逐點給出總空間律（接 §19）。
+
+## 19. 格羅滕迪克構造與透鏡（`optics/groth.mbt`）
+
+總空間透鏡 `∫L : Σ_i S_i → A`（值型常值，put 留同纖維 = 射影纖維化）：
+T2-gr-1 總 get 切片 = 纖維 get；T2-gr-2 ∫(id 族) = 標籤射影型透鏡；
+T2-gr-3 合法族 ⇔ 總空間合法（雙向，破壞纖維 → 總空間殘差 > 0 見證）。
+
+## 20. 精確貝氏透鏡（`optics/blex.mbt`）
+
+狀態 = 先驗 μ；get = 預測 ν = μ∘o；put(ν′) = 混合後驗 Σ_y ν′(y)·post_y。
+T2-ex-1 精確性 `put(get(μ)) = μ`（全概率 = GetPut）；T2-ex-2 **反證法**：
+確定觀測 PutGet 殘差 = 0，噪聲觀測 > 1e-3——假設 PutGet 成立與計算矛盾。
+
+## 21. 變分／近似貝氏透鏡（`optics/bvar.mbt`）
+
+T2-vb-1 ELBO 落界恒等式 `ln ν(y) − ELBO(q) = KL(q‖p) ≥ 0`（反向 KL——變分方向），
+q = p 等號；T2-vb-2 **機率法**：隨機實例上，真子族 Q_S 中由 `project_to_support(p,S)`
+見證嚴格次優 q（gap = KL(q‖p) > 0）。
+
+## 22. 參數化光學（`optics/popt.mbt`）
+
+`get : S×P → A`、`put : S×P×A → S×P`（參數隨 put 演化 = 記憶）。T2-po-1 三律
+（狀態 = S×P 的透鏡律，含參數位）；T2-po-2 參數同構重參數化後三律殘差不變。
+
+## 23. 拉回預測誤差與散度反饋（`optics/fb.mbt`）
+
+橋接路徑 `p_τ(x|y) ∝ p(x|y)^τ·q(x)^(1−τ)`（對數權重穩定歸一化）。
+T2-fb-1 τ=1 = 精確後驗；T2-fb-2 **橋恆等式**
+`E_{y∼ν}[KL(p_y‖q)] = H(μ) + KL(μ‖q) − H(X|Y)`；T2-fb-3 τ↑1 誤差 → 0（收斂）。
+
+## 24. 動態透鏡與開放系統介面（`optics/dynamic.mbt`）
+
+`DynLens{obs, put, step}`。T2-dy-1 三律；T2-dy-2 雙模擬 = {同觀測} ∧ {put 逐點同}
+的最大不動點（**餘歸納**：迭代 ≤ x·x′+1 收斂）；T2-dy-3 重新打開（標籤化狀態：
+PutGet/PutPut 全空間、GetPut 於一致子空間 ⇔ 原律）；T2-dy-4 深度 k 軌跡不變量
+（雙模擬 ⇒ obs/next 軌跡一致，有限見證）。
+
+## 25. 底層優化三件套（`optics/perf.mbt`）
+
+- **T2-pf-1 Cache Line**：行主序 vs stride 遊走命中率可計算，行主序 > stride；
+- **T2-pf-2 DMA 分段預取**：分段 staging 搬運 ≡ 直接複製（逐位元相等、無撕裂）；
+- **T2-pf-3 雙緩衝**：front 寫入、`swap` 引用交換零拷貝（ping-pong 保持）。
+
+## 26. 範疇2 eDSL 17 種語法（`optics/edsl2.mbt`）
+
+見 README 表。14 高階（e_action/e_pdouble/e_repar2/e_optic/e_coend/e_residual/
+e_tambara/e_six/e_groth/e_blex/e_bvar/e_popt/e_fb/e_dyn）+ 3 底層（e_cl/e_dma/e_db）。
+驗證：`optics/edsl2_test.mbt` 全 17 冒煙與定理報告 T2-edsl。
+
+---
+
 ## 編碼約定（三套，跨界必須轉換）
 
 1. **全域位元遮罩**（joint/cond_mi/restrict/glue/blanket）：
@@ -184,10 +274,12 @@ CI 點黏合 A=bit0, B=bit1, C=bit2。
 
 ## 驗證策略（邏輯閉環自洽）
 
-- **黑盒**：16 個 `*_test.mbt`，只走公開 API；`check_close`/`check_kernel`
-  共用於 `markov_test.mbt`；
+- **黑盒**：22 個 `*_test.mbt`（根包 16 + `optics/` 6），只走公開 API；
+  `check_close`/`check_kernel`（範疇1）、`check_close2`/`check_kernel2`（範疇2）；
 - **白盒**：`markov_wbtest.mbt`（遮罩工具、normalize、重寫輔助）；
-- **定理報告**：`cmd/main` 53 項條目與測試 ID 對應，獨立實例重算，
-  `moon run cmd/main` 一鍵復核；
+- **定理報告**：`cmd/main` 70 項條目（範疇1 53 + 範疇2 17）與測試 ID 對應，
+  獨立實例重算，`moon run cmd/main` 一鍵復核；
+- **閘門**：`moon check --deny-warn`、`moon fmt`（CI diff 檢查）、
+  `moon test --target all` 與 `--release`（94/94 × 4 目標 × 2 profile）；
 - 數值：所有比較以 `|a−b| < eps`（eps = 1e-9）手動進行，避免 `Double ==`
   的 IEEE 語義（NaN ≠ NaN）。

@@ -1,5 +1,6 @@
 import {
   "markov",
+  "markov/optics",
 }
 
 pkgtype(kind: "executable")

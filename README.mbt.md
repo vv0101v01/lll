@@ -1,16 +1,18 @@
-# markov — 馬可夫範疇 · 14 種 eDSL 語法 · MoonBit
+# markov — 馬可夫範疇 · 14+17 種 eDSL 語法 · MoonBit
 
-以專業、簡潔的 MoonBit 實作馬可夫範疇（Markov category）全域/局部公理、14 種 eDSL
-語法（12 種高階邏輯 + 2 種底層加速：圖重寫、zero-copy），並從可執行計算中推論出
-定理與算法——所有定理皆有測試與定理報告支撐（`moon check` 0 警告、`moon test` 62/62、
-`moon run cmd/main` 53/53 全綠）。
+以專業、簡潔的 MoonBit 實作馬可夫範疇（Markov category）公理基底（範疇1）與
+參數化態射、雙向光學、貝氏透鏡引擎（範疇2），共 **31 種 eDSL 語法**
+（範疇1：12 高階 + 2 底層；範疇2：14 高階 + 3 底層——Cache Line、DMA、雙緩衝），
+並從可執行計算中推論出定理與算法——所有定理皆有測試與定理報告支撐
+（`moon check --deny-warn` 0 警告、`moon test --target all` 94/94（debug+release）、
+`moon run cmd/main` 70/70 全綠）。
 
 ## 快速開始
 
 ```bash
-moon check    # 靜態檢查（0 errors / 0 warnings）
-moon test     # 62 項定理測試（黑盒 + 白盒）
-moon run cmd/main   # 定理報告：53 項可執行定理逐條 PASS/FAIL
+moon check --deny-warn   # 靜態檢查（0 errors / 0 warnings）
+moon test --target all   # 94 項定理測試（黑盒 + 白盒 × 4 目標）
+moon run cmd/main   # 定理報告：70 項可執行定理逐條 PASS/FAIL
 moon fmt      # 格式化（v0.10.x 規範：Int → Int32 等）
 ```
 
@@ -46,6 +48,20 @@ moon fmt      # 格式化（v0.10.x 規範：Int → Int32 等）
 | 13 | `rewrite` **圖重寫**（底層） | rewrite | T-rw-1/2/4 |
 | 14 | `view` **zero-copy 視圖**（底層） | zerocopy | T-zc-1..3 |
 
+## 範疇2 · 17 種 eDSL 語法（`optics/edsl2.mbt`，檔頭有對照表）
+
+| # | 語法 | 模組 | 定理 | | # | 語法 | 模組 | 定理 |
+|---|------|------|------|-|---|------|------|------|
+| 1 | `e_action` 等變檢驗 | action | T2-ac-1..2 | | 10 | `e_blex` 精確貝氏透鏡 | blex | T2-ex-1..2 |
+| 2 | `e_pdouble` 重參數化封閉 | pdouble | T2-pd-1..3 | | 11 | `e_bvar` ELBO 恆等式 | bvar | T2-vb-1..2 |
+| 3 | `e_repar2` 重參數化 2-態射 | pdouble | T2-pd-2 | | 12 | `e_popt` 參數化光學三律 | popt | T2-po-1..2 |
+| 4 | `e_optic` 光學合成封閉 | optic | T2-op-1..3 | | 13 | `e_fb` 散度反饋橋恆等式 | fb | T2-fb-1..3 |
+| 5 | `e_coend` 餘端 π₀ | coend | T2-co-1..2 | | 14 | `e_dyn` 動態軌跡不變量 | dynamic | T2-dy-1..4 |
+| 6 | `e_residual` 上下文記憶 | residual | T2-rs-1..2 | | 15 | `e_cl` Cache Line 命中率（底層） | perf | T2-pf-1 |
+| 7 | `e_tambara` 坦巴拉自然性 | tambara | T2-tm-1..2 | | 16 | `e_dma` DMA 分段預取（底層） | perf | T2-pf-2 |
+| 8 | `e_six` 纖維族律 | six | T2-sx-1..2 | | 17 | `e_db` 雙緩衝 zero-copy（底層） | perf | T2-pf-3 |
+| 9 | `e_groth` 格羅滕迪克總空間 | groth | T2-gr-1..3 | | | | | |
+
 ## 檔案地圖
 
 | 檔案 | 內容 |
@@ -62,12 +78,18 @@ moon fmt      # 格式化（v0.10.x 規範：Int → Int32 等）
 | `blanket.mbt` | 因果馬可夫毯、d-分離（Bayes-ball）、BN 聯合 |
 | `standard.mbt` | FinStoch 公理總檢、線路圖求值（確定封閉） |
 | `rewrite.mbt` / `zerocopy.mbt` / `edsl.mbt` | 圖重寫優化、zero-copy 緩衝、14 語法薄包裝 |
-| `cmd/main/main.mbt` | **定理報告**（53 項，與測試 ID 一一對應） |
+| `optics/action.mbt` / `pdouble.mbt` / `optic.mbt` | 範疇2：作用範疇、參數化雙範疇、雙向光學合成 |
+| `optics/coend.mbt` / `residual.mbt` / `tambara.mbt` / `six.mbt` | 餘端與雙自然性、上下文記憶、坦巴拉模組、纖維光學族 |
+| `optics/groth.mbt` / `blex.mbt` / `bvar.mbt` / `popt.mbt` | 格羅滕迪克構造、精確/變分貝氏透鏡、參數化光學 |
+| `optics/fb.mbt` / `dynamic.mbt` / `perf.mbt` | 散度反饋、動態透鏡、Cache/DMA/雙緩衝三件套 |
+| `optics/edsl2.mbt` | 範疇2 eDSL 17 語法薄包裝（檔頭對照表） |
+| `cmd/main/main.mbt` | **定理報告**（70 項，與測試 ID 一一對應） |
 | `THEORY.md` | 數學結構、定理清單與編碼約定 |
 
 ## 測試與驗證策略
 
-- **黑盒** `*_test.mbt`：只走公開 API，共享 `check_close`/`check_kernel` 輔助；
+- **黑盒** `*_test.mbt`：只走公開 API，共享 `check_close`/`check_kernel`（範疇1）與
+  `check_close2`/`check_kernel2`（範疇2）輔助；
 - **白盒** `markov_wbtest.mbt`：內部不變量（遮罩編碼、normalize、重寫輔助）；
 - **定理報告** `cmd/main`：同一定理的獨立實例，逐條可執行 Bool；
 - 數值律一律手動 eps 比較（避免 `Double ==` 的 IEEE 語義，NaN ≠ NaN）。
