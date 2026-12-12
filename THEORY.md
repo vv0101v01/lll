@@ -260,6 +260,52 @@ e_tambara/e_six/e_groth/e_blex/e_bvar/e_popt/e_fb/e_dyn）+ 3 底層（e_cl/e_dm
 
 ---
 
+## 27. 範疇3 底層優化三件套（`fep/perf.mbt`）
+
+- **T3-pf-1 scratch**：`axpy_into` 就地預分配（無 per-step 分配），
+  與參考版逐元素等值，含別名 y≡x 見證。
+- **T3-pf-2 查表**：`mk_logtab` 預計算 ln 網格 + 線性插值，
+  誤差 ≤ h²/(8·lo²)（二階泰勒界；1000 點採樣實測 ≤ 界）。
+- **T3-pf-3 半存儲**：對稱矩陣上三角打包 n(n+1)/2，
+  `sypack_matvec` 非對角項散射兩側，與全矩陣 matvec 等值。
+
+## 28. 範疇3 · 自由能原理與主動推論（`fep/`，22 tests）
+
+公理基底同範疇1/2：**局部可執行公理套件**（不公設 copy 自然性）。
+13 個數學結構、16 eDSL（13 高階 + 3 底層）、16 條 T3 定理：
+
+1. **變分自由能**（`vfe.mbt`）：**T3-vfe-1** F = KL(q‖post) − ln ν ≥ −ln ν（q=post 等號），
+   報告交叉驗證 F = −ELBO（`@optics.elbo`）；**T3-vfe-2** F = 複雜度 C − 準確度 A。
+2. **驚奇度**（`surprise.mbt`）：**T3-sur-1** 鏡式法則 H(X,Y) = H(X) + H(Y|X)（1×(n·m) 聯合）。
+3. **複雜度與準確度**：C = KL(q‖μ)、A = E_q[ln o]（T3-vfe-2 分解）。
+4. **預期自由能**（`policy.mbt`）：**T3-ef-1** G(a) = Σ_o Q(o|a)F(q_o) 精確推斷塌縮
+   G = E_Q[−ln ν]；分解 G = E[C] − E[A]。
+5. **認知價值／實用價值**：**T3-val-1** V_e = H(Q(O)) − E_s[H(P(·|s))] ≥ 0、
+   獨立 ⇔ 0（見證）；V_p = E_Q[ln pref]（零 pref → −1e300 計）。
+6. **精度**（`precision.mbt`）：**T3-prec-1** w* = 1/σ² 最優（var* = 1/Σ1/σ²，
+   三組擾動皆劣）；**T3-prec-2** SWE(cΓ) = c·SWE(Γ)、SWE(Γ,0) = 0。
+7. **費雪資訊與自然梯度**（`fisher.mbt`）：**T3-fig-1** 自然梯度為逆變向量
+   F_φ⁻¹g_φ = J·(F_θ⁻¹g_θ)（J=[[1,2],[3,1]] 非對稱），普通梯度 J⁻ᵀg ≠ J·g 見證；
+   高斯族 F = diag(1/σ², 2/σ²)。
+8. **非平衡穩態**（`ness.mbt`）：**T3-ness-1** 高斯消元穩態 πP=π；可逆 ⇔ EPR = 0、
+   循環鏈 EPR > 1e-6（兩向見證）。
+9. **Fokker–Planck 與亥姆霍茲**（`fp.mbt`）：**T3-fp-1** OU 平穩 ρ*（k=D=1, L=4, n=401）
+   半點流散度 < 1e-3；**T3-fp-2** Hodge 分解 v=∇φ+w：div(w) ≈ 0（同一 5 點模板）、
+   ∇φ 離散無旋。
+10. **廣義運動座標**（`motion.mbt`）：**T3-gm-1** 移位 D 冪零（D^n=0、D^{n−1}≠0），
+    exp(tD) 級數與矩陣兩路徑一致，導數樣本重構首分量 = f(t)。
+11. **同步映射**（`sync.mbt`）：**T3-sync-1** 置換共軛 h∘P=Q∘h 窮舉判定（Lehmer 碼 n≤6），
+    共軛殘差 0、非共軛（譜不變量異）→ None（搜尋窮盡即證明）。
+12. **預測編碼**（`pc.mbt`）：**T3-pc-1** 線性高斯 PC GD 固定點 = 閉式後驗（<1e-9），
+    自由能序列單調不增。
+13. **貝特／菊池自由能**（`bethe.mbt`）：**T3-bf-1** F_Bethe = Σ_e b ln b − Σ_內部 b ln b
+    − Σ⟨ln ψ⟩，BP 固定點 = −ln Z（樹上精確）；**T3-bf-2** 擾動消息信念 F ≥ −ln Z。
+
+eDSL：見 README 範疇3 表（`fep/edsl3.mbt` 檔頭對照表）；
+報告 T3-* 16 條（`moon run cmd/main` 86/86）。
+
+---
+
 ## 編碼約定（三套，跨界必須轉換）
 
 1. **全域位元遮罩**（joint/cond_mi/restrict/glue/blanket）：
@@ -274,13 +320,14 @@ CI 點黏合 A=bit0, B=bit1, C=bit2。
 
 ## 驗證策略（邏輯閉環自洽）
 
-- **黑盒**：25 個 `*_test.mbt`（根包 16 + `optics/` 9，按定理域分檔），
+- **黑盒**：30 個 `*_test.mbt`（根包 16 + `optics/` 9 + `fep/` 5，按定理域分檔），
   只走公開 API；
-  `check_close`/`check_kernel`（範疇1）、`check_close2`/`check_kernel2`（範疇2）；
+  `check_close`/`check_kernel`（範疇1）、`check_close2`/`check_kernel2`（範疇2）、
+  `close3`/`kernel3`（範疇3）；
 - **白盒**：`markov_wbtest.mbt`（遮罩工具、normalize、重寫輔助）；
-- **定理報告**：`cmd/main` 70 項條目（範疇1 53 + 範疇2 17）與測試 ID 對應，
+- **定理報告**：`cmd/main` 86 項條目（範疇1 53 + 範疇2 17 + 範疇3 16）與測試 ID 對應，
   獨立實例重算，`moon run cmd/main` 一鍵復核；
 - **閘門**：`moon check --deny-warn`、`moon fmt`（CI diff 檢查）、
-  `moon test --target all` 與 `--release`（94/94 × 4 目標 × 2 profile）；
+  `moon test --target all` 與 `--release`（116/116 × 4 目標 × 2 profile）；
 - 數值：所有比較以 `|a−b| < eps`（eps = 1e-9）手動進行，避免 `Double ==`
   的 IEEE 語義（NaN ≠ NaN）。

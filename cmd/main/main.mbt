@@ -288,12 +288,180 @@ fn t2_edsl() -> Bool {
   })
 }
 
-// ————— 範疇2 條目插入 —————
+// ————— 範疇3 條目（自由能原理與主動推論）—————
+
+///|
+fn t3_vfe() -> Bool {
+  let mu = @markov.mk_dist(3, fn(x) { [0.3, 0.4, 0.3][x] })
+  let o = @markov.random_kernel(3, 3, 4001)
+  let v = @fep.mk_vfe(mu, o)
+  let q = @markov.mk_dist(3, fn(x) { [0.5, 0.2, 0.3][x] })
+  let nu = @markov.pushforward(mu, o)
+  let mut ok = true
+  for yy in 0..<v.y {
+    ok = ok && z(@fep.vfe_bound_residual(v, q, yy))
+    // 交叉驗證：fep 與 cat2 ELBO 同一實體
+    // F = −ELBO（§17：ln ν − ELBO = KL(q‖post) = F + ln ν）
+    ok = ok && approx(@fep.vfe(v, q, yy), -@optics.elbo(mu, o, yy, q))
+    ok = ok && @fep.vfe(v, q, yy) >= -@math.ln(@markov.at(nu, 0, yy)) - 1.0e-9
+  }
+  ok
+}
+
+///|
+fn t3_sur() -> Bool {
+  approx(@fep.e_surprise(@markov.uniform(3), 0), @math.ln(3.0)) &&
+  approx(@fep.expected_surprisal(@markov.uniform(4)), @math.ln(4.0))
+}
+
+///|
+fn t3_complex() -> Bool {
+  let mu = @markov.mk_dist(3, fn(x) { [0.3, 0.4, 0.3][x] })
+  let v = @fep.mk_vfe(mu, @markov.random_kernel(3, 3, 4003))
+  let q = @markov.mk_dist(3, fn(x) { [0.5, 0.2, 0.3][x] })
+  @fep.e_complex(v, q) >= -1.0e-12 && z(@fep.vfe_decomp_residual(v, q, 1))
+}
+
+///|
+fn t3_gfe() -> Bool {
+  let mu = @markov.mk_dist(3, fn(x) { [0.3, 0.4, 0.3][x] })
+  let b = @fep.mk_fep(
+    mu,
+    [@markov.random_kernel(3, 3, 4002)],
+    @markov.uniform(3),
+  )
+  z(@fep.g_collapse_residual(b, 0)) && z(@fep.g_decomp_residual(b, 0))
+}
+
+///|
+fn t3_value() -> Bool {
+  let mu = @markov.mk_dist(3, fn(x) { [0.3, 0.4, 0.3][x] })
+  let b = @fep.mk_fep(
+    mu,
+    [@markov.random_kernel(3, 3, 4004)],
+    @markov.uniform(3),
+  )
+  @fep.e_value(b, 0) >= -1.0e-12 && z(@fep.epistemic_identity_residual(b, 0))
+}
+
+///|
+fn t3_precision() -> Bool {
+  approx(@fep.e_precision([2.0, 4.0], [1.0, -1.0]), 6.0) &&
+  z(@fep.precision_optimality_residual([1.0, 2.0, 4.0]))
+}
+
+///|
+fn t3_fisher() -> Bool {
+  let ns = @fep.e_fisher(2.0, [1.0, 0.0])
+  approx(ns[0], 2.0) &&
+  z(ns[1]) &&
+  z(@fep.natural_invariance_residual(1.0, 2.0, [0.3, -0.7])) &&
+  @fep.plain_gradient_coord_witness([0.3, -0.7])
+}
+
+///|
+fn t3_ness() -> Bool {
+  let pn = @markov.mk_kernel(3, 3, fn(i, j) {
+    [0.7, 0.2, 0.1, 0.1, 0.7, 0.2, 0.2, 0.1, 0.7][i * 3 + j]
+  })
+  let pin = @fep.stationary(pn)
+  z(@fep.stationary_residual(pin, pn)) && @fep.e_ness(pin, pn) > 1.0e-6
+}
+
+///|
+fn t3_fp() -> Bool {
+  let rho = @fep.ou_stationary_grid(1.0, 1.0, 401, 4.0)
+  let hstep = 8.0 / 400.0
+  @fep.e_fp(rho, 1.0, 1.0, hstep) < 1.0e-3
+}
+
+///|
+fn t3_gencoord() -> Bool {
+  z(@fep.e_gencoord([1.0, 2.0, 3.0, 1.0], 1.4)) &&
+  z(@fep.motion_nilpotent_residual(4))
+}
+
+///|
+fn t3_sync() -> Bool {
+  let p3 = @markov.mk_kernel(3, 3, fn(i, j) {
+    [0.6, 0.3, 0.1, 0.2, 0.5, 0.3, 0.1, 0.4, 0.5][i * 3 + j]
+  })
+  let h3 = [1, 2, 0]
+  let q3 = @markov.mk_kernel(3, 3, fn(i, j) {
+    @markov.at(p3, h_inv(h3, i), h_inv(h3, j))
+  })
+  let r = @fep.e_sync(p3, q3)
+  r is Some(_)
+}
+
+///|
+fn h_inv(h : Array[Int32], i : Int32) -> Int32 {
+  let mut k = 0
+  while k < h.length() {
+    if h[k] == i {
+      return k
+    }
+    k = k + 1
+  }
+  abort("h_inv: not a permutation")
+}
+
+///|
+fn t3_pc() -> Bool {
+  let pcp = @fep.PCParams::{ m0: 1.0, p0: 2.0, a: 0.8, q: 1.5, r: 0.5, }
+  @fep.e_pc(pcp, 2.5, 2000, 0.15) < 1.0e-9
+}
+
+///|
+fn t3_bethe() -> Bool {
+  let bc = @fep.mk_bethe(
+    2,
+    [1.2, 0.8],
+    [0.9, 1.1],
+    [1.0, 1.0],
+    [1.0, 0.4, 0.4, 1.0],
+    [1.0, 0.6, 0.6, 1.0],
+  )
+  @fep.e_bethe(bc) < 1.0e-9
+}
+
+///|
+fn t3_scratch() -> Bool {
+  let xs = [1.0, 2.0, 3.0]
+  let ys = [0.5, -1.0, 4.0]
+  let expect = Array::makei(3, fn(i) { 2.0 * xs[i] + ys[i] })
+  @fep.e_scratch(2.0, xs, ys)
+  let mut ok = true
+  for i in 0..<3 {
+    ok = ok && approx(ys[i], expect[i])
+  }
+  ok
+}
+
+///|
+fn t3_logtab() -> Bool {
+  let lt = @fep.mk_logtab(0.5, 4.0, 512)
+  @fep.logtab_max_error(lt) <= @fep.logtab_error_bound(lt) + 1.0e-15 &&
+  approx(@fep.e_logtab(lt, 2.0), @math.ln(2.0))
+}
+
+///|
+fn t3_sypack() -> Bool {
+  let n4 = 3
+  let full = Array::makei(n4 * n4, fn(t) { ((t * 7 + 3) % 5).to_double() / 5.0 })
+  for i in 0..<n4 {
+    for j in 0..<i {
+      full[i * n4 + j] = full[j * n4 + i]
+    }
+  }
+  let x4 = [1.0, -2.0, 0.5]
+  z(@fep.sypack_matvec_residual(full, n4, x4)) && @fep.edsl3_export() == 16
+}
 
 ///|
 fn main {
   println(
-    "════ 馬可夫範疇 · 定理報告（範疇1 14 eDSL + 範疇2 17 eDSL）════",
+    "════ 馬可夫範疇 · 定理報告（範疇1 14 + 範疇2 17 + 範疇3 16 eDSL = 47）════",
   )
   let thms = [
     // —— 公理層（局部可執行公理套件；不公設 copy 自然性）——
@@ -1535,6 +1703,92 @@ fn main {
       id: "T2-edsl",
       name: "範疇2 eDSL 17 語法（抽樣）",
       ok: t2_edsl(),
+    },
+    // —— 範疇3（自由能原理與主動推論；一 eDSL 一條）——
+    Thm::{
+      id: "——",
+      name: "範疇3（自由能原理與主動推論）",
+      ok: true,
+    },
+    Thm::{
+      id: "T3-vfe",
+      name: "變分自由能：下界恆等式 ⇔ @optics.elbo",
+      ok: t3_vfe(),
+    },
+    Thm::{
+      id: "T3-sur",
+      name: "驚奇度：自資訊與熵（I=−ln p）",
+      ok: t3_sur(),
+    },
+    Thm::{
+      id: "T3-complex",
+      name: "複雜度：KL(q‖μ) ≥ 0",
+      ok: t3_complex(),
+    },
+    Thm::{
+      id: "T3-gfe",
+      name: "預期自由能：精確推斷塌縮 G=E[−ln ν]",
+      ok: t3_gfe(),
+    },
+    Thm::{
+      id: "T3-value",
+      name: "認知價值：資訊增益 ≥ 0",
+      ok: t3_value(),
+    },
+    Thm::{
+      id: "T3-precision",
+      name: "精度：SWE = eᵀΓe",
+      ok: t3_precision(),
+    },
+    Thm::{
+      id: "T3-fisher",
+      name: "費雪：自然梯度 F⁻¹g",
+      ok: t3_fisher(),
+    },
+    Thm::{
+      id: "T3-ness",
+      name: "非平衡穩態：循環鏈 EPR > 0",
+      ok: t3_ness(),
+    },
+    Thm::{
+      id: "T3-fp",
+      name: "Fokker–Planck：OU 平穩殘差 ≈ 0",
+      ok: t3_fp(),
+    },
+    Thm::{
+      id: "T3-gencoord",
+      name: "廣義運動座標：導數重構 f(t)",
+      ok: t3_gencoord(),
+    },
+    Thm::{
+      id: "T3-sync",
+      name: "同步映射：置換共軛判定",
+      ok: t3_sync(),
+    },
+    Thm::{
+      id: "T3-pc",
+      name: "預測編碼：收斂閉式後驗",
+      ok: t3_pc(),
+    },
+    Thm::{
+      id: "T3-bethe",
+      name: "貝特自由能：F = −ln Z（樹上精確）",
+      ok: t3_bethe(),
+    },
+    Thm::{
+      id: "T3-scratch",
+      name: "e_scratch：就地 axpy 別名等值",
+      ok: t3_scratch(),
+    },
+    Thm::{
+      id: "T3-logtab",
+      name: "e_logtab：查表誤差 ≤ h²/(8lo²)",
+      ok: t3_logtab(),
+    },
+    Thm::{
+      id: "T3-sypack",
+      name: "e_sypack：半存儲 matvec 等值（eDSL 16）",
+      ok: t3_sypack(),
     },
   ]
   let mut pass = 0

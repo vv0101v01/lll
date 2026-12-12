@@ -1,0 +1,94 @@
+// 範疇3 測試共用輔助（黑盒：僅公開 API）
+
+///|
+fn close3(a : Double, b : Double, eps : Double) -> Unit raise {
+  assert_true((a - b).abs() < eps, msg="expected \{a} ≈ \{b} (eps \{eps})")
+}
+
+// —— 變分自由能（T3-vfe-1..2）——
+
+///|
+test "T3-vfe-1 下界恆等式：F = KL(q‖post) − ln ν；q=post 等號；F ≥ −ln ν" {
+  let mu = @markov.mk_dist(3, fn(x) { [0.2, 0.5, 0.3][x] })
+  let o = @markov.random_kernel(3, 4, 501)
+  let v = @fep.mk_vfe(mu, o)
+  let q = @markov.mk_dist(3, fn(x) { [0.6, 0.1, 0.3][x] })
+  for yy in 0..<v.y {
+    assert_true(
+      @fep.vfe_bound_residual(v, q, yy) < 1.0e-9,
+      msg="bound identity",
+    )
+    // 下界：F ≥ −ln ν
+    let nu = @fep.vfe_predict(v)
+    let w = @markov.at(nu, 0, yy)
+    if w > 1.0e-9 {
+      assert_true(
+        @fep.vfe(v, q, yy) >= -@math.ln(w) - 1.0e-9,
+        msg="F ≥ −ln ν",
+      )
+    }
+  }
+  // q = post：等號（F = −ln ν）
+  let p = @fep.vfe_post(v, 1)
+  let nu = @fep.vfe_predict(v)
+  close3(@fep.vfe(v, p, 1), -@math.ln(@markov.at(nu, 0, 1)), 1.0e-9)
+}
+
+///|
+test "T3-vfe-2 分解：F = 複雜度 − 準確度" {
+  let mu = @markov.mk_dist(3, fn(x) { [0.4, 0.4, 0.2][x] })
+  let o = @markov.random_kernel(3, 3, 502)
+  let v = @fep.mk_vfe(mu, o)
+  let q = @markov.mk_dist(3, fn(x) { [0.1, 0.7, 0.2][x] })
+  for yy in 0..<v.y {
+    assert_true(@fep.vfe_decomp_residual(v, q, yy) < 1.0e-9, msg="F = C − A")
+    assert_true(@fep.complexity(v, q) >= -1.0e-12, msg="C = KL ≥ 0")
+  }
+}
+
+// —— 驚奇度 / 自資訊（T3-sur-1）——
+
+///|
+test "T3-sur-1 鏈式法則：H(X,Y) = H(X) + H(Y|X)" {
+  // 聯合分佈 1×(3*2)
+  let j = @markov.mk_dist(6, fn(i) { [0.1, 0.2, 0.15, 0.25, 0.1, 0.2][i] })
+  assert_true(@fep.surprisal_chain_residual(j, 3, 2) < 1.0e-9, msg="chain rule")
+  // 自資訊：δ 點 I = 0？對均勻 3 元：I = ln 3
+  let u = @markov.uniform(3)
+  close3(@fep.surprisal(u, 0), @math.ln(3.0), 1.0e-12)
+  close3(@fep.expected_surprisal(u), @math.ln(3.0), 1.0e-12)
+}
+
+// —— 精度與精度加權誤差（T3-prec-1..2）——
+
+///|
+test "T3-prec-1 最優精度：w*=1/σ² 方差最小（閉式等號 + 擾動見證）" {
+  let vars = [1.0, 2.0, 4.0]
+  assert_true(
+    @fep.precision_optimality_residual(vars) < 1.0e-12,
+    msg="var* = 1/Σ(1/σ²)",
+  )
+  // 確定性擾動皆不更優
+  assert_true(
+    @fep.precision_perturbation_witness(vars, [0.1, -0.05, 0.02]),
+    msg="擾動 1",
+  )
+  assert_true(
+    @fep.precision_perturbation_witness(vars, [-0.3, 0.2, 0.1]),
+    msg="擾動 2",
+  )
+  assert_true(
+    @fep.precision_perturbation_witness(vars, [0.5, 0.5, -0.4]),
+    msg="擾動 3",
+  )
+}
+
+///|
+test "T3-prec-2 線性與零點：SWE(cΓ) = c·SWE(Γ)；SWE(Γ,0) = 0" {
+  let g = [2.0, 0.5, 1.0]
+  let e = [1.0, -2.0, 0.5]
+  let g2 = Array::makei(3, fn(i) { 3.0 * g[i] })
+  close3(@fep.swe(g2, e), 3.0 * @fep.swe(g, e), 1.0e-12)
+  let z = [0.0, 0.0, 0.0]
+  close3(@fep.swe(g, z), 0.0, 1.0e-12)
+}

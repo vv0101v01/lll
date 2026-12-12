@@ -1,6 +1,8 @@
 import {
+  "moonbitlang/core/math",
   "markov",
   "markov/optics",
+  "markov/fep",
 }
 
 pkgtype(kind: "executable")

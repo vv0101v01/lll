@@ -1,0 +1,251 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "markov/fep"
+
+// Values
+pub fn accuracy(VarFree, @markov.Kernel, Int32) -> Double
+
+pub fn axpy_into(Double, Array[Double], Array[Double]) -> Unit
+
+pub fn axpy_ref(Double, Array[Double], Array[Double]) -> Array[Double]
+
+pub fn axpy_scratch_residual(Double, Array[Double], Array[Double], Bool) -> Double
+
+pub fn bethe_beliefs(BetheChain, Array[Double], Array[Double]) -> (Array[Double], Array[Double], Array[Double], Array[Double], Array[Double])
+
+pub fn bethe_exactness_residual(BetheChain) -> Double
+
+pub fn bethe_free_energy(BetheChain, Array[Double], Array[Double], Array[Double], Array[Double], Array[Double]) -> Double
+
+pub fn bethe_messages(BetheChain) -> (Array[Double], Array[Double])
+
+pub fn bethe_variation_witness(BetheChain, Double) -> Bool
+
+pub fn bethe_z(BetheChain) -> Double
+
+pub fn complexity(VarFree, @markov.Kernel) -> Double
+
+pub fn conditional_surprisal(@markov.Kernel, Int32, Int32) -> Double
+
+pub fn e_bethe(BetheChain) -> Double
+
+pub fn e_complex(VarFree, @markov.Kernel) -> Double
+
+pub fn e_fisher(Double, Array[Double]) -> Array[Double]
+
+pub fn e_fp(Array[Double], Double, Double, Double) -> Double
+
+pub fn e_gencoord(Array[Double], Double) -> Double
+
+pub fn e_gfe(Fep, Int32) -> Double
+
+pub fn e_logtab(LogTab, Double) -> Double
+
+pub fn e_ness(@markov.Kernel, @markov.Kernel) -> Double
+
+pub fn e_pc(PCParams, Double, Int32, Double) -> Double
+
+pub fn e_precision(Array[Double], Array[Double]) -> Double
+
+pub fn e_scratch(Double, Array[Double], Array[Double]) -> Unit
+
+pub fn e_surprise(@markov.Kernel, Int32) -> Double
+
+pub fn e_sync(@markov.Kernel, @markov.Kernel) -> Array[Int32]?
+
+pub fn e_sypack(Array[Double], Int32, Array[Double]) -> Array[Double]
+
+pub fn e_value(Fep, Int32) -> Double
+
+pub fn e_vfe(VarFree, @markov.Kernel, Int32) -> Double
+
+pub fn edsl3_export() -> Int32
+
+pub fn entropy_production_rate(@markov.Kernel, @markov.Kernel) -> Double
+
+pub fn epistemic_identity_residual(Fep, Int32) -> Double
+
+pub fn epistemic_value(Fep, Int32) -> Double
+
+pub fn expected_surprisal(@markov.Kernel) -> Double
+
+pub fn fact(Int32) -> Int64
+
+pub fn find_sync(@markov.Kernel, @markov.Kernel) -> Array[Int32]?
+
+pub fn fisher_gaussian(Double, Double) -> Array[Double]
+
+pub fn fp_stationary_residual(Array[Double], Double, Double, Double) -> Double
+
+pub fn g_collapse_residual(Fep, Int32) -> Double
+
+pub fn g_decomp_residual(Fep, Int32) -> Double
+
+pub fn g_expect(Fep, Int32) -> Double
+
+pub fn helmholtz_curl_residual(Array[Array[Double]], Array[Array[Double]], Int32) -> Double
+
+pub fn helmholtz_div_residual(Array[Array[Double]], Array[Array[Double]], Int32) -> Double
+
+pub fn helmholtz_grad(Array[Array[Double]]) -> (Array[Array[Double]], Array[Array[Double]])
+
+pub fn helmholtz_phi(Array[Array[Double]], Array[Array[Double]], Int32) -> Array[Array[Double]]
+
+pub fn inv2(Array[Double]) -> Array[Double]
+
+pub fn joint_marginal_x(@markov.Kernel, Int32, Int32) -> @markov.Kernel
+
+pub fn logtab_error_bound(LogTab) -> Double
+
+pub fn logtab_eval(LogTab, Double) -> Double
+
+pub fn logtab_max_error(LogTab) -> Double
+
+pub fn mk_bethe(Int32, Array[Double], Array[Double], Array[Double], Array[Double], Array[Double]) -> BetheChain
+
+pub fn mk_fep(@markov.Kernel, Array[@markov.Kernel], @markov.Kernel) -> Fep
+
+pub fn mk_logtab(Double, Double, Int32) -> LogTab
+
+pub fn mk_vfe(@markov.Kernel, @markov.Kernel) -> VarFree
+
+pub fn mmul(Array[Double], Array[Double], Int32) -> Array[Double]
+
+pub fn motion_expmv_agreement(Array[Double], Double, Int32) -> Double
+
+pub fn motion_expmv_matrix(Array[Double], Double, Int32) -> Array[Double]
+
+pub fn motion_expmv_series(Array[Double], Double, Int32) -> Array[Double]
+
+pub fn motion_nilpotent_residual(Int32) -> Double
+
+pub fn motion_reconstruct_residual(Array[Double], Double) -> Double
+
+pub fn motion_shift(Int32) -> Array[Double]
+
+pub fn mpow(Array[Double], Int32, Int32) -> Array[Double]
+
+pub fn mul2(Array[Double], Array[Double]) -> Array[Double]
+
+pub fn mv2(Array[Double], Array[Double]) -> Array[Double]
+
+pub fn mv_row(Array[Double], Array[Double], Int32) -> Array[Double]
+
+pub fn natural_invariance_residual(Double, Double, Array[Double]) -> Double
+
+pub fn natural_step(Array[Double], Array[Double]) -> Array[Double]
+
+pub fn neg_evidence_bound(VarFree, @markov.Kernel, Int32) -> Double
+
+pub fn nth_perm(Int32, Int64) -> Array[Int32]
+
+pub fn optimal_precision(Array[Double]) -> Array[Double]
+
+pub fn ou_stationary_grid(Double, Double, Int32, Double) -> Array[Double]
+
+pub fn pc_closed_form(PCParams, Double) -> (Double, Double)
+
+pub fn pc_convergence_residual(PCParams, Double, Int32, Double) -> Double
+
+pub fn pc_free_energy(PCParams, Double, Double, Double) -> Double
+
+pub fn pc_free_energy_rise(PCParams, Double, Int32, Double) -> Double
+
+pub fn pc_iterate(PCParams, Double, Int32, Double) -> (Double, Double)
+
+pub fn plain_gradient_coord_witness(Array[Double]) -> Bool
+
+pub fn post_out(Fep, Int32, Int32) -> @markov.Kernel
+
+pub fn pragmatic_value(Fep, Int32) -> Double
+
+pub fn precision_optimality_residual(Array[Double]) -> Double
+
+pub fn precision_perturbation_witness(Array[Double], Array[Double]) -> Bool
+
+pub fn predict_out(Fep, Int32) -> @markov.Kernel
+
+pub fn reversibility_residual(@markov.Kernel, @markov.Kernel) -> Double
+
+pub fn select_g(Fep) -> Int32
+
+pub fn select_value(Fep) -> Int32
+
+pub fn solve_linear(Array[Array[Double]], Array[Double]) -> Array[Double]
+
+pub fn stationary(@markov.Kernel) -> @markov.Kernel
+
+pub fn stationary_residual(@markov.Kernel, @markov.Kernel) -> Double
+
+pub fn surprisal(@markov.Kernel, Int32) -> Double
+
+pub fn surprisal_chain_residual(@markov.Kernel, Int32, Int32) -> Double
+
+pub fn swe(Array[Double], Array[Double]) -> Double
+
+pub fn sync_residual(Array[Int32], @markov.Kernel, @markov.Kernel) -> Double
+
+pub fn sypack_len(Int32) -> Int32
+
+pub fn sypack_matvec(Array[Double], Int32, Array[Double]) -> Array[Double]
+
+pub fn sypack_matvec_residual(Array[Double], Int32, Array[Double]) -> Double
+
+pub fn sypack_pack(Array[Double], Int32) -> Array[Double]
+
+pub fn vfe(VarFree, @markov.Kernel, Int32) -> Double
+
+pub fn vfe_bound_residual(VarFree, @markov.Kernel, Int32) -> Double
+
+pub fn vfe_decomp_residual(VarFree, @markov.Kernel, Int32) -> Double
+
+pub fn vfe_post(VarFree, Int32) -> @markov.Kernel
+
+pub fn vfe_predict(VarFree) -> @markov.Kernel
+
+pub fn weighted_mean_var(Array[Double], Array[Double]) -> Double
+
+// Errors
+
+// Types and methods
+pub(all) struct BetheChain {
+  k : Int32
+  u0 : Array[Double]
+  u1 : Array[Double]
+  u2 : Array[Double]
+  p01 : Array[Double]
+  p12 : Array[Double]
+}
+
+pub(all) struct Fep {
+  s : Int32
+  o : Int32
+  na : Int32
+  mu : @markov.Kernel
+  likes : Array[@markov.Kernel]
+  pref : @markov.Kernel
+}
+
+pub struct LogTab {
+  lo : Double
+  h : Double
+  tab : Array[Double]
+}
+
+pub(all) struct PCParams {
+  m0 : Double
+  p0 : Double
+  a : Double
+  q : Double
+  r : Double
+}
+
+pub(all) struct VarFree {
+  x : Int32
+  y : Int32
+  mu : @markov.Kernel
+  o : @markov.Kernel
+}
+
+// Type aliases
+
+// Traits

@@ -1,18 +1,19 @@
-# markov — 馬可夫範疇 · 14+17 種 eDSL 語法 · MoonBit
+# markov — 馬可夫範疇 · 14+17+16 種 eDSL 語法 · MoonBit
 
-以專業、簡潔的 MoonBit 實作馬可夫範疇（Markov category）公理基底（範疇1）與
-參數化態射、雙向光學、貝氏透鏡引擎（範疇2），共 **31 種 eDSL 語法**
-（範疇1：12 高階 + 2 底層；範疇2：14 高階 + 3 底層——Cache Line、DMA、雙緩衝），
+以專業、簡潔的 MoonBit 實作馬可夫範疇（Markov category）公理基底（範疇1）、
+參數化態射、雙向光學、貝氏透鏡引擎（範疇2）與自由能原理／主動推論（範疇3），
+共 **47 種 eDSL 語法**（範疇1：12 高階 + 2 底層；範疇2：14 高階 + 3 底層——Cache Line、
+DMA、雙緩衝；範疇3：13 高階 + 3 底層——scratch、查表、半存儲），
 並從可執行計算中推論出定理與算法——所有定理皆有測試與定理報告支撐
-（`moon check --deny-warn` 0 警告、`moon test --target all` 94/94（debug+release）、
-`moon run cmd/main` 70/70 全綠）。
+（`moon check --deny-warn` 0 警告、`moon test --target all` 116/116（debug+release）、
+`moon run cmd/main` 86/86 全綠）。
 
 ## 快速開始
 
 ```bash
 moon check --deny-warn   # 靜態檢查（0 errors / 0 warnings）
-moon test --target all   # 94 項定理測試（黑盒 + 白盒 × 4 目標）
-moon run cmd/main   # 定理報告：70 項可執行定理逐條 PASS/FAIL
+moon test --target all   # 116 項定理測試（62+32+22，黑盒 + 白盒 × 4 目標）
+moon run cmd/main   # 定理報告：86 項可執行定理逐條 PASS/FAIL
 moon fmt      # 格式化（v0.10.x 規範：Int → Int32 等）
 ```
 
@@ -62,6 +63,29 @@ moon fmt      # 格式化（v0.10.x 規範：Int → Int32 等）
 | 8 | `e_six` 纖維族律 | six | T2-sx-1..2 | | 17 | `e_db` 雙緩衝 zero-copy（底層） | perf | T2-pf-3 |
 | 9 | `e_groth` 格羅滕迪克總空間 | groth | T2-gr-1..3 | | | | | |
 
+## 範疇3 · 16 種 eDSL 語法（`fep/edsl3.mbt`，檔頭有對照表）
+
+馬可夫範疇公理基底同範疇1/2（局部可執行公理套件，不公設 copy 自然性）。
+
+| # | 語法 | 模組 | 定理 |
+|---|------|------|------|
+| 1 | `e_vfe` 變分自由能（下界） | vfe | T3-vfe-1..2 |
+| 2 | `e_surprise` 驚奇度／自資訊 | surprise | T3-sur-1 |
+| 3 | `e_complex` 複雜度 KL(q‖μ) | vfe | T3-vfe-2 |
+| 4 | `e_gfe` 預期自由能 G(a) | policy | T3-ef-1 |
+| 5 | `e_value` 認知價值（資訊增益） | policy | T3-val-1 |
+| 6 | `e_precision` 精度加權誤差 eᵀΓe | precision | T3-prec-1..2 |
+| 7 | `e_fisher` 自然梯度 F⁻¹g | fisher | T3-fig-1 |
+| 8 | `e_ness` 熵產生率 EPR | ness | T3-ness-1 |
+| 9 | `e_fp` Fokker–Planck 平穩殘差 | fp | T3-fp-1..2 |
+| 10 | `e_gencoord` 廣義運動座標重構 | motion | T3-gm-1 |
+| 11 | `e_sync` 同步映射（置換共軛） | sync | T3-sync-1 |
+| 12 | `e_pc` 預測編碼收斂 | pc | T3-pc-1 |
+| 13 | `e_bethe` 貝特/菊池自由能 | bethe | T3-bf-1..2 |
+| 14 | `e_scratch` 就地預分配循環（底層） | perf | T3-pf-1 |
+| 15 | `e_logtab` 對數查表（底層） | perf | T3-pf-2 |
+| 16 | `e_sypack` 對稱半存儲 matvec（底層） | perf | T3-pf-3 |
+
 ## 檔案地圖
 
 | 檔案 | 內容 |
@@ -83,13 +107,18 @@ moon fmt      # 格式化（v0.10.x 規範：Int → Int32 等）
 | `optics/groth.mbt` / `blex.mbt` / `bvar.mbt` / `popt.mbt` | 格羅滕迪克構造、精確/變分貝氏透鏡、參數化光學 |
 | `optics/fb.mbt` / `dynamic.mbt` / `perf.mbt` | 散度反饋、動態透鏡、Cache/DMA/雙緩衝三件套 |
 | `optics/edsl2.mbt` | 範疇2 eDSL 17 語法薄包裝（檔頭對照表） |
-| `cmd/main/main.mbt` | **定理報告**（70 項，與測試 ID 一一對應） |
+| `fep/vfe.mbt` / `surprise.mbt` / `precision.mbt` | 自由能下界、驚奇度、精度加權誤差 |
+| `fep/policy.mbt` / `fisher.mbt` | 預期自由能與價值、費雪自然梯度 |
+| `fep/ness.mbt` / `fp.mbt` / `motion.mbt` | 非平衡穩態、Fokker–Planck/亥姆霍茲、廣義運動座標 |
+| `fep/sync.mbt` / `pc.mbt` / `bethe.mbt` | 同步映射、預測編碼、貝特/菊池自由能 |
+| `fep/perf.mbt` / `edsl3.mbt` | scratch/查表/半存儲三底層 + 16 語法薄包裝 |
+| `cmd/main/main.mbt` | **定理報告**（86 項，與測試 ID 一一對應） |
 | `THEORY.md` | 數學結構、定理清單與編碼約定 |
 
 ## 測試與驗證策略
 
-- **黑盒** `*_test.mbt`：只走公開 API，共享 `check_close`/`check_kernel`（範疇1）與
-  `check_close2`/`check_kernel2`（範疇2）輔助；
+- **黑盒** `*_test.mbt`：只走公開 API，共享 `check_close`/`check_kernel`（範疇1）、
+  `check_close2`/`check_kernel2`（範疇2）與 `close3`/`kernel3`（範疇3）輔助；
 - **白盒** `markov_wbtest.mbt`：內部不變量（遮罩編碼、normalize、重寫輔助）；
 - **定理報告** `cmd/main`：同一定理的獨立實例，逐條可執行 Bool；
 - 數值律一律手動 eps 比較（避免 `Double ==` 的 IEEE 語義，NaN ≠ NaN）。
