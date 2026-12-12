@@ -60,14 +60,8 @@ pub fn total_probability_residual(c : Ctx) -> Double {
     for y in 0..<c.f.cols {
       let w = @markov.at(nu, 0, y)
       if w > 1.0e-15 {
-        // 後驗_y(j) ∝ μ(j)f(j,y)/ν(y) ⇒ w·後驗 = μ(j)f(j,y)
-        s = s +
-          w *
-          (
-            @markov.at(c.mu, 0, j) *
-            @markov.at(c.f, j, y) /
-            (if w > 1.0e-15 { w } else { 1.0 })
-          )
+        // 後驗_y(j) ∝ μ(j)f(j,y)/ν(y) ⇒ ν(y)·後驗_y(j) = μ(j)f(j,y)（除法相消）
+        s = s + @markov.at(c.mu, 0, j) * @markov.at(c.f, j, y)
       }
     }
     s

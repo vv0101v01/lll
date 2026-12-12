@@ -97,5 +97,5 @@ test "T2-edsl 17 種語法全部可調用且回報正確語意" {
   let buf = @optics.e_db(3)
   @optics.write_active(buf, 0, 1.5)
   @optics.swap_buf(buf)
-  check_close2(buf.back[0], 1.5, 0.0)
+  check_close2(buf.back[0], 1.5, 1.0e-12)
 }

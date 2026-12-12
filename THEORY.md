@@ -274,7 +274,8 @@ CI 點黏合 A=bit0, B=bit1, C=bit2。
 
 ## 驗證策略（邏輯閉環自洽）
 
-- **黑盒**：22 個 `*_test.mbt`（根包 16 + `optics/` 6），只走公開 API；
+- **黑盒**：25 個 `*_test.mbt`（根包 16 + `optics/` 9，按定理域分檔），
+  只走公開 API；
   `check_close`/`check_kernel`（範疇1）、`check_close2`/`check_kernel2`（範疇2）；
 - **白盒**：`markov_wbtest.mbt`（遮罩工具、normalize、重寫輔助）；
 - **定理報告**：`cmd/main` 70 項條目（範疇1 53 + 範疇2 17）與測試 ID 對應，

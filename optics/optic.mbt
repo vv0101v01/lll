@@ -73,13 +73,96 @@ pub fn comp_lens(l1 : @markov.Lens, l2 : @markov.Lens) -> @markov.Lens {
 ///|
 /// 合成透鏡三律殘差的最大值（0 ⇔ 合法）。
 pub fn lens_law_max(l : @markov.Lens) -> Double {
-  let a = @markov.law_lens_getput(l)
-  let b = @markov.law_lens_putget(l)
-  let c = @markov.law_lens_putput(l)
+  max3(
+    @markov.law_lens_getput(l),
+    @markov.law_lens_putget(l),
+    @markov.law_lens_putput(l),
+  )
+}
+
+///|
+/// 三殘差取最大（包內共用：lens/dyn/popt 三律彙總）。
+fn max3(a : Double, b : Double, c : Double) -> Double {
   let m = if a > b { a } else { b }
   if m > c {
     m
   } else {
     c
   }
+}
+
+///|
+/// π_last：rows → cols，r ↦ r % cols（觀測位/參數位射影核；包內共用）。
+fn proj_last(rows : Int32, cols : Int32) -> @markov.Kernel {
+  if rows < 1 || cols < 1 || rows % cols != 0 {
+    abort("proj_last: rows must be a positive multiple of cols")
+  }
+  @markov.mk_kernel(rows, cols, fn(r, c) {
+    if c == r % cols {
+      1.0
+    } else {
+      0.0
+    }
+  })
+}
+
+///|
+/// GetPut 殘差（裸組件版）：put∘⟨id_st, get⟩ = id_st；
+/// put : (st×a)→st、get : st→a（dyn/popt 共用）。
+fn getput_residual(
+  put : @markov.Kernel,
+  get : @markov.Kernel,
+  st : Int32,
+) -> Double {
+  if put.rows != st * get.cols || put.cols != st || get.rows != st {
+    abort("getput_residual: shape mismatch")
+  }
+  @markov.max_diff(
+    @markov.compose(put, @markov.pair(@markov.idn(st), get)),
+    @markov.idn(st),
+  )
+}
+
+///|
+/// PutGet 殘差（裸組件版）：get∘put = π_a。
+fn putget_residual(
+  put : @markov.Kernel,
+  get : @markov.Kernel,
+  st : Int32,
+  a : Int32,
+) -> Double {
+  if put.rows != st * a || put.cols != st || get.rows != st || get.cols != a {
+    abort("putget_residual: shape mismatch")
+  }
+  @markov.max_diff(@markov.compose(get, put), proj_last(st * a, a))
+}
+
+///|
+/// PutPut 殘差（裸 put 核版）：put(put(x,a₁),a₂) = put(x,a₂)，
+/// put : (st×a)→st（dyn/reopen/popt 三處共用同一 kernel 組裝式）。
+fn putput_residual(put : @markov.Kernel, st : Int32, a : Int32) -> Double {
+  if put.rows != st * a || put.cols != st || st < 1 || a < 1 {
+    abort("putput_residual: shape mismatch")
+  }
+  // keep1 : (st×a)×a → st×a（丟 a₂）
+  let keep1 = @markov.mk_kernel(st * a * a, st * a, fn(r, c) {
+    if c == r / a {
+      1.0
+    } else {
+      0.0
+    }
+  })
+  let m1 = @markov.compose(put, keep1) // ((st×a)×a) → st
+  let ga2 = proj_last(st * a * a, a)
+  let r1 = @markov.compose(put, @markov.pair(m1, ga2))
+  // keep2 : (st×a)×a → st×a（保留 (x, a₂)）
+  let keep2 = @markov.mk_kernel(st * a * a, st * a, fn(r, c) {
+    if c == r / (a * a) * a + r % a {
+      1.0
+    } else {
+      0.0
+    }
+  })
+  let r2 = @markov.compose(put, keep2)
+  @markov.max_diff(r1, r2)
 }

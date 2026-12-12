@@ -41,10 +41,7 @@ pub fn repar2(v : @markov.Kernel, f : Param1, g : Param1) -> Bool {
     f.y != g.y {
     return false
   }
-  // (id_Y ⊗ v)∘f 與 g∘(id_X ⊗ v)：皆 X×P → Y×Q
-  let lhs = @markov.compose(@markov.tensor(@markov.idn(g.y), v), f.f)
-  let rhs = @markov.compose(g.f, @markov.tensor(@markov.idn(f.x), v))
-  @markov.max_diff(lhs, rhs) <= 1.0e-9
+  repar2_residual(v, f, g) <= 1.0e-9
 }
 
 ///|

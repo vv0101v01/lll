@@ -14,8 +14,8 @@ pub(all) struct CoendData {
 }
 
 ///|
-/// 全局點編號 (c, i) → offset(c) + i。
-pub fn global_id(d : CoendData, c : Int32, i : Int32) -> Int32 {
+/// 全局點編號 (c, i) → offset(c) + i（包內用；外部經 dina_pairs 建邊）。
+fn global_id(d : CoendData, c : Int32, i : Int32) -> Int32 {
   if c < 0 || c >= d.n || i < 0 || i >= d.pts[c] {
     abort("global_id: point out of range")
   }
@@ -29,7 +29,7 @@ pub fn global_id(d : CoendData, c : Int32, i : Int32) -> Int32 {
 }
 
 ///|
-pub fn total_pts(d : CoendData) -> Int32 {
+fn total_pts(d : CoendData) -> Int32 {
   let mut s = 0
   for p in d.pts {
     s = s + p

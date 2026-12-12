@@ -12,13 +12,7 @@ pub fn is_action_hom(
   sigma : @markov.Kernel,
   tau : @markov.Kernel,
 ) -> Bool {
-  if f.rows != sigma.rows ||
-    sigma.cols != sigma.rows ||
-    f.cols != tau.rows ||
-    tau.cols != tau.rows {
-    abort("is_action_hom: shape mismatch (f:X→Y, sigma:X→X, tau:Y→Y)")
-  }
-  @markov.max_diff(@markov.compose(f, sigma), @markov.compose(tau, f)) <= 1.0e-9
+  action_hom_residual(sigma, tau, f) <= 1.0e-9
 }
 
 ///|

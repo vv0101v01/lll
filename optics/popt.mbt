@@ -37,78 +37,25 @@ pub fn mk_popt(
 ///|
 /// GetPut 殘差：‖put∘⟨id, get⟩ − id_{S×P}‖。
 pub fn p_law_getput(l : ParamLens) -> Double {
-  let st = l.s * l.p
-  @markov.max_diff(
-    @markov.compose(l.put, @markov.pair(@markov.idn(st), l.get)),
-    @markov.idn(st),
-  )
-}
-
-///|
-fn proj_a(l : ParamLens) -> @markov.Kernel {
-  // (s*p*a) → a：π = r % a
-  @markov.mk_kernel(l.s * l.p * l.a, l.a, fn(r, c) {
-    if c == r % l.a {
-      1.0
-    } else {
-      0.0
-    }
-  })
+  getput_residual(l.put, l.get, l.s * l.p)
 }
 
 ///|
 /// PutGet 殘差：‖get∘put − π_A‖。
 pub fn p_law_putget(l : ParamLens) -> Double {
-  @markov.max_diff(@markov.compose(l.get, l.put), proj_a(l))
+  putget_residual(l.put, l.get, l.s * l.p, l.a)
 }
 
 ///|
 /// PutPut 殘差：put(put(x, a₁), a₂) = put(x, a₂)（x = (s,p)）。
 pub fn p_law_putput(l : ParamLens) -> Double {
-  let st = l.s * l.p
-  let a = l.a
-  // keep1 : (st×a)×a → st×a（丟 a₂）
-  let keep1 = @markov.mk_kernel(st * a * a, st * a, fn(r, c) {
-    if c == r / a {
-      1.0
-    } else {
-      0.0
-    }
-  })
-  let m1 = @markov.compose(l.put, keep1) // ((st×a)×a) → st
-  // π_{a₂}
-  let get_a2 = @markov.mk_kernel(st * a * a, a, fn(r, c) {
-    if c == r % a {
-      1.0
-    } else {
-      0.0
-    }
-  })
-  let r1 = @markov.compose(l.put, @markov.pair(m1, get_a2))
-  // keep2 : (st×a)×a → st×a（保留 (x, a₂)）
-  let keep2 = @markov.mk_kernel(st * a * a, st * a, fn(r, c) {
-    if c == r / (a * a) * a + r % a {
-      1.0
-    } else {
-      0.0
-    }
-  })
-  let r2 = @markov.compose(l.put, keep2)
-  @markov.max_diff(r1, r2)
+  putput_residual(l.put, l.s * l.p, l.a)
 }
 
 ///|
 /// 三律殘差最大值（0 ⇔ 合法）。
 pub fn popt_law_max(l : ParamLens) -> Double {
-  let x = p_law_getput(l)
-  let y = p_law_putget(l)
-  let z = p_law_putput(l)
-  let m = if x > y { x } else { y }
-  if m > z {
-    m
-  } else {
-    z
-  }
+  max3(p_law_getput(l), p_law_putget(l), p_law_putput(l))
 }
 
 ///|

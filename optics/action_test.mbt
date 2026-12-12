@@ -1,17 +1,9 @@
 // 範疇2 測試共用輔助（黑盒：僅公開 API）
 
 ///|
-fn approx2(a : Double, b : Double) -> Bool {
-  let d = if a > b { a - b } else { b - a }
-  d < 1.0e-9
-}
-
-///|
 fn check_close2(a : Double, b : Double, eps : Double) -> Unit raise {
-  assert_true(
-    approx2(a, b) || (a - b).abs() < eps,
-    msg="expected \{a} ≈ \{b} (eps \{eps})",
-  )
+  // 只信傳入的 eps（原 approx2 硬編碼 1e-9 會在 eps 更小時靜默放寬）
+  assert_true((a - b).abs() < eps, msg="expected \{a} ≈ \{b} (eps \{eps})")
 }
 
 ///|

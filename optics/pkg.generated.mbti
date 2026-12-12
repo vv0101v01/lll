@@ -100,8 +100,6 @@ pub fn fiber_lens_comp(FiberLens, FiberLens) -> FiberLens
 
 pub fn fiber_lens_residual(FiberLens) -> Double
 
-pub fn global_id(CoendData, Int32, Int32) -> Int32
-
 pub fn groth_prefix(FiberLens) -> Array[Int32]
 
 pub fn groth_structure_residual(FiberLens) -> Double
@@ -169,8 +167,6 @@ pub fn tambara_iso(Int32, Int32, Int32) -> @markov.Kernel
 pub fn tambara_natural_residual(Int32, Int32, Int32, @markov.Kernel) -> Double
 
 pub fn total_probability_residual(Ctx) -> Double
-
-pub fn total_pts(CoendData) -> Int32
 
 pub fn update(Ctx, Int32) -> Ctx
 

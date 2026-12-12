@@ -15,6 +15,9 @@ pub fn cl_stats(
   if lines < 1 || window < 1 {
     abort("cl_stats: lines/window must be >= 1")
   }
+  if arr.length() < 1 {
+    abort("cl_stats: empty walk (0/0 guard)")
+  }
   let ring = Array::make(window, -1)
   let mut head = 0
   let mut hits = 0.0
@@ -53,6 +56,9 @@ pub fn dma_stage(
   if off < 0 || len < 0 || off + len > src.length() || stage_len < 1 {
     abort("dma_stage: bad range")
   }
+  if staging.length() < stage_len {
+    abort("dma_stage: staging buffer shorter than stage_len")
+  }
   let out = Array::make(len, 0.0)
   let mut k = 0
   while k < len {
@@ -79,6 +85,9 @@ pub(all) struct DblBuf {
 
 ///|
 pub fn mk_dbl_buf(n : Int32) -> DblBuf {
+  if n < 1 {
+    abort("mk_dbl_buf: size must be >= 1")
+  }
   DblBuf::{ front: Array::make(n, 0.0), back: Array::make(n, 0.0), }
 }
 

@@ -10,7 +10,7 @@
 ///|
 pub(all) struct FeedbackLoop {
   d : ExactBayes
-  q : @markov.Kernel // 1×X 提案（全支撐）
+  q : @markov.Kernel // 1×X 提案（τ<1 時零支撐以 eps 下限保護）
 }
 
 ///|
@@ -49,7 +49,7 @@ pub fn fb_post_tau(l : FeedbackLoop, tau : Double, y : Int32) -> @markov.Kernel 
 ///|
 /// T2-fb-1：‖p_τ=1(·|y) − 後驗(·|y)‖（應為 0）。
 pub fn fb_bridge_residual(l : FeedbackLoop, y : Int32) -> Double {
-  @markov.max_diff(fb_post_tau(l, 1.0, y), ex_post(l.d, y))
+  fb_pullback_residual(l, 1.0, y)
 }
 
 ///|

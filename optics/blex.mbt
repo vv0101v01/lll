@@ -53,12 +53,14 @@ pub fn ex_put_dist(d : ExactBayes, nu : @markov.Kernel) -> @markov.Kernel {
   if nu.rows != 1 || nu.cols != d.y {
     abort("ex_put_dist: nu must be a Dist on Y")
   }
+  // 預計算各觀測後驗（避免逐元素重複構建 Kernel）
+  let posts = Array::makei(d.y, fn(yy) { ex_post(d, yy) })
   @markov.mk_dist(d.x, fn(x) {
     let mut s = 0.0
     for yy in 0..<d.y {
       let w = @markov.at(nu, 0, yy)
       if w > 1.0e-15 {
-        s = s + w * @markov.at(ex_post(d, yy), 0, x)
+        s = s + w * @markov.at(posts[yy], 0, x)
       }
     }
     s

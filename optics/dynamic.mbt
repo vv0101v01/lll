@@ -41,76 +41,25 @@ pub fn mk_dyn(
 ///|
 /// T2-dy-1 GetPut 殘差：‖put∘⟨id, obs⟩ − id_X‖。
 pub fn dyn_law_getput(l : DynLens) -> Double {
-  @markov.max_diff(
-    @markov.compose(l.put, @markov.pair(@markov.idn(l.x), l.o)),
-    @markov.idn(l.x),
-  )
-}
-
-///|
-fn dyn_pi_y(l : DynLens) -> @markov.Kernel {
-  // (x*y) → y：π = r % y
-  @markov.mk_kernel(l.x * l.y, l.y, fn(r, c) {
-    if c == r % l.y {
-      1.0
-    } else {
-      0.0
-    }
-  })
+  getput_residual(l.put, l.o, l.x)
 }
 
 ///|
 /// T2-dy-1 PutGet 殘差：‖obs∘put − π_Y‖。
 pub fn dyn_law_putget(l : DynLens) -> Double {
-  @markov.max_diff(@markov.compose(l.o, l.put), dyn_pi_y(l))
+  putget_residual(l.put, l.o, l.x, l.y)
 }
 
 ///|
 /// T2-dy-1 PutPut 殘差：put(put(s,a₁),a₂) = put(s,a₂)。
 pub fn dyn_law_putput(l : DynLens) -> Double {
-  let x = l.x
-  let y = l.y
-  // keep1 : (x*y)*y → x*y（丟 a₂）
-  let keep1 = @markov.mk_kernel(x * y * y, x * y, fn(r, c) {
-    if c == r / y {
-      1.0
-    } else {
-      0.0
-    }
-  })
-  let m1 = @markov.compose(l.put, keep1) // ((x*y)*y) → x
-  let get_a2 = @markov.mk_kernel(x * y * y, y, fn(r, c) {
-    if c == r % y {
-      1.0
-    } else {
-      0.0
-    }
-  })
-  let r1 = @markov.compose(l.put, @markov.pair(m1, get_a2))
-  // keep2 : (x*y)*y → x*y（保留 (s, a₂)）
-  let keep2 = @markov.mk_kernel(x * y * y, x * y, fn(r, c) {
-    if c == r / (y * y) * y + r % y {
-      1.0
-    } else {
-      0.0
-    }
-  })
-  let r2 = @markov.compose(l.put, keep2)
-  @markov.max_diff(r1, r2)
+  putput_residual(l.put, l.x, l.y)
 }
 
 ///|
 /// 三律殘差最大值。
 pub fn dyn_law_max(l : DynLens) -> Double {
-  let a = dyn_law_getput(l)
-  let b = dyn_law_putget(l)
-  let c = dyn_law_putput(l)
-  let m = if a > b { a } else { b }
-  if m > c {
-    m
-  } else {
-    c
-  }
+  max3(dyn_law_getput(l), dyn_law_putget(l), dyn_law_putput(l))
 }
 
 ///|
@@ -165,7 +114,8 @@ pub fn dyn_bisim(l : DynLens, g : DynLens) -> Array[Int32] {
       }
     }
   }
-  let bound = n * m + 1
+  // 單調下降鏈長 ≤ |P| + |Q|（每輪 changed 至少移除一元）：界須覆蓋全鏈
+  let bound = n * m + q.length() + 1
   let mut it = 0
   while it < bound {
     // P' = P ∧ Q（把 Q 對角化到狀態對：Q[(s,a),(t,a)] ∀a）
@@ -224,14 +174,20 @@ pub fn dyn_bisim(l : DynLens, g : DynLens) -> Array[Int32] {
 /// T2-dy-4 深度 k 軌跡不變量：所有雙模擬狀態對，深度 k 的
 /// (obs, next-state) 軌跡一致之失配數（0 ⇔ 不變量可靠）。
 pub fn dyn_trace_residual(l : DynLens, g : DynLens, k : Int32) -> Double {
+  if k < 0 {
+    abort("dyn_trace_residual: k must be >= 0")
+  }
   let p = dyn_bisim(l, g)
   let n = l.x
   let m = l.xp
   let mut mismatch = 0.0
-  // 枚舉起始對與動作序列（y^k，y 小）
+  // 枚舉起始對與動作序列（y^k）：上限防溢出
   let mut total = 1
   let mut i = 0
   while i < k {
+    if total > 1000000 / l.y {
+      abort("dyn_trace_residual: action space too large (y^k)")
+    }
     total = total * l.y
     i = i + 1
   }
@@ -279,13 +235,7 @@ pub fn dyn_reopen_law_max(l : DynLens) -> Double {
   let x = l.x
   let y = l.y
   // 狀態 = x*y：get2 = π_y（末觀測標籤）、put2[(s,a),a'] = (put((s,a),a'), a')
-  let get2 = @markov.mk_kernel(x * y, y, fn(r, c) {
-    if c == r % y {
-      1.0
-    } else {
-      0.0
-    }
-  })
+  let get2 = proj_last(x * y, y)
   let put2 = @markov.mk_kernel(x * y * y, x * y, fn(r, c) {
     // r = st*y + a2：st = (s,a) 標籤狀態
     let st = r / y
@@ -306,44 +256,7 @@ pub fn dyn_reopen_law_max(l : DynLens) -> Double {
   // GetPut 僅於一致子空間 {(s, obs(s))}：等價於原系統 GetPut
   let gp = dyn_law_getput(l)
   let st = x * y // 標籤狀態空間
-  let pi_a = @markov.mk_kernel(st * y, y, fn(r, c) {
-    if c == r % y {
-      1.0
-    } else {
-      0.0
-    }
-  })
-  let pg = @markov.max_diff(@markov.compose(get2, put2), pi_a)
-  // PutPut
-  let keep1 = @markov.mk_kernel(st * y * y, st * y, fn(r, c) {
-    if c == r / y {
-      1.0
-    } else {
-      0.0
-    }
-  })
-  let m1 = @markov.compose(put2, keep1)
-  let get_a2 = @markov.mk_kernel(st * y * y, y, fn(r, c) {
-    if c == r % y {
-      1.0
-    } else {
-      0.0
-    }
-  })
-  let r1 = @markov.compose(put2, @markov.pair(m1, get_a2))
-  let keep2 = @markov.mk_kernel(st * y * y, st * y, fn(r, c) {
-    if c == r / (y * y) * y + r % y {
-      1.0
-    } else {
-      0.0
-    }
-  })
-  let r2 = @markov.compose(put2, keep2)
-  let pp = @markov.max_diff(r1, r2)
-  let mm = if gp > pg { gp } else { pg }
-  if mm > pp {
-    mm
-  } else {
-    pp
-  }
+  let pg = putget_residual(put2, get2, st, y)
+  let pp = putput_residual(put2, st, y)
+  max3(gp, pg, pp)
 }
