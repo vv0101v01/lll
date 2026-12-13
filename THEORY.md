@@ -374,7 +374,7 @@ CI 點黏合 A=bit0, B=bit1, C=bit2。
 
 ## 驗證策略（邏輯閉環自洽）
 
-- **黑盒**：38 個 `*_test.mbt`（根包 16 + `optics/` 9 + `fep/` 5 + `sheaf/` 8，
+- **黑盒**：37 個 `*_test.mbt`（根包 16 + `optics/` 9 + `fep/` 5 + `sheaf/` 7，
   按定理域分檔），只走公開 API；
   `check_close`/`check_kernel`（範疇1）、`check_close2`/`check_kernel2`（範疇2）、
   `close3`/`kernel3`（範疇3）、`close4`（範疇4）；

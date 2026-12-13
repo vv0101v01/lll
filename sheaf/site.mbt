@@ -36,34 +36,24 @@ pub fn mk_site(poset : Poset, covers : Array[Array[Array[Int32]]]) -> Site {
 }
 
 ///|
-/// 由覆蓋族生成的篩：↓(∪↓u)（向下封閉包）。
-pub fn sieve_from_family(s : Site, fam : Array[Int32]) -> Array[Bool] {
+/// 由覆蓋族 {u} 生成之篩（on j）：列 j = ∪_u ↓u（向下封閉自動成立：
+/// x ≤ u ≤ j ⟹ x ≤ j）。其餘列留空——is_sieve 只檢視列 j。
+pub fn sieve_from_family(
+  s : Site,
+  j : Int32,
+  fam : Array[Int32],
+) -> Array[Bool] {
   let n = s.poset.n
   let out = Array::make(n * n, false)
   for u in fam {
     for x in 0..<n {
       if poset_le(s.poset, x, u) {
-        out[x * n + u] = true // 篩元素：箭頭 x → j（x ≤ u ≤ j）
-      }
-    }
-  }
-  // 向下封閉已由 ↑?——篩在偏序：x ∈ S 且 y ≤ x ⟹ y ∈ S：對列 j 封閉
-  for j in 0..<n {
-    for x in 0..<n {
-      if out[x * n + j] {
-        for y in 0..<n {
-          if poset_le(s.poset, y, x) {
-            out[y * n + j] = true
-          }
-        }
+        out[x * n + j] = true
       }
     }
   }
   out
 }
-
-///|
-/// 同一覆蓋族列表之聯集（判定用）。
 
 ///|
 /// 極大篩（= ↓j 全箭頭）。
@@ -74,8 +64,6 @@ fn max_sieve(s : Site, j : Int32) -> Array[Bool] {
     poset_le(s.poset, x, j)
   })
 }
-
-///|
 
 ///|
 fn is_sieve(s : Site, j : Int32, sv : Array[Bool]) -> Bool {
@@ -119,7 +107,7 @@ pub fn j1_maximal(s : Site) -> Bool {
       if !family_covers(j, fam) {
         return false // 生成元必為真覆蓋
       }
-      if !is_sieve(s, j, sieve_from_family(s, fam)) {
+      if !is_sieve(s, j, sieve_from_family(s, j, fam)) {
         return false
       }
     }
@@ -250,11 +238,11 @@ pub fn subset_coverage(n : Int32) -> Site {
     let one = Array::make(0, 0)
     one.push(u)
     fams.push(one)
-    // 補對 (A, U∖A)：A 遍歷 U 的真子遮罩
+    // 補對 {A, U∖A}：A 遍歷 U 的真子遮罩，取 a > b 者（無序對去重）
     let mut a = (u - 1) & u
     while a > 0 {
       let b = u ^ a
-      if b > 0 {
+      if b > 0 && a > b {
         let fam = Array::make(0, 0)
         fam.push(a)
         fam.push(b)

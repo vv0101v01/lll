@@ -12,7 +12,7 @@
 
 ///|
 /// IPFP：p 初值 = 均勻（全域位元遮罩空間 2^{|vars|}）；
-/// 迭代 n_pass 輪語境校正。回傳終態（1×2^n Dist）。
+/// 迭代 n_pass 輪語境校正。回傳終態（1×2^n Kernel）。
 pub fn ipfp(
   margs : Array[@markov.Kernel],
   masks : Array[Int32],

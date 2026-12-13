@@ -60,8 +60,8 @@ pub fn cech_cover_ok(cov : Array[Int32], n : Int32) -> Bool {
 }
 
 ///|
-/// δ⁰ 矩陣（row-major）：列 = 對 (i,j) i<j（各分量展開）、
-/// 行 = C⁰ 全分量（∑_i |U_i|）。
+/// δ⁰ 矩陣（row-major）：行 = 對 (i,j) i<j 之 C¹ 分量、
+/// 列 = C⁰ 全分量（∑_i |U_i|）。
 pub fn cech_delta0(
   cov : Array[Int32],
   n : Int32,

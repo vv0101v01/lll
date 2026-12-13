@@ -176,7 +176,7 @@ pub fn sheafify_glue_ok(Double, Int32, Int32, Int32) -> Bool
 
 pub fn sheafify_unit_natural(Double, Int32, Int32, Int32) -> Double
 
-pub fn sieve_from_family(Site, Array[Int32]) -> Array[Bool]
+pub fn sieve_from_family(Site, Int32, Array[Int32]) -> Array[Bool]
 
 pub fn subset_coverage(Int32) -> Site
 

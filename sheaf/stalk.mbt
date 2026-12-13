@@ -75,8 +75,7 @@ pub fn germ_presheaf_failure() -> Bool {
       return false
     }
   }
-  // 單點芽全同（分佈預層之芽 = 單變數邊緣；上面迴圈已驗）——此處直接往下
-  // 聯合相異
+  // 聯合相異（單點芽 = 單變數邊緣已全同）
   let mut diff = 0.0
   for c in 0..<8 {
     let d = (@markov.at(e, 0, c) - @markov.at(o, 0, c)).abs()

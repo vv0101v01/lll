@@ -3,8 +3,8 @@
 /// 時間軸 T = {0..T_max−1}；開集 = 區間 [a,b]（以遮罩位元表示）；
 /// 行為層 F([a,b]) = 軌跡（長 n 向量、區間外 0）；限制 = 截斷。
 /// 定理：
-///   T4-behav-1a 限制函子性：trunc∘trunc = trunc、trunc = id。
-///   T4-behav-1b 下降：覆蓋 [a,c] = [a,b] ∪ [b,c]（交 = {b}），
+///   T4-behav-1(1) 限制函子性：trunc∘trunc = trunc、trunc = id。
+///   T4-behav-1(2) 下降：覆蓋 [a,c] = [a,b] ∪ [b,c]（交 = {b}），
 ///           相容軌跡（在 b 一致）唯一黏合；不相容 → 無黏合。
 
 ///|
@@ -18,8 +18,11 @@ pub fn interval_mask(a : Int32, b : Int32) -> Int32 {
 }
 
 ///|
-/// T4-behav-1a 殘差：對 [a,b] ⊇ [c,d] ⊇ [e,f]：限制結合。
+/// T4-behav-1(1) 殘差：對 [a,b] ⊇ [c,d] ⊇ [e,f]：限制結合。
 pub fn behaviour_functorial_residual(n : Int32) -> Double {
+  if n < 6 {
+    return 1.0 // 區間遮罩 [1,5] 需長度 ≥ 6
+  }
   let m1 = interval_mask(1, 5)
   let m2 = interval_mask(2, 4)
   let m3 = interval_mask(3, 3)

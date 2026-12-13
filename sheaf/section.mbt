@@ -13,12 +13,11 @@
 pub(all) struct RestrictionSystem {
   poset : Poset
   m : Int32 // 纖維維度
-  res : Array[Array[Double]] // res[t]：對 (i,j) i≤j 之 m×m（row-major），t = 線性編號
+  res : Array[Array[Double]] // 稠密 n×n 槽：res[i*n+j] = m×m（row-major），i>j 者為空
 }
 
 ///|
-/// 線性編號：只為 i ≤ j 的對分配槽位（呼叫端提供 full 索引表亦可）。
-/// 此處以稠密 n×n 槽（未用槽為空 Array）簡化：res_full[i*n+j]。
+/// 構造限制系統：稠密 n×n 槽位表——i ≤ j 為 m×m 矩陣、i > j 必須為空 Array。
 pub fn mk_restriction(
   poset : Poset,
   m : Int32,

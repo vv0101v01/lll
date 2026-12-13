@@ -179,7 +179,8 @@ pub fn influence_domain(
 }
 
 ///|
-/// 增量重算：只在影響域內按序重算（髒標記擴散）；回傳新值。
+/// 增量重算（髒標記擴散）：changed 為外生輸入——保持傳入新值不重算，
+/// 只在影響域內按拓撲序重算其後繼；髒集合外節點原樣保留。
 pub fn dirty_recompute(
   dag : Array[Array[Int32]],
   weight : Array[Array[Double]],
@@ -191,7 +192,7 @@ pub fn dirty_recompute(
   let dirty = influence_domain(dag, changed)
   let out = Array::makei(n, fn(i) { value[i] })
   for v in 0..<n {
-    if dirty[v] {
+    if dirty[v] && v != changed {
       let mut s = bias[v]
       let mut k = 0
       while k < dag[v].length() {
@@ -205,7 +206,8 @@ pub fn dirty_recompute(
 }
 
 ///|
-/// T4-pf-2 殘差：增量 vs 全量（changed 改值後）。
+/// T4-pf-2 殘差：增量 vs 全量（changed 之外生值改為 new_val 後）。
+/// 全量 = 以 bias[changed] := new_val 重算；增量 = 保留新值、擴散重算後繼。
 pub fn dirty_equivalence_residual(
   dag : Array[Array[Int32]],
   weight : Array[Array[Double]],
@@ -217,8 +219,16 @@ pub fn dirty_equivalence_residual(
   let n = dag.length()
   let v1 = Array::makei(n, fn(i) { value[i] })
   v1[changed] = new_val
-  let full = dirty_compute(dag, weight, bias)
-  // 增量：從舊值出發、先套用新值、只在影響域內重算
+  // 全量：外生值經 bias 槽位注入
+  let bias2 = Array::makei(n, fn(i) {
+    if i == changed {
+      new_val
+    } else {
+      bias[i]
+    }
+  })
+  let full = dirty_compute(dag, weight, bias2)
+  // 增量：changed 保持新值，只在影響域內重算後繼
   let inc = dirty_recompute(dag, weight, bias, v1, changed)
   let mut mx = 0.0
   for i in 0..<n {

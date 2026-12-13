@@ -130,19 +130,15 @@ pub fn marginals_restored(
 pub fn triangle_contextuality() -> (Bool, Bool) {
   let contexts = [0b011, 0b110, 0b101] // AB, BC, CA
   let jt = has_join_tree(contexts)
-  // μ_BA（B 為公共變數之函式 A=B）：遮罩 0b011（A=bit0,B=bit1）
-  // 用 certify_inconsistent(μ_AB, mask_AB, μ_AC??)——公共變數取 B：
-  // mu_ab := μ_{B A}（遮罩 0b011，B=bit1：A = B）
-  // mu_ac := μ_{B C}（遮罩 0b110：C = B）
-  // mu_bc := μ_{A C}（遮罩 0b101：A ≠ C）
+  // 證書輸入（三對邊緣、各函式）：
+  //   mu_ba：遮罩 0b011（A=bit0、B=bit1），A = B；
+  //   mu_bc：遮罩 0b110（B=bit1、C=bit2），C = B；
+  //   mu_ac：遮罩 0b101（A=bit0、C=bit2），C ≠ A。
+  // 單變數邊緣全同（皆 uniform）⟹ 兩兩相容，然無聯合。
   let mu_ba = @markov.mk_kernel(1, 4, fn(_, col) {
-    // col 索引（全局位元）：bit0=A、bit1=B；A=B ⟹ col ∈ {0b00, 0b11}
+    // col ⊆ 0b011（緩衝長 4 恆真）；A=B ⟹ col ∈ {0b00, 0b11}
     if (col & 0b11) == 0b00 || (col & 0b11) == 0b11 {
-      if (col | 0b011) == 0b011 {
-        0.5
-      } else {
-        0.0
-      }
+      0.5
     } else {
       0.0
     }

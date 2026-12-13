@@ -10,7 +10,7 @@
 ///           res∘η = η∘res（三角恆等於 ε = id 時退化為單位自然性）。
 
 ///|
-/// 拉回：U ⊆ A 上截面 → 自身（零拷貝語意：同一向量語義）。
+/// 拉回：U ⊆ A 上截面 → 自身（校驗支撐後回傳同值副本，保持純值語意）。
 pub fn pullback(
   s : Array[Double],
   mask_a : Int32,
@@ -66,7 +66,7 @@ pub fn counit_identity(t : Array[Double], mask_a : Int32) -> Bool {
 }
 
 ///|
-/// T4-geo-push-2：單位自然——η_V(res s) = res(η_{V'} s)（V' ⊆ V）。
+/// T4-geo-push-1(2)：單位自然——η_V(res s) = res(η_{V'} s)（V' ⊆ V）。
 pub fn unit_natural_residual(
   s : Array[Double],
   mask_a : Int32,

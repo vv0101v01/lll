@@ -17,15 +17,12 @@ pub fn sheafify_const(c : Double, mask_u : Int32, n : Int32) -> Array[Double] {
 /// T4-sheaf-1a 失敗見證：s_0 ≠ s_1 相容但不可黏合。
 /// 回傳 true 表見證成立（預層非層）。
 pub fn const_presheaf_failure() -> Bool {
-  let mask_u = 0b11 // X = {0,1}
+  // X = {0,1} 被 {0}、{1} 覆蓋（交集 ∅：相容性空真）
   let s0 = 0.0
   let s1 = 1.0
-  // 相容性：交集 {0}∩{1} = ∅ —— 空真
-  let compatible = true
-  // 黏合要求：t ∈ C(U) = R 且 res_{ {0},U}(t) = t = s0、res_{ {1},U}(t) = t = s1
-  let glue_exists = s0 == s1
-  let _ = mask_u // 常數預層之限制與遮罩無關（值恆同）
-  compatible && !glue_exists
+  // 黏合要求 t ∈ C(U) = R 且限制恆等：t = s0 且 t = s1
+  let glue_exists = (s0 - s1).abs() <= 1.0e-12
+  !glue_exists // 相容（空真）但無黏合 → 預層非層
 }
 
 ///|

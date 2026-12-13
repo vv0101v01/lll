@@ -7,17 +7,28 @@
 ///           （精確恆等，殘差 0）；Lx = 0 ⟺ x 為調和（δx = 0 ∧ δ*x = 0）。
 
 ///|
-/// L⁰ = (δ⁰)ᵀ δ⁰（3×3 row-major）。
-pub fn sheaf_lap0(c : CellSheaf) -> Array[Double] {
-  let d = Array::makei(3, fn(k) {
+/// δ⁰ 之列向量 d_k = δ⁰ e_k（k = 0,1,2）——Laplacian 與 δ⁰ᵀ 共用。
+fn delta0_cols(c : CellSheaf) -> Array[Array[Double]] {
+  Array::makei(3, fn(k) {
     let e = Array::makei(3, fn(i) { if i == k { 1.0 } else { 0.0 } })
     cell_delta0(c, e)
   })
-  // d 列 k = δ⁰ e_k：L⁰ = Σ_k col colᵀ
+}
+
+///|
+/// δ⁰ᵀ t（列與 t 內積）。
+fn delta0_transpose(c : CellSheaf, t : Array[Double]) -> Array[Double] {
+  let d = delta0_cols(c)
+  [dot3(d[0], t), dot3(d[1], t), dot3(d[2], t)]
+}
+
+///|
+/// L⁰ = (δ⁰)ᵀ δ⁰（3×3 row-major）：L⁰[r][c] = Σ_e D[e][r]·D[e][c] = d[r]·d[c]。
+pub fn sheaf_lap0(c : CellSheaf) -> Array[Double] {
+  let d = delta0_cols(c)
   Array::makei(9, fn(t) {
     let r = t / 3
     let cc = t % 3
-    // (δ⁰)ᵀδ⁰：Σ_e D[e][r]·D[e][c]；d[v] = δ⁰ e_v（列向量）→ d[r]·d[c]
     let mut s = 0.0
     for k in 0..<3 {
       s = s + d[r][k] * d[cc][k]
@@ -27,14 +38,10 @@ pub fn sheaf_lap0(c : CellSheaf) -> Array[Double] {
 }
 
 ///|
-/// L¹ = δ⁰(δ⁰)ᵀ + (δ¹)ᵀδ¹（3×3 row-major）。
+/// L¹ = δ⁰(δ⁰)ᵀ + (δ¹)ᵀδ¹（3×3 row-major）：
+/// 前項 Σ_k d_k d_kᵀ，後項外積 g gᵀ（g = γ 帶號：γ0, γ1, −γ2）。
 pub fn sheaf_lap1(c : CellSheaf) -> Array[Double] {
-  let d = Array::makei(3, fn(k) {
-    let e = Array::makei(3, fn(i) { if i == k { 1.0 } else { 0.0 } })
-    cell_delta0(c, e)
-  })
-  // δ⁰(δ⁰)ᵀ：Σ_k d_k d_kᵀ（3×3）
-  // (δ¹)ᵀδ¹：外積 g gᵀ（g = γ 帶號：γ0, γ1, −γ2）
+  let d = delta0_cols(c)
   let g = [c.gamma[0], c.gamma[1], -c.gamma[2]]
   Array::makei(9, fn(t) {
     let r = t / 3
@@ -80,12 +87,7 @@ pub fn lap_psd_residual0(c : CellSheaf, x : Array[Double]) -> Double {
 pub fn lap_psd_residual1(c : CellSheaf, t : Array[Double]) -> Double {
   let l = sheaf_lap1(c)
   let lhs = dot3(t, mv3(l, t))
-  // δ⁰ᵀ t：d 列與 t 內積
-  let d = Array::makei(3, fn(k) {
-    let e = Array::makei(3, fn(i) { if i == k { 1.0 } else { 0.0 } })
-    cell_delta0(c, e)
-  })
-  let dt = [dot3(d[0], t), dot3(d[1], t), dot3(d[2], t)]
+  let dt = delta0_transpose(c, t)
   let rhs = norm2sq(dt) + cell_delta1(c, t) * cell_delta1(c, t)
   (lhs - rhs).abs()
 }
@@ -97,11 +99,7 @@ pub fn harmonic_residual1(c : CellSheaf, t : Array[Double]) -> Double {
   // 可執行形式：兩側零集一致度（0 = 一致；1 = 實作漂移）
   let l = sheaf_lap1(c)
   let lt = mv3(l, t)
-  let d = Array::makei(3, fn(k) {
-    let e = Array::makei(3, fn(i) { if i == k { 1.0 } else { 0.0 } })
-    cell_delta0(c, e)
-  })
-  let dt = [dot3(d[0], t), dot3(d[1], t), dot3(d[2], t)]
+  let dt = delta0_transpose(c, t)
   let mut ltn = 0.0
   let mut cpn = 0.0
   for i in 0..<3 {

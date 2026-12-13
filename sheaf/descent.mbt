@@ -18,9 +18,12 @@ pub fn fn_glue(
   sv : Array[Double],
   mask_v : Int32,
 ) -> (Array[Double], Bool) {
-  let w = mask_u | mask_v
-  if (w & mask_u) != mask_u || (w & mask_v) != mask_v {
-    abort("fn_glue: bad masks")
+  if su.length() != sv.length() {
+    abort("fn_glue: section length mismatch")
+  }
+  if su.length() < 32 &&
+    (mask_u >= 1 << su.length() || mask_v >= 1 << sv.length()) {
+    abort("fn_glue: mask exceeds section length")
   }
   // 相容性：交集上一致
   let mut ok = true
@@ -31,14 +34,12 @@ pub fn fn_glue(
       }
     }
   }
+  // 放置：U 內取 s_u（交集上相容故與 s_v 一致），否則 V 內取 s_v
   let g = Array::makei(su.length(), fn(x) {
     let inu = ((mask_u >> x) & 1) == 1
-    let inv = ((mask_v >> x) & 1) == 1
-    if inu && inv {
+    if inu {
       su[x]
-    } else if inu {
-      su[x]
-    } else if inv {
+    } else if ((mask_v >> x) & 1) == 1 {
       sv[x]
     } else {
       0.0
@@ -74,9 +75,7 @@ pub fn parity_joint(even : Bool) -> @markov.Kernel {
     let b2 = (col >> 2) & 1
     let par = (b0 + b1 + b2) % 2
     let want = if even { 0 } else { 1 }
-    if col > 7 {
-      0.0
-    } else if par == want {
+    if par == want {
       0.25
     } else {
       0.0

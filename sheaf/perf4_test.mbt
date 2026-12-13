@@ -89,9 +89,42 @@ test "T4-DSL1 eDSL 17 種全可調用" {
     }
   })
   let _ci = @sheaf.e_ci([mu], [0b011], 3, 20)
-  let _m = @sheaf.e_maxent(@markov.uniform(8), @markov.uniform(8), [
-    0b011, 0b110, 0b101,
-  ])
+  let _margs = [
+    @markov.mk_kernel(1, 4, fn(_, col) {
+      if (col | 0b011) == 0b011 {
+        0.25
+      } else {
+        0.0
+      }
+    }),
+    @markov.mk_kernel(1, 8, fn(_, col) {
+      if (col | 0b110) == 0b110 {
+        0.25
+      } else {
+        0.0
+      }
+    }),
+    @markov.mk_kernel(1, 8, fn(_, col) {
+      if (col | 0b101) == 0b101 {
+        0.25
+      } else {
+        0.0
+      }
+    }),
+  ]
+  let _q = @markov.mk_kernel(1, 8, fn(_, col) {
+    let par = (col & 1) + ((col >> 1) & 1) + ((col >> 2) & 1)
+    if par % 2 == 0 {
+      0.25
+    } else {
+      0.0
+    }
+  })
+  let _m = @sheaf.e_maxent(
+    @sheaf.ipfp(_margs, [0b011, 0b110, 0b101], 3, 30),
+    _q,
+    [0b011, 0b110, 0b101],
+  )
   let _b = @sheaf.e_behaviour(6)
   // 底層 3
   let full = sparse4()
