@@ -1,0 +1,256 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "markov/ops"
+
+// Values
+pub fn adjoint_compose_residual(TypedOp, TypedOp) -> Double
+
+pub fn adjoint_involution_residual(TypedOp) -> Double
+
+pub fn adjoint_tensor_residual(TypedOp, TypedOp) -> Double
+
+pub fn behavior(OpenSys, Array[Double], Array[Array[Double]]) -> Array[Array[Double]]
+
+pub fn behavior_compose(OpenSys, OpenSys, Array[Double], Array[Double], Array[Array[Double]]) -> Array[Array[Double]]
+
+pub fn behavior_conjugacy_residual(OpenSys, Array[Double], Array[Array[Double]]) -> Double
+
+pub fn behavior_identity_residual(Int32, Array[Array[Double]]) -> Double
+
+pub fn behavior_series_residual(OpenSys, OpenSys, Array[Double], Array[Double], Array[Array[Double]]) -> Double
+
+pub fn bisim_classes(Array[Bool], Int32) -> Array[Int32]
+
+pub fn bisim_equivalence_residual(Array[Int32], Array[Int32], Int32) -> Double
+
+pub fn bisim_self(Array[Int32], Array[Int32], Int32) -> Array[Bool]
+
+pub fn chain_semantics(Int32, Array[TypedOp]) -> TypedOp
+
+pub fn chapman_kolmogorov_residual(@markov.Kernel, Int32, Int32) -> Double
+
+pub fn cmap_max_diff(Array[Array[Double]], Array[Array[Double]]) -> Double
+
+pub fn dist_iterate(Array[Double], @markov.Kernel, Int32) -> Array[Double]
+
+pub fn dist_max_diff(Array[Double], Array[Double]) -> Double
+
+pub fn dist_step(Array[Double], @markov.Kernel) -> Array[Double]
+
+pub fn dram_accesses_naive(Array[Int32]) -> Int32
+
+pub fn dram_accesses_pinned(Array[Int32], Array[Bool]) -> Int32
+
+pub fn e_behav(Int32, Array[Array[Double]]) -> Double
+
+pub fn e_bisim(Array[Int32], Array[Int32], Int32) -> Double
+
+pub fn e_circuit(Array[TypedOp], Array[TypedOp]) -> Double
+
+pub fn e_dyncat(Array[Double], Array[Double], Array[Double], Array[Double], Int32, Int32) -> Double
+
+pub fn e_dynorg(Array[Int32], Int32, Array[Int32], Int32, Array[Double]) -> Double
+
+pub fn e_flow(Array[Double], Int32, Double, Double) -> Double
+
+pub fn e_fuse((Double) -> Double, (Double) -> Double, Array[Double]) -> Double
+
+pub fn e_odsys(OpenSys, OpenSys, OpenSys) -> Double
+
+pub fn e_opalg(Array[TypedOp]) -> Double
+
+pub fn e_pim(Array[Double], Int32) -> Double
+
+pub fn e_poly(Poly, Poly) -> Bool
+
+pub fn e_sds(@markov.Kernel, Int32, Int32) -> Double
+
+pub fn e_sram(Array[Int32], Int32, Int32) -> Int32
+
+pub fn e_tile(Array[Double], Array[Double], Int32, Int32) -> Double
+
+pub fn e_trace(Int32) -> Double
+
+pub fn e_typed(TypedOp, TypedOp, TypedOp, TypedOp) -> Double
+
+pub fn edsl5_export() -> Int32
+
+pub fn ergodic_convergence_residual(Array[Double], Array[Double], @markov.Kernel, Int32) -> Double
+
+pub fn ergodic_kernel2(Double) -> @markov.Kernel
+
+pub fn expm(Array[Double], Int32, Double) -> Array[Double]
+
+pub fn flow_semigroup_residual(Array[Double], Int32, Double, Double) -> Double
+
+pub fn fuse_residual((Double) -> Double, (Double) -> Double, Array[Double]) -> Double
+
+pub fn fuse_rewrite_residual(Array[TypedOp], Array[TypedOp]) -> Double
+
+pub fn fuse_writes_saved(Int32) -> Int32
+
+pub fn greatest_bisim(Array[Int32], Array[Int32], Int32, Array[Int32], Array[Int32], Int32) -> Array[Bool]
+
+pub fn guarded_converge_residual(Double, Double, Int32) -> Double
+
+pub fn guarded_iter(Double, Double, Int32) -> Double
+
+pub fn id_wire_residual(Array[TypedOp], Int32) -> Double
+
+pub fn interchange_law_residual(Array[Double], Array[Double], Array[Double], Array[Double], Int32, Int32) -> Double
+
+pub fn interchange_residual(TypedOp, TypedOp, TypedOp, TypedOp) -> Double
+
+pub fn intertwiner_horizontal_residual(Array[Double], Array[Double], Array[Double], Array[Double], Array[Double], Array[Double], Int32, Int32) -> Double
+
+pub fn intertwiner_identity_residual(Array[Double], Int32) -> Double
+
+pub fn intertwiner_vertical_residual(Array[Double], Array[Double], Array[Double], Array[Double], Array[Double], Int32) -> Double
+
+pub fn is_intertwiner(Array[Double], Array[Double], Array[Double], Int32) -> Bool
+
+pub fn is_markov_op(TypedOp) -> Bool
+
+pub fn is_org_embedding(Array[Bool], Int32, Array[Bool], Int32, Array[Int32]) -> Bool
+
+pub fn kernel_max_diff(@markov.Kernel, @markov.Kernel) -> Double
+
+pub fn kernel_mul(@markov.Kernel, @markov.Kernel) -> @markov.Kernel
+
+pub fn kernel_pow(@markov.Kernel, Int32) -> @markov.Kernel
+
+pub fn layer_semantics(Int32, Array[Array[TypedOp]]) -> TypedOp
+
+pub fn linear_jacobi(Array[Double]) -> Array[Double]
+
+pub fn markov_closure_residual(Array[TypedOp]) -> Double
+
+pub fn markov_op(Array[Double], Int32) -> TypedOp
+
+pub fn markov_projector_idempotent_residual(Int32) -> Double
+
+pub fn matmul_naive(Array[Double], Array[Double], Int32) -> Array[Double]
+
+pub fn matmul_tiled(Array[Double], Array[Double], Int32, Int32) -> Array[Double]
+
+pub fn mk_op(Int32, Int32, Array[Double]) -> TypedOp
+
+pub fn mk_opensys(Int32, Int32, Int32, Array[Double], Array[Double], Array[Double], Array[Double]) -> OpenSys
+
+pub fn mk_poly(Array[Int32]) -> Poly
+
+pub fn naive_moves(Int32) -> Int32
+
+pub fn op_adjoint(TypedOp) -> TypedOp
+
+pub fn op_compose(TypedOp, TypedOp) -> TypedOp
+
+pub fn op_id(Int32) -> TypedOp
+
+pub fn op_max_diff(TypedOp, TypedOp) -> Double
+
+pub fn op_swap(Int32, Int32) -> TypedOp
+
+pub fn op_tensor(TypedOp, TypedOp) -> TypedOp
+
+pub fn opsys_identity(Int32) -> OpenSys
+
+pub fn opsys_max_diff(OpenSys, OpenSys) -> Double
+
+pub fn opsys_series(OpenSys, OpenSys) -> OpenSys
+
+pub fn org_compose(Array[Int32], Array[Int32]) -> Array[Int32]
+
+pub fn org_compose_closure_residual(Array[Bool], Int32, Array[Bool], Int32, Array[Bool], Int32, Array[Int32], Array[Int32]) -> Double
+
+pub fn org_identity_embedding(Int32) -> Bool
+
+pub fn org_transport(Array[Int32], Int32, Array[Double]) -> Array[Double]
+
+pub fn partial_trace(Array[Double], Int32, Int32, Int32) -> Array[Double]
+
+pub fn pim_moves(Int32, Int32) -> Int32
+
+pub fn pim_partial_sums(Array[Double], Int32) -> Array[Double]
+
+pub fn pim_sum_residual(Array[Double], Int32) -> Double
+
+pub fn pin_hot(Array[Int32], Int32, Int32) -> Array[Bool]
+
+pub fn poly_arity_sorted(Poly) -> Array[Int32]
+
+pub fn poly_compose(Poly, Poly) -> Poly
+
+pub fn poly_equiv(Poly, Poly) -> Bool
+
+pub fn poly_map(Poly, Array[Array[Double]], (Double) -> Double) -> Array[Array[Double]]
+
+pub fn poly_map_compose_residual(Poly, Array[Array[Double]], (Double) -> Double, (Double) -> Double) -> Double
+
+pub fn poly_map_id_residual(Poly, Array[Array[Double]]) -> Double
+
+pub fn poly_unit() -> Poly
+
+pub fn quad_sin(Array[Double]) -> Array[Double]
+
+pub fn quad_sin_jacobi(Array[Double]) -> Array[Double]
+
+pub fn quotient_semiconjugacy_residual(Array[Int32], Array[Int32], Int32) -> Double
+
+pub fn series_associative_residual(OpenSys, OpenSys, OpenSys) -> Double
+
+pub fn series_unital_residual(OpenSys) -> Double
+
+pub fn sram_saved_accesses(Array[Int32], Int32, Int32) -> Int32
+
+pub fn stationary_residual(Array[Double], @markov.Kernel, Int32) -> Double
+
+pub fn stream_max_diff(Array[Array[Double]], Array[Array[Double]]) -> Double
+
+pub fn swap_involution_residual(Int32, Int32) -> Double
+
+pub fn swap_natural_residual(TypedOp, TypedOp) -> Double
+
+pub fn tangent_functorial_residual(Array[Double], Array[Double]) -> Double
+
+pub fn tangent_lift(Array[Double], Array[Double], Array[Double], Array[Double]) -> Array[Double]
+
+pub fn tile_residual(Array[Double], Array[Double], Int32, Int32) -> Double
+
+pub fn trace_dinaturality_residual(Array[Double], Array[Int32], Int32, Int32, Int32, Int32) -> Double
+
+pub fn trace_vanishing_residual(Array[Double], Int32, Int32, Int32, Int32) -> Double
+
+pub fn trace_yanking_residual(Int32) -> Double
+
+pub fn transport_functorial_residual(Array[Int32], Int32, Array[Int32], Int32, Array[Double]) -> Double
+
+pub fn unguarded_growth_ratio(Double, Int32) -> Double
+
+pub fn unital_residual(TypedOp) -> Double
+
+// Errors
+
+// Types and methods
+pub(all) struct OpenSys {
+  ns : Int32
+  ni : Int32
+  no : Int32
+  a : Array[Double]
+  b : Array[Double]
+  c : Array[Double]
+  d : Array[Double]
+}
+
+pub(all) struct Poly {
+  arity : Array[Int32]
+}
+
+pub(all) struct TypedOp {
+  inn : Int32
+  out : Int32
+  m : Array[Double]
+}
+
+// Type aliases
+
+// Traits

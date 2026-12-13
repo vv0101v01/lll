@@ -1,21 +1,22 @@
-# markov — 馬可夫範疇 · 14+17+16+17 種 eDSL 語法 · MoonBit
+# markov — 馬可夫範疇 · 14+17+16+17+16 種 eDSL 語法 · MoonBit
 
 以專業、簡潔的 MoonBit 實作馬可夫範疇（Markov category）公理基底（範疇1）、
 參數化態射、雙向光學、貝氏透鏡引擎（範疇2）、自由能原理／主動推論（範疇3）
-與層論黏合原理（範疇4），
-共 **64 種 eDSL 語法**（範疇1：12 高階 + 2 底層；範疇2：14 高階 + 3 底層——Cache Line、
+與層論黏合原理（範疇4），以及操作元與線路圖及動力系統（範疇5），
+共 **80 種 eDSL 語法**（範疇1：12 高階 + 2 底層；範疇2：14 高階 + 3 底層——Cache Line、
 DMA、雙緩衝；範疇3：13 高階 + 3 底層——scratch、查表、半存儲；
-範疇4：14 高階 + 3 底層——BSR、髒標記局部影響域擴散、zero-copy 視圖），
+範疇4：14 高階 + 3 底層——BSR、髒標記局部影響域擴散、zero-copy 視圖；
+範疇5：12 高階 + 4 底層——SRAM 暫存器駐留、算子融合、Tile、PIM），
 並從可執行計算中推論出定理與算法——所有定理皆有測試與定理報告支撐
-（`moon check --deny-warn` 0 警告、`moon test --target all` 141/141（debug+release）、
-`moon run cmd/main` 103/103 全綠）。
+（`moon check --deny-warn` 0 警告、`moon test --target all` 177/177（debug+release）、
+`moon run cmd/main` 119/119 全綠）。
 
 ## 快速開始
 
 ```bash
 moon check --deny-warn   # 靜態檢查（0 errors / 0 warnings）
-moon test --target all   # 141 項定理測試（62+32+22+25，黑盒 + 白盒 × 4 目標）
-moon run cmd/main   # 定理報告：103 項可執行定理逐條 PASS/FAIL
+moon test --target all   # 177 項定理測試（62+32+22+25+36，黑盒 + 白盒 × 4 目標）
+moon run cmd/main   # 定理報告：119 項可執行定理逐條 PASS/FAIL
 moon fmt      # 格式化（v0.10.x 規範：Int → Int32 等）
 ```
 
@@ -112,6 +113,23 @@ moon fmt      # 格式化（v0.10.x 規範：Int → Int32 等）
 | 16 | `e_dirty` 髒標記影響域擴散（底層） | perf4 | T4-pf-2 |
 | 17 | `e_zview` zero-copy 視圖（底層） | perf4 | T4-pf-3 |
 
+## 範疇5 · 16 種 eDSL 語法（`ops/edsl5.mbt`，檔頭有對照表）
+
+12 種高階（11 類結構 eDSL + `e_poly` 多項式函子）+ 4 種底層優化語法：
+
+| 底層 | 語意 | 殘差定理 |
+|------|------|----------|
+| `e_sram` | 熱點 SRAM 暫存器駐留 | 存取省 `>0`、方案不劣於朴素、全駐留零 DRAM |
+| `e_fuse` | 相鄰算子融合（少一輪中間寫） | 融合前後語意相等、寫流量省 n |
+| `e_tile` | 分塊矩陣乘（快取局部性） | 分塊 = 朴素乘、搬運 O(n³/√c) |
+| `e_pim` | 存算一體部分和 | PIM 部分和 = 全和、搬運 k < n |
+
+12 種高階對應 11 個數學結構域：有型操作元（`e_typed`）、線路圖（`e_circuit`）、
+操作元代數（`e_opalg`）、跡么半範疇（`e_trace`）、多項式函子（`e_poly`）、
+動態組織（`e_dynorg`）、開放動力系統（`e_odsys`）、切叢流（`e_flow`）、
+動力系統雙範疇（`e_dyncat`）、互模擬（`e_bisim`）、隨機動力系統（`e_sds`）、
+行為函子（`e_behav`）；`edsl5_export() == 16` 為總數見證。
+
 ## 檔案地圖
 
 | 檔案 | 內容 |
@@ -143,14 +161,19 @@ moon fmt      # 格式化（v0.10.x 規範：Int → Int32 等）
 | `sheaf/geom.mbt` / `cellular.mbt` / `laplacian.mbt` | 拉回/前推、胞腔層與上邊界、層拉普拉斯 |
 | `sheaf/cech.mbt` / `vorobev.mbt` / `ci.mbt` / `behaviour.mbt` | 切赫上同調、沃羅比約夫、IPFP/最大熵、行為層 |
 | `sheaf/perf4.mbt` / `edsl4.mbt` | BSR/髒擴散/視圖三底層 + 17 語法薄包裝 |
-| `cmd/main/main.mbt` | **定理報告**（103 項，與測試 ID 一一對應） |
+| `ops/typed.mbt` / `circuit.mbt` / `opalg.mbt` / `traced.mbt` | 有型操作元與對稱、線路圖、操作元代數、跡么半範疇 |
+| `ops/poly.mbt` / `dynorg.mbt` / `odsys.mbt` | 多項式函子、動態組織、開放動力系統（介面煤炭數） |
+| `ops/tangent.mbt` / `dyncat.mbt` / `bisim.mbt` | 切叢與廣義座標流、動力系統雙範疇、互模擬與半共軛 |
+| `ops/sds.mbt` / `behavior.mbt` | 隨機動力系統（CK/遍歷）、行為函子 |
+| `ops/perf5.mbt` / `edsl5.mbt` | SRAM/融合/Tile/PIM 四底層 + 16 語法薄包裝 |
+| `cmd/main/main.mbt` | **定理報告**（119 項，與測試 ID 一一對應） |
 | `THEORY.md` | 數學結構、定理清單與編碼約定 |
 
 ## 測試與驗證策略
 
 - **黑盒** `*_test.mbt`：只走公開 API，共享 `check_close`/`check_kernel`（範疇1）、
   `check_close2`/`check_kernel2`（範疇2）、`close3`/`kernel3`（範疇3）
-  與 `close4`（範疇4）輔助；
+  與 `close4`（範疇4）、`close5`（範疇5）輔助；
 - **白盒** `markov_wbtest.mbt`：內部不變量（遮罩編碼、normalize、重寫輔助）；
 - **定理報告** `cmd/main`：同一定理的獨立實例，逐條可執行 Bool；
 - 數值律一律手動 eps 比較（避免 `Double ==` 的 IEEE 語義，NaN ≠ NaN）。

@@ -357,6 +357,56 @@ eDSL：見 README 範疇4 表（`sheaf/edsl4.mbt` 檔頭對照表，14 高階 + 
 
 ---
 
+## 30. 範疇5 · 操作元與線路圖及動力系統（`ops/`，36 tests）
+
+**公理沿用**：馬可夫範疇公理（§1 局部可執行公理套件）；12 結構自抽象中、
+計算中、推論出、參透出定理與算法——全部以 `*_residual` 可執行見證：
+
+1. **有型操作元/對稱多範疇**（`typed.mbt`）：`mk_op` 型別/維度檢查；
+   交換律 `(f′⊗g′)∘(f⊗g) = (f′∘f)⊗(g′∘g)`、對稱 `swap∘swap = id`、
+   自然性 `swap∘(f⊗g) = (g⊗f)∘swap`、單位 `f∘id = f`。
+2. **線路圖操作元**（`circuit.mbt`）：鏈/層語意、串聯融合重寫
+   （邊界融合 + 結合律）、恆等線插入（頭/中/尾）語意不變。
+3. **操作元代數**（`opalg.mbt`）：馬可夫核複合封閉（行歸一保持）、
+   伴隨反同態 `(g∘f)† = f†∘g†`、張量相容、†對合、秩一馬可夫投影冪等。
+4. **跡么半範疇與延遲保護**（`traced.mbt`）：曳尾 `Tr(τ) = id`、
+   消去律 II `Tr^{X⊗Y} = Tr^X∘Tr^Y`、自然性（dinaturality，指標映射）、
+   延遲保護 `|b|<1` 級數收斂至固定點、無守衛 `b=1` 線性發散見證
+   （`y_n/(n|a|) → 1`）。
+5. **多項式函子範疇**（`poly.mbt`）：`P = Σ_s X^{I_s}` 複合、arity 多重集、
+   `poly_equiv` 單位/結合律、`map` 恆等與複合函子性。
+6. **動態組織範疇**（`dynorg.mbt`）：態射 = 嵌入（保邊映射）、
+   複合封閉、單位嵌入、輸送函子性 `transport(g∘f) = transport(g)∘transport(f)`。
+7. **開放動力系統/介面煤炭數**（`odsys.mbt`）：狀態×輸入×輸出×介面，
+   串聯結合律 `(s₁∘s₂)∘s₃ = s₁∘(s₂∘s₃)`、恆等介線單位律（閉合煤炭序列）
+   —— 行為 = `run_series` 輸出序列（§24 之動態透鏡同構）。
+8. **切叢與廣義座標流**（`tangent.mbt`）：`expm` 泰勒、流半群
+   `φ_s∘φ_t = φ_{s+t}`、切映射函子性 `J(g∘f) = J(g)·J(f)`、
+   切 lift `(q,v) ↦ (f(q), J·v)`、線性系統雅可比驗證。
+9. **動力系統雙範疇**（`dyncat.mbt`）：1-胞 = 系統同型態射、
+   2-胞 = 交換方塊 `S∘A = A′∘S`；垂直/水平複合封閉、單位、
+   交換律（`interchange_law_residual = 0`，Jordan 塊與對角見證）。
+10. **互模擬與半共軛**（`bisim.mbt`）：`bisim_of` 逐步精化（觀測相容 +
+    步進相容）得最大互模擬 = 等價關係（自反/對稱/傳遞性殘差）；
+    商映射 `h` 證半共軛 `h∘f = g∘h`。
+11. **隨機動力系統**（`sds.mbt`）：`kernel_pow`、Chapman–Kolmogorov
+    `P^k·P^m = P^{k+m}`、不動分佈 `πP = π`（邊緣收斂 + 兩初值同極限
+    遍歷性）、二態遍歷核見證。
+12. **行為函子**（`behavior.mbt`）：`behavior = 輸入→(狀態*,輸出*)`、
+    恆等系統行為 = 恆等流、串聯複合 `B(s₂∘s₁) = B(s₂)∘B(s₁)`、
+    座標共軛不變 `B(h s h⁻¹) = h·B(s)`。
+
+**底層四件套**（`perf5.mbt`）：**SRAM 暫存器駐留**（存取省 >0、
+全駐留零 DRAM）、**算子融合**（融合前後語意相等、寫流量省 n）、
+**Tile 分塊**（分塊乘 = 朴素乘、搬運 O(n³/√c)）、**PIM 存算一體**
+（部分和 = 全和、搬運 k < n）。
+
+eDSL：見 README 範疇5 表（`ops/edsl5.mbt` 檔頭對照表，12 高階 + 4 底層 = 16）；
+報告 T5-* 16 條（`moon run cmd/main` 119/119）。
+矩陣一律行主序 flat `Array[Double]`（`idx = i·cols + j`，`mat_mul_flat` 共用）。
+
+---
+
 ## 編碼約定（四套，跨界必須轉換）
 
 1. **全域位元遮罩**（joint/cond_mi/restrict/glue/blanket）：
@@ -374,14 +424,14 @@ CI 點黏合 A=bit0, B=bit1, C=bit2。
 
 ## 驗證策略（邏輯閉環自洽）
 
-- **黑盒**：37 個 `*_test.mbt`（根包 16 + `optics/` 9 + `fep/` 5 + `sheaf/` 7，
-  按定理域分檔），只走公開 API；
+- **黑盒**：44 個 `*_test.mbt`（根包 16 + `optics/` 9 + `fep/` 5 + `sheaf/` 7
+  + `ops/` 7，按定理域分檔），只走公開 API；
   `check_close`/`check_kernel`（範疇1）、`check_close2`/`check_kernel2`（範疇2）、
-  `close3`/`kernel3`（範疇3）、`close4`（範疇4）；
+  `close3`/`kernel3`（範疇3）、`close4`（範疇4）、`close5`（範疇5）；
 - **白盒**：`markov_wbtest.mbt`（遮罩工具、normalize、重寫輔助）；
-- **定理報告**：`cmd/main` 103 項條目（範疇1 53 + 範疇2 17 + 範疇3 16 + 範疇4 17）
-  與測試 ID 對應，獨立實例重算，`moon run cmd/main` 一鍵復核；
+- **定理報告**：`cmd/main` 119 項條目（範疇1 53 + 範疇2 17 + 範疇3 16 + 範疇4 17
+  + 範疇5 16）與測試 ID 對應，獨立實例重算，`moon run cmd/main` 一鍵復核；
 - **閘門**：`moon check --deny-warn`、`moon fmt`（CI diff 檢查）、
-  `moon test --target all` 與 `--release`（141/141 × 4 目標 × 2 profile）；
+  `moon test --target all` 與 `--release`（177/177 × 4 目標 × 2 profile）；
 - 數值：所有比較以 `|a−b| < eps`（eps = 1e-9）手動進行，避免 `Double ==`
   的 IEEE 語義（NaN ≠ NaN）。

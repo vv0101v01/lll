@@ -668,6 +668,199 @@ fn t4_zview() -> Bool {
 }
 
 ///|
+
+// —— 範疇5 helpers ——
+
+fn t5_typed() -> Bool {
+  let f = @ops.mk_op(2, 3, [1.0, 0.5, 0.0, 2.0, 1.0, 0.0])
+  let g = @ops.mk_op(2, 2, [0.0, 1.0, 1.0, 0.0])
+  let fp = @ops.mk_op(3, 2, [1.0, 0.0, 0.0, 1.0, 2.0, 0.0])
+  let gp = @ops.mk_op(2, 4, [1.0, 0.0, 0.0, 1.0, 0.5, 0.0, 0.0, 2.0])
+  z(@ops.interchange_residual(f, g, fp, gp)) &&
+  z(@ops.swap_involution_residual(2, 3)) &&
+  z(@ops.swap_natural_residual(f, g)) &&
+  z(@ops.unital_residual(f))
+}
+
+///|
+fn t5_circuit() -> Bool {
+  let f = @ops.mk_op(2, 3, [1.0, 0.5, 0.0, 2.0, 1.0, 0.0])
+  let fp = @ops.mk_op(3, 2, [1.0, 0.0, 0.0, 1.0, 2.0, 0.0])
+  let gp = @ops.mk_op(2, 4, [1.0, 0.0, 0.0, 1.0, 0.5, 0.0, 0.0, 2.0])
+  let ops1 = [f]
+  let ops2 = [fp, gp]
+  let layer = @ops.layer_semantics(2, [[f], [fp], [gp]])
+  let chain = @ops.chain_semantics(2, [f, fp, gp])
+  z(@ops.fuse_rewrite_residual(ops1, ops2)) &&
+  z(@ops.id_wire_residual([f, fp, gp], 0)) &&
+  z(@ops.id_wire_residual([f, fp, gp], 3)) &&
+  z(@ops.op_max_diff(layer, chain))
+}
+
+///|
+fn t5_opalg() -> Bool {
+  let p = @ops.markov_op([0.7, 0.2, 0.1, 0.1, 0.8, 0.1, 0.2, 0.2, 0.6], 3)
+  let q = @ops.markov_op([0.5, 0.5, 0.0, 0.3, 0.4, 0.3, 0.0, 0.6, 0.4], 3)
+  let f = @ops.mk_op(2, 3, [1.0, 0.5, 0.0, 2.0, 1.0, 0.0])
+  let g = @ops.mk_op(3, 2, [1.0, 0.0, 0.0, 1.0, 2.0, 0.0])
+  z(@ops.markov_closure_residual([p, q])) &&
+  z(@ops.adjoint_compose_residual(f, g)) &&
+  z(@ops.adjoint_tensor_residual(f, @ops.mk_op(2, 2, [0.0, 1.0, 1.0, 0.0]))) &&
+  z(@ops.adjoint_involution_residual(f)) &&
+  z(@ops.markov_projector_idempotent_residual(3))
+}
+
+///|
+fn t5_trace1() -> Bool {
+  z(@ops.trace_yanking_residual(3)) &&
+  z(
+    @ops.trace_vanishing_residual(
+      [0.0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7],
+      1,
+      2,
+      1,
+      2,
+    ),
+  )
+}
+
+///|
+fn t5_trace2() -> Bool {
+  let f = Array::makei(16, fn(t) { ((t * 5 + 3) % 11).to_double() / 11.0 })
+  let g : Array[Int32] = [1, 0]
+  z(@ops.trace_dinaturality_residual(f, g, 2, 2, 2, 2))
+}
+
+///|
+fn t5_trace3() -> Bool {
+  z(@ops.guarded_converge_residual(1.0, 0.5, 60)) &&
+  z(@ops.guarded_converge_residual(2.0, -0.25, 60)) &&
+  (@ops.unguarded_growth_ratio(1.0, 100) - 1.0).abs() < 1.0e-12
+}
+
+///|
+fn t5_poly() -> Bool {
+  let p = @ops.mk_poly([2, 1])
+  let q = @ops.mk_poly([1, 1])
+  let r = @ops.mk_poly([2])
+  @ops.poly_equiv(@ops.poly_compose(p, @ops.poly_unit()), p) &&
+  @ops.poly_equiv(@ops.poly_compose(@ops.poly_unit(), p), p) &&
+  @ops.poly_equiv(
+    @ops.poly_compose(p, @ops.poly_compose(q, r)),
+    @ops.poly_compose(@ops.poly_compose(p, q), r),
+  )
+}
+
+///|
+fn t5_dynorg() -> Bool {
+  let f : Array[Int32] = [0, 1, 2]
+  let g : Array[Int32] = [0, 1, 2, 3]
+  let a = Array::makei(9, fn(t) { t / 3 == t % 3 - 1 })
+  let b = Array::makei(16, fn(t) { t / 4 != t % 4 })
+  let c = Array::makei(25, fn(t) { t / 5 != t % 5 })
+  @ops.org_identity_embedding(4) &&
+  z(@ops.org_compose_closure_residual(a, 3, b, 4, c, 5, f, g)) &&
+  z(@ops.transport_functorial_residual(f, 4, g, 5, [1.0, 2.0, 3.0]))
+}
+
+///|
+fn t5_odsys() -> Bool {
+  let o1 = @ops.mk_opensys(1, 1, 1, [0.5], [1.0], [1.0], [0.0])
+  let o2 = @ops.mk_opensys(1, 1, 1, [0.3], [1.0], [1.0], [0.5])
+  let o3 = @ops.mk_opensys(1, 1, 1, [0.2], [1.0], [1.0], [0.0])
+  z(@ops.series_associative_residual(o1, o2, o3)) &&
+  z(@ops.series_unital_residual(o1)) &&
+  z(@ops.series_unital_residual(o2))
+}
+
+///|
+fn t5_flow() -> Bool {
+  let l = [0.0, -1.0, 1.0, 0.0]
+  z(@ops.flow_semigroup_residual(l, 2, 0.3, 0.5)) &&
+  z(@ops.tangent_functorial_residual([1.0, 2.0, 0.0, -1.0], [0.7, -0.3]))
+}
+
+///|
+fn t5_dyncat() -> Bool {
+  let a = [1.0, 1.0, 0.0, 1.0]
+  let s = [2.0, 1.0, 0.0, 2.0]
+  let t = [3.0, 1.0, 0.0, 3.0]
+  let a2 = [1.0, 0.0, 0.0, 2.0]
+  let t2 = [3.0, 0.0, 0.0, 5.0]
+  z(@ops.intertwiner_vertical_residual(s, t, a, a, a, 2)) &&
+  z(@ops.intertwiner_identity_residual(a, 2)) &&
+  z(@ops.intertwiner_horizontal_residual(s, t2, a, a, a2, a2, 2, 2)) &&
+  z(@ops.interchange_law_residual(s, t, t2, t2, 2, 2))
+}
+
+///|
+fn t5_bisim() -> Bool {
+  let f : Array[Int32] = [1, 0, 3, 2]
+  let obs : Array[Int32] = [0, 0, 1, 1]
+  z(@ops.bisim_equivalence_residual(f, obs, 4)) &&
+  z(@ops.quotient_semiconjugacy_residual(f, obs, 4))
+}
+
+///|
+fn t5_sds() -> Bool {
+  let p = @ops.ergodic_kernel2(0.3)
+  z(@ops.chapman_kolmogorov_residual(p, 2, 3)) &&
+  z(@ops.stationary_residual([1.0, 0.0], p, 50)) &&
+  z(@ops.ergodic_convergence_residual([1.0, 0.0], [0.0, 1.0], p, 50))
+}
+
+///|
+fn t5_behav() -> Bool {
+  let s1 = @ops.mk_opensys(1, 1, 1, [0.5], [1.0], [1.0], [0.0])
+  let s2 = @ops.mk_opensys(1, 1, 1, [0.3], [1.0], [1.0], [0.2])
+  z(@ops.behavior_identity_residual(2, [[1.0, 0.0], [0.0, 1.0]])) &&
+  z(@ops.behavior_series_residual(s1, s2, [1.0], [0.0], [[1.0], [0.0], [0.5]])) &&
+  z(
+    @ops.behavior_conjugacy_residual(
+      @ops.mk_opensys(2, 1, 1, [0.9, 0.1, 0.0, 0.5], [1.0, 0.5], [1.0, 0.0], [
+        0.0,
+      ]),
+      [2.0, 3.0],
+      [[1.0], [0.0], [0.5]],
+    ),
+  )
+}
+
+///|
+fn t5_perf() -> Bool {
+  let seq : Array[Int32] = [0, 1, 0, 2, 0, 1, 0, 3, 0, 1]
+  let saved = @ops.sram_saved_accesses(seq, 4, 2)
+  let x = [1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0]
+  let a4 = Array::makei(16, fn(t) { (t % 4).to_double() })
+  let b4 = Array::makei(16, fn(t) { ((t + 1) % 4).to_double() })
+  saved > 0 &&
+  z(
+    @ops.fuse_residual(
+      fn(v : Double) -> Double { v * v },
+      fn(v : Double) -> Double { 2.0 * v + 1.0 },
+      [1.0, -2.0, 0.5],
+    ),
+  ) &&
+  z(@ops.tile_residual(a4, b4, 4, 2)) &&
+  z(@ops.pim_sum_residual(x, 3)) &&
+  @ops.pim_moves(8, 3) == 3
+}
+
+///|
+fn t5_edsl() -> Bool {
+  let p = @ops.markov_op([0.7, 0.2, 0.1, 0.1, 0.8, 0.1, 0.2, 0.2, 0.6], 3)
+  let e3 = @ops.e_opalg([p])
+  let e10 = @ops.e_sds(@ops.ergodic_kernel2(0.3), 2, 3)
+  let e14 = @ops.e_tile(
+    Array::makei(16, fn(t) { (t % 4).to_double() }),
+    Array::makei(16, fn(t) { ((t + 1) % 4).to_double() }),
+    4,
+    2,
+  )
+  @ops.edsl5_export() == 16 && z(e3) && z(e10) && z(e14)
+}
+
+///|
 fn main {
   println(
     "════ 馬可夫範疇 · 定理報告（eDSL：範疇1 14 + 範疇2 17 + 範疇3 16 + 範疇4 17 = 64）════",
@@ -2077,6 +2270,87 @@ fn main {
       id: "T4-zview",
       name: "e_zview：zero-copy 別名（+eDSL 總數 17）",
       ok: t4_zview(),
+    },
+    Thm::{
+      id: "——",
+      name: "範疇5（操作元與線路圖及動力系統）",
+      ok: true,
+    },
+    Thm::{
+      id: "T5-typed",
+      name: "交換律 + 對稱（對合/自然性/單位）",
+      ok: t5_typed(),
+    },
+    Thm::{
+      id: "T5-circuit",
+      name: "融合重寫 + 恆等線 + 層/鏈語意",
+      ok: t5_circuit(),
+    },
+    Thm::{
+      id: "T5-opalg",
+      name: "馬可夫封閉 + 伴隨反同態 + 投影冪等",
+      ok: t5_opalg(),
+    },
+    Thm::{ id: "T5-trace-1", name: "曳尾 + 消去律 II", ok: t5_trace1(), },
+    Thm::{
+      id: "T5-trace-2",
+      name: "自然性（dinaturality）",
+      ok: t5_trace2(),
+    },
+    Thm::{
+      id: "T5-trace-3",
+      name: "延遲保護：收斂 + 無守衛發散見證",
+      ok: t5_trace3(),
+    },
+    Thm::{
+      id: "T5-poly",
+      name: "多項式函子單位/結合/函子性",
+      ok: t5_poly(),
+    },
+    Thm::{
+      id: "T5-dynorg",
+      name: "動態組織嵌入封閉 + 輸送涵子性",
+      ok: t5_dynorg(),
+    },
+    Thm::{
+      id: "T5-odsys",
+      name: "開放系統串聯結合 + 單位",
+      ok: t5_odsys(),
+    },
+    Thm::{
+      id: "T5-flow",
+      name: "流半群 + 切映射函子性",
+      ok: t5_flow(),
+    },
+    Thm::{
+      id: "T5-dyncat",
+      name: "2-胞封閉 + 單位 + 交換律",
+      ok: t5_dyncat(),
+    },
+    Thm::{
+      id: "T5-bisim",
+      name: "互模擬等價 + 商半共軛",
+      ok: t5_bisim(),
+    },
+    Thm::{
+      id: "T5-sds",
+      name: "CK + 不動分佈 + 遍歷收斂",
+      ok: t5_sds(),
+    },
+    Thm::{
+      id: "T5-behav",
+      name: "行為恆等/複合/共軛不變",
+      ok: t5_behav(),
+    },
+    Thm::{
+      id: "T5-perf",
+      name: "底層四：SRAM/融合/Tile/PIM",
+      ok: t5_perf(),
+    },
+    Thm::{
+      id: "T5-edsl",
+      name: "eDSL 16 種（12 高階 + 4 底層）",
+      ok: t5_edsl(),
     },
   ]
   let mut pass = 0

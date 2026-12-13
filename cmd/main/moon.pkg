@@ -4,6 +4,7 @@ import {
   "markov/optics",
   "markov/fep",
   "markov/sheaf",
+  "markov/ops",
 }
 
 pkgtype(kind: "executable")
