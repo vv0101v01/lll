@@ -20,9 +20,51 @@ pub fn comp_mono(MonoOptic, MonoOptic) -> MonoOptic
 
 pub fn conjugate_action(@markov.Kernel, @markov.Kernel) -> @markov.Kernel
 
+pub fn core_comp_lens(@markov.Lens, @markov.Lens) -> @markov.Lens
+
+pub fn core_lens_law_max(@markov.Lens) -> Double
+
+pub fn core_mk_dyn(Int32, Int32, Int32, @markov.Kernel, @markov.Kernel, @markov.Kernel) -> DynLens
+
+pub fn core_mk_exact(@markov.Kernel, @markov.Kernel) -> ExactBayes
+
+pub fn core_mk_feedback(ExactBayes, @markov.Kernel) -> FeedbackLoop
+
+pub fn core_mk_mono(Int32, Int32, @markov.Kernel) -> MonoOptic
+
+pub fn core_mk_param1(Int32, Int32, Int32, @markov.Kernel) -> Param1
+
 pub fn dina_pairs(CoendData, Int32, Int32, Array[Int32], Array[Int32]) -> Array[(Int32, Int32)]
 
 pub fn dma_stage(Array[Double], Int32, Int32, Array[Double], Int32) -> Array[Double]
+
+pub fn dsl_action(@markov.Kernel, @markov.Kernel, @markov.Kernel) -> Double
+
+pub fn dsl_blex(@markov.Kernel, @markov.Kernel) -> Double
+
+pub fn dsl_bvar(@markov.Kernel, @markov.Kernel, Int32, @markov.Kernel) -> Double
+
+pub fn dsl_coend(CoendData) -> Int32
+
+pub fn dsl_dyn(DynLens, DynLens, Int32) -> Double
+
+pub fn dsl_fb(@markov.Kernel, @markov.Kernel, @markov.Kernel) -> Double
+
+pub fn dsl_groth(FiberLens) -> Double
+
+pub fn dsl_optic(@markov.Lens, @markov.Lens) -> Double
+
+pub fn dsl_pdouble(@markov.Kernel, Param1, Param1) -> Double
+
+pub fn dsl_popt(ParamLens) -> Double
+
+pub fn dsl_repar2(@markov.Kernel, Int32) -> Param1
+
+pub fn dsl_residual(@markov.Kernel, @markov.Kernel) -> Double
+
+pub fn dsl_six(FiberLens) -> Double
+
+pub fn dsl_tambara(Int32, Int32, @markov.Kernel) -> Double
 
 pub fn dyn_bisim(DynLens, DynLens) -> Array[Int32]
 
@@ -105,6 +147,14 @@ pub fn groth_prefix(FiberLens) -> Array[Int32]
 pub fn groth_structure_residual(FiberLens) -> Double
 
 pub fn groth_total(FiberLens) -> @markov.Lens
+
+pub fn iface_glue(@markov.Envelope) -> MonoOptic
+
+pub fn iface_handshake(String) -> Bool
+
+pub fn iface_id() -> String
+
+pub fn iface_release(MonoOptic) -> @markov.Envelope
 
 pub fn is_action_hom(@markov.Kernel, @markov.Kernel, @markov.Kernel) -> Bool
 

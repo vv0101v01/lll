@@ -1,4 +1,7 @@
 import {
   "moonbitlang/core/math",
   "markov",
+  "markov/optics",
+  "markov/fep",
+  "markov/sheaf",
 }

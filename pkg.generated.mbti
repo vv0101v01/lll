@@ -48,6 +48,30 @@ pub fn cond_mi(Kernel, Int32, Int32, Int32) -> Double
 
 pub fn copy(Int32) -> Kernel
 
+pub fn core_eval(Expr) -> Kernel
+
+pub fn core_kernel(Int32, Int32, (Int32, Int32) -> Double) -> Kernel
+
+pub fn core_kl(Kernel, Kernel) -> Double
+
+pub fn core_kproduct(Kernel, Kernel) -> Kernel
+
+pub fn core_marginal(Kernel, Int32, Int32) -> Kernel
+
+pub fn core_mask_bits(Int32) -> Array[Int32]
+
+pub fn core_mi(Kernel, Int32) -> Double
+
+pub fn core_optimize(Expr) -> Expr
+
+pub fn core_rank_of(Int32, Int32) -> Int32
+
+pub fn core_zget(ZView, Int32) -> Double
+
+pub fn core_zrow(Kernel, Int32) -> ZView
+
+pub fn core_zsub(ZView, Int32, Int32, Int32) -> ZView
+
 pub fn d_separate(Dag, Int32, Int32, Int32) -> Bool
 
 pub fn dagger(Kernel, Kernel) -> Kernel
@@ -65,6 +89,30 @@ pub fn dis(Kernel, Int32) -> Disintegration
 pub fn discard(Int32) -> Kernel
 
 pub fn disintegrate(Kernel, Int32) -> Disintegration
+
+pub fn dsl_ae(Kernel, Kernel, Kernel) -> Bool
+
+pub fn dsl_dagger(Kernel, Kernel) -> Kernel
+
+pub fn dsl_det(Int32, Array[Int32]) -> Kernel
+
+pub fn dsl_dis(Kernel, Int32) -> Disintegration
+
+pub fn dsl_evolve(Kernel, Int32, Int32) -> Kernel
+
+pub fn dsl_fiberwise(FiberMap, FiberMap) -> FiberMap
+
+pub fn dsl_glue(Kernel, Int32, Kernel, Int32, Kernel, Int32) -> Kernel
+
+pub fn dsl_indep(Kernel, Kernel) -> Kernel
+
+pub fn dsl_lens(Int32, Int32, Kernel, Kernel) -> Lens
+
+pub fn dsl_lift(Kernel, Kernel) -> Kernel
+
+pub fn dsl_order(Kernel, Kernel) -> Kernel?
+
+pub fn dsl_query(Dag, Int32, Int32, Int32) -> Bool
 
 pub fn entropy(Kernel) -> Double
 
@@ -107,6 +155,14 @@ pub fn glue(Kernel, Int32, Kernel, Int32, Kernel, Int32) -> Kernel
 pub fn glue2(Kernel, Int32, Kernel, Int32) -> Kernel
 
 pub fn idn(Int32) -> Kernel
+
+pub fn iface_glue(Envelope) -> Kernel
+
+pub fn iface_handshake(String) -> Bool
+
+pub fn iface_id() -> String
+
+pub fn iface_release(Kernel) -> Envelope
 
 pub fn indep(Kernel, Kernel) -> Kernel
 
@@ -192,6 +248,10 @@ pub fn poly_system(Array[Double], Int32, Kernel) -> Kernel
 
 pub fn preserves_copy(Kernel) -> Bool
 
+pub fn prod_decode(Int32, Int32) -> (Int32, Int32)
+
+pub fn prod_encode(Int32, Int32, Int32) -> Int32
+
 pub fn projection_lens(Int32, Int32) -> Lens
 
 pub fn pushforward(Kernel, Kernel) -> Kernel
@@ -253,6 +313,12 @@ pub(all) struct Dag {
 pub(all) struct Disintegration {
   marginal : Kernel
   given : Kernel
+}
+
+pub(all) struct Envelope {
+  tag : String
+  values : Array[Double]
+  marks : Array[Int32]
 }
 
 pub(all) enum Expr {

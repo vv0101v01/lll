@@ -1,0 +1,29 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "markov/pipe"
+
+// Values
+pub fn circulate(@markov.Envelope, Array[String]) -> @markov.Envelope
+
+pub fn circulate_full(@markov.Envelope) -> @markov.Envelope
+
+pub fn external_in(String, Array[Double], Array[Int32]) -> @markov.Envelope
+
+pub fn external_out(@markov.Envelope) -> (Array[Double], Array[Int32])
+
+pub fn mesh_handshake() -> Bool
+
+pub fn pull(@markov.Envelope, String) -> @markov.Envelope
+
+pub fn push(@markov.Envelope, String) -> @markov.Envelope
+
+pub fn roster() -> Array[String]
+
+pub fn roundtrip(@markov.Envelope, String, String) -> @markov.Envelope
+
+// Errors
+
+// Types and methods
+
+// Type aliases
+
+// Traits

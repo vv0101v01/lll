@@ -28,6 +28,44 @@ pub fn conditional_surprisal(@markov.Kernel, Int32, Int32) -> Double
 
 pub fn conjugate(@markov.Kernel, Array[Int32]) -> @markov.Kernel
 
+pub fn core_entropy_production(@markov.Kernel, @markov.Kernel) -> Double
+
+pub fn core_logtab_eval(LogTab, Double) -> Double
+
+pub fn core_mk_logtab(Double, Double, Int32) -> LogTab
+
+pub fn core_mk_vfe(@markov.Kernel, @markov.Kernel) -> VarFree
+
+pub fn core_sypack_matvec(Array[Double], Int32, Array[Double]) -> Array[Double]
+
+pub fn core_vfe(VarFree, @markov.Kernel, Int32) -> Double
+
+pub fn dsl_bethe(BetheChain) -> Double
+
+pub fn dsl_complex(VarFree, @markov.Kernel) -> Double
+
+pub fn dsl_fisher(Double, Array[Double]) -> Array[Double]
+
+pub fn dsl_fp(Array[Double], Double, Double, Double) -> Double
+
+pub fn dsl_gencoord(Array[Double], Double) -> Double
+
+pub fn dsl_gfe(Fep, Int32) -> Double
+
+pub fn dsl_ness(@markov.Kernel, @markov.Kernel) -> Double
+
+pub fn dsl_pc(PCParams, Double, Int32, Double) -> Double
+
+pub fn dsl_precision(Array[Double], Array[Double]) -> Double
+
+pub fn dsl_surprise(@markov.Kernel, Int32) -> Double
+
+pub fn dsl_sync(@markov.Kernel, @markov.Kernel) -> Array[Int32]?
+
+pub fn dsl_value(Fep, Int32) -> Double
+
+pub fn dsl_vfe(VarFree, @markov.Kernel, Int32) -> Double
+
 pub fn e_bethe(BetheChain) -> Double
 
 pub fn e_complex(VarFree, @markov.Kernel) -> Double
@@ -86,6 +124,10 @@ pub fn g_decomp_residual(Fep, Int32) -> Double
 
 pub fn g_expect(Fep, Int32) -> Double
 
+pub fn gen_log_grid_lut(Double, Double, Int32) -> LogTab
+
+pub fn gen_log_grid_points(LogTab) -> Array[Double]
+
 pub fn helmholtz_curl_residual(Array[Array[Double]], Array[Array[Double]], Int32) -> Double
 
 pub fn helmholtz_div_residual(Array[Array[Double]], Array[Array[Double]], Int32) -> Double
@@ -93,6 +135,14 @@ pub fn helmholtz_div_residual(Array[Array[Double]], Array[Array[Double]], Int32)
 pub fn helmholtz_grad(Array[Array[Double]]) -> (Array[Array[Double]], Array[Array[Double]])
 
 pub fn helmholtz_phi(Array[Array[Double]], Array[Array[Double]], Int32) -> Array[Array[Double]]
+
+pub fn iface_glue(@markov.Envelope) -> VarFree
+
+pub fn iface_handshake(String) -> Bool
+
+pub fn iface_id() -> String
+
+pub fn iface_release(VarFree) -> @markov.Envelope
 
 pub fn inv2(Array[Double]) -> Array[Double]
 
