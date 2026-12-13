@@ -176,4 +176,7 @@ moon fmt      # 格式化（v0.10.x 規範：Int → Int32 等）
   與 `close4`（範疇4）、`close5`（範疇5）輔助；
 - **白盒** `markov_wbtest.mbt`：內部不變量（遮罩編碼、normalize、重寫輔助）；
 - **定理報告** `cmd/main`：同一定理的獨立實例，逐條可執行 Bool；
+- **恆真永綠審查**：斷言須由獨立路徑計算且可證偽（實測量測如
+  `fuse_write_traffic`、負見證如非單射/破壞邊證偽），禁止恆等函式
+  與由構造永真的比較式；
 - 數值律一律手動 eps 比較（避免 `Double ==` 的 IEEE 語義，NaN ≠ NaN）。

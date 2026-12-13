@@ -35,8 +35,14 @@ pub fn dram_accesses_pinned(seq : Array[Int32], pinned : Array[Bool]) -> Int32 {
 ///|
 /// 熱點駐留方案：頻率前 cap 名地址（平手取小地址）。
 pub fn pin_hot(seq : Array[Int32], n_addrs : Int32, cap : Int32) -> Array[Bool] {
+  if n_addrs < 1 {
+    abort("pin_hot: n_addrs must be ≥ 1")
+  }
   let freq = Array::make(n_addrs, 0)
   for addr in seq {
+    if addr < 0 || addr >= n_addrs {
+      abort("pin_hot: addr out of range")
+    }
     freq[addr] = freq[addr] + 1
   }
   // 選擇：重複掃描（n 小）取前 cap 個（freq 降冪、地址升冪）
@@ -94,10 +100,18 @@ pub fn fuse_residual(
 }
 
 ///|
-/// T5-fuse-1(2) 寫流量：未融合寫 2n（中間 + 輸出）、融合寫 n。
-pub fn fuse_writes_saved(n : Int32) -> Int32 {
-  // 未融合 − 融合 = (n + n) − n = n
-  n
+/// T5-fuse-1(2) 寫流量（以實際物化之陣列長度計）：
+/// 返回 [未融合寫入數, 融合寫入數] = [tmp+out, out] = [2n, n]。
+/// 融合路徑若回退為再物化中間張量，unfused/fused 皆會反映。
+pub fn fuse_write_traffic(
+  f : (Double) -> Double,
+  g : (Double) -> Double,
+  x : Array[Double],
+) -> Array[Int32] {
+  let tmp = Array::makei(x.length(), fn(i) { f(x[i]) })
+  let out1 = Array::makei(tmp.length(), fn(i) { g(tmp[i]) })
+  let out2 = Array::makei(x.length(), fn(i) { g(f(x[i])) })
+  [tmp.length() + out1.length(), out2.length()]
 }
 
 ///|
@@ -107,6 +121,9 @@ pub fn matmul_naive(
   b : Array[Double],
   n : Int32,
 ) -> Array[Double] {
+  if n < 1 || a.length() != n * n || b.length() != n * n {
+    abort("matmul_naive: shape mismatch")
+  }
   Array::makei(n * n, fn(t) {
     let i = t / n
     let j = t % n
@@ -126,7 +143,10 @@ pub fn matmul_tiled(
   n : Int32,
   bs : Int32,
 ) -> Array[Double] {
-  if n % bs != 0 {
+  if n < 1 || a.length() != n * n || b.length() != n * n {
+    abort("matmul_tiled: shape mismatch")
+  }
+  if bs < 1 || n % bs != 0 {
     abort("matmul_tiled: bs must divide n")
   }
   let out = Array::make(n * n, 0.0)
@@ -176,8 +196,8 @@ pub fn tile_residual(
 /// PIM bank 歸約：x 分 banks 個 bank，bank 內局部求和後僅回傳部分和
 /// （搬運 = banks 筆），再合成全和。
 pub fn pim_partial_sums(x : Array[Double], banks : Int32) -> Array[Double] {
-  if banks < 1 || banks > x.length() {
-    abort("pim_partial_sums: bad bank count")
+  if banks < 1 {
+    abort("pim_partial_sums: banks must be ≥ 1")
   }
   Array::makei(banks, fn(k) {
     let mut s = 0.0

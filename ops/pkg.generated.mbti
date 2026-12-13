@@ -86,7 +86,7 @@ pub fn fuse_residual((Double) -> Double, (Double) -> Double, Array[Double]) -> D
 
 pub fn fuse_rewrite_residual(Array[TypedOp], Array[TypedOp]) -> Double
 
-pub fn fuse_writes_saved(Int32) -> Int32
+pub fn fuse_write_traffic((Double) -> Double, (Double) -> Double, Array[Double]) -> Array[Int32]
 
 pub fn greatest_bisim(Array[Int32], Array[Int32], Int32, Array[Int32], Array[Int32], Int32) -> Array[Bool]
 

@@ -30,9 +30,8 @@ pub fn e_trace(x : Int32) -> Double {
 }
 
 ///|
-/// e_poly —— 多項式函子：組合同構判定（P∘Q ≅ Q∘P? 不——結合律左式）。
+/// e_poly —— 多項式函子：單位律見證 (P∘1) ≅ P ≅ (1∘P)（對 p、q 皆驗）。
 pub fn e_poly(p : Poly, q : Poly) -> Bool {
-  // 恆等律見證：(P∘1) ≅ P ≅ (1∘P)（對 p、q 皆驗）
   poly_equiv(poly_compose(p, poly_unit()), p) &&
   poly_equiv(poly_compose(poly_unit(), p), p) &&
   poly_equiv(poly_compose(q, poly_unit()), q) &&

@@ -142,6 +142,9 @@ pub fn ergodic_convergence_residual(
 ///|
 /// 測試用 ergodic 核：兩狀態雙向鏈（自環保非周期）。
 pub fn ergodic_kernel2(r : Double) -> @markov.Kernel {
-  // P = [[1−r, r], [r, 1−r]]，0 < r < 1
+  // P = [[1−r, r], [r, 1−r]]，0 < r < 1（非周期遍歷）
+  if r <= 0.0 || r >= 1.0 {
+    abort("ergodic_kernel2: need 0 < r < 1")
+  }
   @markov.mk_kernel(2, 2, fn(i, j) { if i == j { 1.0 - r } else { r } })
 }

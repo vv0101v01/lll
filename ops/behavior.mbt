@@ -144,6 +144,9 @@ pub fn behavior_conjugacy_residual(
   inputs : Array[Array[Double]],
 ) -> Double {
   let n = s.ns
+  if sv.length() != n {
+    abort("behavior_conjugacy: sv dim mismatch")
+  }
   // A' = S A S⁻¹、B' = S B、C' = C S⁻¹、D' = D
   let si = Array::makei(n, fn(i) { 1.0 / sv[i] })
   let a2 = Array::make(n * n, 0.0)

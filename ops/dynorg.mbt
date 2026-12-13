@@ -51,8 +51,14 @@ pub fn org_transport(
   dst_n : Int32,
   s : Array[Double],
 ) -> Array[Double] {
+  if f.length() != s.length() {
+    abort("org_transport: length mismatch")
+  }
   let out = Array::make(dst_n, 0.0)
   for i in 0..<s.length() {
+    if f[i] < 0 || f[i] >= dst_n {
+      abort("org_transport: index out of range")
+    }
     out[f[i]] = s[i]
   }
   out
@@ -62,7 +68,12 @@ pub fn org_transport(
 /// 複合嵌入（作為態射複合）。
 pub fn org_compose(f : Array[Int32], g : Array[Int32]) -> Array[Int32] {
   // (g∘f)(i) = g[f[i]]（f: V→W、g: W→U）
-  Array::makei(f.length(), fn(i) { g[f[i]] })
+  Array::makei(f.length(), fn(i) {
+    if f[i] < 0 || f[i] >= g.length() {
+      abort("org_compose: index out of range")
+    }
+    g[f[i]]
+  })
 }
 
 ///|

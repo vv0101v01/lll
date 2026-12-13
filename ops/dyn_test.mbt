@@ -23,8 +23,20 @@ fn complete5_adj() -> Array[Bool] {
 }
 
 ///|
-test "T5-dynorg-1 恆等嵌入 + 嵌入複合封閉" {
+test "T5-dynorg-1 恆等嵌入 + 嵌入複合封閉 + 負見證" {
   assert_true(@ops.org_identity_embedding(4), msg="id 為嵌入")
+  // 負見證：非單射 → 非嵌入
+  let bad_inj : Array[Int32] = [0, 0, 2]
+  assert_true(
+    !@ops.is_org_embedding(path3_adj(), 3, complete4_adj(), 4, bad_inj),
+    msg="非單射證偽",
+  )
+  // 負見證：保邊失效（f: 0→1 ↦ 0→2，path3 無此邊）→ 非嵌入
+  let bad_edge : Array[Int32] = [0, 2, 1]
+  assert_true(
+    !@ops.is_org_embedding(path3_adj(), 3, path3_adj(), 3, bad_edge),
+    msg="破壞邊證偽",
+  )
   let a = path3_adj()
   let b = complete4_adj()
   let c = complete5_adj()

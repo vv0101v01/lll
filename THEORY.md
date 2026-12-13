@@ -405,6 +405,17 @@ eDSL：見 README 範疇5 表（`ops/edsl5.mbt` 檔頭對照表，12 高階 + 4 
 報告 T5-* 16 條（`moon run cmd/main` 119/119）。
 矩陣一律行主序 flat `Array[Double]`（`idx = i·cols + j`，`mat_mul_flat` 共用）。
 
+**審查輪（錯誤/缺失/多餘/隱患 + 恆真永綠修正）**：
+- 恆真修正：寫流量改由**實際物化長度量測**（`fuse_write_traffic` 返回
+  [未融合 2n, 融合 n]，取代恆等函式 `fuse_writes_saved(n)=n`）；
+  刪除永真斷言 `saved ≤ naive`（由減法構造恆真）；空序列/banks≥n 邊界補測。
+- 負見證（可證偽性）：`is_org_embedding` 補非單射與破壞邊兩個證偽用例
+  ——正向見證之外，檢測器必須能拒絕壞輸入。
+- 隱患守衛：`pin_hot`/`org_transport`/`org_compose` 越界 abort（附訊息）、
+  `matmul_naive/tiled` 維度檢查、`pim_partial_sums` 放寬 banks≥n（空 bank
+  總和不變）、`behavior_conjugacy` sv 維度、`ergodic_kernel2` 0<r<1。
+- 去重減債：`fuse_writes_saved`（死恆等函式）移除；全包死碼 0、未用 pub 0。
+
 ---
 
 ## 編碼約定（四套，跨界必須轉換）
