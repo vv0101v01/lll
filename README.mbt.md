@@ -167,7 +167,230 @@ moon fmt      # 格式化（v0.10.x 規範：Int → Int32 等）
 | `ops/sds.mbt` / `behavior.mbt` | 隨機動力系統（CK/遍歷）、行為函子 |
 | `ops/perf5.mbt` / `edsl5.mbt` | SRAM/融合/Tile/PIM 四底層 + 16 語法薄包裝 |
 | `cmd/main/main.mbt` | **定理報告**（119 項，與測試 ID 一一對應） |
+| `iface.mbt` + `optics|fep|sheaf|ops/…/iface.mbt` | 五範疇接口：握手/黏合（`iface_glue`↔`iface_release`）+ eDSL 高階轉發 + 產生器 + 主序乘積編碼 |
+| `ops/lowlevel.mbt` | 底層五引擎整合（重寫/零拷貝/稀疏增量/數值加速/快取PIM）+ `ll_*`×15 歸一 |
+| `pipe/pipeline.mbt` | 雙向管線：push/pull/circulate/roundtrip、external_in/out、mesh_handshake |
 | `THEORY.md` | 數學結構、定理清單與編碼約定 |
+
+## 架構圖（Mermaid）
+
+> 以下圖以 Mermaid 語法繪製（流程圖/ER 由 GitHub 原生渲染；C4 若渲染器未內建外掛，
+> 可整段貼入 mermaid.live 或 VS Code Mermaid 外掛查看）。
+
+### C4 上下文圖（Level 1）
+
+```mermaid
+C4Context
+    title 馬可夫範疇專案 — 系統上下文
+    Person(dev, "開發者", "以 MoonBit 撰寫 eDSL、結構與定理")
+    Person(math, "使用者", "呼叫結構 API、經 pipe 雙向管線收發 Envelope")
+    System(markov, "markov 專案", "公理基底 + 五範疇結構 + 80 eDSL + 雙向管線（177 測試 / 119 定理報告）")
+    System_Ext(gh, "GitHub Actions", "stable_check.yml：deny-warn / fmt / 4 target × debug+release")
+    System_Ext(mbt, "MoonBit 工具鏈", "moon check / test / fmt / run")
+    Rel(dev, markov, "開發與審查")
+    Rel(math, markov, "使用 eDSL 與接口")
+    Rel(markov, gh, "git push 觸發 CI")
+    Rel(markov, mbt, "本地構建與驗證")
+```
+
+### C4 容器圖（Level 2）
+
+```mermaid
+C4Container
+    title 容器圖 — 套件層與驗證層
+    Container_Boundary(c1, "markov（cat1 · 公理層）") {
+        Container(core1, "公理與核心", "markov / kproduct / rewrite / zerocopy", "Kernel、張量、law_*、主序乘積編碼")
+        Container(iface1, "接口 iface.mbt", "握手 / 黏合", "Envelope、dsl_*×12、core_*×12")
+        Container(edsl1, "eDSL edsl.mbt", "14 種語法", "12 高階 + 2 底層")
+    }
+    Container_Boundary(c2, "markov/optics（cat2 · 光學）") {
+        Container(opt, "光學結構", "action / coend / tambara / dyn", "MonoOptic、DynLens、FiberLens")
+        Container(iface2, "接口 iface.mbt", "握手 / 黏合", "dsl_*×14、core_*×7")
+    }
+    Container_Boundary(c3, "markov/fep（cat3 · 自由能）") {
+        Container(fepc, "自由能結構", "vfe / ness / fp / bethe", "VarFree、Fep、LogTab")
+        Container(iface3, "接口 iface.mbt", "握手 / 黏合 + 對數網格查表產生器", "dsl_*×13、gen_log_grid_lut")
+    }
+    Container_Boundary(c4, "markov/sheaf（cat4 · 層論）") {
+        Container(shc, "層論結構", "descent / stalk / cech / laplacian", "Site、CellSheaf、Bsr")
+        Container(iface4, "接口 iface.mbt", "握手 / 黏合 + 層化·最大熵黏合·上邊界核空間產生器", "dsl_*×14、gen_*×3")
+    }
+    Container_Boundary(c5, "markov/ops（cat5 · 操作元與動力系統）") {
+        Container(opc, "操作元與動力系統", "typed / circuit / trace / bisim / sds", "TypedOp、OpenSys、Poly")
+        Container(low, "底層整合 lowlevel.mbt", "五引擎 + ll_*×15", "重寫 / 零拷貝 / 稀疏增量 / 數值加速 / 快取PIM")
+        Container(iface5, "接口 iface.mbt", "握手 / 黏合 + 互模擬類·共軛等變產生器", "dsl_*×12、gen_*×2")
+    }
+    Container(pipe, "markov/pipe", "雙向管線 pipeline.mbt", "push / pull / circulate / roundtrip / external_in·out")
+    Container(vf, "驗證層", "*_test.mbt ×44", "177 測試 × 4 target")
+    Container(rpt, "cmd/main", "定理報告", "119 Thm 逐條 PASS/FAIL")
+    Container(ci, "CI stable_check.yml", "三平台閘門", "deny-warn / fmt / test / release")
+    Rel(pipe, iface1, "Envelope", "push / pull")
+    Rel(pipe, iface2, "Envelope", "push / pull")
+    Rel(pipe, iface3, "Envelope", "push / pull")
+    Rel(pipe, iface4, "Envelope", "push / pull")
+    Rel(pipe, iface5, "Envelope", "push / pull")
+    Rel(iface5, low, "整合底層")
+    Rel(vf, opc, "黑盒 API")
+    Rel(rpt, iface1, "獨立實例復核")
+    Rel(ci, vf, "閘門")
+```
+
+### 實體關聯圖（ER）
+
+```mermaid
+erDiagram
+    Kernel {
+        Int32 rows
+        Int32 cols
+        Array buf "行主序 rows×cols"
+    }
+    Lens {
+        Int32 s
+        Int32 a
+        Kernel get "S→A"
+        Kernel put "S×A→S"
+    }
+    TypedOp {
+        Int32 inn
+        Int32 out
+        Array m "out×inn 行主序"
+    }
+    OpenSys {
+        Int32 ns
+        Int32 ni
+        Int32 no
+        Array a "ns×ns"
+        Array b "ns×ni"
+        Array c "no×ns"
+        Array d "no×ni"
+    }
+    Poly {
+        Array arity "B(e)≥0"
+    }
+    Envelope {
+        String tag "持有接口"
+        Array values "主序載荷"
+        Array marks "元資料"
+    }
+    MonoOptic {
+        Int32 s
+        Int32 a
+        Kernel get
+    }
+    VarFree {
+        Int32 x
+        Int32 y
+        Kernel mu "1×X 先驗"
+        Kernel o "X→Y 似然"
+    }
+    Fep {
+        Int32 s
+        Int32 o
+        Int32 na
+        Kernel mu
+        Array likes "likes[a]:S→O"
+        Kernel pref "1×O"
+    }
+    Poset {
+        Int32 n
+        Array le "i≤j"
+    }
+    Site {
+        Poset poset
+        Array covers "覆蓋族"
+    }
+    RestrictionSystem {
+        Poset poset
+        Int32 m "纖維維度"
+        Array res "n×n 槽"
+    }
+    CellSheaf {
+        Array alpha "α_e"
+        Array beta "β_e"
+        Array gamma "γ_e"
+    }
+    Section {
+        Array vals "截面值"
+        Int32 mask "開集遮罩"
+    }
+    ZView {
+        Array buf "共享底層"
+        Int32 off
+        Int32 len
+        Int32 stride
+    }
+    Bsr {
+        Int32 n
+        Int32 bs
+        Array row_ptr
+        Array col_idx
+        Array vals
+    }
+    LogTab {
+        Double lo
+        Double h
+        Array tab "ln 網格表"
+    }
+    CobKernel {
+        Array cob "δ⁰ 上邊界列"
+        Array ker "L¹ 核空間基底"
+    }
+    ConjEquiv {
+        Array conj "A′=SAS⁻¹"
+        Array scale "對角 s_i"
+    }
+    Kernel ||--o{ Lens : "get / put"
+    Kernel ||--o{ VarFree : "mu / o"
+    Kernel ||--o{ MonoOptic : "get"
+    Kernel ||--o{ Fep : "mu / likes / pref"
+    Kernel ||--o{ ZView : "零拷貝共享 buf"
+    Poset ||--|| Site : "poset"
+    Poset ||--|| RestrictionSystem : "poset"
+    Envelope ||--|| Kernel : "iface glue↔release（markov@cat1）"
+    Envelope ||--|| MonoOptic : "（optics@cat2）"
+    Envelope ||--|| VarFree : "（fep@cat3）"
+    Envelope ||--|| Section : "（sheaf@cat4）vals+mask"
+    Envelope ||--|| TypedOp : "（ops@cat5）"
+    CellSheaf ||--|| CobKernel : "gen_coboundary_kernel"
+```
+
+### 資料流圖（DFD）
+
+```mermaid
+flowchart TB
+    U["外部使用者 / 外部數據"] -->|"eDSL 呼叫 · Envelope(values, marks)"| P(("pipe 雙向管線<br/>push · pull · circulate"))
+    P <-->|"glue ↔ release"| I1["markov 接口<br/>markov@cat1"]
+    P <-->|"glue ↔ release"| I2["optics 接口<br/>optics@cat2"]
+    P <-->|"glue ↔ release"| I3["fep 接口<br/>fep@cat3"]
+    P <-->|"glue ↔ release"| I4["sheaf 接口<br/>sheaf@cat4"]
+    P <-->|"glue ↔ release"| I5["ops 接口<br/>ops@cat5"]
+    ED[("eDSL 語法定義<br/>edsl · edsl2–5（80 種）")]
+    ED -->|"語法 → 語意"| I1
+    ED -->|"語法 → 語意"| I2
+    ED -->|"語法 → 語意"| I3
+    ED -->|"語法 → 語意"| I4
+    ED -->|"語法 → 語意"| I5
+    I1 --> C1(("cat1 計算<br/>張量·解體·貝氏"))
+    I2 --> C2(("cat2 計算<br/>光學·雙自然性"))
+    I3 --> C3(("cat3 計算<br/>自由能·遍歷"))
+    I4 --> C4(("cat4 計算<br/>下降·切赫·層化"))
+    I5 --> C5(("cat5 計算<br/>跡·互模擬·動力"))
+    LOW[("底層引擎 ll_*×15<br/>重寫/零拷貝/稀疏增量/數值/快取PIM")]
+    LOW -->|"加速路徑"| C1
+    LOW -->|"加速路徑"| C5
+    C1 --> R["殘差計算 *_residual<br/>≈0 為證 · >0 為反例"]
+    C2 --> R
+    C3 --> R
+    C4 --> R
+    C5 --> R
+    R --> T[("測試庫<br/>44 檔 · 177 測試")]
+    R --> CMD[("cmd 定理報告<br/>119 Thm")]
+    T --> DOC[("文書<br/>README · THEORY")]
+    CMD --> DOC
+    DOC -->|"結論回饋"| U
+    REPO[/"GitHub repo systemlll"/] --> CI(("CI stable_check<br/>deny-warn · fmt · 4 target"))
+    CI -->|"綠燈/紅燈"| U
+```
 
 ## 測試與驗證策略
 

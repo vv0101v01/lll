@@ -418,6 +418,93 @@ eDSL：見 README 範疇5 表（`ops/edsl5.mbt` 檔頭對照表，12 高階 + 4 
 
 ---
 
+## 31. 線路圖圖解（Mermaid）
+
+對應 §30 之線路圖操作元與跡公理；以 Mermaid 繪製（GitHub 原生渲染）。
+
+### 交換律（interchange）：兩條路徑同型
+
+```mermaid
+flowchart TB
+    subgraph L["左式：(f′⊗g′) ∘ (f⊗g)"]
+        direction LR
+        AC1["A ⊗ C"] -->|"f ⊗ g"| BD1["B ⊗ D"]
+        BD1 -->|"f′ ⊗ g′"| EG1["E ⊗ G"]
+    end
+    subgraph R["右式：(f′∘f) ⊗ (g′∘g)"]
+        direction LR
+        AC2["A ⊗ C"] -->|"f′ ∘ f"| EG2["E ⊗ G"]
+        AC2 -->|"g′ ∘ g"| EG2
+    end
+    L ===|"殘差 = 0"| R
+```
+
+### 融合重寫與恆等線（fuse / id-wire）：插入 id 與邊界融合不變語意
+
+```mermaid
+flowchart LR
+    subgraph S1["原鏈 f ; g"]
+        direction LR
+        a0["A"] -->|"f"| b0["B"] -->|"g"| c0["C"]
+    end
+    subgraph S2["頭部插 id_A"]
+        direction LR
+        a1["A"] -->|"id"| a2["A"] -->|"f"| b1["B"] -->|"g"| c1["C"]
+    end
+    subgraph S3["邊界融合：g∘f 壓成單算子"]
+        direction LR
+        a3["A"] -->|"g ∘ f"| c3["C"]
+    end
+    S1 ===|"語意不變"| S2
+    S2 ===|"融合重寫"| S3
+```
+
+### 跡公理：曳尾（yanking）與消去 II（vanishing）
+
+```mermaid
+flowchart LR
+    subgraph YK["曳尾：Tr^Y(τ_{X,Y}) = id_X"]
+        direction LR
+        p1["X"] -->|"τ_{X,Y}"| p2["Y ⊗ X"]
+        p2 -->|"Tr^Y"| p3["X"]
+        p1 -.->|"≡ id"| p3
+    end
+    subgraph VN["消去 II：Tr^{X⊗Y} = Tr^X ∘ Tr^Y"]
+        direction LR
+        q1["(X ⊗ Y) ⊗ Z"] -->|"Tr^{X⊗Y}"| q2["Z"]
+        q1 -->|"Tr^X 後 Tr^Y"| q2
+    end
+```
+
+### 層語意 vs 鏈語意（layer / chain）：單元素層退化為鏈
+
+```mermaid
+flowchart LR
+    subgraph CH["鏈語意 chain_semantics：序列複合"]
+        direction LR
+        h0["id_b"] --> h1["f : a→b"] --> h2["g : b→c"] --> h3["h : c→d"]
+    end
+    subgraph LY["層語意 layer_semantics：層內張量、層間複合"]
+        direction LR
+        l1["L₁ = id ⊗ f"] --> l2["L₂ = g ⊗ id"] --> l3["L₃ = h"]
+    end
+    CH ===|"單元素層：L_i ≅ 鏊段"| LY
+```
+
+### 雙向管線環流（pipe）：Envelope 表示重鑄
+
+```mermaid
+flowchart LR
+    X0["Envelope@源"] -->|"push → 目標 glue↔release"| X1["Envelope@cat2"]
+    X1 -->|"push"| X2["Envelope@cat3"]
+    X2 -->|"push"| X3["Envelope@cat4"]
+    X3 -->|"push"| X4["Envelope@cat5"]
+    X4 -->|"pull → 源 glue↔release"| X5["Envelope@源"]
+    X5 -.->|"roundtrip 往返律"| X0
+```
+
+---
+
 ## 編碼約定（四套，跨界必須轉換）
 
 1. **全域位元遮罩**（joint/cond_mi/restrict/glue/blanket）：
