@@ -8,7 +8,7 @@
 ///   T5-opalg-2 伴隨反同態 + 張量相容 + 對合（殘差 0）。
 
 ///|
-/// 判定：列隨機（每列和 = 1、元素 ≥ 0）。
+/// 判定：列隨機（每行之元素和 = 1、元素 ≥ 0；行 = 定義域狀態）。
 pub fn is_markov_op(f : TypedOp) -> Bool {
   if f.inn != f.out {
     return false

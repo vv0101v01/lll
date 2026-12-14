@@ -8,16 +8,16 @@ DMA、雙緩衝；範疇3：13 高階 + 3 底層——scratch、查表、半存�
 範疇4：14 高階 + 3 底層——BSR、髒標記局部影響域擴散、zero-copy 視圖；
 範疇5：12 高階 + 4 底層——SRAM 暫存器駐留、算子融合、Tile、PIM），
 並從可執行計算中推論出定理與算法——所有定理皆有測試與定理報告支撐
-（`moon check --deny-warn` 0 警告、`moon test --target all` 177/177（debug+release）、
+（`moon check --deny-warn` 0 警告、`moon test --target all` 195/195（debug+release）、
 `moon run cmd/main` 119/119 全綠）。
 
 ## 快速開始
 
 ```bash
 moon check --deny-warn   # 靜態檢查（0 errors / 0 warnings）
-moon test --target all   # 177 項定理測試（62+32+22+25+36，黑盒 + 白盒 × 4 目標）
+moon test --target all   # 195 項測試（177 項定理 + 18 項介面/管線/底層契約，黑盒 + 白盒 × 4 目標）
 moon run cmd/main   # 定理報告：119 項可執行定理逐條 PASS/FAIL
-moon fmt      # 格式化（v0.10.x 規範：Int → Int32 等）
+moon fmt      # 格式化（統一 moonfmt 排版）
 ```
 
 ## 公理宣告（謹慎且正確）

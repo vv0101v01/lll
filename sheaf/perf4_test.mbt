@@ -135,3 +135,22 @@ test "T4-DSL1 eDSL 17 種全可調用" {
   let _z = @sheaf.e_zview(zv, 1, 2)
   assert_true(@sheaf.edsl4_export() == 17, msg="eDSL 總數 = 17")
 }
+
+///|
+test "T4-pf-2a 中間節點當外生輸入：增量 = 全量" {
+  let (dag, w, bias) = dag3()
+  let value = [1.0, 2.5, 6.5]
+  // changed=1（有前驅 0）：全量須把 1 視為外生輸入（前驅不再注入），
+  // 否則全量會算成 6 而增量為 4，殘差非零。
+  close4(
+    @sheaf.dirty_equivalence_residual(dag, w, bias, value, 1, 4.0),
+    0.0,
+    1.0e-12,
+  )
+  // 結果應為 [1, 4, 11]（dirty_recompute 的 value 須已帶入新值）
+  let v1 = [1.0, 4.0, 6.5]
+  let out = @sheaf.dirty_recompute(dag, w, bias, v1, 1)
+  close4(out[0], 1.0, 1.0e-12)
+  close4(out[1], 4.0, 1.0e-12)
+  close4(out[2], 11.0, 1.0e-12)
+}

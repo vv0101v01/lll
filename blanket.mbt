@@ -145,6 +145,10 @@ pub fn d_separate(dag : Dag, v : Int32, w : Int32, s_mask : Int32) -> Bool {
   if v == w {
     return false // 同節點不宣告分離（查詢約定）
   }
+  // 端點自身被 conditioning：路徑在端點即被阻斷（端點只有單一相鄰邊，故為非撞點）
+  if ((s_mask >> v) & 1) == 1 || ((s_mask >> w) & 1) == 1 {
+    return true
+  }
   let open_set = ancestors(dag, s_mask)
   let visited = Array::make(dag.n * 2, false)
   let queue = Array::make(0, 0)

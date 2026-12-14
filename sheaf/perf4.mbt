@@ -20,8 +20,8 @@ pub(all) struct Bsr {
 ///|
 /// 從稠密矩陣構造 BSR（跳過全零塊）。
 pub fn bsr_from_dense(full : Array[Double], n : Int32, bs : Int32) -> Bsr {
-  if n % bs != 0 || full.length() != n * n {
-    abort("bsr_from_dense: shape mismatch")
+  if bs < 1 || n % bs != 0 || full.length() != n * n {
+    abort("bsr_from_dense: shape mismatch (bs must be >= 1 and divide n)")
   }
   let nb = n / bs
   let row_ptr = Array::make(nb + 1, 0)
@@ -55,6 +55,9 @@ pub fn bsr_from_dense(full : Array[Double], n : Int32, bs : Int32) -> Bsr {
 ///|
 /// BSR matvec y = A·x。
 pub fn bsr_matvec(a : Bsr, x : Array[Double]) -> Array[Double] {
+  if a.bs < 1 {
+    abort("bsr_matvec: invalid block size")
+  }
   if x.length() != a.n {
     abort("bsr_matvec: dim mismatch")
   }
@@ -219,7 +222,21 @@ pub fn dirty_equivalence_residual(
   let n = dag.length()
   let v1 = Array::makei(n, fn(i) { value[i] })
   v1[changed] = new_val
-  // 全量：外生值經 bias 槽位注入
+  // 全量：把 changed 視為外生輸入——其前驅不影響其值，後繼照新值重算
+  let dag2 = Array::makei(n, fn(i) {
+    if i == changed {
+      Array::make(0, 0)
+    } else {
+      dag[i]
+    }
+  })
+  let weight2 = Array::makei(n, fn(i) {
+    if i == changed {
+      Array::make(0, 0.0)
+    } else {
+      weight[i]
+    }
+  })
   let bias2 = Array::makei(n, fn(i) {
     if i == changed {
       new_val
@@ -227,7 +244,7 @@ pub fn dirty_equivalence_residual(
       bias[i]
     }
   })
-  let full = dirty_compute(dag, weight, bias2)
+  let full = dirty_compute(dag2, weight2, bias2)
   // 增量：changed 保持新值，只在影響域內重算後繼
   let inc = dirty_recompute(dag, weight, bias, v1, changed)
   let mut mx = 0.0

@@ -15,12 +15,18 @@ version = "0.1.0"
 
 readme = "README.mbt.md"
 
-repository = ""
+repository = "https://github.com/vv0101v01/systemlll"
 
 license = "Apache-2.0"
 
-keywords = [ ]
+keywords = [
+  "category-theory",
+  "markov-category",
+  "probability",
+  "moonbit",
+  "edsl",
+]
 
 preferred_target = "wasm"
 
-description = ""
+description = "馬可夫範疇的可執行公理基底與五範疇 eDSL：隨機核、雙向光學、自由能/主動推論、層論黏合、操作元與動力系統。"

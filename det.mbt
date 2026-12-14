@@ -1,5 +1,5 @@
 ///|
-/// 確定性態射（deterministic morphisms）：f: X→Y 每列恰一個 1、餘為 0。
+/// 確定性態射（deterministic morphisms）：f: X→Y 每行恰一個 1、餘為 0。
 /// 定理（本檔測試驗證）：
 ///   T-det-1  確定態射對 ∘、⊗、⟨·,·⟩ 封閉（確定性子範疇為單範疇）。
 ///   T-det-2  copy 與 discard 皆確定（Δ,! ∈ Det）。
@@ -24,7 +24,7 @@ pub fn mk_det(y : Int32, table : Array[Int32]) -> Kernel {
 }
 
 ///|
-/// 確定性判定：每列恰有一個 ≈1、其餘 ≈0。
+/// 確定性判定：每行恰有一個 ≈1、其餘 ≈0（每個輸入狀態有唯一像）。
 pub fn is_deterministic(f : Kernel) -> Bool {
   for i in 0..<f.rows {
     let mut ones = 0

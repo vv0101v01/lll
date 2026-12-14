@@ -157,3 +157,24 @@ test "T-ca-2 馬可夫毯局部定理：v ⊥ non-desc∖MB | MB" {
   check_close(@markov.cond_mi(j, 4, 8, 2), 0.0, 1.0e-9) // I(2;3|1)
   assert_true(@markov.cond_mi(j, 4, 1, 0) > 1.0e-3, msg="邊緣 2,0 相依")
 }
+
+///|
+test "T-ca-3b 端點 conditioning ⇒ d-分離（端點為非撞點）" {
+  let chain = @markov.mk_dag(3, [(0, 1), (1, 2)])
+  assert_true(
+    @markov.query(chain, 0, 2, 1 << 0),
+    msg="給定起點端點即分離",
+  )
+  assert_true(
+    @markov.query(chain, 0, 2, 1 << 2),
+    msg="給定終點端點即分離",
+  )
+  assert_true(@markov.query(chain, 2, 0, 1 << 0), msg="反向查詢亦分離")
+  // 未給定時仍相依（對照組）
+  assert_true(!@markov.query(chain, 0, 2, 0), msg="未 conditioning 時相依")
+  // 中間節點 conditioning 同樣分離（既有 T-ca-3 的鏈情形）
+  assert_true(
+    @markov.query(chain, 0, 2, 1 << 1),
+    msg="給定中間節點即分離",
+  )
+}

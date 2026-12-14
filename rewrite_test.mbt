@@ -103,3 +103,25 @@ test "T-rw-4 複製推送與餘單位重寫" {
   }
   check_kernel(@markov.eval(o3), @markov.eval(e3), 1.0e-9)
 }
+
+///|
+test "T-rw-5 餘單位吸收：(f⊗g)∘! = !_{dom(f⊗g)}" {
+  // f : 2→2, g : 2→3 ⇒ f⊗g : 4→6；!(6) : 6→1；合成結果須為 !_4（4×1 全 1）
+  let f = @markov.EAtom(@markov.random_kernel(2, 2, 301))
+  let g = @markov.EAtom(@markov.random_kernel(2, 3, 302))
+  let e = @markov.EComp(@markov.EPar(f, g), @markov.EDisc(6))
+  let (di, do_) = @markov.shape(e)
+  assert_true(di == 4 && do_ == 1, msg="原式形狀應為 4→1")
+  let o = @markov.rewrite(e)
+  match o {
+    @markov.EDisc(n) =>
+      assert_true(
+        n == 4,
+        msg="吸收後須為 !_4（不可漏算 g 的維度）",
+      )
+    _ => assert_true(false, msg="應重寫為 EDisc")
+  }
+  check_kernel(@markov.eval(o), @markov.eval(e), 1.0e-12)
+  // 反例：不含 g 維度的舊式實作會產生 !_2（形狀 2→1），max_diff 無法比對
+  assert_true(@markov.shape(o).0 == 4, msg="形狀必須為 4→1")
+}

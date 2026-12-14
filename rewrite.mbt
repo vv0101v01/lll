@@ -138,7 +138,10 @@ fn rewrite_pass(e : Expr) -> (Expr, Bool) {
             (EComp(f2, g2), sub)
           }
         }
-        (EPar(p, _), EDisc(_)) => (EDisc(shape(p).0), true) // R5 (p⊗q);! = !
+        (EPar(p, q), EDisc(_)) =>
+          // R5 餘單位吸收：(p⊗q)∘! = !_{pr·qr}（對列隨機核，每行的列和為 1，
+          // 故合成後為全 1 的 (pr·qr)×1 核；不可只取 p 的行數——q 的維度一併計入）
+          (EDisc(shape(p).0 * shape(q).0), true)
         (EDup(x), EPar(p, q)) =>
           // R5 餘單位優先；R4 複製推送（同域 Δ;(f⊗g) = ⟨f,g⟩）
           if is_disc(p) && is_disc(q) {

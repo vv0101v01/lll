@@ -65,7 +65,7 @@ pub fn mk_flat(rows : Int32, cols : Int32, buf : Array[Double]) -> Kernel {
 }
 
 ///|
-/// 列隨機校驗：所有元素 ≥ 0、每列和 ≈ 1、無 NaN。
+/// 列隨機校驗：所有元素 ≥ 0、每行（固定定義域狀態）之元素和 ≈ 1、無 NaN。
 pub fn is_stochastic(k : Kernel) -> Bool {
   for i in 0..<k.rows {
     let mut s = 0.0
@@ -339,7 +339,7 @@ pub fn law_copy_swap(x : Int32) -> Double {
 }
 
 ///|
-/// 單位終結：X → 1 態射必為 !_X（列和歸一保證）。
+/// 單位終結：X → 1 態射必為 !_X（行和歸一保證）。
 pub fn law_discard_unique(f : Kernel) -> Double {
   if f.cols != 1 {
     abort("law_discard_unique: codomain must be the unit")
