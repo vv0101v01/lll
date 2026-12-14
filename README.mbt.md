@@ -176,6 +176,8 @@ moon fmt      # 格式化（v0.10.x 規範：Int → Int32 等）
 
 > 以下圖以 Mermaid 語法繪製（流程圖/ER 由 GitHub 原生渲染；C4 若渲染器未內建外掛，
 > 可整段貼入 mermaid.live 或 VS Code Mermaid 外掛查看）。
+> **本體邊界**：架構圖只畫系統本體（公理、五範疇結構、eDSL、接口、底層引擎、雙向管線）；
+> 測試庫、定理報告、文書、CI 是驗證佐證——備妥即可，位於本體之外，不入架構圖。
 
 ### C4 上下文圖（Level 1）
 
@@ -184,7 +186,7 @@ C4Context
     title 馬可夫範疇專案 — 系統上下文
     Person(dev, "開發者", "以 MoonBit 撰寫 eDSL、結構與定理")
     Person(math, "使用者", "呼叫結構 API、經 pipe 雙向管線收發 Envelope")
-    System(markov, "markov 專案", "公理基底 + 五範疇結構 + 80 eDSL + 雙向管線（177 測試 / 119 定理報告）")
+    System(markov, "markov 專案", "公理基底 + 五範疇結構 + 80 eDSL + 接口 / 底層引擎 / 雙向管線（系統本體）")
     System_Ext(gh, "GitHub Actions", "stable_check.yml：deny-warn / fmt / 4 target × debug+release")
     System_Ext(mbt, "MoonBit 工具鏈", "moon check / test / fmt / run")
     Rel(dev, markov, "開發與審查")
@@ -197,7 +199,7 @@ C4Context
 
 ```mermaid
 C4Container
-    title 容器圖 — 套件層與驗證層
+    title 容器圖 — 套件層（系統本體）
     Container_Boundary(c1, "markov（cat1 · 公理層）") {
         Container(core1, "公理與核心", "markov / kproduct / rewrite / zerocopy", "Kernel、張量、law_*、主序乘積編碼")
         Container(iface1, "接口 iface.mbt", "握手 / 黏合", "Envelope、dsl_*×12、core_*×12")
@@ -221,18 +223,12 @@ C4Container
         Container(iface5, "接口 iface.mbt", "握手 / 黏合 + 互模擬類·共軛等變產生器", "dsl_*×12、gen_*×2")
     }
     Container(pipe, "markov/pipe", "雙向管線 pipeline.mbt", "push / pull / circulate / roundtrip / external_in·out")
-    Container(vf, "驗證層", "*_test.mbt ×44", "177 測試 × 4 target")
-    Container(rpt, "cmd/main", "定理報告", "119 Thm 逐條 PASS/FAIL")
-    Container(ci, "CI stable_check.yml", "三平台閘門", "deny-warn / fmt / test / release")
     Rel(pipe, iface1, "Envelope", "push / pull")
     Rel(pipe, iface2, "Envelope", "push / pull")
     Rel(pipe, iface3, "Envelope", "push / pull")
     Rel(pipe, iface4, "Envelope", "push / pull")
     Rel(pipe, iface5, "Envelope", "push / pull")
     Rel(iface5, low, "整合底層")
-    Rel(vf, opc, "黑盒 API")
-    Rel(rpt, iface1, "獨立實例復核")
-    Rel(ci, vf, "閘門")
 ```
 
 ### 實體關聯圖（ER）
@@ -378,18 +374,13 @@ flowchart TB
     LOW[("底層引擎 ll_*×15<br/>重寫/零拷貝/稀疏增量/數值/快取PIM")]
     LOW -->|"加速路徑"| C1
     LOW -->|"加速路徑"| C5
-    C1 --> R["殘差計算 *_residual<br/>≈0 為證 · >0 為反例"]
+    C1 --> R["殘差求值 *_residual"]
     C2 --> R
     C3 --> R
     C4 --> R
     C5 --> R
-    R --> T[("測試庫<br/>44 檔 · 177 測試")]
-    R --> CMD[("cmd 定理報告<br/>119 Thm")]
-    T --> DOC[("文書<br/>README · THEORY")]
-    CMD --> DOC
-    DOC -->|"結論回饋"| U
-    REPO[/"GitHub repo systemlll"/] --> CI(("CI stable_check<br/>deny-warn · fmt · 4 target"))
-    CI -->|"綠燈/紅燈"| U
+    R --> OUT["輸出：殘差值與判定<br/>≈0 成立 · >0 反例"]
+    OUT -->|"結果回傳"| U
 ```
 
 ## 測試與驗證策略
