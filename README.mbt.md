@@ -1,22 +1,45 @@
-# markov — 馬可夫範疇 · 14+17+16+17+16 種 eDSL 語法 · MoonBit
+# markov — 馬可夫範疇 · 21+17+16+21+18 種 eDSL 語法 · MoonBit
 
 以專業、簡潔的 MoonBit 實作馬可夫範疇（Markov category）公理基底（範疇1）、
 參數化態射、雙向光學、貝氏透鏡引擎（範疇2）、自由能原理／主動推論（範疇3）
 與層論黏合原理（範疇4），以及操作元與線路圖及動力系統（範疇5），
-共 **80 種 eDSL 語法**（範疇1：12 高階 + 2 底層；範疇2：14 高階 + 3 底層——Cache Line、
+共 **93 種 eDSL 語法**（範疇1：17 高階 + 4 底層；範疇2：14 高階 + 3 底層——Cache Line、
 DMA、雙緩衝；範疇3：13 高階 + 3 底層——scratch、查表、半存儲；
-範疇4：14 高階 + 3 底層——BSR、髒標記局部影響域擴散、zero-copy 視圖；
-範疇5：12 高階 + 4 底層——SRAM 暫存器駐留、算子融合、Tile、PIM），
+範疇4：18 高階 + 3 底層——BSR、髒標記局部影響域擴散、zero-copy 視圖；
+範疇5：14 高階 + 4 底層——SRAM 暫存器駐留、算子融合、Tile、PIM），
 並從可執行計算中推論出定理與算法——所有定理皆有測試與定理報告支撐
-（`moon check --deny-warn` 0 警告、`moon test --target all` 195/195（debug+release）、
-`moon run cmd/main` 119/119 全綠）。
+（`moon check --deny-warn` 0 警告、`moon test --target all` 249/249（debug+release）、
+`moon run cmd/main` 139/139 全綠）。
+
+第二輪擴充（eDSL +8 高階 + 2 底層，分配至既有範疇、不另開範疇）：
+- 高階 8：`reblanket`（馬可夫毯動態重劃分）、`migrate`（零成本結構遷移態射）、
+  `twin`（干預截斷與反事實孿生圖）、`e_chord`（弦圖）、`e_jtree`（樹分解/團樹）、
+  `e_hyper`（超圖）、`e_coglue`（超圖餘層黏合）、`e_coarsen`（有界損失商圖壓縮）；
+- 底層 2：`reinterpret`（zero-copy 視圖重讀）、`zshare`（zero-copy 共享捆綁見證）；
+- 數學結構：第一同構定理（`linalg.mbt`）之正交／對偶／商三種空間特化算法；
+- 全線 zero-copy：Kernel 支援 (off, rs, cs) 視圖，五範疇 `iface_release`↔`iface_glue`
+  與五接口管線全程共享同一緩衝（physical_equal 可執行見證）。
+
+第三輪擴充（+2 高階語法 → 93，分配至既有範疇、不另開範疇）＋ 編碼系統重構：
+- 新數學結構：**零抑制二元決策圖（ZDD）**（`zdd.mbt`：正準形式、計數、加權計數、
+  布林代數 + 正交／對偶／商三空間特化）、**c-component 分解**（`ccfactor.mbt`：
+  Tian–Pearl c-factorization + union-find 分量分割 + 三空間特化）、
+  **列生成**（`ops/colgen.mbt`：revised simplex + 定價 + 對偶憑證 + 三空間特化 +
+  機率極射線分解）；
+- 編碼系統（`encoding.mbt`）：**廢除全域位元遮罩**，保留主序乘積／緊密 rank 打包／
+  函式層點世界，新增**雙生序列節點序**（TwinSeq）、**CSR 競技場**（Arena）、
+  **通用多維步長**（Strided N-D）與**編碼標籤**（Kernel.tag + recode_zero_copy）；
+- zero-copy 運算：`zc_sum`/`zc_max_abs`/`zc_pack_into`/`zc_matmul_into`/
+  `zc_linc_into`/`zc_max_diff_into` 全在呼叫端共享視圖上原地完成（零配置）；
+- eDSL：cat1 19→21（`zdd`、`cfactor`）、cat5 17→18（`e_colgen`）→ 總計
+  21+17+16+21+18 = 93；`edsl_export()=21`、`edsl5_export()=18`。
 
 ## 快速開始
 
 ```bash
 moon check --deny-warn   # 靜態檢查（0 errors / 0 warnings）
-moon test --target all   # 195 項測試（177 項定理 + 18 項介面/管線/底層契約，黑盒 + 白盒 × 4 目標）
-moon run cmd/main   # 定理報告：119 項可執行定理逐條 PASS/FAIL
+moon test --target all   # 249 項測試（黑盒 + 白盒 × 4 目標，debug + release）
+moon run cmd/main   # 定理報告：139 項可執行定理逐條 PASS/FAIL
 moon fmt      # 格式化（統一 moonfmt 排版）
 ```
 
@@ -33,7 +56,7 @@ moon fmt      # 格式化（統一 moonfmt 排版）
 
 公理總檢：`axiom_report()` 逐條 PASS（13 條），見 `standard.mbt` 與定理報告 A1–A5。
 
-## 14 種 eDSL 語法（`edsl.mbt`，檔頭有語法→模組→定理對照表）
+## 21 種 eDSL 語法（`edsl.mbt`，檔頭有語法→模組→定理對照表）
 
 | # | 語法 | 模組 | 定理 |
 |---|------|------|------|
@@ -51,6 +74,13 @@ moon fmt      # 格式化（統一 moonfmt 排版）
 | 12 | `det` 確定性核 | det | T-det-1..3 |
 | 13 | `rewrite` **圖重寫**（底層） | rewrite | T-rw-1/2/4 |
 | 14 | `view` **zero-copy 視圖**（底層） | zerocopy | T-zc-1..3 |
+| 15 | `reblanket` 馬可夫毯動態重劃分 | blanket | T-ca-4..6 |
+| 16 | `migrate` 零成本結構遷移態射 | zerocopy | T-zc-4 |
+| 17 | `twin` 干預截斷×反事實孿生圖 | causal | T-cf-1..4 |
+| 18 | `reinterpret` **zero-copy 視圖重讀**（底層） | zerocopy | T-zc-4 |
+| 19 | `zshare` **zero-copy 共享捆綁見證**（底層） | iface | T-zc-5 |
+| 20 | `zdd` 零抑制二元決策圖（ZDD） | zdd | T-zdd-1..8 |
+| 21 | `cfactor` c-component 分解 | ccfactor | T-cc-1..7 |
 
 ## 範疇2 · 17 種 eDSL 語法（`optics/edsl2.mbt`，檔頭有對照表）
 
@@ -89,7 +119,7 @@ moon fmt      # 格式化（統一 moonfmt 排版）
 | 15 | `e_logtab` 對數查表（底層） | perf | T3-pf-2 |
 | 16 | `e_sypack` 對稱半存儲 matvec（底層） | perf | T3-pf-3 |
 
-## 範疇4 · 17 種 eDSL 語法（`sheaf/edsl4.mbt`，檔頭有對照表）
+## 範疇4 · 21 種 eDSL 語法（`sheaf/edsl4.mbt`，檔頭有對照表）
 
 馬可夫範疇公理基底同範疇1–3（局部可執行公理套件，不公設 copy 自然性）。
 
@@ -112,10 +142,15 @@ moon fmt      # 格式化（統一 moonfmt 排版）
 | 15 | `e_bsr` BSR 分塊壓縮（底層） | perf4 | T4-pf-1 |
 | 16 | `e_dirty` 髒標記影響域擴散（底層） | perf4 | T4-pf-2 |
 | 17 | `e_zview` zero-copy 視圖（底層） | perf4 | T4-pf-3 |
+| 18 | `e_chord` 弦圖轉化（MCS 三角化） | chordal | T4-ch-1..2 |
+| 19 | `e_jtree` 樹分解／團樹 | junction | T4-jt-1..4 |
+| 20 | `e_hyper` 超圖轉化（α-非循環） | hypergraph | T4-hg-1..4 |
+| 21 | `e_coglue` 超圖餘層黏合 | cosheaf | T4-coh-1..3 |
 
-## 範疇5 · 16 種 eDSL 語法（`ops/edsl5.mbt`，檔頭有對照表）
+## 範疇5 · 18 種 eDSL 語法（`ops/edsl5.mbt`，檔頭有對照表）
 
-12 種高階（11 類結構 eDSL + `e_poly` 多項式函子）+ 4 種底層優化語法：
+14 種高階（11 類結構 eDSL + `e_poly` 多項式函子 + `e_coarsen` 有界損失商圖壓縮
++ `e_colgen` 列生成）+ 4 種底層優化語法：
 
 | 底層 | 語意 | 殘差定理 |
 |------|------|----------|
@@ -128,7 +163,8 @@ moon fmt      # 格式化（統一 moonfmt 排版）
 操作元代數（`e_opalg`）、跡么半範疇（`e_trace`）、多項式函子（`e_poly`）、
 動態組織（`e_dynorg`）、開放動力系統（`e_odsys`）、切叢流（`e_flow`）、
 動力系統雙範疇（`e_dyncat`）、互模擬（`e_bisim`）、隨機動力系統（`e_sds`）、
-行為函子（`e_behav`）；`edsl5_export() == 16` 為總數見證。
+行為函子（`e_behav`）、有界損失商圖壓縮（`e_coarsen`）、列生成（`e_colgen`）；
+`edsl5_export() == 18` 為總數見證。
 
 ## 檔案地圖
 
@@ -137,7 +173,11 @@ moon fmt      # 格式化（統一 moonfmt 排版）
 | `markov.mbt` | 公理層：Kernel/Dist、張量/交換/重括號、copy/discard、全套 `law_*`、`preserves_copy` |
 | `det.mbt` | 確定性態射：封閉性、特徵定理（保 copy ⟺ 確定） |
 | `conditional.mbt` / `bayes.mbt` / `ae.mbt` | 解體重建與後驗、貝氏恆等式與匕首、a.e. 相等 |
-| `kproduct.mbt` | 乘積/邊緣/KL/互信息/條件互信息（遮罩編碼） |
+| `kproduct.mbt` | 乘積/邊緣/KL/互信息/條件互信息（緊密 rank 打包） |
+| `encoding.mbt` | 編碼系統：編碼標籤、多維步長 Strided、CSR 競技場 Arena、雙生序列節點序 TwinSeq、零拷貝編碼重讀 |
+| `zdd.mbt` | 零抑制二元決策圖：正準形式、計數/加權計數、union/inter/diff、正交/對偶/商三空間特化 |
+| `ccfactor.mbt` | c-component 分解：Tian–Pearl c-factorization、分量分割、三空間特化 |
+| `ops/colgen.mbt` | 列生成：revised simplex + 定價 + 對偶憑證 + 正交/對偶/商特化 + 機率極射線 |
 | `blackwell.mbt` | 布萊克威爾序：garbling 搜尋（push/const/det）+ 證偽證書（R-pin/R-rows） |
 | `param.mbt` | 參數族 Family、Kleisli 單位律、強制子、共享參數定理 |
 | `indexed.mbt` | 狀態索引範疇（FiberMap 函子性）與貝氏透鏡三律 |
@@ -145,7 +185,9 @@ moon fmt      # 格式化（統一 moonfmt 排版）
 | `presheaf.mbt` | 邊緣預層：限制、CI 黏合、不相容證書 |
 | `blanket.mbt` | 因果馬可夫毯、d-分離（Bayes-ball）、BN 聯合 |
 | `standard.mbt` | FinStoch 公理總檢、線路圖求值（確定封閉） |
-| `rewrite.mbt` / `zerocopy.mbt` / `edsl.mbt` | 圖重寫優化、zero-copy 緩衝、14 語法薄包裝 |
+| `rewrite.mbt` / `zerocopy.mbt` / `edsl.mbt` | 圖重寫優化、zero-copy 緩衝與結構遷移（zcast/zslide/zwire）、19 語法薄包裝 |
+| `linalg.mbt` | 第一同構定理（RREF 分解）與三特化：正交（Gram–Schmidt）、對偶（伴隨）、商（quot_compress） |
+| `causal.mbt` | 干預截斷（圖手術/CPD 衰減）與反事實孿生圖（共享外生逆 CDF、do 查詢） |
 | `optics/action.mbt` / `pdouble.mbt` / `optic.mbt` | 範疇2：作用範疇、參數化雙範疇、雙向光學合成 |
 | `optics/coend.mbt` / `residual.mbt` / `tambara.mbt` / `six.mbt` | 餘端與雙自然性、上下文記憶、坦巴拉模組、纖維光學族 |
 | `optics/groth.mbt` / `blex.mbt` / `bvar.mbt` / `popt.mbt` | 格羅滕迪克構造、精確/變分貝氏透鏡、參數化光學 |
@@ -160,13 +202,15 @@ moon fmt      # 格式化（統一 moonfmt 排版）
 | `sheaf/descent.mbt` / `stalk.mbt` / `sheafify.mbt` | 下降黏合、莖與芽、層化函子 |
 | `sheaf/geom.mbt` / `cellular.mbt` / `laplacian.mbt` | 拉回/前推、胞腔層與上邊界、層拉普拉斯 |
 | `sheaf/cech.mbt` / `vorobev.mbt` / `ci.mbt` / `behaviour.mbt` | 切赫上同調、沃羅比約夫、IPFP/最大熵、行為層 |
-| `sheaf/perf4.mbt` / `edsl4.mbt` | BSR/髒擴散/視圖三底層 + 17 語法薄包裝 |
+| `sheaf/chordal.mbt` / `junction.mbt` / `hypergraph.mbt` / `cosheaf.mbt` | 弦圖（MCS/PEO/三角化/極大團）、團樹與變數消去、超圖（primal/對偶/α-非循環）、超圖餘層黏合 |
+| `sheaf/perf4.mbt` / `edsl4.mbt` | BSR/髒擴散/視圖三底層 + 21 語法薄包裝 |
 | `ops/typed.mbt` / `circuit.mbt` / `opalg.mbt` / `traced.mbt` | 有型操作元與對稱、線路圖、操作元代數、跡么半範疇 |
 | `ops/poly.mbt` / `dynorg.mbt` / `odsys.mbt` | 多項式函子、動態組織、開放動力系統（介面煤炭數） |
 | `ops/tangent.mbt` / `dyncat.mbt` / `bisim.mbt` | 切叢與廣義座標流、動力系統雙範疇、互模擬與半共軛 |
 | `ops/sds.mbt` / `behavior.mbt` | 隨機動力系統（CK/遍歷）、行為函子 |
-| `ops/perf5.mbt` / `edsl5.mbt` | SRAM/融合/Tile/PIM 四底層 + 16 語法薄包裝 |
-| `cmd/main/main.mbt` | **定理報告**（119 項，與測試 ID 一一對應） |
+| `ops/coarsen.mbt` | 有界損失商圖壓縮（粗粒化缺陷、同態精確、函子性界） |
+| `ops/perf5.mbt` / `edsl5.mbt` | SRAM/融合/Tile/PIM 四底層 + 17 語法薄包裝 |
+| `cmd/main/main.mbt` | **定理報告**（139 項，與測試 ID 一一對應） |
 | `iface.mbt` + `optics|fep|sheaf|ops/…/iface.mbt` | 五範疇接口：握手/黏合（`iface_glue`↔`iface_release`）+ eDSL 高階轉發 + 產生器 + 主序乘積編碼 |
 | `ops/lowlevel.mbt` | 底層五引擎整合（重寫/零拷貝/稀疏增量/數值加速/快取PIM）+ `ll_*`×15 歸一 |
 | `pipe/pipeline.mbt` | 雙向管線：push/pull/circulate/roundtrip、external_in/out、mesh_handshake |
@@ -186,7 +230,7 @@ C4Context
     title 馬可夫範疇專案 — 系統上下文
     Person(dev, "開發者", "以 MoonBit 撰寫 eDSL、結構與定理")
     Person(math, "使用者", "呼叫結構 API、經 pipe 雙向管線收發 Envelope")
-    System(markov, "markov 專案", "公理基底 + 五範疇結構 + 80 eDSL + 接口 / 底層引擎 / 雙向管線（系統本體）")
+    System(markov, "markov 專案", "公理基底 + 五範疇結構 + 93 eDSL + 接口 / 底層引擎 / 雙向管線（系統本體）")
     System_Ext(gh, "GitHub Actions", "stable_check.yml：deny-warn / fmt / 4 target × debug+release")
     System_Ext(mbt, "MoonBit 工具鏈", "moon check / test / fmt / run")
     Rel(dev, markov, "開發與審查")
@@ -203,7 +247,7 @@ C4Container
     Container_Boundary(c1, "markov（cat1 · 公理層）") {
         Container(core1, "公理與核心", "markov / kproduct / rewrite / zerocopy", "Kernel、張量、law_*、主序乘積編碼")
         Container(iface1, "接口 iface.mbt", "握手 / 黏合", "Envelope、dsl_*×12、core_*×12")
-        Container(edsl1, "eDSL edsl.mbt", "14 種語法", "12 高階 + 2 底層")
+        Container(edsl1, "eDSL edsl.mbt", "21 種語法", "17 高階 + 4 底層")
     }
     Container_Boundary(c2, "markov/optics（cat2 · 光學）") {
         Container(opt, "光學結構", "action / coend / tambara / dyn", "MonoOptic、DynLens、FiberLens")
@@ -360,7 +404,7 @@ flowchart TB
     P <-->|"glue ↔ release"| I3["fep 接口<br/>fep@cat3"]
     P <-->|"glue ↔ release"| I4["sheaf 接口<br/>sheaf@cat4"]
     P <-->|"glue ↔ release"| I5["ops 接口<br/>ops@cat5"]
-    ED[("eDSL 語法定義<br/>edsl · edsl2–5（80 種）")]
+    ED[("eDSL 語法定義<br/>edsl · edsl2–5（93 種）")]
     ED -->|"語法 → 語意"| I1
     ED -->|"語法 → 語意"| I2
     ED -->|"語法 → 語意"| I3
@@ -388,7 +432,7 @@ flowchart TB
 - **黑盒** `*_test.mbt`：只走公開 API，共享 `check_close`/`check_kernel`（範疇1）、
   `check_close2`/`check_kernel2`（範疇2）、`close3`/`kernel3`（範疇3）
   與 `close4`（範疇4）、`close5`（範疇5）輔助；
-- **白盒** `markov_wbtest.mbt`：內部不變量（遮罩編碼、normalize、重寫輔助）；
+- **白盒** `markov_wbtest.mbt`：內部不變量（緊密 rank 打包工具、normalize、重寫輔助）；
 - **定理報告** `cmd/main`：同一定理的獨立實例，逐條可執行 Bool；
 - **恆真永綠審查**：斷言須由獨立路徑計算且可證偽（實測量測如
   `fuse_write_traffic`、負見證如非單射/破壞邊證偽），禁止恆等函式

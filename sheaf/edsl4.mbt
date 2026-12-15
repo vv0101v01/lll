@@ -1,9 +1,17 @@
 ///|
-/// ---------------- 範疇4：層論與黏合原理 eDSL（17 種） ----------------
-/// 14 種高階（每結構一語法，其中幾何態射拆為拉回/前推兩語法）+
+/// ---------------- 範疇4：層論與黏合原理 eDSL（21 種） ----------------
+/// 18 種高階（原 14 + 新 4：e_chord / e_jtree / e_hyper / e_coglue）+
 /// 3 種底層優化（e_bsr / e_dirty / e_zview，實作見 perf4.mbt）。
 /// 馬可夫範疇公理基底：同 cat1–3（局部可執行公理套件，不公設 copy 自然性）。
-/// 定理 T4-DSL1：17 種語法全可調用（edsl4_export = 17），底層等值由 T4-pf-* 覆蓋。
+/// 定理 T4-DSL1：21 種語法全可調用（edsl4_export = 21），底層等值由 T4-pf-* 覆蓋。
+///
+/// 新增高階語法 → 模組 → 定理：
+/// | 語法        | 模組            | 定理         |
+/// |-------------|-----------------|--------------|
+/// | e_chord     | chordal.mbt     | T4-ch-1..2   |
+/// | e_jtree     | junction.mbt    | T4-jt-1..4   |
+/// | e_hyper     | hypergraph.mbt  | T4-hg-1..4   |
+/// | e_coglue    | cosheaf.mbt     | T4-coh-1..3  |
 
 ///|
 /// e_restrict —— 預層限制映射（函式層截斷）。
@@ -166,7 +174,32 @@ pub fn e_zview(v : ZView, i : Int32, m : Int32) -> Double {
 }
 
 ///|
-/// eDSL 總數匯出（= 17 = 14 高階 + 3 底層）。
+/// e_chord —— 弦圖轉化：MCS 三角化見證（弦性 ∧ 邊單調；T4-ch-1）。
+pub fn e_chord(g : Graph) -> (Bool, Bool) {
+  triangulation_witness(g)
+}
+
+///|
+/// e_jtree —— 樹分解：團樹 running intersection 殘差（T4-jt-1）。
+pub fn e_jtree(g : Graph) -> Double {
+  let (bags, par) = junction_tree(g)
+  running_intersection_residual(bags, par, g.n)
+}
+
+///|
+/// e_hyper —— 超圖轉化：α-非循環（primal 弦） ∧ 對偶對合（T4-hg-1..2）。
+pub fn e_hyper(h : Hypergraph) -> Bool {
+  is_acyclic(h) && dual_involution_witness(h)
+}
+
+///|
+/// e_coglue —— 超圖餘層黏合：分割函數等值殘差（T4-coh-1）。
+pub fn e_coglue(c : Cosheaf) -> Double {
+  cosheaf_glue_residual(c)
+}
+
+///|
+/// eDSL 總數匯出（= 21 = 18 高階 + 3 底層）。
 pub fn edsl4_export() -> Int32 {
-  17
+  21
 }

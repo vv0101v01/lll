@@ -13,7 +13,7 @@
 pub(all) struct TypedOp {
   inn : Int32
   out : Int32
-  m : Array[Double] // out×inn row-major
+  m : @markov.Kernel // out×inn view（可為共享緩衝之零拷貝視圖）
 }
 
 ///|
@@ -21,7 +21,22 @@ pub fn mk_op(inn : Int32, out : Int32, m : Array[Double]) -> TypedOp {
   if inn < 1 || out < 1 || m.length() != out * inn {
     abort("mk_op: shape mismatch")
   }
-  TypedOp::{ inn, out, m, }
+  TypedOp::{ inn, out, m: @markov.mk_flat(out, inn, m), }
+}
+
+///|
+/// 由視圖建構操作元（零拷貝）：k 須為 out×inn。
+pub fn mk_op_view(inn : Int32, out : Int32, k : @markov.Kernel) -> TypedOp {
+  if inn < 1 || out < 1 || k.rows != out || k.cols != inn {
+    abort("mk_op_view: shape mismatch")
+  }
+  TypedOp::{ inn, out, m: k, }
+}
+
+///|
+/// 操作元元素讀取（矩陣 (i,j) = 輸出 i、輸入 j）。
+pub fn op_at(f : TypedOp, i : Int32, j : Int32) -> Double {
+  @markov.at(f.m, i, j)
 }
 
 ///|
@@ -51,7 +66,7 @@ pub fn op_compose(f : TypedOp, g : TypedOp) -> TypedOp {
       let mut s = 0.0
       let mut k = 0
       while k < b {
-        s = s + f.m[i * b + k] * g.m[k * a + j]
+        s = s + @markov.at(f.m, i, k) * @markov.at(g.m, k, j)
         k = k + 1
       }
       s
@@ -75,7 +90,7 @@ pub fn op_tensor(f : TypedOp, g : TypedOp) -> TypedOp {
       let r2 = t / rc % p // g 行
       let j = t % rc / q // f 列
       let c2 = t % rc % q // g 列
-      f.m[i * n + j] * g.m[r2 * q + c2]
+      @markov.at(f.m, i, j) * @markov.at(g.m, r2, c2)
     }),
   )
 }
@@ -105,14 +120,16 @@ pub fn op_swap(m : Int32, n : Int32) -> TypedOp {
 ///|
 /// 操作元最大差（同形）。
 pub fn op_max_diff(x : TypedOp, y : TypedOp) -> Double {
-  if x.inn != y.inn || x.out != y.out || x.m.length() != y.m.length() {
+  if x.inn != y.inn || x.out != y.out {
     return 1.0e300 // 形狀不同：巨大殘差
   }
   let mut mx = 0.0
-  for i in 0..<x.m.length() {
-    let d = (x.m[i] - y.m[i]).abs()
-    if d > mx {
-      mx = d
+  for i in 0..<x.out {
+    for j in 0..<x.inn {
+      let d = (op_at(x, i, j) - op_at(y, i, j)).abs()
+      if d > mx {
+        mx = d
+      }
     }
   }
   mx

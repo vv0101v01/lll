@@ -22,35 +22,33 @@ pub fn iface_handshake(peer : String) -> Bool {
 }
 
 ///|
-/// 黏合（入向）：Envelope → VarFree；
-/// marks = [x, y]，values = mu(1×x) 主序 ⧺ o(x×y) 主序。
+/// 黏合（入向，零拷貝）：Envelope → VarFree；
+/// marks = [x, y]，values = mu(1×x) ⧺ o(x×y) 共享緩衝（mk_view 視圖）。
 pub fn iface_glue(env : @markov.Envelope) -> VarFree {
   if env.marks.length() != 2 {
     abort("fep.iface_glue: need marks [x, y]")
   }
   let x = env.marks[0]
   let y = env.marks[1]
-  if x < 1 || y < 1 || env.values.length() != x + x * y {
+  if x < 1 || y < 1 || env.off + x + x * y > env.values.length() {
     abort("fep.iface_glue: shape mismatch")
   }
-  let mu = @markov.mk_kernel(1, x, fn(_i, j) { env.values[j] })
-  let o = @markov.mk_kernel(x, y, fn(i, j) { env.values[x + i * y + j] })
-  mk_vfe(mu, o)
+  VarFree::{
+    x,
+    y,
+    mu: @markov.mk_view(1, x, env.values, env.off),
+    o: @markov.mk_view(x, y, env.values, env.off + x),
+  }
 }
 
 ///|
-/// 黏合（出向）：VarFree → Envelope（mu⧺o 拷貝攤平）。
+/// 黏合（出向，零拷貝）：VarFree → Envelope：共享打包緩衝（off 隨視圖）。
 pub fn iface_release(v : VarFree) -> @markov.Envelope {
   @markov.Envelope::{
     tag: "fep@cat3",
-    values: Array::makei(v.x + v.x * v.y, fn(t) {
-      if t < v.x {
-        v.mu.buf[t]
-      } else {
-        v.o.buf[t - v.x]
-      }
-    }),
+    values: v.mu.buf,
     marks: [v.x, v.y],
+    off: v.mu.off,
   }
 }
 

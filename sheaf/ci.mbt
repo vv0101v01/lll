@@ -1,6 +1,6 @@
 ///|
 /// ---------------- 範疇4：條件獨立黏合 / 最大熵提升 ----------------
-/// 給定語境邊緣 μ_{C_k}（遮罩、全域位元編碼、相容）：
+/// 給定語境邊緣 μ_{C_k}（遮罩 + 緊密 rank 打包、相容）：
 ///   最大熵提升 p* = argmax H(p) s.t. p 的各語境邊緣 = μ_{C_k}；
 ///   以 IPFP（迭代比例擬合）求解：p ← p·(μ_{C_k}/p_{C_k}) 循環。
 /// 與 cat1 黏合的關係：兩語境情形 glue2 給出 CI 耦合；多語境的
@@ -31,12 +31,15 @@ pub fn ipfp(
     while k < m {
       let mask = masks[k]
       let mu = margs[k]
-      // p 邊緣
+      if mu.rows != 1 || mu.cols != @markov.mask_size(mask) {
+        abort("ipfp: marginal must be rank-packed over its mask")
+      }
+      // p 邊緣（rank 打包）
       let pm = @markov.collect_marg(p, mask)
       // 校正：p[col] *= μ[key]/p_M[key]
       let mut col = 0
       while col < size {
-        let key = col & mask
+        let key = @markov.rank_of(col & mask, mask)
         let pv = pm[key]
         let mv = @markov.at(mu, 0, key)
         if pv > 1.0e-300 {
@@ -73,6 +76,11 @@ pub fn ipfp_marginal_residual(
   let mut mx = 0.0
   for k in 0..<masks.length() {
     let got = @markov.collect_marg(p, masks[k])
+    if margs[k].cols != got.length() {
+      abort(
+        "ipfp_marginal_residual: marginal must be rank-packed over its mask",
+      )
+    }
     let mut d = 0.0
     for i in 0..<got.length() {
       let e = (got[i] - @markov.at(margs[k], 0, i)).abs()

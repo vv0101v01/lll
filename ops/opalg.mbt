@@ -16,7 +16,7 @@ pub fn is_markov_op(f : TypedOp) -> Bool {
   for i in 0..<f.out {
     let mut s = 0.0
     for j in 0..<f.inn {
-      let v = f.m[i * f.inn + j]
+      let v = op_at(f, i, j)
       if v < -1.0e-12 {
         return false
       }
@@ -63,7 +63,7 @@ pub fn op_adjoint(f : TypedOp) -> TypedOp {
     Array::makei(f.inn * f.out, fn(t) {
       let i = t / f.out
       let j = t % f.out
-      f.m[j * f.inn + i]
+      op_at(f, j, i)
     }),
   )
 }
@@ -90,7 +90,7 @@ pub fn markov_closure_residual(ops : Array[TypedOp]) -> Double {
   for i in 0..<p.out {
     let mut s = 0.0
     for j in 0..<p.inn {
-      let v = p.m[i * p.inn + j]
+      let v = op_at(p, i, j)
       if v < 0.0 && -v > mx {
         mx = -v
       }

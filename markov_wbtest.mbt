@@ -8,15 +8,21 @@ test "whitebox: normalize_rows 使任意非負表列隨機" {
 }
 
 ///|
-test "whitebox: 遮罩編碼工具（mask_size/rank_of/mask_bits）" {
+test "whitebox: 緊密 rank 打包工具（mask_size/rank_of/expand_key/mask_bits）" {
+  // mask_size = 2^{|mask|}（緊密表大小；非全域位元編碼）
   assert_eq(mask_size(0), 1)
   assert_eq(mask_size(1), 2)
-  assert_eq(mask_size(4), 8)
-  assert_eq(mask_size(5), 8)
+  assert_eq(mask_size(4), 2)
+  assert_eq(mask_size(5), 4)
   assert_eq(mask_bits(5), [0, 2])
   assert_eq(rank_of(5, 5), 3) // bits 0,2 皆 set → rank 0+1
   assert_eq(rank_of(4, 6), 2) // mask {1,2}：bit2 為 rank1 → 2
   assert_eq(rank_of(2, 7), 2) // mask {0,1,2}：bit1 → rank1 → 2
+  // 反函數：expand_key(rank_of(k, m), m) = k & m（逐一驗證全表）
+  for k in 0..<8 {
+    assert_eq(expand_key(rank_of(k, 0b101), 0b101), k & 0b101)
+    assert_eq(expand_key(rank_of(k, 0b110), 0b110), k & 0b110)
+  }
 }
 
 ///|

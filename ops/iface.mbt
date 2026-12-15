@@ -22,26 +22,28 @@ pub fn iface_handshake(peer : String) -> Bool {
 }
 
 ///|
-/// 黏合（入向）：Envelope → TypedOp；marks = [inn, out]，values = 矩陣行主序。
+/// 黏合（入向，零拷貝）：Envelope → TypedOp；marks = [inn, out]，m 為共享
+/// 緩衝視圖（mk_view，off 起算，out×inn 行主序）。
 pub fn iface_glue(env : @markov.Envelope) -> TypedOp {
   if env.marks.length() != 2 {
     abort("ops.iface_glue: need marks [inn, out]")
   }
   let inn = env.marks[0]
   let out = env.marks[1]
-  if inn < 1 || out < 1 || env.values.length() != out * inn {
+  if inn < 1 || out < 1 || env.off + out * inn > env.values.length() {
     abort("ops.iface_glue: shape mismatch")
   }
-  mk_op(inn, out, Array::makei(out * inn, fn(t) { env.values[t] }))
+  mk_op_view(inn, out, @markov.mk_view(out, inn, env.values, env.off))
 }
 
 ///|
-/// 黏合（出向）：TypedOp → Envelope（矩陣拷貝攤平）。
+/// 黏合（出向，零拷貝）：TypedOp → Envelope：共享 m.buf（off 隨視圖）。
 pub fn iface_release(f : TypedOp) -> @markov.Envelope {
   @markov.Envelope::{
     tag: "ops@cat5",
-    values: Array::makei(f.out * f.inn, fn(t) { f.m[t] }),
+    values: f.m.buf,
     marks: [f.inn, f.out],
+    off: f.m.off,
   }
 }
 
@@ -165,6 +167,23 @@ pub fn dsl_sds(p : @markov.Kernel, k : Int32, m : Int32) -> Double {
 ///|
 pub fn dsl_behav(n : Int32, inputs : Array[Array[Double]]) -> Double {
   e_behav(n, inputs)
+}
+
+///|
+/// ===== eDSL 第三輪擴充（cat5 高階 14）：列生成 =====
+pub fn dsl_colgen(
+  lp : Lp,
+  init_basis : Array[Int32],
+  max_iter : Int32,
+) -> Double {
+  let r = cg_solve(lp, init_basis, max_iter)
+  r.obj
+}
+
+///|
+/// ===== eDSL 第二輪擴充（cat5 高階 13）：有界損失商圖壓縮 =====
+pub fn dsl_coarsen(k : @markov.Kernel, part : Partition) -> Double {
+  e_coarsen(k, part)
 }
 
 ///|

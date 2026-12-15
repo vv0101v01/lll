@@ -90,7 +90,7 @@ pub fn external_in(
   if port != "external" && !@markov.iface_handshake(port) {
     abort("external_in: handshake refused")
   }
-  @markov.Envelope::{ tag: "external", values, marks, }
+  @markov.Envelope::{ tag: "external", values, marks, off: 0, }
 }
 
 ///|

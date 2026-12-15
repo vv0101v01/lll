@@ -26,24 +26,9 @@ test "T4-vorobev-1a 連結樹情境：邊緣沿樹黏合且復原" {
   let contexts = [0b011, 0b110]
   assert_true(@sheaf.has_join_tree(contexts), msg="樹")
   // 相容邊緣：μ_AB、μ_BC（B 邊緣一致）
-  let mu_ab = @markov.mk_kernel(1, 4, fn(_, col) {
-    if (col | 0b011) == 0b011 {
-      0.25
-    } else {
-      0.0
-    }
-  })
-  // B 邊緣 uniform：μ_BC ∝ B marginal × conditional——直接取乘積形式使 B 一致
-  // μ_AB 之 B 邊緣：Σ_A = 0.5/0.5；μ_BC 取 B×C 獨立（B uniform）
-  let mu_bc = @markov.mk_kernel(1, 8, fn(_, col) {
-    if (col | 0b110) == 0b110 {
-      let b = (col >> 1) & 1
-      let c = (col >> 2) & 1
-      (if b == 0 { 0.5 } else { 0.5 }) * (if c == 0 { 0.5 } else { 0.5 })
-    } else {
-      0.0
-    }
-  })
+  // 緊密 rank 打包邊緣：μ_AB（遮罩 {0,1}：rank = a + 2b）、μ_BC（{1,2}：rank = b + 2c）
+  let mu_ab = @markov.mk_kernel(1, 4, fn(_, _) { 0.25 })
+  let mu_bc = @markov.mk_kernel(1, 4, fn(_, _) { 0.25 })
   let margs = [mu_ab, mu_bc]
   let masks = [0b011, 0b110]
   let order = [0, 1]

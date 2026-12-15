@@ -1,9 +1,11 @@
 ///|
 /// 柯爾莫哥洛夫乘積與資訊論（Kolmogorov product measure）。
-/// 聯合分佈編碼（兩種，API 分離）：
+/// 編碼統一（已廢除全域位元遮罩）：
 ///   (a) 主序乘積編碼（kproduct/marginal/mutual_info）：col = x·|Y| + y。
-///   (b) 全域位元遮罩編碼（cond_mi/collect_marg 與 presheaf/blanket）：
-///       遮罩 m 之列索引 = Σ_{v∈m} a_v·2^v（洞位恒 0；緩衝 mask_size(m)）。
+///   (b) 緊密 rank 打包（cond_mi/collect_marg 與 presheaf/blanket）：
+///       變數集 m 之邊緣表索引 = rank_of(key, m)（升序變數序、無洞、
+///       大小 = 2^{|m|} = mask_size(m)）；滿變數宇宙之聯合其
+///       打包索引即位元序 col = Σ a_v·2^v（主序乘積 [2]^n）。
 /// 定理：
 ///   T-kp-1 乘積邊緣：π_X(μ⊗ν) = μ、π_Y(μ⊗ν) = ν。
 ///   T-kp-2 KL 可加性：KL(μ⊗ν ‖ ρ⊗σ) = KL(μ‖ρ) + KL(ν‖σ)。
@@ -128,35 +130,46 @@ pub fn rank_of(key : Int32, mask : Int32) -> Int32 {
 }
 
 ///|
-/// 遮罩編碼所需緩衝大小：2^{最高位+1}（m=0 時為 1）。
-/// 索引 = Σ a_v·2^v（v ∈ m；全局位元編碼，洞位恒為 0）。
+/// 變數集遮罩 m 之緊密表大小：2^{|m|}（rank 打包；非全域位元編碼）。
 pub fn mask_size(m : Int32) -> Int32 {
   if m < 0 {
     abort("mask_size: negative mask")
   }
-  if m >= 1 << 30 {
-    abort("mask_size: universe too large")
+  let k = m.popcnt()
+  if k > 30 {
+    abort("mask_size: too many variables")
   }
-  if m == 0 {
-    1
-  } else {
-    let mut s = 1
-    while s <= m {
-      s = s * 2
-    }
-    s
-  }
+  1 << k
 }
 
 ///|
-/// 收集遮罩 m 下的邊緣分佈（全局位元編碼：key = col & m）。
+/// 打包索引 t → 變數集遮罩 key（rank_of 之逆；升序變數序）。
+pub fn expand_key(t : Int32, mask : Int32) -> Int32 {
+  let mut key = 0
+  let mut r = 0
+  let mut b = 0
+  while b < 32 {
+    if ((mask >> b) & 1) == 1 {
+      if ((t >> r) & 1) == 1 {
+        key = key | (1 << b)
+      }
+      r = r + 1
+    }
+    b = b + 1
+  }
+  key
+}
+
+///|
+/// 收集變數集 m 下的邊緣分佈（緊密 rank 打包：索引 = rank_of(col & m, m)）。
+/// 要求 j 為 (低階變數宇宙) 主序乘積聯合：j.cols = 2^k、變數 = 位元 0..k−1。
 pub fn collect_marg(j : Kernel, m : Int32) -> Array[Double] {
   if j.rows != 1 || m >= j.cols {
     abort("collect_marg: joint must cover the mask")
   }
   let out = Array::make(mask_size(m), 0.0)
   for col in 0..<j.cols {
-    let key = col & m
+    let key = rank_of(col & m, m)
     out[key] = out[key] + at(j, 0, col)
   }
   out
@@ -184,24 +197,25 @@ pub fn cond_mi(
     abort("cond_mi: cols must be a power of two")
   }
   let union = set_a | set_b | set_c
+  let m_ac = set_a | set_c
+  let m_bc = set_b | set_c
   let abc = collect_marg(j, union)
-  let ac = collect_marg(j, set_a | set_c)
-  let bc = collect_marg(j, set_b | set_c)
+  let ac = collect_marg(j, m_ac)
+  let bc = collect_marg(j, m_bc)
   let c_only = collect_marg(j, set_c)
   let mut acc = 0.0
-  let mut idx = 0
-  while idx < abc.length() {
+  for idx in 0..<abc.length() {
     let pabc = abc[idx]
     if pabc > 0.0 {
-      let pac = tab_at(ac, idx & (set_a | set_c))
-      let pbc = tab_at(bc, idx & (set_b | set_c))
-      let pc = tab_at(c_only, idx & set_c)
+      let key = expand_key(idx, union)
+      let pac = tab_at(ac, rank_of(key & m_ac, m_ac))
+      let pbc = tab_at(bc, rank_of(key & m_bc, m_bc))
+      let pc = tab_at(c_only, rank_of(key & set_c, set_c))
       if pac <= 0.0 || pbc <= 0.0 || pc <= 0.0 {
         return @double.infinity
       }
       acc = acc + pabc * @math.ln(pabc * pc / (pac * pbc))
     }
-    idx = idx + 1
   }
   acc
 }

@@ -77,9 +77,15 @@ pub fn intertwiner_horizontal_residual(
   if !is_intertwiner(s, a1, b1, n1) || !is_intertwiner(t, a2, b2, n2) {
     return 1.0e300
   }
-  let st = op_tensor(mk_op(n1, n1, s), mk_op(n2, n2, t)).m
-  let a12 = op_tensor(mk_op(n1, n1, a1), mk_op(n2, n2, a2)).m
-  let b12 = op_tensor(mk_op(n1, n1, b1), mk_op(n2, n2, b2)).m
+  let st = @markov.contiguous_buf(
+    op_tensor(mk_op(n1, n1, s), mk_op(n2, n2, t)).m,
+  )
+  let a12 = @markov.contiguous_buf(
+    op_tensor(mk_op(n1, n1, a1), mk_op(n2, n2, a2)).m,
+  )
+  let b12 = @markov.contiguous_buf(
+    op_tensor(mk_op(n1, n1, b1), mk_op(n2, n2, b2)).m,
+  )
   let n = n1 * n2
   if is_intertwiner(st, a12, b12, n) {
     0.0
@@ -100,10 +106,12 @@ pub fn interchange_law_residual(
 ) -> Double {
   let left = op_tensor(mk_op(n1, n1, s2), mk_op(n2, n2, t2))
   let right = op_tensor(mk_op(n1, n1, s1), mk_op(n2, n2, t1))
-  let lhs = op_compose(left, right).m
+  let lhs = @markov.contiguous_buf(op_compose(left, right).m)
   let s2s1 = mat_mul_flat(s2, n1, n1, s1, n1, n1)
   let t2t1 = mat_mul_flat(t2, n2, n2, t1, n2, n2)
-  let rhs = op_tensor(mk_op(n1, n1, s2s1), mk_op(n2, n2, t2t1)).m
+  let rhs = @markov.contiguous_buf(
+    op_tensor(mk_op(n1, n1, s2s1), mk_op(n2, n2, t2t1)).m,
+  )
   let mut mx = 0.0
   for i in 0..<lhs.length() {
     let d = (lhs[i] - rhs[i]).abs()

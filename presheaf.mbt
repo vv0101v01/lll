@@ -1,7 +1,7 @@
 ///|
 /// 邊緣預層（presheaf of distributions）與條件獨立黏合。
-/// 對象 = 有限全集之位元遮罩；態射 = 邊緣化 restrict（預層反變）。
-/// 編碼：全域位元（見 kproduct.mbt (b)）。
+/// 對象 = 有限變數集（位元遮罩僅作變數集選擇子）；態射 = 邊緣化 restrict（預層反變）。
+/// 編碼：緊密 rank 打包（見 kproduct.mbt (b)；緩衝 = 2^{|m|}、無洞）。
 /// 定理：
 ///   T-pf-1 【預層定律】res_{N} ∘ res_{M→N} = res_{M→K}（限制結合）、res = id。
 ///   T-pf-2 【兩集黏合】相容邊緣（於交集一致）必可黏合；黏合公式
@@ -13,24 +13,21 @@
 ///          μ_BC 與 (g,h)_*μ_A 支援不交）⟹ 無聯合可黏合。
 
 ///|
-/// 邊緣限制：j（覆蓋 mask_m）→ 覆蓋 mask_n ⊆ mask_m 的邊緣。
+/// 邊緣限制：j（緊密打包於 mask_m）→ 緊密打包於 mask_n ⊆ mask_m 的邊緣。
 pub fn restrict(j : Kernel, mask_m : Int32, mask_n : Int32) -> Kernel {
   if (mask_m | mask_n) != mask_m {
     abort("restrict: target mask must be a subset")
   }
-  if j.rows != 1 || mask_m >= j.cols {
-    abort("restrict: joint must cover mask_m")
+  if j.rows != 1 || mask_size(mask_m) != j.cols {
+    abort("restrict: joint must be rank-packed over mask_m")
   }
   let size = mask_size(mask_n)
-  mk_kernel(1, size, fn(_, key) {
-    let mut s = 0.0
-    for col in 0..<j.cols {
-      if (col & mask_n) == key {
-        s = s + at(j, 0, col)
-      }
-    }
-    s
-  })
+  let out = Array::make(size, 0.0)
+  for col in 0..<j.cols {
+    let key = rank_of(expand_key(col, mask_m) & mask_n, mask_n)
+    out[key] = out[key] + at(j, 0, col)
+  }
+  mk_flat(1, size, out)
 }
 
 ///|
@@ -44,26 +41,27 @@ pub fn glue2(
 ) -> Kernel {
   if mu_m.rows != 1 ||
     mu_n.rows != 1 ||
-    mask_m >= mu_m.cols ||
-    mask_n >= mu_n.cols {
-    abort("glue2: marginals must cover their masks")
+    mask_size(mask_m) != mu_m.cols ||
+    mask_size(mask_n) != mu_n.cols {
+    abort("glue2: marginals must be rank-packed over their masks")
   }
   let mask_u = mask_m | mask_n
   let mask_i = mask_m & mask_n
   let mu_i = restrict(mu_m, mask_m, mask_i)
   let size = mask_size(mask_u)
   mk_kernel(1, size, fn(_, col) {
-    if (col | mask_u) != mask_u {
-      0.0 // 洞位
+    let key = expand_key(col, mask_u)
+    let pm = at(mu_m, 0, rank_of(key & mask_m, mask_m))
+    let pn = at(mu_n, 0, rank_of(key & mask_n, mask_n))
+    let pi = if mask_i == 0 {
+      1.0
     } else {
-      let pm = at(mu_m, 0, col & mask_m)
-      let pn = at(mu_n, 0, col & mask_n)
-      let pi = if mask_i == 0 { 1.0 } else { at(mu_i, 0, col & mask_i) }
-      if pi > 1.0e-12 {
-        pm * pn / pi
-      } else {
-        0.0
-      }
+      at(mu_i, 0, rank_of(key & mask_i, mask_i))
+    }
+    if pi > 1.0e-12 {
+      pm * pn / pi
+    } else {
+      0.0
     }
   })
 }
@@ -79,8 +77,8 @@ pub fn ci_glue(
   kc : Kernel,
   mask_c : Int32,
 ) -> Kernel {
-  if mu_a.rows != 1 || mask_a >= mu_a.cols {
-    abort("ci_glue: mu_a must be a GLOBAL-encoded Dist covering mask_a")
+  if mu_a.rows != 1 || mask_size(mask_a) != mu_a.cols {
+    abort("ci_glue: mu_a must be a rank-packed Dist over mask_a")
   }
   let mut rows_a = 1
   let mut cnt_a = 0
@@ -101,15 +99,11 @@ pub fn ci_glue(
   let mask_u = mask_a | mask_b | mask_c
   let size = mask_size(mask_u)
   mk_kernel(1, size, fn(_, col) {
-    if (col | mask_u) != mask_u {
-      0.0
-    } else {
-      let ka = col & mask_a
-      let kr = rank_of(col, mask_a)
-      let b = rank_of(col, mask_b)
-      let c = rank_of(col, mask_c)
-      at(mu_a, 0, ka) * at(kb, kr, b) * at(kc, kr, c)
-    }
+    let key = expand_key(col, mask_u)
+    let ka = rank_of(key & mask_a, mask_a)
+    let b = rank_of(key & mask_b, mask_b)
+    let c = rank_of(key & mask_c, mask_c)
+    at(mu_a, 0, ka) * at(kb, ka, b) * at(kc, ka, c)
   })
 }
 
@@ -126,8 +120,10 @@ pub fn certify_inconsistent(
   mask_bc : Int32,
 ) -> Bool {
   let mask_a = mask_ab & mask_ac
-  if mask_ab >= mu_ab.cols || mask_ac >= mu_ac.cols || mask_bc >= mu_bc.cols {
-    return false // 邊緣未覆蓋遮罩：不屬本證書範圍
+  if mask_size(mask_ab) != mu_ab.cols ||
+    mask_size(mask_ac) != mu_ac.cols ||
+    mask_size(mask_bc) != mu_bc.cols {
+    return false // 邊緣未緊密打包於其遮罩：不屬本證書範圍
   }
   if (mask_ab | mask_a) != mask_ab || (mask_ac | mask_a) != mask_ac {
     return false // A 不是共同邊緣：不屬本證書範圍
@@ -147,39 +143,38 @@ pub fn certify_inconsistent(
   for ka in 0..<size_a {
     let pa = at(a1, 0, ka)
     if pa > 1.0e-12 {
+      let ga = expand_key(ka, mask_a)
       let mut gb = -1
       let mut hc = -1
       for kb in 0..<size_b {
-        if (kb & mask_b) == kb && at(mu_ab, 0, ka | kb) > 1.0e-12 {
+        let key_b = expand_key(kb, mask_b)
+        if at(mu_ab, 0, rank_of(ga | key_b, mask_ab)) > 1.0e-12 {
           if gb >= 0 {
             return false // 非函式：超出本證書範圍
           }
-          gb = kb
+          gb = key_b
         }
       }
       for kc in 0..<size_c {
-        if (kc & mask_c) == kc && at(mu_ac, 0, ka | kc) > 1.0e-12 {
+        let key_c = expand_key(kc, mask_c)
+        if at(mu_ac, 0, rank_of(ga | key_c, mask_ac)) > 1.0e-12 {
           if hc >= 0 {
             return false
           }
-          hc = kc
+          hc = key_c
         }
       }
       if gb < 0 || hc < 0 {
         return false
       }
       let bck = gb | hc
-      if (bck | mask_bc) == mask_bc {
-        implied[bck] = implied[bck] + pa
-      }
+      let bi = rank_of(bck, mask_bc)
+      implied[bi] = implied[bi] + pa
     }
   }
   for k in 0..<implied.length() {
-    if implied[k] > 1.0e-12 {
-      let given = if (k | mask_bc) == mask_bc { at(mu_bc, 0, k) } else { 0.0 }
-      if given <= 1.0e-12 {
-        return true // 推出的 BC 支援未被 μ_BC 覆蓋：矛盾
-      }
+    if implied[k] > 1.0e-12 && at(mu_bc, 0, k) <= 1.0e-12 {
+      return true // 推出的 BC 支援未被 μ_BC 覆蓋：矛盾
     }
   }
   false

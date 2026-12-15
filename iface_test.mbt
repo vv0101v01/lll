@@ -27,7 +27,7 @@ test "I1 dsl_dagger / dsl_dis / dsl_ae" {
 
 ///|
 test "I2 dsl_glue / dsl_query / dsl_order / dsl_indep" {
-  let mu = @markov.uniform(4)
+  let mu = @markov.uniform(2)
   let kb = @markov.random_kernel(2, 2, 803)
   let kc = @markov.random_kernel(2, 2, 804)
   close_iface(

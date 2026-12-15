@@ -80,4 +80,85 @@ test "P5 環流：單跳與空環" {
   close_pipe(@markov.max_diff(@markov.iface_glue(one), k), 0.0, 1.0e-12)
   let none = @pipe.circulate(env, [])
   close_pipe(@markov.max_diff(@markov.iface_glue(none), k), 0.0, 1.0e-12)
+  // 跨接口 recast 需要形狀相容（fep 須 values = x + x·y 且 marks=[x,y]）
+  // 直接以 fep 格式載荷測試 push；
+  let x = 2
+  let y = 2
+  let vals = Array::makei(x + x * y, fn(t) {
+    if t == 0 {
+      0.4
+    } else if t == 1 {
+      0.6
+    } else if t == x + 0 || t == x + 3 {
+      0.9
+    } else {
+      0.1
+    }
+  })
+  let envf = @pipe.external_in("external", vals, [x, y])
+  let one = @pipe.push(envf, "fep@cat3")
+  assert_true(one.tag == "fep@cat3", msg="fep 重鑄成功")
+  // 全環流（五接口一圈）對形狀相容載荷成立且零拷貝（同緩衝）
+  let full = @pipe.circulate_full(envf)
+  assert_true(full.tag == "ops@cat5", msg="全環流終點 ops")
+  assert_true(
+    physical_equal(full.values, envf.values),
+    msg="全環流零拷貝",
+  )
+}
+
+///|
+test "P6 五範疇接口零拷貝：release → glue 共享物理緩衝（T-zc-5）" {
+  // cat1：Kernel 往返（含 offset 視圖）
+  let k = @markov.random_kernel(3, 4, 901)
+  let e1 = @markov.iface_release(k)
+  assert_true(physical_equal(e1.values, k.buf), msg="cat1 release 共享")
+  assert_true(
+    physical_equal(@markov.iface_glue(e1).buf, k.buf),
+    msg="cat1 glue 共享",
+  )
+  assert_true(@markov.zshare(e1), msg="cat1 zshare")
+  let s = @markov.zslide(k, 1, 1, 2, 2)
+  let es = @markov.iface_release(s)
+  let ks = @markov.iface_glue(es)
+  assert_eq(ks.off, s.off)
+  assert_true(
+    (@markov.at(ks, 0, 0) - @markov.at(k, 1, 1)).abs() < 1.0e-15,
+    msg="子視圖值正確",
+  )
+  ks.buf[ks.off] = 0.777
+  assert_true(
+    (@markov.at(k, 1, 1) - 0.777).abs() < 1.0e-15,
+    msg="寫入別名可見",
+  )
+  // cat2：MonoOptic
+  let kg = @markov.random_kernel(2, 3, 902)
+  let mono = @optics.mk_mono(2, 3, kg)
+  let e2 = @optics.iface_release(mono)
+  assert_true(physical_equal(e2.values, kg.buf), msg="optics release 共享")
+  let m2 = @optics.iface_glue(e2)
+  assert_true(physical_equal(m2.get.buf, kg.buf), msg="optics glue 共享")
+  // cat3：VarFree（mu ⧺ o 打包共享）
+  let mu = @markov.mk_dist(2, fn(x) { if x == 0 { 0.35 } else { 0.65 } })
+  let o = @markov.random_kernel(2, 3, 903)
+  let v = @fep.mk_vfe(mu, o)
+  assert_true(physical_equal(v.mu.buf, v.o.buf), msg="VarFree 打包共享")
+  let e3 = @fep.iface_release(v)
+  assert_true(physical_equal(e3.values, v.mu.buf), msg="fep release 共享")
+  let v2 = @fep.iface_glue(e3)
+  assert_true(physical_equal(v2.mu.buf, e3.values), msg="fep glue 共享")
+  // cat4：sheaf 截面視圖
+  let base = [1.0, 2.0, 3.0, 4.0]
+  let env4 = @pipe.external_in("external", base, [0b111, 4])
+  let sec = @sheaf.iface_glue(env4)
+  assert_true(physical_equal(sec.0.base, base), msg="sheaf glue 共享")
+  let e4 = @sheaf.iface_release(sec.0, sec.1)
+  assert_true(physical_equal(e4.values, base), msg="sheaf release 共享")
+  // cat5：TypedOp
+  let op = @ops.mk_op(2, 3, [1.0, 2.0, 3.0, 4.0, 5.0, 6.0])
+  let e5 = @ops.iface_release(op)
+  assert_true(physical_equal(e5.values, op.m.buf), msg="ops release 共享")
+  let op2 = @ops.iface_glue(e5)
+  assert_true(physical_equal(op2.m.buf, e5.values), msg="ops glue 共享")
+  close_pipe(@ops.op_max_diff(op, op2), 0.0, 1.0e-15)
 }

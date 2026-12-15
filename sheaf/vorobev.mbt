@@ -126,46 +126,33 @@ pub fn marginals_restored(
 /// 三角情境（非連結樹）語境性見證：
 /// μ_{AB}：A=B（函式）、μ_{BC}：B=C（函式）、μ_{CA}：C≠A（函式）；
 /// 三者單變數邊緣全同（uniform）故兩兩相容，但無聯合。
+/// 邊緣皆緊密 rank 打包於其遮罩（升序變數序）。
 /// 回傳 (has_join_tree=false, 證書=true)。
 pub fn triangle_contextuality() -> (Bool, Bool) {
   let contexts = [0b011, 0b110, 0b101] // AB, BC, CA
   let jt = has_join_tree(contexts)
-  // 證書輸入（三對邊緣、各函式）：
-  //   mu_ba：遮罩 0b011（A=bit0、B=bit1），A = B；
-  //   mu_bc：遮罩 0b110（B=bit1、C=bit2），C = B；
-  //   mu_ac：遮罩 0b101（A=bit0、C=bit2），C ≠ A。
+  // 緊密 rank 打包：
+  //   μ_AB（0b011，rank = A + 2B）：A = B ⟹ rank ∈ {0, 3}（各 0.5）
+  //   μ_BC（0b110，rank = B + 2C）：C = B ⟹ rank ∈ {0, 3}
+  //   μ_CA（0b101，rank = A + 2C）：C ≠ A ⟹ rank ∈ {1, 2}
   // 單變數邊緣全同（皆 uniform）⟹ 兩兩相容，然無聯合。
-  let mu_ba = @markov.mk_kernel(1, 4, fn(_, col) {
-    // col ⊆ 0b011（緩衝長 4 恆真）；A=B ⟹ col ∈ {0b00, 0b11}
-    if (col & 0b11) == 0b00 || (col & 0b11) == 0b11 {
+  let mu_ba = @markov.mk_dist(4, fn(k) {
+    if k == 0 || k == 3 {
       0.5
     } else {
       0.0
     }
   })
-  let mu_bc = @markov.mk_kernel(1, 8, fn(_, col) {
-    // 遮罩 0b110：bit1=B、bit2=C；C = B ⟹ (B,C) ∈ {00,11} → col ∈ {0b000,0b110}
-    let bc = (col >> 1) & 0b11
-    if bc == 0b00 || bc == 0b11 {
-      if (col | 0b110) == 0b110 {
-        0.5
-      } else {
-        0.0
-      }
+  let mu_bc = @markov.mk_dist(4, fn(k) {
+    if k == 0 || k == 3 {
+      0.5
     } else {
       0.0
     }
   })
-  let mu_ac = @markov.mk_kernel(1, 8, fn(_, col) {
-    // 遮罩 0b101：bit0=A、bit2=C；C ≠ A
-    let a = col & 1
-    let c = (col >> 2) & 1
-    if a != c {
-      if (col | 0b101) == 0b101 {
-        0.5
-      } else {
-        0.0
-      }
+  let mu_ac = @markov.mk_dist(4, fn(k) {
+    if k == 1 || k == 2 {
+      0.5
     } else {
       0.0
     }

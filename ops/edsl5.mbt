@@ -1,9 +1,15 @@
 ///|
-/// ---------------- 範疇5：操作元與動力系統 eDSL（16 種） ----------------
-/// 12 種高階（每結構一語法）+ 4 種底層優化
-/// （e_sram / e_fuse / e_tile / e_pim，實作見 perf5.mbt）。
+/// ---------------- 範疇5：操作元與動力系統 eDSL（18 種） ----------------
+/// 14 種高階（原 12 + e_coarsen 有界損失商圖壓縮 + 第三輪 e_colgen 列生成）
+/// + 4 種底層優化（e_sram / e_fuse / e_tile / e_pim，實作見 perf5.mbt）。
 /// 馬可夫範疇公理基底：同 cat1–4（局部可執行公理套件，不公設 copy 自然性）。
-/// 定理 T5-DSL1：16 種語法全可調用（edsl5_export = 16），底層等值由 T5-pf-* 覆蓋。
+/// 定理 T5-DSL1：18 種語法全可調用（edsl5_export = 18），底層等值由 T5-pf-* 覆蓋。
+///
+/// 新增高階語法 → 模組 → 定理：
+/// | 語法       | 模組        | 定理        |
+/// |------------|-------------|-------------|
+/// | e_coarsen  | coarsen.mbt | T5-qc-1..4  |
+/// | e_colgen   | colgen.mbt  | T-cg-1..5   |
 
 ///|
 /// e_typed —— 有型操作元：交換律殘差。
@@ -127,7 +133,24 @@ pub fn e_pim(x : Array[Double], banks : Int32) -> Double {
 }
 
 ///|
-/// eDSL 總數匯出（= 16 = 12 高階 + 4 底層）。
+/// e_coarsen —— 有界損失商圖壓縮：粗粒化缺陷 r(K, π)（T5-qc-1..2）。
+pub fn e_coarsen(k : @markov.Kernel, part : Partition) -> Double {
+  coarsening_residual(k, part)
+}
+
+///|
+/// e_colgen —— 列生成（revised simplex + 定價）：回傳 (obj, 最優, 對偶間隙)。
+pub fn e_colgen(
+  lp : Lp,
+  init_basis : Array[Int32],
+  max_iter : Int32,
+) -> (Double, Bool, Double) {
+  let r = cg_solve(lp, init_basis, max_iter)
+  (r.obj, r.optimal, cg_duality_gap(lp, r))
+}
+
+///|
+/// eDSL 總數匯出（= 18 = 14 高階 + 4 底層）。
 pub fn edsl5_export() -> Int32 {
-  16
+  18
 }

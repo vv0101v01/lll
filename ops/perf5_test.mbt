@@ -51,7 +51,7 @@ test "T5-pim-1 PIM 部分和 = 全和；搬運 k < n；banks ≥ n 邊界" {
 }
 
 ///|
-test "T5-DSL1 eDSL 16 種全可調用" {
+test "T5-DSL1 eDSL 18 種全可調用" {
   // 高階 12
   let f = @ops.mk_op(2, 3, [1.0, 0.5, 0.0, 2.0, 1.0, 0.0])
   let g = @ops.mk_op(2, 2, [0.0, 1.0, 1.0, 0.0])
@@ -94,5 +94,15 @@ test "T5-DSL1 eDSL 16 種全可調用" {
   let b4 = Array::makei(16, fn(t) { ((t + 1) % 4).to_double() })
   let _e14 = @ops.e_tile(a4, b4, 4, 2)
   let _e15 = @ops.e_pim([1.0, 2.0, 3.0, 4.0], 2)
-  assert_true(@ops.edsl5_export() == 16, msg="eDSL 總數 = 16")
+  // 高階 1 新：有界損失商圖壓縮
+  let (lk, lp) = lumpable_chain()
+  let cr = @ops.e_coarsen(lk, lp)
+  assert_true(cr < 1.0e-12, msg="e_coarsen 可集中鏈缺陷 0")
+  // 高階 1 新：列生成
+  let lp = @ops.mk_lp(2, 3, [1.0, 1.0, 0.0, 0.0, 1.0, 1.0], [1.0, 1.0], [
+    2.0, 1.0, 3.0,
+  ])
+  let (obj, opt, gap) = @ops.e_colgen(lp, [0, 1], 30)
+  assert_true(opt && (obj - 1.0).abs() < 1.0e-9 && gap < 1.0e-9, msg="e_colgen")
+  assert_true(@ops.edsl5_export() == 18, msg="eDSL 總數 = 18")
 }

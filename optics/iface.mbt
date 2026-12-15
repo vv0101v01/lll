@@ -21,27 +21,29 @@ pub fn iface_handshake(peer : String) -> Bool {
 }
 
 ///|
-/// 黏合（入向）：Envelope → MonoOptic；marks = [s, a]，values = get 行主序。
+/// 黏合（入向，零拷貝）：Envelope → MonoOptic；marks = [s, a]，get 為共享
+/// 緩衝視圖（mk_view，off 起算行主序）。
 pub fn iface_glue(env : @markov.Envelope) -> MonoOptic {
   if env.marks.length() != 2 {
     abort("optics.iface_glue: need marks [s, a]")
   }
   let s = env.marks[0]
   let a = env.marks[1]
-  if s < 1 || a < 1 || env.values.length() != s * a {
+  if s < 1 || a < 1 || env.off + s * a > env.values.length() {
     abort("optics.iface_glue: shape mismatch")
   }
-  let get = @markov.mk_kernel(s, a, fn(i, j) { env.values[i * a + j] })
+  let get = @markov.mk_view(s, a, env.values, env.off)
   mk_mono(s, a, get)
 }
 
 ///|
-/// 黏合（出向）：MonoOptic → Envelope（拷貝 get 攤平）。
+/// 黏合（出向，零拷貝）：MonoOptic → Envelope：共享 get.buf（off 隨視圖）。
 pub fn iface_release(o : MonoOptic) -> @markov.Envelope {
   @markov.Envelope::{
     tag: "optics@cat2",
-    values: Array::makei(o.s * o.a, fn(t) { o.get.buf[t] }),
+    values: o.get.buf,
     marks: [o.s, o.a],
+    off: o.get.off,
   }
 }
 

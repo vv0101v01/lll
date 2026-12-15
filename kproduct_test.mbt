@@ -55,7 +55,7 @@ test "T-kp-4 獨立刻畫：I(X;Y)=0 ⟺ 乘積；相依 > 0" {
 
 ///|
 test "T-kp-5 條件互信息：CI 黏合為 0、相依為正" {
-  // B⊥C|A 由 ci_glue 構造：A bit0, B bit1, C bit2
+  // B⊥C|A 由 ci_glue 構造：A bit0, B bit1, C bit2（輸出為滿宇宙 3 變數主序乘積）
   let mu_a = @markov.mk_dist(2, fn(a) { [0.4, 0.6][a] })
   let kb = @markov.mk_kernel(2, 2, fn(a, b) { if a == b { 0.8 } else { 0.2 } })
   let kc = @markov.mk_kernel(2, 2, fn(a, c) { if a == c { 0.7 } else { 0.3 } })
@@ -68,8 +68,8 @@ test "T-kp-5 條件互信息：CI 黏合為 0、相依為正" {
   )
   // 相依例：A 獨立公平、B 公平、C = B → 給定 A 仍共變
   let dep = @markov.mk_dist(8, fn(k) {
-    let b = k / 2 % 2
     let c = k / 4 % 2
+    let b = k / 2 % 2
     if b == c {
       0.25
     } else {

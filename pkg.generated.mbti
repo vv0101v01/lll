@@ -2,6 +2,18 @@
 package "markov"
 
 // Values
+pub const TAG_ARENA : Int32 = 5
+
+pub const TAG_NONE : Int32 = 0
+
+pub const TAG_PROD : Int32 = 1
+
+pub const TAG_RANK : Int32 = 2
+
+pub const TAG_STRIDED : Int32 = 3
+
+pub const TAG_TWIN : Int32 = 4
+
 pub fn ae(Kernel, Kernel, Kernel) -> Bool
 
 pub fn ae_eq(Kernel, Kernel, Kernel) -> Bool
@@ -10,6 +22,16 @@ pub fn ae_gap(Kernel, Kernel, Kernel) -> Double
 
 pub fn ancestors(Dag, Int32) -> Int32
 
+pub fn arena_alloc(Arena, Int32, Int32) -> Kernel
+
+pub fn arena_new(Int32) -> Arena
+
+pub fn arena_reset(Arena) -> Unit
+
+pub fn arena_used(Arena) -> Int32
+
+pub fn arena_zero(Arena, Int32, Int32) -> Kernel
+
 pub fn assoc_l(Int32, Int32, Int32) -> Kernel
 
 pub fn assoc_r(Int32, Int32, Int32) -> Kernel
@@ -17,6 +39,8 @@ pub fn assoc_r(Int32, Int32, Int32) -> Kernel
 pub fn at(Kernel, Int32, Int32) -> Double
 
 pub fn axiom_report() -> Array[String]
+
+pub fn backdoor_adjust(Dag, Array[Kernel], Int32, Int32, Int32, Int32) -> Double
 
 pub fn bayes(Kernel, Kernel) -> Kernel
 
@@ -30,11 +54,51 @@ pub fn blackwell_le(Kernel, Kernel) -> Kernel?
 
 pub fn blanket(Dag, Int32) -> Int32
 
+pub fn blanket_cmi(Kernel, Dag, Int32, Int32) -> Double
+
+pub fn blanket_wo(Dag, Int32) -> Int32
+
+pub fn bn_do_joint(Dag, Array[Kernel], Int32, Int32) -> Kernel
+
 pub fn bn_joint(Dag, Array[Kernel]) -> Kernel
+
+pub fn c_factor_chain_residual(SmModel) -> Double
+
+pub fn c_factor_normalization_residual(SmModel) -> Double
+
+pub fn c_factor_product(SmModel, Array[Int32], Int32) -> Double
+
+pub fn c_factorization_residual(SmModel) -> Double
+
+pub fn cat1_edsl_high() -> Int32
+
+pub fn cat1_edsl_low() -> Int32
+
+pub fn cc_dual_pairing_witness(SmModel) -> Bool
+
+pub fn cc_factor_at(SmModel, Int32, Int32) -> Double
+
+pub fn cc_orth_marginal_residual(SmModel) -> Double
+
+pub fn cc_quotient_factor_witness(SmModel) -> Bool
+
+pub fn cc_shared_latent(SmModel, Int32, Int32) -> Bool
+
+pub fn ccomponent_masks(SmModel) -> Array[Int32]
+
+pub fn ccomponent_partition_witness(SmModel) -> Bool
+
+pub fn ccomponent_singleton_witness(SmModel) -> Bool
+
+pub fn ccomponents(SmModel) -> Array[Int32]
 
 pub fn certify_inconsistent(Kernel, Int32, Kernel, Int32, Kernel, Int32) -> Bool
 
 pub fn certify_no_garbling(Kernel, Kernel) -> Bool
+
+pub fn cf_query(Dag, Array[Kernel], Int32, Int32, Int32, Int32, Int32) -> Double
+
+pub fn cfactor(SmModel) -> Double
 
 pub fn ci_glue(Kernel, Int32, Kernel, Int32, Kernel, Int32) -> Kernel
 
@@ -45,6 +109,8 @@ pub fn compose(Kernel, Kernel) -> Kernel
 pub fn compose_into(Array[Double], Kernel, Kernel) -> Array[Double]
 
 pub fn cond_mi(Kernel, Int32, Int32, Int32) -> Double
+
+pub fn contiguous_buf(Kernel) -> Array[Double]
 
 pub fn copy(Int32) -> Kernel
 
@@ -72,6 +138,10 @@ pub fn core_zrow(Kernel, Int32) -> ZView
 
 pub fn core_zsub(ZView, Int32, Int32, Int32) -> ZView
 
+pub fn cpd_truncate(Array[Kernel], Int32, Int32) -> Array[Kernel]
+
+pub fn ctz(Int32) -> Int32
+
 pub fn d_separate(Dag, Int32, Int32, Int32) -> Bool
 
 pub fn dagger(Kernel, Kernel) -> Kernel
@@ -90,7 +160,13 @@ pub fn discard(Int32) -> Kernel
 
 pub fn disintegrate(Kernel, Int32) -> Disintegration
 
+pub fn do_truncate(Dag, Array[Kernel], Int32, Int32) -> Kernel
+
+pub fn do_truncation_residual(Dag, Array[Kernel], Int32, Int32) -> Double
+
 pub fn dsl_ae(Kernel, Kernel, Kernel) -> Bool
+
+pub fn dsl_cfactor(SmModel) -> Double
 
 pub fn dsl_dagger(Kernel, Kernel) -> Kernel
 
@@ -110,9 +186,29 @@ pub fn dsl_lens(Int32, Int32, Kernel, Kernel) -> Lens
 
 pub fn dsl_lift(Kernel, Kernel) -> Kernel
 
+pub fn dsl_migrate(Kernel, Int32, Int32, Int32, Int32) -> Kernel
+
 pub fn dsl_order(Kernel, Kernel) -> Kernel?
 
 pub fn dsl_query(Dag, Int32, Int32, Int32) -> Bool
+
+pub fn dsl_reblanket(Dag, Bool, Int32, Int32, Int32) -> Int32
+
+pub fn dsl_reinterpret(Kernel, Int32, Int32) -> Kernel
+
+pub fn dsl_twin(Dag, Array[Kernel], Int32, Int32) -> Kernel
+
+pub fn dsl_zdd(Int32, Array[Int32]) -> (Int32, Int32)
+
+pub fn dsl_zshare(Envelope) -> Bool
+
+pub fn dual_adjoint(Kernel) -> Kernel
+
+pub fn dual_chain_residual(Kernel, Kernel) -> Double
+
+pub fn dual_pairing_residual(Kernel, Array[Double], Array[Double]) -> Double
+
+pub fn edsl_export() -> Int32
 
 pub fn entropy(Kernel) -> Double
 
@@ -123,6 +219,8 @@ pub fn eval(Expr) -> Kernel
 pub fn eval_wiring(Wiring) -> Kernel
 
 pub fn evolve(Kernel, Int32, Int32) -> Kernel
+
+pub fn expand_key(Int32, Int32) -> Int32
 
 pub fn expr_size(Expr) -> Int32
 
@@ -140,6 +238,10 @@ pub fn fiber_seq(FiberMap, FiberMap) -> FiberMap
 
 pub fn fiberwise(FiberMap, FiberMap) -> FiberMap
 
+pub fn first_iso(Kernel) -> Factor
+
+pub fn first_iso_residual(Kernel) -> Double
+
 pub fn fst(Int32, Int32) -> Kernel
 
 pub fn garbling_const(Kernel, Kernel) -> Kernel?
@@ -154,6 +256,8 @@ pub fn glue(Kernel, Int32, Kernel, Int32, Kernel, Int32) -> Kernel
 
 pub fn glue2(Kernel, Int32, Kernel, Int32) -> Kernel
 
+pub fn graph_surgery(Dag, Int32) -> Dag
+
 pub fn idn(Int32) -> Kernel
 
 pub fn iface_glue(Envelope) -> Kernel
@@ -166,11 +270,23 @@ pub fn iface_release(Kernel) -> Envelope
 
 pub fn indep(Kernel, Kernel) -> Kernel
 
+pub fn invert_square(Kernel) -> Kernel
+
+pub fn is_contiguous(Kernel) -> Bool
+
 pub fn is_deterministic(Kernel) -> Bool
+
+pub fn is_epi(Kernel) -> Bool
+
+pub fn is_mono(Kernel) -> Bool
 
 pub fn is_stochastic(Kernel) -> Bool
 
 pub fn is_stochastic_iso(Kernel) -> Bool
+
+pub fn keep_marg(Kernel, Int32) -> Kernel
+
+pub fn kernel_has_tag(Kernel, Int32) -> Bool
 
 pub fn kl(Kernel, Kernel) -> Double
 
@@ -218,7 +334,11 @@ pub fn mask_bits(Int32) -> Array[Int32]
 
 pub fn mask_size(Int32) -> Int32
 
+pub fn matmul(Kernel, Kernel) -> Kernel
+
 pub fn max_diff(Kernel, Kernel) -> Double
+
+pub fn migrate(Kernel, Int32, Int32, Int32, Int32) -> Kernel
 
 pub fn mk_dag(Int32, Array[(Int32, Int32)]) -> Dag
 
@@ -234,6 +354,10 @@ pub fn mk_kernel(Int32, Int32, (Int32, Int32) -> Double) -> Kernel
 
 pub fn mk_lens(Int32, Int32, Kernel, Kernel) -> Lens
 
+pub fn mk_sm(Int32, Dag, Array[Kernel]) -> SmModel
+
+pub fn mk_view(Int32, Int32, Array[Double], Int32) -> Kernel
+
 pub fn mutual_info(Kernel, Int32) -> Double
 
 pub fn normalize_rows(Kernel) -> Kernel
@@ -241,6 +365,12 @@ pub fn normalize_rows(Kernel) -> Kernel
 pub fn optimize(Expr) -> Expr
 
 pub fn order(Kernel, Kernel) -> Kernel?
+
+pub fn orth_factor(Kernel) -> (Kernel, Kernel)
+
+pub fn orth_residual(Kernel) -> Double
+
+pub fn orth_solve(Kernel, Array[Double]) -> Array[Double]
 
 pub fn pair(Kernel, Kernel) -> Kernel
 
@@ -258,13 +388,29 @@ pub fn pushforward(Kernel, Kernel) -> Kernel
 
 pub fn query(Dag, Int32, Int32, Int32) -> Bool
 
+pub fn quot_compress(Kernel) -> Factor
+
+pub fn quot_residual(Kernel) -> Double
+
 pub fn random_kernel(Int32, Int32, Int32) -> Kernel
+
+pub fn rank_k(Kernel) -> Int32
 
 pub fn rank_of(Int32, Int32) -> Int32
 
+pub fn reblanket(Dag, Bool, Int32, Int32, Int32) -> Int32
+
+pub fn recode_zero_copy(Kernel, Int32, Int32, Int32) -> Kernel
+
 pub fn reconstruct(Disintegration, Int32) -> Kernel
 
+pub fn redivide_blankets(Dag, Bool, Int32, Int32) -> Array[Int32]
+
+pub fn redivide_dag(Dag, Bool, Int32, Int32) -> Dag
+
 pub fn refines(Array[Int32], Array[Int32]) -> Bool
+
+pub fn reinterpret(Kernel, Int32, Int32) -> Kernel
 
 pub fn restrict(Kernel, Int32, Int32) -> Kernel
 
@@ -274,6 +420,10 @@ pub fn shape(Expr) -> (Int32, Int32)
 
 pub fn shared_param(Family, Family) -> Kernel
 
+pub fn sm_do(SmModel, Int32, Int32) -> Kernel
+
+pub fn sm_observational(SmModel) -> Kernel
+
 pub fn snd(Int32, Int32) -> Kernel
 
 pub fn stationary(Kernel, Int32) -> Kernel
@@ -282,17 +432,107 @@ pub fn step(Kernel, Int32) -> Kernel
 
 pub fn strength(Kernel, Kernel) -> Kernel
 
+pub fn strided_at(Strided, Array[Int32]) -> Double
+
+pub fn strided_index(Strided, Array[Int32]) -> Int32
+
+pub fn strided_new(Array[Int32], Array[Double]) -> Strided
+
+pub fn strided_of_kernel(Kernel) -> Strided
+
+pub fn strided_ok(Strided) -> Bool
+
+pub fn strided_permute(Strided, Array[Int32]) -> Strided
+
+pub fn strided_set(Strided, Array[Int32], Double) -> Unit
+
+pub fn strided_slice(Strided, Int32, Int32) -> Strided
+
+pub fn strided_to_kernel(Strided) -> Kernel
+
+pub fn strided_transpose(Strided) -> Strided
+
+pub fn subkernel(Kernel, Int32, Int32, Int32, Int32) -> Kernel
+
 pub fn swap(Int32, Int32) -> Kernel
 
+pub fn tag_name(Int32) -> String
+
 pub fn tensor(Kernel, Kernel) -> Kernel
+
+pub fn towerseq_new(Int32) -> TwinSeq
 
 pub fn transpose(Kernel) -> Kernel
 
 pub fn transpose_into(Array[Double], Kernel) -> Array[Double]
 
+pub fn twin(Dag, Array[Kernel], Int32, Int32) -> Kernel
+
+pub fn twin_consistency_residual(Dag, Array[Kernel], Int32, Int32) -> Double
+
+pub fn twin_joint(Dag, Array[Kernel], Int32, Int32) -> Kernel
+
+pub fn twinseq_col(TwinSeq, Int32, Int32) -> Int32
+
+pub fn twinseq_label(TwinSeq, Int32) -> String
+
+pub fn twinseq_split(TwinSeq, Int32) -> (Int32, Int32)
+
 pub fn uniform(Int32) -> Kernel
 
 pub fn view(Kernel, Int32) -> ZView
+
+pub fn zc_linc_into(Array[Double], Double, Kernel, Double, Kernel) -> Kernel
+
+pub fn zc_matmul_into(Array[Double], Kernel, Kernel) -> Kernel
+
+pub fn zc_max_abs(Kernel) -> Double
+
+pub fn zc_max_diff_into(Array[Double], Kernel, Kernel) -> Double
+
+pub fn zc_pack_into(Array[Double], Int32, Kernel) -> Kernel
+
+pub fn zc_sum(Kernel) -> Double
+
+pub fn zcast(Kernel, Int32, Int32) -> Kernel
+
+pub fn zdd(Int32, Array[Int32]) -> (Int32, Int32)
+
+pub fn zdd_count(Zdd, Int32) -> Int32
+
+pub fn zdd_diff(Zdd, Int32, Int32) -> Int32
+
+pub fn zdd_dual(Zdd, Int32) -> Int32
+
+pub fn zdd_dual_witness(Zdd, Int32, Int32) -> Bool
+
+pub fn zdd_inter(Zdd, Int32, Int32) -> Int32
+
+pub fn zdd_member(Zdd, Int32, Int32) -> Bool
+
+pub fn zdd_new(Int32) -> Zdd
+
+pub fn zdd_node(Zdd, Int32, Int32, Int32) -> Int32
+
+pub fn zdd_nodes(Zdd) -> Int32
+
+pub fn zdd_of_mask(Zdd, Int32) -> Int32
+
+pub fn zdd_of_masks(Zdd, Array[Int32]) -> Int32
+
+pub fn zdd_orth_decomp(Zdd, Int32, Int32) -> (Int32, Int32)
+
+pub fn zdd_orth_witness(Zdd, Int32, Int32, Array[Double]) -> Bool
+
+pub fn zdd_quotient(Zdd, Int32, Int32) -> Int32
+
+pub fn zdd_quotient_witness(Zdd, Int32, Int32) -> Bool
+
+pub fn zdd_to_masks(Zdd, Int32) -> Array[Int32]
+
+pub fn zdd_union(Zdd, Int32, Int32) -> Int32
+
+pub fn zdd_weighted(Zdd, Int32, Array[Double]) -> Double
 
 pub fn zget(ZView, Int32) -> Double
 
@@ -300,11 +540,24 @@ pub fn zrow(Kernel, Int32) -> ZView
 
 pub fn zset(ZView, Int32, Double) -> Unit
 
+pub fn zshare(Envelope) -> Bool
+
+pub fn zshare_witness(Envelope) -> Bool
+
+pub fn zslide(Kernel, Int32, Int32, Int32, Int32) -> Kernel
+
 pub fn zsub(ZView, Int32, Int32, Int32) -> ZView
+
+pub fn zwire(Array[Double], Kernel, Kernel) -> Kernel
 
 // Errors
 
 // Types and methods
+pub(all) struct Arena {
+  pool : Array[Double]
+  mut top : Int32
+}
+
 pub(all) struct Dag {
   n : Int32
   par : Array[Array[Int32]]
@@ -319,6 +572,7 @@ pub(all) struct Envelope {
   tag : String
   values : Array[Double]
   marks : Array[Int32]
+  off : Int32
 }
 
 pub(all) enum Expr {
@@ -329,6 +583,12 @@ pub(all) enum Expr {
   EFork(Expr, Expr)
   EDup(Int32)
   EDisc(Int32)
+}
+
+pub(all) struct Factor {
+  epi : Kernel
+  mono : Kernel
+  rank : Int32
 }
 
 pub(all) struct Family {
@@ -344,6 +604,10 @@ pub(all) struct Kernel {
   rows : Int32
   cols : Int32
   buf : Array[Double]
+  off : Int32
+  rs : Int32
+  cs : Int32
+  tag : Int32
 }
 
 pub(all) struct Lens {
@@ -351,6 +615,24 @@ pub(all) struct Lens {
   a : Int32
   get : Kernel
   put : Kernel
+}
+
+pub(all) struct SmModel {
+  dag : Dag
+  cpds : Array[Kernel]
+  n_obs : Int32
+}
+
+pub(all) struct Strided {
+  buf : Array[Double]
+  off : Int32
+  dims : Array[Int32]
+  strides : Array[Int32]
+  tag : Int32
+}
+
+pub(all) struct TwinSeq {
+  n : Int32
 }
 
 pub(all) struct Wiring {
@@ -364,6 +646,13 @@ pub(all) struct ZView {
   off : Int32
   len : Int32
   stride : Int32
+}
+
+pub(all) struct Zdd {
+  n : Int32
+  nvar : Array[Int32]
+  lo : Array[Int32]
+  hi : Array[Int32]
 }
 
 // Type aliases

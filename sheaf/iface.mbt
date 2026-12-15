@@ -22,27 +22,29 @@ pub fn iface_handshake(peer : String) -> Bool {
 }
 
 ///|
-/// 黏合（入向）：Envelope → 截面；marks = [mask, len]，values = 截面值。
-pub fn iface_glue(env : @markov.Envelope) -> (Array[Double], Int32) {
+/// 黏合（入向，零拷貝）：Envelope → 截面視圖；marks = [mask, len]。
+/// 回傳 (ZView 截面視圖, mask)——ZView 為共享 (base, off, len) 視圖。
+pub fn iface_glue(env : @markov.Envelope) -> (ZView, Int32) {
   if env.marks.length() != 2 {
     abort("sheaf.iface_glue: need marks [mask, len]")
   }
   let mask = env.marks[0]
   let len = env.marks[1]
-  if len < 1 || env.values.length() != len || mask < 0 {
+  if len < 1 || mask < 0 || env.off + len > env.values.length() {
     abort("sheaf.iface_glue: shape mismatch")
   }
-  let vals = Array::makei(len, fn(i) { env.values[i] })
-  (vals, mask)
+  let zv = ZView::{ base: env.values, off: env.off, len, }
+  (zv, mask)
 }
 
 ///|
-/// 黏合（出向）：截面 → Envelope（拷貝）。
-pub fn iface_release(vals : Array[Double], mask : Int32) -> @markov.Envelope {
+/// 黏合（出向，零拷貝）：截面視圖 → Envelope（共享 base、off）。
+pub fn iface_release(sec : ZView, mask : Int32) -> @markov.Envelope {
   @markov.Envelope::{
     tag: "sheaf@cat4",
-    values: Array::makei(vals.length(), fn(i) { vals[i] }),
-    marks: [mask, vals.length()],
+    values: sec.base,
+    marks: [mask, sec.len],
+    off: sec.off,
   }
 }
 
@@ -252,6 +254,27 @@ pub fn dsl_maxent(
 ///|
 pub fn dsl_behaviour(n : Int32) -> Double {
   e_behaviour(n)
+}
+
+///|
+/// ===== eDSL 第二輪擴充（cat4 高階 15-18）轉發 =====
+pub fn dsl_chord(g : Graph) -> (Bool, Bool) {
+  e_chord(g)
+}
+
+///|
+pub fn dsl_jtree(g : Graph) -> Double {
+  e_jtree(g)
+}
+
+///|
+pub fn dsl_hyper(h : Hypergraph) -> Bool {
+  e_hyper(h)
+}
+
+///|
+pub fn dsl_coglue(c : Cosheaf) -> Double {
+  e_coglue(c)
 }
 
 ///|

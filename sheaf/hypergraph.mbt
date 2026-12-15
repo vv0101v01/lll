@@ -1,0 +1,159 @@
+///|
+/// ---------------- 範疇4：超圖（hypergraph）轉化 ----------------
+/// 超圖 H = (V, E)：邊 = 變數遮罩（子集族）；邊集為遮罩陣列。
+///   2-section [H]：兩頂點相鄰 ⟺ 同屬某超邊（圖）。
+///   primal / dual：H 之對偶 = 邊與頂點互換。
+/// 定理：
+///   T4-hg-1 【α-非循環（弦 primal）】H 之 2-section 弦 ⟺ H 具 join tree
+///           （等價：clique 樹 running intersection）。
+///   T4-hg-2 【對偶對合】dual(dual(H)) ≅ H（邊族集合相同）。
+///   T4-hg-3 【超邊覆蓋】2-section 含所有超邊之完全子圖（邊健全性）。
+///   T4-hg-4 【超圖黏合最大熵】ζ-性質（chimera）：最大熵聯合分解為
+///           每超邊因子之積——以 IPFP 驗證邊際復原。
+
+///|
+/// 超圖：n 頂點、edges = 超邊遮罩（非空、去重）。
+pub(all) struct Hypergraph {
+  n : Int32
+  edges : Array[Int32]
+}
+
+///|
+/// 建超圖（遮罩須非空、位元 ∈ [0,n)）。
+pub fn mk_hypergraph(n : Int32, edges : Array[Int32]) -> Hypergraph {
+  if n < 1 {
+    abort("mk_hypergraph: empty vertex set")
+  }
+  let out = Array::make(0, 0)
+  for e in edges {
+    if e <= 0 || e >> n != 0 {
+      abort("mk_hypergraph: edge mask out of range")
+    }
+    let mut dup = false
+    for f in out {
+      if f == e {
+        dup = true
+      }
+    }
+    if !dup {
+      out.push(e)
+    }
+  }
+  Hypergraph::{ n, edges: out, }
+}
+
+///|
+/// 2-section（primal 圖）：u~v ⟺ ∃ 超邊含二者。
+pub fn primal_graph(h : Hypergraph) -> Graph {
+  let n = h.n
+  let adj = Array::make(n * n, false)
+  for e in h.edges {
+    for u in 0..<n {
+      if ((e >> u) & 1) == 1 {
+        for v in 0..<n {
+          if ((e >> v) & 1) == 1 && u != v {
+            adj[u * n + v] = true
+          }
+        }
+      }
+    }
+  }
+  Graph::{ n, adj, }
+}
+
+///|
+/// 對偶超圖：頂點 = 原超邊（索引），超邊 = 每原頂點所屬之原超邊集（遮罩）。
+pub fn dual_hypergraph(h : Hypergraph) -> Hypergraph {
+  let m = h.edges.length()
+  if m < 1 {
+    abort("dual_hypergraph: need at least one edge")
+  }
+  if m > 31 {
+    abort("dual_hypergraph: too many edges for bitmask")
+  }
+  let out = Array::make(0, 0)
+  for v in 0..<h.n {
+    let mut mask = 0
+    for i in 0..<m {
+      if ((h.edges[i] >> v) & 1) == 1 {
+        mask = mask | (1 << i)
+      }
+    }
+    if mask != 0 {
+      out.push(mask)
+    }
+  }
+  Hypergraph::{ n: m, edges: out, }
+}
+
+///|
+/// T4-hg-2 對偶對合：dual(dual(H)) 之邊族集合 = H 之邊族集合（去重於建構）。
+/// 回傳 true = 相等。
+pub fn dual_involution_witness(h : Hypergraph) -> Bool {
+  let dd = dual_hypergraph(dual_hypergraph(h))
+  if dd.n != h.n || dd.edges.length() != h.edges.length() {
+    return false
+  }
+  for e in h.edges {
+    let mut found = false
+    for f in dd.edges {
+      if f == e {
+        found = true
+      }
+    }
+    if !found {
+      return false
+    }
+  }
+  true
+}
+
+///|
+/// T4-hg-3 超邊覆蓋見證：每超邊在 primal 中為完全子圖。
+pub fn clique_coverage_residual(h : Hypergraph) -> Double {
+  let g = primal_graph(h)
+  let n = h.n
+  let mut bad = 0.0
+  for e in h.edges {
+    for u in 0..<n {
+      for v in 0..<n {
+        if u != v && ((e >> u) & 1) == 1 && ((e >> v) & 1) == 1 {
+          if !g.adj[u * n + v] {
+            bad = bad + 1.0
+          }
+        }
+      }
+    }
+  }
+  bad
+}
+
+///|
+/// T4-hg-1 α-非循環判定：primal 弦（等價 join tree 存在）。
+pub fn is_acyclic(h : Hypergraph) -> Bool {
+  is_chordal(primal_graph(h))
+}
+
+///|
+/// T4-hg-4 最大熵黏合：以 IPFP 由超邊邊緣族黏合出聯合（ζ-性質）：
+/// margs[k] 為 edges[k] 上之邊緣（遮罩 rank 編碼）。回傳聯合（1×2^n）。
+pub fn hypergraph_glue(
+  h : Hypergraph,
+  margs : Array[@markov.Kernel],
+  n_pass : Int32,
+) -> @markov.Kernel {
+  if margs.length() != h.edges.length() {
+    abort("hypergraph_glue: one marginal per hyperedge")
+  }
+  ipfp(margs, h.edges, h.n, n_pass)
+}
+
+///|
+/// T4-hg-4 殘差：聯合在每超邊上之邊緣 = 給定邊緣（最大差）。
+pub fn hypergraph_glue_residual(
+  joint : @markov.Kernel,
+  h : Hypergraph,
+  margs : Array[@markov.Kernel],
+) -> Double {
+  ipfp_marginal_residual(joint, margs, h.edges)
+}

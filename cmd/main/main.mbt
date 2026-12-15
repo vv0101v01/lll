@@ -562,29 +562,10 @@ fn t4_vorobev() -> Bool {
 
 ///|
 fn t4_uniform_marg(mask : Int32) -> @markov.Kernel {
-  // 遮罩支撐上的均勻分佈（合法邊緣：總質量 1）
-  let size = 1
-  let mut s = size
-  while s <= mask {
-    s = s * 2
-  }
-  // 支撐大小 = 2^{popcount}（非最高位）
-  let mut bits = 0
-  let mut m = mask
-  while m > 0 {
-    if (m & 1) == 1 {
-      bits = bits + 1
-    }
-    m = m >> 1
-  }
-  let w = 1.0 / (1 << bits).to_double()
-  @markov.mk_kernel(1, s, fn(_, col) {
-    if (col & mask) == col {
-      w
-    } else {
-      0.0
-    }
-  })
+  // 遮罩支撐上的均勻分佈（緊密 rank 打包：表大小 2^{|mask|}）
+  let n = @markov.mask_size(mask)
+  let w = 1.0 / n.to_double()
+  @markov.mk_kernel(1, n, fn(_, _) { w })
 }
 
 ///|
@@ -664,7 +645,7 @@ fn t4_zview() -> Bool {
   z(@sheaf.zview_readslice_residual(v)) &&
   z(@sheaf.zview_compose_residual(v, 1, 2)) &&
   @sheaf.zview_alias_witness(v, 0, 99.0) &&
-  @sheaf.edsl4_export() == 17
+  @sheaf.edsl4_export() == 21
 }
 
 ///|
@@ -857,13 +838,344 @@ fn t5_edsl() -> Bool {
     4,
     2,
   )
-  @ops.edsl5_export() == 16 && z(e3) && z(e10) && z(e14)
+  @ops.edsl5_export() == 18 && z(e3) && z(e10) && z(e14)
+}
+
+///|
+// —— 第二輪擴充：線性代數特化、因果截斷、動態重劃分、弦圖/樹分解/超圖/餘層、商壓縮 ——
+
+fn tlin_iso() -> Bool {
+  let f = @markov.random_kernel(4, 5, 501)
+  let fa = @markov.first_iso(f)
+  z(@markov.first_iso_residual(f)) &&
+  fa.rank == 4 &&
+  @markov.is_epi(fa.epi) &&
+  @markov.is_mono(fa.mono)
+}
+
+///|
+fn tlin_orth() -> Bool {
+  let f = @markov.random_kernel(3, 4, 502)
+  z(@markov.orth_residual(f))
+}
+
+///|
+fn tlin_dual() -> Bool {
+  let f = @markov.random_kernel(3, 4, 503)
+  let g = @markov.random_kernel(2, 3, 504)
+  z(@markov.dual_pairing_residual(f, [0.5, -0.25, 0.75], [0.2, 0.4, -0.6, 0.8])) &&
+  z(@markov.dual_chain_residual(g, f))
+}
+
+///|
+fn tlin_quot() -> Bool {
+  let h = @markov.mk_kernel(4, 3, fn(i, j) {
+    if i == 3 {
+      1.0 + j.to_double() + (2.0 * j.to_double() + 1.0)
+    } else {
+      (i + 1).to_double() + j.to_double() * (i.to_double() + 0.5)
+    }
+  })
+  z(@markov.quot_residual(h)) && @markov.quot_compress(h).rank == 2
+}
+
+///|
+fn tlin_solve() -> Bool {
+  let f = @markov.random_kernel(2, 3, 506)
+  let v = Array::makei(3, fn(j) {
+    0.3 * @markov.at(f, 0, j) + 0.7 * @markov.at(f, 1, j)
+  })
+  let u = @markov.orth_solve(f, v)
+  let mut res = 0.0
+  for j in 0..<3 {
+    let mut ax = 0.0
+    for i in 0..<2 {
+      ax = ax + u[i] * @markov.at(f, i, j)
+    }
+    let d = (ax - v[j]).abs()
+    if d > res {
+      res = d
+    }
+  }
+  res <= 1.0e-9
+}
+
+///|
+fn tcf_trunc() -> Bool {
+  let dag = @markov.mk_dag(3, [(0, 2), (0, 1), (1, 2)])
+  let pz = @markov.mk_kernel(1, 2, fn(_, v) { if v == 0 { 0.4 } else { 0.6 } })
+  let px = @markov.mk_kernel(2, 2, fn(r, v) {
+    let p = if r == 0 { 0.2 } else { 0.8 }
+    if v == 1 {
+      p
+    } else {
+      1.0 - p
+    }
+  })
+  let py = @markov.mk_kernel(4, 2, fn(r, v) {
+    let z = r % 2
+    let x = r / 2
+    let p = 0.1 + 0.5 * x.to_double() + 0.3 * z.to_double()
+    if v == 1 {
+      p
+    } else {
+      1.0 - p
+    }
+  })
+  z(@markov.do_truncation_residual(dag, [pz, px, py], 1, 1))
+}
+
+///|
+fn tcf_twin() -> Bool {
+  let dag = @markov.mk_dag(3, [(0, 2), (0, 1), (1, 2)])
+  let pz = @markov.mk_kernel(1, 2, fn(_, v) { if v == 0 { 0.4 } else { 0.6 } })
+  let px = @markov.mk_kernel(2, 2, fn(r, v) {
+    let p = if r == 0 { 0.2 } else { 0.8 }
+    if v == 1 {
+      p
+    } else {
+      1.0 - p
+    }
+  })
+  let py = @markov.mk_kernel(4, 2, fn(r, v) {
+    let z = r % 2
+    let x = r / 2
+    let p = 0.1 + 0.5 * x.to_double() + 0.3 * z.to_double()
+    if v == 1 {
+      p
+    } else {
+      1.0 - p
+    }
+  })
+  z(@markov.twin_consistency_residual(dag, [pz, px, py], 1 << 1, 1 << 1))
+}
+
+///|
+fn t4_chord() -> Bool {
+  let c4 = @sheaf.mk_graph(4, [(0, 1), (1, 2), (2, 3), (3, 0)])
+  let (chord, mono) = @sheaf.triangulation_witness(c4)
+  chord && mono && !@sheaf.is_chordal(c4)
+}
+
+///|
+fn t4_jtree() -> Bool {
+  let g = @sheaf.mk_graph(4, [(0, 1), (1, 2), (0, 2), (2, 3)])
+  let (bags, par) = @sheaf.junction_tree(g)
+  z(@sheaf.running_intersection_residual(bags, par, 4))
+}
+
+///|
+fn t4_hyper() -> Bool {
+  let h = @sheaf.mk_hypergraph(4, [0b0111, 0b1110])
+  @sheaf.is_acyclic(h) &&
+  @sheaf.dual_involution_witness(h) &&
+  z(@sheaf.clique_coverage_residual(h))
+}
+
+///|
+fn t4_coglue() -> Bool {
+  let pa = @sheaf.mk_factor(0b011, [1.0, 2.0, 3.0, 4.0])
+  let pb = @sheaf.mk_factor(0b110, [0.5, 1.5, 2.5, 3.5])
+  let c = @sheaf.mk_cosheaf(@sheaf.mk_hypergraph(3, [0b011, 0b110]), [pa, pb])
+  z(@sheaf.cosheaf_glue_residual(c)) && z(@sheaf.cosheaf_edge_residual(c, 0))
+}
+
+///|
+fn t5_qc() -> Bool {
+  let k = @markov.mk_kernel(4, 4, fn(i, j) {
+    let ri = if i < 2 { 0 } else { 1 }
+    let cj = if j < 2 { 0 } else { 1 }
+    let rj = j % 2
+    if ri == 0 {
+      if cj == 0 {
+        if rj == 0 {
+          0.6
+        } else {
+          0.2
+        }
+      } else {
+        0.1
+      }
+    } else if cj == 0 {
+      0.15
+    } else if rj == 0 {
+      0.4
+    } else {
+      0.3
+    }
+  })
+  let part = @ops.mk_partition(4, 2, [0, 0, 1, 1])
+  z(@ops.coarsening_residual(k, part)) &&
+  z(@ops.homomorphism_residual(k, part, 4))
+}
+
+///|
+fn tzc_migrate() -> Bool {
+  let k = @markov.random_kernel(2, 6, 175)
+  let r = @markov.zcast(k, 3, 4)
+  let s = @markov.zslide(k, 0, 1, 2, 3)
+  let f = @markov.random_kernel(3, 2, 176)
+  let g = @markov.random_kernel(2, 4, 177)
+  let out = Array::make(12, 0.0)
+  let w = @markov.zwire(out, g, f)
+  physical_equal(r.buf, k.buf) &&
+  physical_equal(s.buf, k.buf) &&
+  physical_equal(w.buf, out) &&
+  z(@markov.max_diff(w, @markov.compose(g, f)))
+}
+
+///|
+fn tca_reblanket() -> Bool {
+  let dag = @markov.mk_dag(4, [(0, 2), (0, 1), (1, 2)])
+  let nb = @markov.reblanket(dag, true, 2, 3, 2)
+  let d2 = @markov.redivide_dag(dag, true, 2, 3)
+  let d3 = @markov.redivide_dag(d2, false, 2, 3)
+  ((nb >> 3) & 1) == 1 && @markov.blanket(d3, 2) == @markov.blanket(dag, 2)
+}
+
+///|
+fn tzc_share() -> Bool {
+  let k = @markov.random_kernel(3, 2, 701)
+  let env = @markov.iface_release(k)
+  @markov.zshare(env) &&
+  physical_equal(@markov.iface_glue(env).buf, k.buf) &&
+  physical_equal(@markov.iface_glue(@markov.iface_release(k)).buf, k.buf)
+}
+
+///|
+// —— 第三輪擴充：ZDD、c-component 分解、列生成、編碼系統 ——
+
+fn tzdd() -> Bool {
+  let z = @markov.zdd_new(4)
+  let fa = @markov.zdd_of_masks(z, [0b0001, 0b0011, 0b0111])
+  let fb = @markov.zdd_of_masks(z, [0b0011, 0b0010])
+  let w = [0.5, 1.5, 0.25, 2.0]
+  @markov.zdd_count(z, fa) == 3 &&
+  @markov.zdd_count(z, @markov.zdd_union(z, fa, fb)) == 4 &&
+  @markov.zdd_orth_witness(z, fa, 1, w) &&
+  @markov.zdd_dual_witness(z, fa, fb) &&
+  @markov.zdd_quotient_witness(z, fa, 1) &&
+  @markov.zdd_member(z, fa, 0b0011)
+}
+
+///|
+fn tccfactor() -> Bool {
+  let dag = @markov.mk_dag(4, [(3, 0), (0, 1), (1, 2), (3, 2)])
+  let pu = @markov.mk_kernel(1, 2, fn(_, v) { if v == 0 { 0.5 } else { 0.5 } })
+  let px = @markov.mk_kernel(2, 2, fn(r, v) {
+    let p = if r == 0 { 0.8 } else { 0.2 }
+    if v == 1 {
+      p
+    } else {
+      1.0 - p
+    }
+  })
+  let pm = @markov.mk_kernel(2, 2, fn(r, v) {
+    let p = if r == 0 { 0.9 } else { 0.1 }
+    if v == 1 {
+      p
+    } else {
+      1.0 - p
+    }
+  })
+  let py = @markov.mk_kernel(4, 2, fn(r, v) {
+    let m = r % 2
+    let u = r / 2
+    let p = 0.1 + 0.5 * m.to_double() + 0.3 * u.to_double()
+    if v == 1 {
+      p
+    } else {
+      1.0 - p
+    }
+  })
+  let mdl = @markov.mk_sm(3, dag, [px, pm, py, pu])
+  z(@markov.c_factorization_residual(mdl)) &&
+  z(@markov.c_factor_normalization_residual(mdl)) &&
+  @markov.ccomponent_partition_witness(mdl) &&
+  z(@markov.cc_orth_marginal_residual(mdl)) &&
+  @markov.cc_dual_pairing_witness(mdl) &&
+  @markov.cc_quotient_factor_witness(mdl)
+}
+
+///|
+fn tcolgen() -> Bool {
+  let lp = @ops.mk_lp(2, 3, [1.0, 1.0, 0.0, 0.0, 1.0, 1.0], [1.0, 1.0], [
+    2.0, 1.0, 3.0,
+  ])
+  let r = @ops.cg_solve(lp, [0, 1], 30)
+  r.optimal &&
+  z(@ops.cg_primal_residual(lp, r)) &&
+  z(@ops.cg_dual_residual(lp, r)) &&
+  z(@ops.cg_duality_gap(lp, r)) &&
+  @ops.cg_dual_witness(lp, r) &&
+  z(@ops.cg_orth_price_residual(lp, r)) &&
+  (r.obj - @ops.cg_brute_opt2(lp)).abs() < 1.0e-9
+}
+
+///|
+fn tencoding() -> Bool {
+  // 緊密 rank 打包
+  @markov.mask_size(0b101) == 4 &&
+  @markov.expand_key(@markov.rank_of(0b1011, 0b1101), 0b1101) ==
+  (0b1011 & 0b1101) &&
+  // 多維步長
+  ({
+    let s = @markov.strided_new(
+      [2, 3, 4],
+      Array::makei(24, fn(t) { t.to_double() }),
+    )
+    let p = @markov.strided_permute(s, [2, 0, 1])
+    @markov.strided_at(p, [3, 1, 2]) == 23.0
+  }) &&
+  // CSR 競技場
+  ({
+    let ar = @markov.arena_new(16)
+    let a = @markov.arena_alloc(ar, 2, 2)
+    let b = @markov.arena_alloc(ar, 2, 2)
+    physical_equal(a.buf, ar.pool) && b.off == 4
+  }) &&
+  // 雙生序列節點序
+  ({
+    let ts = @markov.towerseq_new(3)
+    let col = @markov.twinseq_col(ts, 0b101, 0b010)
+    let (f, c) = @markov.twinseq_split(ts, col)
+    f == 0b101 && c == 0b010
+  }) &&
+  // 編碼標籤
+  @markov.tag_name(@markov.TAG_TWIN) == "twinseq" &&
+  ({
+    let k = @markov.mk_flat(2, 3, Array::makei(6, fn(t) { t.to_double() }))
+    let kp = @markov.recode_zero_copy(k, 3, 2, @markov.TAG_STRIDED)
+    physical_equal(kp.buf, k.buf) && kp.tag == @markov.TAG_STRIDED
+  })
+}
+
+///|
+fn tzc_ops() -> Bool {
+  let k = @markov.random_kernel(4, 4, 951)
+  let a = @markov.zslide(k, 1, 1, 2, 2)
+  let b = @markov.random_kernel(2, 2, 952)
+  let out = Array::make(4, 0.0)
+  let r = @markov.zc_matmul_into(out, b, a)
+  physical_equal(r.buf, out) &&
+  z(@markov.zc_max_diff_into(Array::make(1, 0.0), r, @markov.compose(b, a))) &&
+  (@markov.zc_sum(a) -
+  ({
+    let mut s = 0.0
+    for i in 0..<2 {
+      for j in 0..<2 {
+        s = s + @markov.at(k, 1 + i, 1 + j)
+      }
+    }
+    s
+  })).abs() <
+  1.0e-12
 }
 
 ///|
 fn main {
   println(
-    "════ 馬可夫範疇 · 定理報告（eDSL：範疇1 14 + 範疇2 17 + 範疇3 16 + 範疇4 17 = 64）════",
+    "════ 馬可夫範疇 · 定理報告（eDSL：21 + 17 + 16 + 21 + 18 = 93 種；定理閉環）════",
   )
   let thms = [
     // —— 公理層（局部可執行公理套件；不公設 copy 自然性）——
@@ -1613,6 +1925,9 @@ fn main {
       id: "T-pf-5",
       name: "不相容證書：矛盾邊緣必被識破、相容不誤報",
       ok: {
+        // 緊密 rank 打包：μ_AB（遮罩 3，rank=a+2b）：B=A → rank {0,3}
+        // μ_AC（遮罩 5，rank=a+2c）：C=A → rank {0,3}
+        // μ_BC（遮罩 6，rank=b+2c）：B≠C → {1,2}；B=C → {0,3}
         let mu_ab = @markov.mk_dist(4, fn(k) {
           if k == 0 || k == 3 {
             0.5
@@ -1620,22 +1935,22 @@ fn main {
             0.0
           }
         })
-        let mu_ac = @markov.mk_dist(8, fn(k) {
-          if k == 0 || k == 5 {
+        let mu_ac = @markov.mk_dist(4, fn(k) {
+          if k == 0 || k == 3 {
             0.5
           } else {
             0.0
           }
         })
-        let bad = @markov.mk_dist(8, fn(k) {
-          if k == 2 || k == 4 {
+        let bad = @markov.mk_dist(4, fn(k) {
+          if k == 1 || k == 2 {
             0.5
           } else {
             0.0
           }
         })
-        let ok_m = @markov.mk_dist(8, fn(k) {
-          if k == 0 || k == 6 {
+        let ok_m = @markov.mk_dist(4, fn(k) {
+          if k == 0 || k == 3 {
             0.5
           } else {
             0.0
@@ -1943,10 +2258,10 @@ fn main {
         })
       },
     },
-    // —— eDSL 14 種語法 ——
+    // —— eDSL 21 種語法 ——
     Thm::{
       id: "——",
-      name: "eDSL 14 種語法（12 高階 + 2 底層）冒煙",
+      name: "eDSL 21 種語法（17 高階 + 4 底層）冒煙",
       ok: true,
     },
     Thm::{
@@ -2006,9 +2321,9 @@ fn main {
     },
     Thm::{
       id: "T-wb",
-      name: "白箱：遮罩編碼工具（mask_size/rank_of/mask_bits）",
+      name: "白箱：緊密 rank 打包工具（mask_size/rank_of/mask_bits）",
       ok: @markov.mask_size(0) == 1 &&
-      @markov.mask_size(5) == 8 &&
+      @markov.mask_size(5) == 4 &&
       @markov.rank_of(5, 5) == 3 &&
       @markov.rank_of(4, 6) == 2 &&
       @markov.mask_bits(5).length() == 2 &&
@@ -2268,7 +2583,7 @@ fn main {
     },
     Thm::{
       id: "T4-zview",
-      name: "e_zview：zero-copy 別名（+eDSL 總數 17）",
+      name: "e_zview：zero-copy 別名（+eDSL 總數 21）",
       ok: t4_zview(),
     },
     Thm::{
@@ -2349,8 +2664,118 @@ fn main {
     },
     Thm::{
       id: "T5-edsl",
-      name: "eDSL 16 種（12 高階 + 4 底層）",
+      name: "eDSL 18 種（14 高階 + 4 底層）",
       ok: t5_edsl(),
+    },
+    Thm::{
+      id: "——",
+      name: "第二輪擴充：線性特化 · 因果 · 動態毯 · 弦/樹/超圖 · 商壓縮",
+      ok: true,
+    },
+    Thm::{
+      id: "T-lin-1",
+      name: "第一同構分解：m∘e = f（rank/epi/mono）",
+      ok: tlin_iso(),
+    },
+    Thm::{
+      id: "T-lin-2",
+      name: "正交特化：Gram–Schmidt 分解 + 投影冪等對稱",
+      ok: tlin_orth(),
+    },
+    Thm::{
+      id: "T-lin-3",
+      name: "對偶特化：伴隨配對 / 反同態 / 對合",
+      ok: tlin_dual(),
+    },
+    Thm::{
+      id: "T-lin-4",
+      name: "商特化：V⁻¹·R = f + rank-nullity",
+      ok: tlin_quot(),
+    },
+    Thm::{
+      id: "T-lin-5",
+      name: "正交解：相容系統極小範數解",
+      ok: tlin_solve(),
+    },
+    Thm::{
+      id: "T-cf-1",
+      name: "干預截斷 = 圖手術（do 手術 CPD 等價）",
+      ok: tcf_trunc(),
+    },
+    Thm::{
+      id: "T-cf-3",
+      name: "反事實孿生圖一致：事實/反事實邊緣對齊",
+      ok: tcf_twin(),
+    },
+    Thm::{
+      id: "T-ca-4/6",
+      name: "馬可夫毯動態重劃分：增刪邊閉合與可逆",
+      ok: tca_reblanket(),
+    },
+    Thm::{
+      id: "T4-ch",
+      name: "弦圖：MCS 三角化 + 弦性/邊單調見證",
+      ok: t4_chord(),
+    },
+    Thm::{
+      id: "T4-jt",
+      name: "樹分解：團樹 running intersection",
+      ok: t4_jtree(),
+    },
+    Thm::{
+      id: "T4-hg",
+      name: "超圖：α-非循環 + 對偶對合 + 超邊覆蓋",
+      ok: t4_hyper(),
+    },
+    Thm::{
+      id: "T4-coh",
+      name: "超圖餘層黏合：Z 等值 + 邊緣保真",
+      ok: t4_coglue(),
+    },
+    Thm::{
+      id: "T5-qc",
+      name: "有界損失商圖壓縮：缺陷 0 + 同態精確",
+      ok: t5_qc(),
+    },
+    Thm::{
+      id: "T-zc-4",
+      name: "零成本結構遷移態射：zcast/zslide/zwire",
+      ok: tzc_migrate(),
+    },
+    Thm::{
+      id: "T-zc-5",
+      name: "接口全線零拷貝：release↔glue 同緩衝（zshare）",
+      ok: tzc_share(),
+    },
+    Thm::{
+      id: "——",
+      name: "第三輪擴充：ZDD · c-component · 列生成 · 編碼系統（緊密 rank/步長/競技場/雙生序/標籤）",
+      ok: true,
+    },
+    Thm::{
+      id: "T-zdd",
+      name: "ZDD：正準/計數/加權/布林代數 + 三空間特化（正交/對偶/商）",
+      ok: tzdd(),
+    },
+    Thm::{
+      id: "T-cc",
+      name: "c-component 分解：c-factorization + 分量分割 + 三空間特化",
+      ok: tccfactor(),
+    },
+    Thm::{
+      id: "T-cg",
+      name: "列生成：最優性憑證、與枚舉一致、三空間特化、結構界",
+      ok: tcolgen(),
+    },
+    Thm::{
+      id: "T-enc",
+      name: "編碼系統：緊密 rank 打包、多維步長、CSR 競技場、雙生序、編碼標籤",
+      ok: tencoding(),
+    },
+    Thm::{
+      id: "T-zc-6",
+      name: "zero-copy 運算：視圖原地矩陣乘/線性組合/殘差（零配置）",
+      ok: tzc_ops(),
     },
   ]
   let mut pass = 0

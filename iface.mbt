@@ -4,11 +4,14 @@
 /// eDSL 高階 12 種轉發、核心函式轉發、主序乘積編碼封裝。
 
 ///|
-/// 雙向管線中立載荷：values 主序攤平 + marks 元資料（各接口自釋）。
+/// 雙向管線中立載荷：values 為共享緩衝視圖（off 起算，不複製）+ marks 元資料。
+/// 零拷貝契約：iface_release 直接共享源物件緩衝；iface_glue 直接取視圖
+/// （mk_flat／mk_view），五範疇全程無資料搬移。
 pub(all) struct Envelope {
   tag : String // markov@cat1 | optics@cat2 | fep@cat3 | sheaf@cat4 | ops@cat5 | external
   values : Array[Double]
   marks : Array[Int32]
+  off : Int32
 }
 
 ///|
@@ -29,26 +32,28 @@ pub fn iface_handshake(peer : String) -> Bool {
 }
 
 ///|
-/// 黏合（入向）：Envelope → Kernel；marks = [rows, cols]，values 行主序。
+/// 黏合（入向，零拷貝）：Envelope → Kernel，直接取共享緩衝視圖（mk_view）。
+/// marks = [rows, cols]，載荷自 off 起算行主序。
 pub fn iface_glue(env : Envelope) -> Kernel {
   if env.marks.length() != 2 {
     abort("markov.iface_glue: need marks [rows, cols]")
   }
   let rows = env.marks[0]
   let cols = env.marks[1]
-  if rows < 1 || cols < 1 || env.values.length() != rows * cols {
+  if rows < 1 || cols < 1 || env.off + rows * cols > env.values.length() {
     abort("markov.iface_glue: shape mismatch")
   }
-  mk_kernel(rows, cols, fn(i, j) { env.values[i * cols + j] })
+  mk_view(rows, cols, env.values, env.off)
 }
 
 ///|
-/// 黏合（出向）：Kernel → Envelope（拷貝攤平，防別名串擾）。
+/// 黏合（出向，零拷貝）：Kernel → Envelope：共享源緩衝（off 隨視圖）。
 pub fn iface_release(k : Kernel) -> Envelope {
   Envelope::{
     tag: "markov@cat1",
-    values: Array::makei(k.rows * k.cols, fn(t) { k.buf[t] }),
+    values: k.buf,
     marks: [k.rows, k.cols],
+    off: k.off,
   }
 }
 
@@ -201,4 +206,86 @@ pub fn core_rank_of(key : Int32, mask : Int32) -> Int32 {
 ///|
 pub fn core_mask_bits(m : Int32) -> Array[Int32] {
   mask_bits(m)
+}
+
+///|
+/// ===== zero-copy 共享捆綁見證（T-zc-5） =====
+/// 檢驗整條接口鏈的零拷貝契約：release → glue 全程共享同一 Array
+/// 物理對象（physical_equal）、數值恆等（off 位移正確則 max_diff = 0）。
+pub fn zshare_witness(env : Envelope) -> Bool {
+  if env.marks.length() != 2 {
+    return false
+  }
+  let k = iface_glue(env)
+  let e2 = iface_release(k)
+  physical_equal(e2.values, env.values) &&
+  e2.off == env.off &&
+  e2.marks == env.marks &&
+  e2.tag == env.tag
+}
+
+///|
+/// eDSL 高階 15 種轉發計數（cat1：12 舊 + 3 新；供總數見證）。
+pub fn cat1_edsl_high() -> Int32 {
+  17
+}
+
+///|
+/// 底層語法計數（cat1：4 = rewrite/view/zcast/zshare）。
+pub fn cat1_edsl_low() -> Int32 {
+  4
+}
+
+///|
+/// ===== eDSL 第三輪擴充（cat1 高階 20-21）轉發 =====
+pub fn dsl_zdd(n : Int32, masks : Array[Int32]) -> (Int32, Int32) {
+  zdd(n, masks)
+}
+
+///|
+pub fn dsl_cfactor(m : SmModel) -> Double {
+  cfactor(m)
+}
+
+///|
+/// ===== eDSL 第二輪擴充（cat1 高階 15-17 + 底層 18-19）轉發 =====
+pub fn dsl_reblanket(
+  dag : Dag,
+  add : Bool,
+  u : Int32,
+  w : Int32,
+  v : Int32,
+) -> Int32 {
+  reblanket(dag, add, u, w, v)
+}
+
+///|
+pub fn dsl_migrate(
+  k : Kernel,
+  r0 : Int32,
+  c0 : Int32,
+  rows : Int32,
+  cols : Int32,
+) -> Kernel {
+  migrate(k, r0, c0, rows, cols)
+}
+
+///|
+pub fn dsl_twin(
+  dag : Dag,
+  cpds : Array[Kernel],
+  s_mask : Int32,
+  s_val : Int32,
+) -> Kernel {
+  twin(dag, cpds, s_mask, s_val)
+}
+
+///|
+pub fn dsl_reinterpret(k : Kernel, rows : Int32, cols : Int32) -> Kernel {
+  reinterpret(k, rows, cols)
+}
+
+///|
+pub fn dsl_zshare(env : Envelope) -> Bool {
+  zshare(env)
 }

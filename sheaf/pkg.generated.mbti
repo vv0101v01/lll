@@ -32,6 +32,8 @@ pub fn cell_delta0(CellSheaf, Array[Double]) -> Array[Double]
 
 pub fn cell_delta1(CellSheaf, Array[Double]) -> Double
 
+pub fn clique_coverage_residual(Hypergraph) -> Double
+
 pub fn coboundary_residual(CellSheaf) -> Double
 
 pub fn compatible_gamma(Array[Double], Array[Double]) -> Array[Double]
@@ -49,6 +51,10 @@ pub fn core_mk_cell(Array[Double], Array[Double], Array[Double]) -> CellSheaf
 pub fn core_mk_poset(Int32, Array[Bool]) -> Poset
 
 pub fn core_mk_restriction(Poset, Int32, Array[Array[Double]]) -> RestrictionSystem
+
+pub fn cosheaf_edge_residual(Cosheaf, Int32) -> Double
+
+pub fn cosheaf_glue_residual(Cosheaf) -> Double
 
 pub fn counit_identity(Array[Double], Int32) -> Bool
 
@@ -68,11 +74,19 @@ pub fn dsl_cech(Array[Int32], Int32) -> Int32
 
 pub fn dsl_cellular(CellSheaf) -> Double
 
+pub fn dsl_chord(Graph) -> (Bool, Bool)
+
 pub fn dsl_ci(Array[@markov.Kernel], Array[Int32], Int32, Int32) -> Double
+
+pub fn dsl_coglue(Cosheaf) -> Double
 
 pub fn dsl_descent(Array[Double], Int32, Array[Double], Int32) -> Bool
 
 pub fn dsl_germ(Array[Double], Int32, Int32) -> Double
+
+pub fn dsl_hyper(Hypergraph) -> Bool
+
+pub fn dsl_jtree(Graph) -> Double
 
 pub fn dsl_laplacian(CellSheaf, Array[Double]) -> Double
 
@@ -90,6 +104,10 @@ pub fn dsl_site(Site) -> Bool
 
 pub fn dsl_vorobev(Array[Int32]) -> Bool
 
+pub fn dual_hypergraph(Hypergraph) -> Hypergraph
+
+pub fn dual_involution_witness(Hypergraph) -> Bool
+
 pub fn e_behaviour(Int32) -> Double
 
 pub fn e_bsr(Array[Double], Int32, Int32, Array[Double]) -> Double
@@ -98,13 +116,21 @@ pub fn e_cech(Array[Int32], Int32) -> Int32
 
 pub fn e_cellular(CellSheaf) -> Double
 
+pub fn e_chord(Graph) -> (Bool, Bool)
+
 pub fn e_ci(Array[@markov.Kernel], Array[Int32], Int32, Int32) -> Double
+
+pub fn e_coglue(Cosheaf) -> Double
 
 pub fn e_descent(Array[Double], Int32, Array[Double], Int32) -> Bool
 
 pub fn e_dirty(Array[Array[Int32]], Array[Array[Double]], Array[Double], Array[Double], Int32, Double) -> Double
 
 pub fn e_germ(Array[Double], Int32, Int32) -> Double
+
+pub fn e_hyper(Hypergraph) -> Bool
+
+pub fn e_jtree(Graph) -> Double
 
 pub fn e_laplacian(CellSheaf, Array[Double]) -> Double
 
@@ -124,7 +150,19 @@ pub fn e_vorobev(Array[Int32]) -> Bool
 
 pub fn e_zview(ZView, Int32, Int32) -> Double
 
+pub fn edge_count(Graph) -> Int32
+
 pub fn edsl4_export() -> Int32
+
+pub fn eliminate(Factor, Int32) -> Factor
+
+pub fn eliminate_marginal_residual(Factor, Int32) -> Double
+
+pub fn eliminate_order_residual(Factor, Int32, Int32) -> Double
+
+pub fn factor_join(Factor, Factor) -> Factor
+
+pub fn factor_total(Factor) -> Double
 
 pub fn family_covers(Int32, Array[Int32]) -> Bool
 
@@ -139,6 +177,8 @@ pub fn fn_restrict(Array[Double], Int32, Int32) -> Array[Double]
 pub fn fn_valid(Array[Double], Int32) -> Bool
 
 pub fn functorial_residual(RestrictionSystem) -> Double
+
+pub fn g_adj(Graph, Int32, Int32) -> Bool
 
 pub fn gen_coboundary_kernel(CellSheaf) -> CobKernel
 
@@ -156,17 +196,25 @@ pub fn germs_determine(Array[Double], Array[Double], Int32) -> Bool
 
 pub fn glue_along_tree(Array[@markov.Kernel], Array[Int32], Array[Int32]) -> @markov.Kernel
 
+pub fn glue_cosheaf(Cosheaf) -> @markov.Kernel
+
+pub fn glue_weights(Cosheaf) -> Array[Double]
+
 pub fn harmonic_residual1(CellSheaf, Array[Double]) -> Double
 
 pub fn has_join_tree(Array[Int32]) -> Bool
 
-pub fn iface_glue(@markov.Envelope) -> (Array[Double], Int32)
+pub fn hypergraph_glue(Hypergraph, Array[@markov.Kernel], Int32) -> @markov.Kernel
+
+pub fn hypergraph_glue_residual(@markov.Kernel, Hypergraph, Array[@markov.Kernel]) -> Double
+
+pub fn iface_glue(@markov.Envelope) -> (ZView, Int32)
 
 pub fn iface_handshake(String) -> Bool
 
 pub fn iface_id() -> String
 
-pub fn iface_release(Array[Double], Int32) -> @markov.Envelope
+pub fn iface_release(ZView, Int32) -> @markov.Envelope
 
 pub fn influence_domain(Array[Array[Int32]], Int32) -> Array[Bool]
 
@@ -176,7 +224,13 @@ pub fn ipfp(Array[@markov.Kernel], Array[Int32], Int32, Int32) -> @markov.Kernel
 
 pub fn ipfp_marginal_residual(@markov.Kernel, Array[@markov.Kernel], Array[Int32]) -> Double
 
+pub fn is_acyclic(Hypergraph) -> Bool
+
+pub fn is_chordal(Graph) -> Bool
+
 pub fn is_monotone(Poset, Poset, Array[Int32]) -> Bool
+
+pub fn is_peo(Graph, Array[Int32]) -> Bool
 
 pub fn j1_maximal(Site) -> Bool
 
@@ -188,17 +242,31 @@ pub fn j_axioms(Site) -> Bool
 
 pub fn joint_from_pair_marginals() -> Bool
 
+pub fn junction_tree(Graph) -> (Array[Int32], Array[Int32])
+
 pub fn lap_psd_residual0(CellSheaf, Array[Double]) -> Double
 
 pub fn lap_psd_residual1(CellSheaf, Array[Double]) -> Double
 
 pub fn marginals_restored(@markov.Kernel, Array[@markov.Kernel], Array[Int32]) -> Bool
 
+pub fn max_cliques(Graph) -> Array[Int32]
+
 pub fn maxent_entropy_order(@markov.Kernel, @markov.Kernel) -> Bool
 
 pub fn maxent_witness(@markov.Kernel, @markov.Kernel, Array[Int32]) -> Bool
 
+pub fn mcs_order(Graph) -> Array[Int32]
+
 pub fn mk_cell(Array[Double], Array[Double], Array[Double]) -> CellSheaf
+
+pub fn mk_cosheaf(Hypergraph, Array[Factor]) -> Cosheaf
+
+pub fn mk_factor(Int32, Array[Double]) -> Factor
+
+pub fn mk_graph(Int32, Array[(Int32, Int32)]) -> Graph
+
+pub fn mk_hypergraph(Int32, Array[Int32]) -> Hypergraph
 
 pub fn mk_poset(Int32, Array[Bool]) -> Poset
 
@@ -210,7 +278,13 @@ pub fn parity_joint(Bool) -> @markov.Kernel
 
 pub fn parity_witness() -> Bool
 
+pub fn partition_elimination(Cosheaf, Array[Int32]) -> Double
+
 pub fn poset_le(Poset, Int32, Int32) -> Bool
+
+pub fn pot_product_assoc_residual(Factor, Factor, Factor) -> Double
+
+pub fn primal_graph(Hypergraph) -> Graph
 
 pub fn pullback(Array[Double], Int32, Int32) -> Array[Double]
 
@@ -219,6 +293,8 @@ pub fn pullback_natural_residual(Array[Double], Int32, Int32, Int32) -> Double
 pub fn pushforward(Array[Double], Int32, Int32) -> Array[Double]
 
 pub fn restrict_sec(RestrictionSystem, Int32, Int32, Array[Double]) -> Array[Double]
+
+pub fn running_intersection_residual(Array[Int32], Array[Int32], Int32) -> Double
 
 pub fn sheaf_lap0(CellSheaf) -> Array[Double]
 
@@ -237,6 +313,10 @@ pub fn subset_coverage(Int32) -> Site
 pub fn subset_poset(Int32) -> Poset
 
 pub fn triangle_contextuality() -> (Bool, Bool)
+
+pub fn triangulate(Graph) -> Graph
+
+pub fn triangulation_witness(Graph) -> (Bool, Bool)
 
 pub fn unit_natural_residual(Array[Double], Int32, Int32, Int32) -> Double
 
@@ -272,6 +352,26 @@ pub(all) struct CellSheaf {
 pub(all) struct CobKernel {
   cob : Array[Array[Double]]
   ker : Array[Array[Double]]
+}
+
+pub(all) struct Cosheaf {
+  h : Hypergraph
+  pots : Array[Factor]
+}
+
+pub(all) struct Factor {
+  mask : Int32
+  tab : Array[Double]
+}
+
+pub(all) struct Graph {
+  n : Int32
+  adj : Array[Bool]
+}
+
+pub(all) struct Hypergraph {
+  n : Int32
+  edges : Array[Int32]
 }
 
 pub(all) struct Poset {

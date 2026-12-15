@@ -30,11 +30,41 @@ pub fn bisim_equivalence_residual(Array[Int32], Array[Int32], Int32) -> Double
 
 pub fn bisim_self(Array[Int32], Array[Int32], Int32) -> Array[Bool]
 
+pub fn bounded_loss_l1(@markov.Kernel, Partition, @markov.Kernel) -> Double
+
+pub fn cg_brute_opt2(Lp) -> Double
+
+pub fn cg_dual_residual(Lp, CgResult) -> Double
+
+pub fn cg_dual_witness(Lp, CgResult) -> Bool
+
+pub fn cg_duality_gap(Lp, CgResult) -> Double
+
+pub fn cg_orth_price_residual(Lp, CgResult) -> Double
+
+pub fn cg_primal_residual(Lp, CgResult) -> Double
+
+pub fn cg_quotient_opt(Lp, CgResult) -> Double
+
+pub fn cg_solve(Lp, Array[Int32], Int32) -> CgResult
+
+pub fn cg_structure_witness(Lp, CgResult) -> Bool
+
 pub fn chain_semantics(Int32, Array[TypedOp]) -> TypedOp
 
 pub fn chapman_kolmogorov_residual(@markov.Kernel, Int32, Int32) -> Double
 
+pub fn class_mass(@markov.Kernel, Partition, Int32, Int32) -> Double
+
+pub fn class_size(Partition, Int32) -> Int32
+
 pub fn cmap_max_diff(Array[Array[Double]], Array[Array[Double]]) -> Double
+
+pub fn coarsen_functor_l1(@markov.Kernel, @markov.Kernel, Partition) -> Double
+
+pub fn coarsen_kernel(@markov.Kernel, Partition) -> @markov.Kernel
+
+pub fn coarsening_residual(@markov.Kernel, Partition) -> Double
 
 pub fn core_ergodic_kernel2(Double) -> @markov.Kernel
 
@@ -70,6 +100,10 @@ pub fn dsl_bisim(Array[Int32], Array[Int32], Int32) -> Double
 
 pub fn dsl_circuit(Array[TypedOp], Array[TypedOp]) -> Double
 
+pub fn dsl_coarsen(@markov.Kernel, Partition) -> Double
+
+pub fn dsl_colgen(Lp, Array[Int32], Int32) -> Double
+
 pub fn dsl_dyncat(Array[Double], Array[Double], Array[Double], Array[Double], Int32, Int32) -> Double
 
 pub fn dsl_dynorg(Array[Int32], Int32, Array[Int32], Int32, Array[Double]) -> Double
@@ -93,6 +127,10 @@ pub fn e_behav(Int32, Array[Array[Double]]) -> Double
 pub fn e_bisim(Array[Int32], Array[Int32], Int32) -> Double
 
 pub fn e_circuit(Array[TypedOp], Array[TypedOp]) -> Double
+
+pub fn e_coarsen(@markov.Kernel, Partition) -> Double
+
+pub fn e_colgen(Lp, Array[Int32], Int32) -> (Double, Bool, Double)
 
 pub fn e_dyncat(Array[Double], Array[Double], Array[Double], Array[Double], Int32, Int32) -> Double
 
@@ -206,6 +244,8 @@ pub fn guarded_converge_residual(Double, Double, Int32) -> Double
 
 pub fn guarded_iter(Double, Double, Int32) -> Double
 
+pub fn homomorphism_residual(@markov.Kernel, Partition, Int32) -> Double
+
 pub fn id_wire_residual(Array[TypedOp], Int32) -> Double
 
 pub fn iface_glue(@markov.Envelope) -> TypedOp
@@ -284,15 +324,23 @@ pub fn matmul_naive(Array[Double], Array[Double], Int32) -> Array[Double]
 
 pub fn matmul_tiled(Array[Double], Array[Double], Int32, Int32) -> Array[Double]
 
+pub fn mk_lp(Int32, Int32, Array[Double], Array[Double], Array[Double]) -> Lp
+
 pub fn mk_op(Int32, Int32, Array[Double]) -> TypedOp
 
+pub fn mk_op_view(Int32, Int32, @markov.Kernel) -> TypedOp
+
 pub fn mk_opensys(Int32, Int32, Int32, Array[Double], Array[Double], Array[Double], Array[Double]) -> OpenSys
+
+pub fn mk_partition(Int32, Int32, Array[Int32]) -> Partition
 
 pub fn mk_poly(Array[Int32]) -> Poly
 
 pub fn naive_moves(Int32) -> Int32
 
 pub fn op_adjoint(TypedOp) -> TypedOp
+
+pub fn op_at(TypedOp, Int32, Int32) -> Double
 
 pub fn op_compose(TypedOp, TypedOp) -> TypedOp
 
@@ -342,6 +390,8 @@ pub fn poly_map_id_residual(Poly, Array[Array[Double]]) -> Double
 
 pub fn poly_unit() -> Poly
 
+pub fn push_partition(@markov.Kernel, Partition) -> @markov.Kernel
+
 pub fn quad_sin(Array[Double]) -> Array[Double]
 
 pub fn quad_sin_jacobi(Array[Double]) -> Array[Double]
@@ -383,9 +433,27 @@ pub fn unital_residual(TypedOp) -> Double
 // Errors
 
 // Types and methods
+pub(all) struct CgResult {
+  x : Array[Double]
+  y : Array[Double]
+  obj : Double
+  iters : Int32
+  optimal : Bool
+  unbounded : Bool
+  added : Array[Int32]
+}
+
 pub(all) struct ConjEquiv {
   conj : Array[Double]
   scale : Array[Double]
+}
+
+pub(all) struct Lp {
+  m : Int32
+  n : Int32
+  a : Array[Double]
+  b : Array[Double]
+  c : Array[Double]
 }
 
 pub(all) struct OpenSys {
@@ -398,6 +466,12 @@ pub(all) struct OpenSys {
   d : Array[Double]
 }
 
+pub(all) struct Partition {
+  n : Int32
+  n_classes : Int32
+  class_of : Array[Int32]
+}
+
 pub(all) struct Poly {
   arity : Array[Int32]
 }
@@ -405,7 +479,7 @@ pub(all) struct Poly {
 pub(all) struct TypedOp {
   inn : Int32
   out : Int32
-  m : Array[Double]
+  m : @markov.Kernel
 }
 
 // Type aliases

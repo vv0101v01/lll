@@ -20,7 +20,11 @@
 pub(all) struct Kernel {
   rows : Int32 // |X| 定義域
   cols : Int32 // |Y| 值域
-  buf : Array[Double] // row-major，長度 rows*cols；零複製行視圖見 zerocopy.mbt
+  buf : Array[Double] // 底層緩衝（可與其他核共享）
+  off : Int32 // 元素 (0,0) 在緩衝中的偏移
+  rs : Int32 // 列距（row stride；一般 = 緩衝行寬，切片時保留外層行寬）
+  cs : Int32 // 行距（col stride；一般 = 1）
+  tag : Int32 // 編碼標籤（EncodingTag：0 未標記、1 主序乘積、2 緊密 rank、3 步長、4 雙生序、5 競技場）
 }
 
 ///|
@@ -30,7 +34,7 @@ type Dist = Kernel
 
 ///|
 pub fn at(k : Kernel, i : Int32, j : Int32) -> Double {
-  k.buf[i * k.cols + j]
+  k.buf[k.off + i * k.rs + j * k.cs]
 }
 
 ///|
@@ -49,7 +53,7 @@ pub fn mk_kernel(
       buf[i * cols + j] = f(i, j)
     }
   }
-  Kernel::{ rows, cols, buf, }
+  Kernel::{ rows, cols, buf, off: 0, rs: cols, cs: 1, tag: 0, }
 }
 
 ///|
@@ -61,7 +65,71 @@ pub fn mk_flat(rows : Int32, cols : Int32, buf : Array[Double]) -> Kernel {
   if buf.length() != rows * cols {
     abort("mk_flat: buffer length mismatch")
   }
-  Kernel::{ rows, cols, buf, }
+  Kernel::{ rows, cols, buf, off: 0, rs: cols, cs: 1, tag: 0, }
+}
+
+///|
+/// 零複製切片：以既有核之緩衝與偏移構造子核（ℝ^{r×c} 子空間之包含，
+/// 帶偏移 t = off）。資料不搬移——寫入切片即寫入原核（別名語意）。
+/// 範圍檢查：rows ≤ r、cols ≤ c、off + (rows−1)·c + cols ≤ buf.length。
+pub fn subkernel(
+  k : Kernel,
+  r0 : Int32,
+  c0 : Int32,
+  rows : Int32,
+  cols : Int32,
+) -> Kernel {
+  if r0 < 0 ||
+    c0 < 0 ||
+    rows < 1 ||
+    cols < 1 ||
+    r0 + rows > k.rows ||
+    c0 + cols > k.cols {
+    abort("subkernel: slice out of range")
+  }
+  Kernel::{
+    rows,
+    cols,
+    buf: k.buf,
+    off: k.off + r0 * k.rs + c0 * k.cs,
+    rs: k.rs,
+    cs: k.cs,
+    tag: k.tag,
+  }
+}
+
+///|
+/// 零複製視圖建構：以外部共享緩衝 + 偏移構造核（不複製資料）。
+pub fn mk_view(
+  rows : Int32,
+  cols : Int32,
+  buf : Array[Double],
+  off : Int32,
+) -> Kernel {
+  if rows < 1 || cols < 1 {
+    abort("mk_view: empty object (sizes must be >= 1)")
+  }
+  if off < 0 || off + rows * cols > buf.length() {
+    abort("mk_view: buffer range mismatch")
+  }
+  Kernel::{ rows, cols, buf, off, rs: cols, cs: 1, tag: 0, }
+}
+
+///|
+/// 連續佈局判定：rs = cols 且 cs = 1（列主序無跨距，可直接平面讀寫）。
+pub fn is_contiguous(k : Kernel) -> Bool {
+  k.cs == 1 && k.rs == k.cols
+}
+
+///|
+/// 取得緊湊的 row-major 載荷陣列：可共享則【零拷貝】回傳原緩衝
+/// （off = 0 且長度恰為 rows·cols）；否則才配置緊湊副本。
+pub fn contiguous_buf(k : Kernel) -> Array[Double] {
+  if is_contiguous(k) && k.off == 0 && k.buf.length() == k.rows * k.cols {
+    k.buf
+  } else {
+    Array::makei(k.rows * k.cols, fn(t) { at(k, t / k.cols, t % k.cols) })
+  }
 }
 
 ///|

@@ -1,10 +1,11 @@
 ///|
 /// ================================================================
-/// eDSL —— 十四種語法
+/// eDSL —— 二十一種語法
 /// ---------------------------------------------------------------
 /// 結構連接詞（∘、⊗、⟨·,·⟩、Δ、!、swap、α）為公理層生成元（markov.mbt）；
-/// 本層新增 14 種語法：12 種表達高階複雜邏輯（見證、條件化、查詢、序……），
-/// 2 種底層加速優化（圖重寫、zero-copy 視圖）。
+/// 本層 21 種語法：17 種表達高階複雜邏輯（見證、條件化、查詢、序、ZDD、
+/// c-component 分解……），4 種底層加速優化（圖重寫、zero-copy 視圖、
+/// zero-copy 視圖重讀、zero-copy 共享捆綁）。
 ///
 /// # 12 種高階邏輯語法 → 語意模組 → 定理
 ///  1 dagger(f, μ)        貝氏反演 †            bayes.mbt     T-bayes-1..4
@@ -20,9 +21,20 @@
 /// 11 evolve(c,|Y|,n)     隨機煤炭數迭代          coalgebra.mbt T-co-1..3
 /// 12 det(|Y|, table)     確定性態射（古典片斷）  det.mbt       T-det-1..4
 ///
-/// # 2 種底層加速語法
+/// # 3 種高階（複雜結構：動態、遷移、反事實；第二輪擴充 eDSL +8+2 之 cat1 配額）
+/// 15 reblanket(dag,add,u,w,v)  馬可夫毯動態重劃分  blanket.mbt   T-ca-4..6
+/// 16 migrate(k,r0,c0,rows,cols) 零成本結構遷移態射 zerocopy.mbt T-zc-4
+/// 17 twin(dag,cpds,s_mask,s_val) 干預截斷×反事實雙生圖 causal.mbt T-cf-1..4
+///
+/// # 4 種底層加速語法
 /// 13 rewrite(expr)       圖重寫優化              rewrite.mbt   T-rw-1..3
 /// 14 view(k, i)          zero-copy 行視圖        zerocopy.mbt  T-zc-1..3
+/// 18 reinterpret(k,rows,cols) zero-copy 視圖重讀 zerocopy.mbt  T-zc-4
+/// 19 zshare(env)         zero-copy 共享捆綁見證  iface.mbt     T-zc-5
+///
+/// # 2 種高階（第三輪：ZDD、c-component 分解；cat1 配額）
+/// 20 zdd(n, masks)       零抑制二元決策圖建構    zdd.mbt       T-zdd-1..8
+/// 21 cfactor(model)      c-component 分解殘差    ccfactor.mbt  T-cc-1..4
 
 ///|
 /// ---------- 1. 貝氏反演 † ----------
@@ -113,4 +125,73 @@ pub fn rewrite(e : Expr) -> Expr {
 /// ---------- 14. zero-copy 視圖 ----------
 pub fn view(k : Kernel, i : Int32) -> ZView {
   zrow(k, i)
+}
+
+///|
+/// ---------- 15. 馬可夫毯動態重劃分（增/刪邊 u→w 後 v 之新毯） ----------
+pub fn reblanket(
+  dag : Dag,
+  add : Bool,
+  u : Int32,
+  w : Int32,
+  v : Int32,
+) -> Int32 {
+  blanket(redivide_dag(dag, add, u, w), v)
+}
+
+///|
+/// ---------- 16. 零成本結構遷移態射（共享緩衝之子視圖窗口） ----------
+pub fn migrate(
+  k : Kernel,
+  r0 : Int32,
+  c0 : Int32,
+  rows : Int32,
+  cols : Int32,
+) -> Kernel {
+  zslide(k, r0, c0, rows, cols)
+}
+
+///|
+/// ---------- 17. 因果干預截斷與反事實孿生圖（雙生聯合） ----------
+pub fn twin(
+  dag : Dag,
+  cpds : Array[Kernel],
+  s_mask : Int32,
+  s_val : Int32,
+) -> Kernel {
+  twin_joint(dag, cpds, s_mask, s_val)
+}
+
+///|
+/// ---------- 18. zero-copy 視圖重讀（底層：reshape，零分配） ----------
+pub fn reinterpret(k : Kernel, rows : Int32, cols : Int32) -> Kernel {
+  zcast(k, rows, cols)
+}
+
+///|
+/// ---------- 19. zero-copy 共享捆綁見證（底層：release→glue 同緩衝） ----------
+pub fn zshare(env : Envelope) -> Bool {
+  zshare_witness(env)
+}
+
+///|
+/// eDSL 總數匯出（= 21 = 17 高階 + 4 底層）。
+pub fn edsl_export() -> Int32 {
+  21
+}
+
+///|
+/// ---------- 20. 零抑制二元決策圖（ZDD） ----------
+/// 由遮罩列表建集合族；回傳 (根節點 id, 族大小)。
+pub fn zdd(n : Int32, masks : Array[Int32]) -> (Int32, Int32) {
+  let z = zdd_new(n)
+  let r = zdd_of_masks(z, masks)
+  (r, zdd_count(z, r))
+}
+
+///|
+/// ---------- 21. c-component 分解（Tian–Pearl c-factorization） ----------
+/// 以觀測邊際與 c-因子乘積之最大差回傳。
+pub fn cfactor(m : SmModel) -> Double {
+  c_factorization_residual(m)
 }

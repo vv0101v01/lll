@@ -159,15 +159,20 @@ R4 `Δ;(f⊗g) → ⟨f,g⟩`、R5 `(!⊗!)∘Δ → !`、R6 原子折疊）：
   單位冗餘樣本嚴格下降至單一原子；
 - **T-rw-4**：複製推送與餘單位重寫命中正確範疇形態且保義。
 
-**zero-copy**：
+**zero-copy**（Kernel 之 (off, rs, cs) 視圖模型 + 全線接口共享緩衝）：
 
 - **T-zc-1**：列視圖與底層 Array 別名（視圖寫入立即可見於原核）；
 - **T-zc-2**：`compose_into` 回傳同一緩衝（零分配）且 ≡ `compose`；
-- **T-zc-3**：`mk_flat` 與 `zrow` 共享底層緩衝。
+- **T-zc-3**：`mk_flat` 與 `zrow` 共享底層緩衝；
+- **T-zc-4**：零成本結構遷移態射：`zcast`（reshape 重讀，同 buf/off/0 分配）、
+  `zslide`（子視圖窗口）與 `zwire`（out 緩衝上就地接線，回傳共享視圖，≡ compose）；
+- **T-zc-5**：接口全線零拷貝：五範疇 `iface_release`↔`iface_glue` 以
+  `mk_view`/共享緩衝交換載荷，Envelope 攜 `off`；`zshare` 以 physical_equal
+  見證 release→glue 全程同一 Array；管線 push/pull/circulate_full 全程不複製。
 
-## 12. eDSL 14 種語法（`edsl.mbt`）
+## 12. eDSL 19 種語法（`edsl.mbt`）
 
-見 README 表。12 種高階邏輯（dagger/dis/ae/glue/query/order/indep/lift/
+見 README 表。15 種高階邏輯（dagger/dis/ae/glue/query/order/indep/lift/
 fiberwise/lens/evolve/det）+ 2 種底層加速（rewrite 圖重寫、view zero-copy 視圖）。
 驗證：`edsl_test.mbt`（三組冒煙，全數可用）與定理報告 T-dsl-1/2。
 
@@ -257,7 +262,7 @@ PutGet/PutPut 全空間、GetPut 於一致子空間 ⇔ 原律）；T2-dy-4 深�
 
 ## 26. 範疇2 eDSL 17 種語法（`optics/edsl2.mbt`）
 
-見 README 表。14 高階（e_action/e_pdouble/e_repar2/e_optic/e_coend/e_residual/
+見 README 表。17 高階（14 原 + 新增 e_chord/e_jtree/e_hyper/e_coglue）之原 14 為（e_action/e_pdouble/e_repar2/e_optic/e_coend/e_residual/
 e_tambara/e_six/e_groth/e_blex/e_bvar/e_popt/e_fb/e_dyn）+ 3 底層（e_cl/e_dma/e_db）。
 驗證：`optics/edsl2_test.mbt` 全 17 冒煙與定理報告 T2-edsl。
 
@@ -355,7 +360,7 @@ eDSL：見 README 範疇3 表（`fep/edsl3.mbt` 檔頭對照表）；
   髒集合 = 影響域閉包 `dirty_closure_residual = 0`）、
   **zero-copy 視圖**（切片/複合/別名 `zview_*`，底層變更即時可見）。
 
-eDSL：見 README 範疇4 表（`sheaf/edsl4.mbt` 檔頭對照表，14 高階 + 3 底層 = 17）；
+eDSL：見 README 範疇4 表（`sheaf/edsl4.mbt` 檔頭對照表，18 高階 + 3 底層 = 21）；
 報告 T4-* 17 條（`moon run cmd/main` 103/103）。
 
 ---
@@ -404,8 +409,8 @@ eDSL：見 README 範疇4 表（`sheaf/edsl4.mbt` 檔頭對照表，14 高階 + 
 **Tile 分塊**（分塊乘 = 朴素乘、搬運 O(n³/√c)）、**PIM 存算一體**
 （部分和 = 全和、搬運 k < n）。
 
-eDSL：見 README 範疇5 表（`ops/edsl5.mbt` 檔頭對照表，12 高階 + 4 底層 = 16）；
-報告 T5-* 16 條（`moon run cmd/main` 119/119）。
+eDSL：見 README 範疇5 表（`ops/edsl5.mbt` 檔頭對照表，14 高階 + 4 底層 = 18）；
+報告 T5-* 16 條（`moon run cmd/main` 139/139）。
 矩陣一律行主序 flat `Array[Double]`（`idx = i·cols + j`，`mat_mul_flat` 共用）。
 
 **審查輪（錯誤/缺失/多餘/隱患 + 恆真永綠修正）**：
@@ -420,6 +425,127 @@ eDSL：見 README 範疇5 表（`ops/edsl5.mbt` 檔頭對照表，12 高階 + 4 
 - 去重減債：`fuse_writes_saved`（死恆等函式）移除；全包死碼 0、未用 pub 0。
 
 ---
+
+## 30b. 第二輪擴充：第一同構定理特化 · 因果截斷 · 動態毯 · 弦/樹/超圖 · 商壓縮
+
+### 30b.1 第一同構定理與三種空間特化（`linalg.mbt`）
+
+**普適定理**：任意矩陣 f : X → Y 有典範分解 f = m ∘ e，e 滿（epi）、m 單（mono），
+rank = dim(X/ker f)；RREF 構造性證明（左變換 V、RREF R = V·f、
+e = V⁻¹[:, :r]、m = R[:r, :] 皆零複製子核切片）。
+
+- **T-lin-1**：`first_iso_residual(f) = ‖m∘e − f‖ = 0`；`is_epi/is_mono` 見證。
+- **T-lin-2**（正交空間特化）：修正 Gram–Schmidt：f = C·Q，Q 行正交；
+  P = QᵀQ 對稱冪等；`orth_residual` 殘差 0。
+- **T-lin-3**（對偶空間特化）：伴隨 F† = Fᵀ：配對恆等式 ⟨uF, v⟩ = ⟨u, F†v⟩、
+  反同態 (F·G)† = G†·F†、對合 F†† = F（殘差 0）。
+- **T-lin-4**（商空間特化）：`quot_compress`＝epi（核對之餘等化子）；
+  V⁻¹·R = f；rank-nullity（rows = r + dim ker）。
+- **T-lin-5**：正交解 `orth_solve`（正規方程）給相容系統 uF = v 之極小範數解。
+
+### 30b.2 因果干預截斷與反事實孿生圖（`causal.mbt`）
+
+- **T-cf-1**：截斷＝圖手術：CPD 衰減（父列為常量）與刪入邊同聯合
+  （`do_truncation_residual = 0`）；`graph_surgery` 只刪入邊、保留出邊。
+- **T-cf-2**：後門調整 P(y|do(x)) = Σ_z P(y|x,z)P(z)（以截斷模型比對）；
+  混淆例有偏差（naive ≠ do）、無混淆例退化。
+- **T-cf-3**：孿生圖一致：共享外生 u 之逆 CDF 機制下，孿生聯合
+  （2^{2n} 位元編碼）之事實邊緣 = 原 BN 聯合、反事實邊緣 = 截斷模型聯合。
+- **T-cf-4**：反事實查詢 P(Y′|E) 由孿生聯合條件化求得（溯因／前推／邊緣化）；
+  一致性律：do 與觀測一致時退化為觀測條件機率。
+
+### 30b.3 馬可夫毯動態重劃分（`blanket.mbt` 擴充）
+
+- **T-ca-4**：增邊 u→w 後自 `blanket` 重算：新毯 ⊇ 舊毯、w 之子/共父閉合，
+  局部馬可夫性 CMI ≈ 0 在新結構上仍成立；
+- **T-ca-5**：毯最小性：抽掉任一毯節點則 CMI > 0（全支援 CPD 例）；
+- **T-ca-6**：重劃分可逆：增邊後刪同邊則毯集合復原（不漂移）。
+
+### 30b.4 弦圖・樹分解・超圖・超圖餘層黏合（`sheaf/` 新 4 模組）
+
+- **T4-ch-1/2**（`chordal.mbt`）：MCS 序之逆為 PEO；三角化後弦且邊單調增；
+  非弦 C4/C5 的 PEO 判準給出反例；極大團 = PEO 袋之極大。
+- **T4-jt-1..4**（`junction.mbt`）：團樹 running-intersection 殘差 0；
+  變數消去合流（Σ_aΣ_b f = Σ_bΣ_a f）；消去 = 邊緣化；三角化等價。
+- **T4-hg-1..4**（`hypergraph.mbt`）：α-非循環 = primal 弦；對偶對合；
+  超邊覆蓋（primal 含超邊完全子圖）；超圖最大熵黏合 IPFP 邊際復原。
+- **T4-coh-1..3**（`cosheaf.mbt`）：餘層黏合 Z 消去法 = 直接法；
+  邊緣保真（rank/全域編碼正確對齊）；因子乘積結合律。
+
+### 30b.5 有界損失商圖壓縮（`ops/coarsen.mbt`）
+
+- **T5-qc-1/2**：粗粒化缺陷 r(K, π) ≥ 0；可集中鏈 r = 0；
+  任意 μ 之 L¹ 界 ‖π_*(Kμ) − Ḡπ_*μ‖₁ ≤ r；
+- **T5-qc-3**：r = 0 ⟹ π_*(Kᵗ) = Ḡᵗ（t=1..4 歸納）；
+- **T5-qc-4**：‖複合鏈之商投影 − Ḡ₂Ḡ₁‖₁ ≤ r₁ + r₂。
+
+### 30b.6 eDSL 第二輪擴充（+8 高階 + 2 底層，分配至既有範疇）
+
+高階 8：`reblanket`（cat1, 15）、`migrate`（cat1, 16）、`twin`（cat1, 17）、
+`e_chord`（cat4, 18）、`e_jtree`（cat4, 19）、`e_hyper`（cat4, 20）、
+`e_coglue`（cat4, 21）、`e_coarsen`（cat5, 13）。
+底層 2：`reinterpret`（cat1, 18：zero-copy 視圖重讀）、`zshare`（cat1, 19：共享捆綁見證）。
+總數見證：`edsl_export() == 19`（cat1，第二輪）、`edsl4_export() == 21`、`edsl5_export() == 17`，
+合計 90 = 80 + 10（不另開範疇）。第三輪再 +3（見 §30c）：`edsl_export() == 21`、
+`edsl5_export() == 18`，合計 93 = 90 + 3（不另開範疇）。
+
+## 30c. 第三輪擴充：ZDD · c-component 分解 · 列生成 · 編碼重構（+3 eDSL → 93）
+
+在既有五範疇內（**不另開範疇**）加入三項數學結構清除技術債，並重構編碼系統：
+
+### 30c.1 零抑制二元決策圖（`zdd.mbt`，cat1）
+
+零抑制規則：hi 分支為 ⊥ 的節點即消去（`zdd_node(v, lo, hi=0) = lo`）；
+唯一表共用節點（正準形式）。變數由小至大自根向下（root 為最小 var）。
+- **T-zdd-1..4**：正準表示（`zdd_of_mask/zdd_of_masks` 的集合族與 `zdd_to_masks`
+  互逆）、成員查詢 `zdd_member`（升冪掃描）、`zdd_count` 與 `zdd_weighted`（加權計數
+  之遞推 = 成員總和）、布林代數 `zdd_union/inter/diff` 與集合族運算一致、節點共用
+  （唯一表：同族不同構造得同一 root）。
+- **T-zdd-5**：節點數不超過族內集合數 × 變數數（ZDD 壓縮界）。
+- 三空間特化（普適定理置換）：
+  **T-zdd-6 正交空間** `zdd_orth_decomp`（沿樹遞迴分解 P = P|v̄ ⊔ v·P₁，
+  殘差 = 0，`zdd_orth_witness` 分解恆等）；
+  **T-zdd-7 對偶空間** `zdd_dual`（族之對偶 = 補集族，`zdd_dual_witness` 成員對偶）；
+  **T-zdd-8 商空間** `zdd_quotient`（沿超平面 v=1 之商族，`zdd_quotient_witness`
+  商映射保成員）。
+
+### 30c.2 c-component 分解（`ccfactor.mbt`，cat1）
+
+Tian–Pearl c-factorization：DAG 之 c-component（雙向固定外生父集之連通分量）
+以 union-find 分割（`ccomponents/ccomponent_masks`）；逐點 `cc_factor_at`
+建構 Q_S(v_S | t) = P(v_S, t_{V\S}) / P(t_{V\S})（只需觀測模型 `mk_sm` +
+`sm_do`），`c_factor_product` 乘積 = 聯合分佈。
+- **T-cc-1..4**：c-component 分割為分割（`ccomponent_partition_witness`）、
+  c-factorization 殘差（front-door 模型 err 1.39e-17）、c-factor 歸一化
+  （∀ 其餘纖維 Σ_{v_S} Q_S(v_S|t)=1，`c_factor_normalization_residual`）、
+  鏈式分解（`c_factor_chain_residual`）、單元/共享潛變數（`cc_shared_latent`）。
+- 三空間特化：**T-cc-5 正交空間** `cc_orth_marginal_residual`（邊緣化正交投影）、
+  **T-cc-6 對偶空間** `cc_dual_pairing_witness`（對偶配對）、
+  **T-cc-7 商空間** `cc_quotient_factor_witness`（商因子每條其餘纖維歸一）。
+
+### 30c.3 列生成（`ops/colgen.mbt`，cat5）
+
+`Lp{m,n,a,b,c}`（max cᵀx, Ax ≤ b, x ≥ 0）；revised simplex `cg_solve`
+（`init_basis` 起始基、`CgResult{x,y,obj,iters,optimal,unbounded,added}`）。
+- **T-cg-1**：最優性憑證（primal/dual 可行 + 對偶間隙 < 1e-9，`cg_duality_gap`）。
+- **T-cg-2**：與全基枚舉 `cg_brute_opt2`（m ≤ 3, n ≤ 7）最優值一致。
+- **T-cg-3 正交空間**：`cg_orth_price_residual`（定價向量之正交預約殘差）。
+- **T-cg-4 對偶空間**：`cg_dual_witness`（對偶變數 y 之定價憑證）。
+- **T-cg-5**：結構界 + 商空間 `cg_quotient_opt` + 機率極射線 δ_v 特化
+  （toy LP：obj=1.0、x=δ₂、gap<1e-9）。
+
+### 30c.4 編碼重構（`encoding.mbt`）
+
+見「編碼約定（第四代）」章：廢除全域位元遮罩；保留主序乘積、緊密 rank 打包、
+函式層點世界；新增 TwinSeq、Arena、Strided 與 TAG_* 編碼標籤 + `recode_zero_copy`；
+zero-copy 原地運算 `zc_*`（T-enc-1..5、T-zc-6/7）。
+
+### 30c.5 eDSL 第三輪擴充（+3，分配至既有範疇）
+
+cat1：`zdd`（#20）、`cfactor`（#21）→ `edsl_export() == 21`；
+cat5：`e_colgen`（#18）→ `edsl5_export() == 18`。
+總計 21+17+16+21+18 = 93。`cmd/main` 新增 5 條匯總定理
+T-zdd/T-cc/T-cg/T-enc/T-zc-6 → 139 條。
 
 ## 31. 線路圖圖解（Mermaid）
 
@@ -508,31 +634,53 @@ flowchart LR
 
 ---
 
-## 編碼約定（四套，跨界必須轉換）
+## 編碼約定（第四代：三保留 + 三新增，`encoding.mbt`；全域位元遮罩已廢除）
 
-1. **全域位元遮罩**（joint/cond_mi/restrict/glue/blanket）：
-   `col = Σ_v a_v·2^v`、`mask_size(m)` 緩衝、洞位恒 0、`restrict = col & n`。
-2. **主序乘積編碼**（kproduct 的 marginal/indep/kl）：`col = x·|Y| + y`。
-3. **rank 打包**（bn_joint CPD、ci_glue 的 K_B/K_C）：遮罩內依序打包
-   `rank = Σ 2^{rank_in_mask}`；跨界經 `rank_of(key, mask)` 轉換
-   （白箱測試固定 `rank_of(5,5)=3`、`rank_of(4,6)=2`）。
-4. **函式層/點世界**（`sheaf/` 之 site/descent/stalk/sheafify/geom/behaviour）：
-   截面 = 長 n 向量（`fn_restrict` 外點清零）、開集 = 位元遮罩、
-   恆等檢查 `fn_eq`；與分佈世界（遮罩緩衝、`collect_marg` 投影）分檔不混用。
+第三輪編碼重構（`encoding.mbt` 檔頭有完整規格）：
+**已廢除全域位元遮罩**（洞位恒 0 的 2^{maxbit+1} 編碼）——原 `mask_size(m)=2^{最高位+1}`
+與「洞位恒 0」語意已全面替換為**緊密 rank 打包**；presheaf/blanket/causal/sheaf 之
+所有邊緣表皆為 2^{|m|} 緊密表（`mask_size(m) = 2^{|m|}`）。
+
+保留三套：
+1. **主序乘積編碼**（kproduct 的 marginal/indep/kl）：`col = x·|Y| + y`（TAG_PROD）。
+2. **緊密 rank 打包**（bn_joint CPD、ci_glue 的 K_B/K_C、`collect_marg/restrict/glue2/
+   certify_inconsistent/ipfp/keep_marg`）：`mask_size(m) = 2^{|m|}`、
+   `rank = Σ 2^{rank_in_mask}`；跨界經 `rank_of(key, mask)`/`expand_key(t, mask)` 互轉
+   （白箱測試固定 `rank_of(5,5)=3`、`rank_of(4,6)=2`；T-enc-1 證互逆）（TAG_RANK）。
+3. **函式層/點世界**（`sheaf/` 之 site/descent/stalk/sheafify/geom/behaviour）：
+   截面 = 長 n 向量（`fn_restrict` 外點清零）、開集 = 遮罩、
+   恆等檢查 `fn_eq`；與分佈世界（緊密 rank 表、`collect_marg` 投影）分檔不混用。
+
+新增三套 + 標籤：
+4. **雙生序列節點序**（TwinSeq，TAG_TWIN）：二部孿生圖之 2n 位元序列節點排序，
+   事實副本在前（0..n−1）、反事實副本在後（n..2n−1）；`causal.twin_joint` 的
+   col 編碼即此序，與 `twinseq_col(fact, cf)` 一致（T-enc-5 見證）。
+5. **CSR 競技場**（Arena，TAG_ARENA）：一次性配置的共享池，切片視圖零拷貝；
+   `Kernel` 由其 `mk_view` 切出（T-enc-3：physical_equal 且與獨立建構同值）。
+6. **通用多維步長**（Strided，TAG_STRIDED）：任意維度 `dims + strides` 視圖，
+   支援任意軸置換／切片／重讀零拷貝（T-enc-2：`at` 計算正確、切片/置換組合封閉）。
+
+**編碼標籤**（`Kernel.tag : Int32`，`TAG_NONE=0`..`TAG_ARENA=5`）與
+`recode_zero_copy`：任意編碼間轉換以「換視圖不改資料」完成（`zcast` 檢標籤、
+`recode_zero_copy` 重貼標籤與形狀，皆不搬資料）；同標籤零轉換、異標籤轉換保語意
+（往返恆等，T-enc-4）。
+**zero-copy 原地運算**：`zc_sum/zc_max_abs/zc_pack_into/zc_matmul_into/zc_linc_into/
+zc_max_diff_into` 直接讀寫呼叫端共享視圖（零配置，T-zc-6/7）。
 
 測試常用位元位：`j3 = (y·2+y′)·2+p`（Y=bit2, Y′=bit1, P=bit0）；
 CI 點黏合 A=bit0, B=bit1, C=bit2。
 
 ## 驗證策略（邏輯閉環自洽）
 
-- **黑盒**：44 個 `*_test.mbt`（根包 16 + `optics/` 9 + `fep/` 5 + `sheaf/` 7
-  + `ops/` 7，按定理域分檔），只走公開 API；
+- **黑盒**：57 個 `*_test.mbt`（根包 25 + `optics/` 9 + `fep/` 5 + `sheaf/` 8 + `ops/` 10 + `pipe/` 1，按定理域分檔），只走公開 API；
   `check_close`/`check_kernel`（範疇1）、`check_close2`/`check_kernel2`（範疇2）、
   `close3`/`kernel3`（範疇3）、`close4`（範疇4）、`close5`（範疇5）；
 - **白盒**：`markov_wbtest.mbt`（遮罩工具、normalize、重寫輔助）；
-- **定理報告**：`cmd/main` 119 項條目（範疇1 53 + 範疇2 17 + 範疇3 16 + 範疇4 17
-  + 範疇5 16）與測試 ID 對應，獨立實例重算，`moon run cmd/main` 一鍵復核；
+- **定理報告**：`cmd/main` 139 項條目（既有 119：範疇1 53 + 範疇2 17 + 範疇3 16 + 範疇4 17
+  + 範疇5 16；第二輪擴充 15：T-lin-1..5、T-cf-1/3、T-ca-4/6、T4-ch/jt/hg/coh、T5-qc、
+  T-zc-4/5；第三輪擴充 5：T-zdd/T-cc/T-cg/T-enc/T-zc-6 匯總條目）與測試 ID 對應，
+  獨立實例重算，`moon run cmd/main` 一鍵復核；
 - **閘門**：`moon check --deny-warn`、`moon fmt`（CI diff 檢查）、
-  `moon test --target all` 與 `--release`（177/177 × 4 目標 × 2 profile）；
+  `moon test --target all` 與 `--release`（249/249 × 4 目標 × 2 profile）；
 - 數值：所有比較以 `|a−b| < eps`（eps = 1e-9）手動進行，避免 `Double ==`
   的 IEEE 語義（NaN ≠ NaN）。

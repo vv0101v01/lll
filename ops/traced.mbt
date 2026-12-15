@@ -42,7 +42,7 @@ pub fn partial_trace(
 /// T5-trace-1 曳尾：Tr^X(τ_{X,X}) = id_X。
 pub fn trace_yanking_residual(x : Int32) -> Double {
   let tau = op_swap(x, x)
-  let t = partial_trace(tau.m, x, x, x)
+  let t = partial_trace(@markov.contiguous_buf(tau.m), x, x, x)
   let mut mx = 0.0
   for i in 0..<(x * x) {
     let d = (t[i] - (if i / x == i % x { 1.0 } else { 0.0 })).abs()

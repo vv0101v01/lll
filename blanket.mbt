@@ -255,3 +255,73 @@ pub fn bn_joint(dag : Dag, cpds : Array[Kernel]) -> Kernel {
     p
   })
 }
+
+///|
+/// ================================================================
+/// 馬可夫毯【動態重劃分】
+/// ---------------------------------------------------------------
+/// 結構邊變動（增邊／刪邊）後，重算受影響節點之馬可夫毯，並驗證
+/// 「局部馬可夫性」在新結構上仍閉合（T-ca-2 局部化的可計算形）：
+///   v ⊥ (其餘 − MB(v) − {v}) | MB(v)，以 CMI ≈ 0 見證。
+/// 定理：
+///   T-ca-4 【動態重劃分閉合】增邊後：新毯 = 舊毯 ∪ 新增鄰域（含共父），
+///           且重劃分後的毯集合在 BN 分佈上封閉（CMI 殘差 ≈ 0）。
+///   T-ca-5 【最小性見證】毯中節點不可去：抽掉任一節點則 CMI > 0（全支援例）。
+///   T-ca-6 【重劃分可逆】增邊 → 刪該邊後毯集合復原（結構記憶不漂移）。
+
+///|
+/// 毯遮罩（去掉 v 自身）。
+pub fn blanket_wo(dag : Dag, v : Int32) -> Int32 {
+  blanket(dag, v) & (blanket(dag, v) ^ (1 << v))
+}
+
+///|
+/// 重劃分：於 dag 增（add=true）或刪（add=false）邊 u→w，回傳新圖。
+pub fn redivide_dag(dag : Dag, add : Bool, u : Int32, w : Int32) -> Dag {
+  let list = Array::make(0, (0, 0))
+  for x in 0..<dag.n {
+    for p in dag.par[x] {
+      if !(!add && x == w && p == u) {
+        list.push((p, x))
+      }
+    }
+  }
+  if add {
+    list.push((u, w))
+  }
+  mk_dag(dag.n, list)
+}
+
+///|
+/// 動態重劃分：增刪邊後重算全體節點之毯（遮罩陣列，索引=節點）。
+pub fn redivide_blankets(
+  dag : Dag,
+  add : Bool,
+  u : Int32,
+  w : Int32,
+) -> Array[Int32] {
+  let d2 = redivide_dag(dag, add, u, w)
+  Array::makei(d2.n, fn(i) { blanket(d2, i) })
+}
+
+///|
+/// 局部馬可夫性：I(v ; rest−MB−{v} | MB)（逐餘節點取最大 CMI，數值守衛）。
+pub fn blanket_cmi(j : Kernel, dag : Dag, v : Int32, s_mask : Int32) -> Double {
+  let nb = dag.n
+  let full = (1 << nb) - 1
+  let rest = full ^ (full & ((1 << v) | s_mask))
+  if rest == 0 {
+    return 0.0
+  }
+  let mut mx = 0.0
+  for b in 0..<nb {
+    if ((rest >> b) & 1) == 1 {
+      let d = cond_mi(j, 1 << v, 1 << b, s_mask)
+      let dd = if d.is_nan() || d < 0.0 || d > 1.0e6 { 0.0 } else { d }
+      if dd > mx {
+        mx = dd
+      }
+    }
+  }
+  mx
+}

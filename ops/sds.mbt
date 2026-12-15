@@ -33,21 +33,12 @@ pub fn kernel_pow(p : @markov.Kernel, k : Int32) -> @markov.Kernel {
 }
 
 ///|
-/// 核矩陣乘 C = A·B（n×n）。
+/// 核矩陣乘 C = A·B（n×n）：委派公理層 compose（A 在左 ⟹ compose(b, a)）。
 pub fn kernel_mul(a : @markov.Kernel, b : @markov.Kernel) -> @markov.Kernel {
-  let n = a.rows
-  if a.cols != n || b.rows != n || b.cols != n {
+  if a.cols != b.rows {
     abort("kernel_mul: shape mismatch")
   }
-  @markov.mk_kernel(n, n, fn(i, j) {
-    let mut s = 0.0
-    let mut r = 0
-    while r < n {
-      s = s + @markov.at(a, i, r) * @markov.at(b, r, j)
-      r = r + 1
-    }
-    s
-  })
+  @markov.compose(b, a)
 }
 
 ///|
