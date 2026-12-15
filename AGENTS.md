@@ -51,3 +51,19 @@ You can browse and install extra skills here:
   scientific computations), prefer assertion tests. You can use
   `moon coverage analyze > uncovered.log` to see which parts of your code are
   not covered by tests.
+
+## This repository (`markov`)
+
+- Packages: root (`markov`: Markov category axioms + eDSL), `optics/`, `fep/`, `sheaf/`,
+  `ops/`, `pipe/`, `cmd/main/` (theorem report, 139 entries), plus three auxiliary packages:
+  - `world/` — executable: 460-tick "model world × four mechanisms" simulation
+    (`moon run world`; deterministic, seed 42; expected `@@SUMMARY ticks=460 accept=6 abstain=13 colgen_ticks=9 colgen_cols=11 pipe_ok=460`).
+  - `probe/` — executable: diagnostic that replays the world RNG stream per phase.
+  - `lm/` — library: text front-end + language model layers (normalize, pre-tokenize,
+    BPE-2048+char, Arena embedding views, output projection, FEP decoder, pretraining);
+    tests in `lm/*_test.mbt`; demo `moon run lm/demo --release`; design notes in `lm/README.md`.
+- Gates used by CI: `moon check --deny-warn`, `moon fmt && git diff --exit-code`,
+  `moon test --target all`, `moon test --target all --release` (currently 275 tests per target).
+- Test IDs are theorem IDs (`T-lm-norm-1`, `T-cg-2`, ...); keep the naming when adding tests.
+- Comments/docs are written in Traditional Chinese; use `///|` block style and run
+  `moon info && moon fmt` last.

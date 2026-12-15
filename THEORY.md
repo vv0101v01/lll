@@ -547,6 +547,68 @@ cat5：`e_colgen`（#18）→ `edsl5_export() == 18`。
 總計 21+17+16+21+18 = 93。`cmd/main` 新增 5 條匯總定理
 T-zdd/T-cc/T-cg/T-enc/T-zc-6 → 139 條。
 
+## 30d. 第四輪擴充：語言模型層 `lm/`（文字前端＋LM 六模組，對話模板不建）
+
+> 檔案：`lm/norm.mbt`、`lm/bpe.mbt`、`lm/embed.mbt`、`lm/head.mbt`、`lm/decode.mbt`、
+> `lm/pretrain.mbt`、`lm/corpus_data.mbt`、`lm/demo/main.mbt`；設計文件 `lm/README.md`。
+
+### 30d.1 六模組與不變量
+
+- **① 正規化 `normalizeText`**（`norm.mbt`）：UTF-8 清理＋基礎標點正規化。
+  規則：智慧引號／破折號／省略號／中文標點→ASCII；全形 FF01–FF5E→ASCII 並小寫；
+  控制字元（除 `\t\n\r`）／C1／私用區／`FFFD·FEFF·200B–200F·00AD`／非字元丟棄；
+  空白統一為 `' '` 並摺疊、去頭尾；ASCII 大寫→小寫。回傳 `NormStats`（可審計）。
+  定理：T-lm-norm-1（標點）、T-lm-norm-2（全形）、T-lm-norm-3（丟棄/摺疊）、T-lm-norm-5（冪等）。
+- **② 預分詞 `preTokenize`**（`norm.mbt`）：詞字元（ASCII 英數／底線／非 CJK 標點區的
+  非 ASCII）連續成 piece，其餘字元（標點/空白）各為獨立 piece。
+  定理：T-lm-norm-4（三類 piece 不混類 ⇒ 合併不跨邊界）。
+- **③ BPE 2048＋字元**（`bpe.mbt`）：詞表＝字元表 C（排序唯一）＋M=2048 merges＋`<unk>`；
+  合併：重算配對頻次→取最大（平手 `(a,b)` 字典序）→賦 rank 與分數→全詞貪心套用；
+  分詞器：字元序列起始→反覆合併最小 rank 配對（輸出唯一）；`bpe_token_string` 遞迴展開。
+  定理：T-lm-bpe-1（展開一致＋分數表）、T-lm-bpe-2（編解碼來回＋unk）、
+  T-lm-bpe-3（邊界不黏）、T-lm-bpe-4（確定性）、T-lm-bpe-5（2048 上限＋字元排序）。
+- **④ 詞嵌入**（`embed.mbt`）：V×d 表以 `arena_alloc` 一次性配在 Arena 池（`TAG_ARENA`）；
+  單 token＝1×d `subkernel` 視圖與 `zrow` ZView（同一緩衝）；`physical_equal` 別名見證。
+  定理：T-lm-emb-1（Arena 別名＋zset 寫入回讀）、T-lm-emb-2（偏移 id·d、ZView.len=d）、
+  T-lm-emb-3（row 與 zview 逐元素一致）。
+- **⑤ 輸出投影**（`head.mbt`）：似然核 `likes[h]`（1×V，列隨機）＝軟門控計數＋`α·p1` 平滑；
+  投影 `likes_proj[h]`＝對殘差 `ln likes[h] − ln p1` 做加權嶺迴歸 `(EᵀWE+λI)w_h = EᵀWr_h`
+  （`@fep.solve_linear`），`zc_matmul_into` 算 `Z = E·Wᵀ`（H×V 寫進出緩衝），`softmax(Z+log p1)`；
+  對數機率 `@fep.e_logtab`（`mk_logtab(1e-6,1,4096)`）查表，驚奇度 `@fep.e_surprise`。
+  定理：T-lm-head-1（列隨機＋log_p1）、T-lm-head-2（投影忠實度）、
+  T-lm-head-3（logtab 誤差界＋surprisal＝−ln P＋混合歸一）。
+- **⑥ 解碼器**（`decode.mbt`）：bandit 主動推論＝cat3 Fep 實例；動作 a＝溫度列
+  τ∈{0.9,0.95,1.0,1.1,1.25}、`likes_a[h][o] ∝ likes[h][o]^(1/τ)`、pref＝unigram p1；
+  每步 `select_g`→`e_gfe`→`predict_out` Q 核→LCG 逆 CDF 採樣→mu := `gate(token)`。
+  一致性自檢：c1 Q 隨機；c2 `g_collapse_residual`（G＝E_Q[−ln ν]）；
+  c3 `g_decomp_residual`（G＝E[C]−E[A]）；c4 MC 2048 樣本經驗驚奇度 z-score < 5。
+  定理：T-lm-dec-1..5（形狀、c1–c3、MC、生成合法性、確定性）。
+- **預訓練管線**（`pretrain.mbt`）：語料→正規化→預分詞→BPE→unigram→PPMI（C=64 高頻上下文）
+  →LCG 決定性投影 ℝ^16→行列歸一→k-means（H=16，最遠點加權初始化）→軟門控 `gate`
+  →計數 `cnt[h][o]`→投影頭→驗證 NLL。定理：T-lm-pre-1..5。
+
+### 30d.2 實測（`moon run lm/demo --release`，wasm，`results/lm_demo.log`）
+
+| 指標 | 值 |
+|------|-----|
+| 語料 | 144602 chars（Alice in Wonderland，Gutenberg #11） |
+| 正規化後 | 143127 chars；62043 pieces；2705 unique |
+| 詞表 | 45 字元＋2048 merges＋unk = **2094** |
+| token / 壓縮 | 64708 tokens（2.21 chars/token） |
+| 驗證 NLL（後 20%） | unigram **4.112**／計數混合 **3.929**／投影混合 **3.965** |
+| 投影忠實度 | mean&#124;proj−cnt&#124; = 2.52e-4 |
+| 解碼一致性 | c1=true；c2=8.88e-16；c3=1.04e-13；c4（MC z）=1.75 |
+| 生成 120 token | g_mean=3.073、surp_mean=3.056、c2_max=4.44e-16 |
+| 執行時間 | 預訓練 2.8s（wasm release 全線 11s 含解碼） |
+
+### 30d.3 失敗與權衡（誠實記錄）
+
+1. `post_out` 貝氏濾波在長序列塌縮成 delta（第 60 步後只生成空白與引號）→ 改 `gate(token)` 編碼器回饋；
+2. 溫度帶過寬（0.6..1.8）時 argmin G 永遠選最尖銳列 → 收窄至 1.0 附近；
+3. 小樣本（1464 train tokens）計數似然略遜 unigram（3.83 vs 3.77）；12000 字元以上反超；
+4. 投影頭為低秩對數線性逼近（d=16），維持 NLL 但多樣性有限；
+5. 對話模板（項目 7）依指示暫不建。
+
 ## 31. 線路圖圖解（Mermaid）
 
 對應 §30 之線路圖操作元與跡公理；以 Mermaid 繪製（GitHub 原生渲染）。
@@ -672,7 +734,7 @@ CI 點黏合 A=bit0, B=bit1, C=bit2。
 
 ## 驗證策略（邏輯閉環自洽）
 
-- **黑盒**：57 個 `*_test.mbt`（根包 25 + `optics/` 9 + `fep/` 5 + `sheaf/` 8 + `ops/` 10 + `pipe/` 1，按定理域分檔），只走公開 API；
+- **黑盒**：63 個 `*_test.mbt`（根包 25 + `optics/` 9 + `fep/` 5 + `sheaf/` 8 + `ops/` 10 + `pipe/` 1 + `lm/` 6，按定理域分檔），只走公開 API；
   `check_close`/`check_kernel`（範疇1）、`check_close2`/`check_kernel2`（範疇2）、
   `close3`/`kernel3`（範疇3）、`close4`（範疇4）、`close5`（範疇5）；
 - **白盒**：`markov_wbtest.mbt`（遮罩工具、normalize、重寫輔助）；
@@ -681,6 +743,6 @@ CI 點黏合 A=bit0, B=bit1, C=bit2。
   T-zc-4/5；第三輪擴充 5：T-zdd/T-cc/T-cg/T-enc/T-zc-6 匯總條目）與測試 ID 對應，
   獨立實例重算，`moon run cmd/main` 一鍵復核；
 - **閘門**：`moon check --deny-warn`、`moon fmt`（CI diff 檢查）、
-  `moon test --target all` 與 `--release`（249/249 × 4 目標 × 2 profile）；
+  `moon test --target all` 與 `--release`（275/275 × 4 目標 × 2 profile）；
 - 數值：所有比較以 `|a−b| < eps`（eps = 1e-9）手動進行，避免 `Double ==`
   的 IEEE 語義（NaN ≠ NaN）。

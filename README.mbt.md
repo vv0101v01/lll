@@ -8,7 +8,7 @@ DMA、雙緩衝；範疇3：13 高階 + 3 底層——scratch、查表、半存�
 範疇4：18 高階 + 3 底層——BSR、髒標記局部影響域擴散、zero-copy 視圖；
 範疇5：14 高階 + 4 底層——SRAM 暫存器駐留、算子融合、Tile、PIM），
 並從可執行計算中推論出定理與算法——所有定理皆有測試與定理報告支撐
-（`moon check --deny-warn` 0 警告、`moon test --target all` 249/249（debug+release）、
+（`moon check --deny-warn` 0 警告、`moon test --target all` 275/275（debug+release）、
 `moon run cmd/main` 139/139 全綠）。
 
 第二輪擴充（eDSL +8 高階 + 2 底層，分配至既有範疇、不另開範疇）：
@@ -34,11 +34,29 @@ DMA、雙緩衝；範疇3：13 高階 + 3 底層——scratch、查表、半存�
 - eDSL：cat1 19→21（`zdd`、`cfactor`）、cat5 17→18（`e_colgen`）→ 總計
   21+17+16+21+18 = 93；`edsl_export()=21`、`edsl5_export()=18`。
 
+第四輪擴充（**語言模型層 `lm/`：文字前端＋ LM 六模組**，不改動範疇 eDSL，對話模板暫不建）：
+- ① `normalizeText`：輕量文字正規化（智慧引號／破折號／省略號／全形標點→ASCII、全形轉半形、
+  控制字元與 C1/私用區/零寬/BOM/FFFD 丟棄、空白統一與摺疊、ASCII 小寫），附統計 `NormStats`；
+- ② `preTokenize`：按空白與標點切開（詞／標點／空白三類 piece 不混類，子詞合併不跨邊界）；
+- ③ BPE 2048＋字元：`bpe_train`（頻次合併、平手字典序、確定性）、`bpe_tokenize`（最小 rank 貪心）、
+  `bpe_token_string` 展開、`bpe_score_table` 分數表——詞表 45 字元＋2048 merges＋unk＝2094；
+- ④ 詞嵌入：`embed_new/row/zview`——整個 V×d 表以 `arena_alloc` 配在 Arena 池上，
+  單 token 為 1×d `subkernel` 與 `ZView`（`physical_equal` 別名見證）；
+- ⑤ 輸出投影：`head_new`——計數似然＋軟門控、殘差加權嶺迴歸（`solve_linear`）＋
+  `zc_matmul_into` 算 `E·Wᵀ`、`@fep.e_logtab` 查表對數機率與 `@fep.e_surprise` 驚奇度；
+- ⑥ 解碼器：`decoder_new/generate`——`@fep.e_gfe`／`select_g` 選溫度動作、`predict_out` 取 Q 核、
+  LCG 逆 CDF 採樣、`gate(token)` 回饋；自帶一致性檢查（c1 隨機、c2/c3 塌縮/分解殘差、
+  c4 Monte Carlo z-score）——生成全程塌縮殘差 4.4e-16；
+- 預訓練管線 `lm_pretrain`：語料→正規化→預分詞→BPE→PPMI（C=64）→LCG 隨機投影 d=16→
+  k-means H=16→軟門控 gate→計數→投影頭→驗證 NLL（unigram 4.112／計數 3.929／投影 3.965）；
+- 內嵌語料 `corpus_data.mbt`：Alice in Wonderland（Gutenberg #11 公版）144602 chars；
+  執行 `moon run lm/demo --release` 全程 2.8s（wasm）；26 項測試（T-lm-norm/bpe/emb/head/dec/pre）。
+
 ## 快速開始
 
 ```bash
 moon check --deny-warn   # 靜態檢查（0 errors / 0 warnings）
-moon test --target all   # 249 項測試（黑盒 + 白盒 × 4 目標，debug + release）
+moon test --target all   # 275 項測試（黑盒 + 白盒 × 4 目標，debug + release）
 moon run cmd/main   # 定理報告：139 項可執行定理逐條 PASS/FAIL
 moon fmt      # 格式化（統一 moonfmt 排版）
 ```
@@ -214,6 +232,17 @@ moon fmt      # 格式化（統一 moonfmt 排版）
 | `iface.mbt` + `optics|fep|sheaf|ops/…/iface.mbt` | 五範疇接口：握手/黏合（`iface_glue`↔`iface_release`）+ eDSL 高階轉發 + 產生器 + 主序乘積編碼 |
 | `ops/lowlevel.mbt` | 底層五引擎整合（重寫/零拷貝/稀疏增量/數值加速/快取PIM）+ `ll_*`×15 歸一 |
 | `pipe/pipeline.mbt` | 雙向管線：push/pull/circulate/roundtrip、external_in/out、mesh_handshake |
+| `lm/norm.mbt` | ①文字正規化器＋②預分詞（詞/標點/空白三類 piece） |
+| `lm/bpe.mbt` | ③BPE 2048＋字元：詞表、合併規則/分數表、分詞器 |
+| `lm/embed.mbt` | ④詞嵌入：Arena 上的 V×d 視圖（Kernel 1×d / ZView） |
+| `lm/head.mbt` | ⑤輸出投影：計數似然＋嶺迴歸投影＋`e_logtab` 對數機率 |
+| `lm/decode.mbt` | ⑥解碼器：`e_gfe` 動作選擇＋Kernel 採樣＋一致性自檢 |
+| `lm/pretrain.mbt` | 預訓練管線：PPMI 嵌入→k-means 狀態→gate→head→NLL 評估 |
+| `lm/corpus_data.mbt` | 內嵌語料（Alice in Wonderland，144602 chars） |
+| `lm/demo/main.mbt` | LM 示範程式（`@@HEADER/@@PRETRAIN/@@VAL/@@SAMPLE/@@GEN`） |
+| `lm/README.md` | LM 層設計文件（六模組、自檢不變量、失敗與權衡） |
+| `world/` | 模型世界×四機制（第二輪任務）：`world.mbt` 生成環境、`model.mbt` θ/毯/反事實、`efe.mbt` EFE/列生成、`audit.mbt` 審計、`main.mbt` 460-tick 主迴圈 |
+| `probe/` | 診斷工具：重現 world RNG 流各階段統計量 |
 | `THEORY.md` | 數學結構、定理清單與編碼約定 |
 
 ## 架構圖（Mermaid）

@@ -1,0 +1,155 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "markov/lm"
+
+import {
+  "markov/fep",
+  "moonbitlang/core/hashmap",
+}
+
+// Values
+pub fn bpe_char_count(BpeModel) -> Int32
+
+pub fn bpe_encode_piece(BpeModel, String) -> Array[Int32]
+
+pub fn bpe_score_table(BpeModel, Int32) -> Array[(Int32, Int32, Int32, Int32)]
+
+pub fn bpe_token_string(BpeModel, Int32) -> String
+
+pub fn bpe_tokenize(BpeModel, String) -> Array[Int32]
+
+pub fn bpe_train(Array[String], Int32) -> BpeModel
+
+pub fn bpe_unk(BpeModel) -> Int32
+
+pub fn bpe_vocab(BpeModel) -> Int32
+
+pub fn corpus_raw() -> String
+
+pub fn decoder_consistency(Decoder, Array[Double]) -> (Bool, Double, Double, Double)
+
+pub fn decoder_generate(Decoder, Int32, Int32) -> (Array[Int32], Array[Int32], Double, Double, Double)
+
+pub fn decoder_new(Head, @markov.Kernel, Array[Double], Array[Double], UInt64) -> Decoder
+
+pub fn decoder_state_mu(Decoder, Int32) -> Array[Double]
+
+pub fn decoder_text(LmModel, Decoder, Int32, Int32) -> String
+
+pub fn embed_aliases_arena(Embed, @markov.Arena) -> Bool
+
+pub fn embed_elems(Embed) -> Int32
+
+pub fn embed_get(Embed, Int32, Int32) -> Double
+
+pub fn embed_new(@markov.Arena, Int32, Int32) -> Embed
+
+pub fn embed_row(Embed, Int32) -> @markov.Kernel
+
+pub fn embed_set(Embed, Int32, Int32, Double) -> Unit
+
+pub fn embed_set_row(Embed, Int32, Array[Double]) -> Unit
+
+pub fn embed_zview(Embed, Int32) -> @markov.ZView
+
+pub fn head_logprob(Head, Int32, Int32) -> Double
+
+pub fn head_logprob_tab(Head, Int32, Int32) -> Double
+
+pub fn head_mix(Head, Array[Double], Bool) -> Array[Double]
+
+pub fn head_new(Array[Array[Double]], Array[Double], @markov.Kernel, Double, Double) -> Head
+
+pub fn head_proj_fidelity(Head) -> Double
+
+pub fn head_surprisal(Head, Int32, Int32) -> Double
+
+pub fn lm_config_default() -> LmConfig
+
+pub fn lm_pretrain(String, LmConfig, @markov.Arena) -> LmModel
+
+pub fn lm_val_nll(LmModel, Int32, Int32) -> (Double, Int32)
+
+pub fn normalizeText(String) -> (String, NormStats)
+
+pub fn pieceClass(String) -> Int32
+
+pub fn preTokenize(String) -> Array[String]
+
+pub fn rng_new(UInt64) -> Rng
+
+pub fn rng_u01(Rng) -> Double
+
+// Errors
+
+// Types and methods
+pub(all) struct BpeModel {
+  chars : Array[Char]
+  char_id : @hashmap.HashMap[Char, Int32]
+  merges : Array[(Int32, Int32)]
+  scores : Array[Int32]
+  rank_of : @hashmap.HashMap[Int64, Int32]
+}
+
+pub(all) struct Decoder {
+  fep : @fep.Fep
+  hd : Head
+  temps : Array[Double]
+  gate : @markov.Kernel
+  mu0 : Array[Double]
+  rng : Rng
+}
+
+pub(all) struct Embed {
+  tab : @markov.Kernel
+  vocab : Int32
+  d : Int32
+}
+
+pub(all) struct Head {
+  w : Array[Double]
+  hsz : Int32
+  d : Int32
+  vocab : Int32
+  likes : Array[@markov.Kernel]
+  likes_proj : Array[@markov.Kernel]
+  log_p1 : Array[Double]
+  logtab : @fep.LogTab
+}
+
+pub(all) struct LmConfig {
+  n_merges : Int32
+  n_ctx : Int32
+  d : Int32
+  n_states : Int32
+  alpha : Double
+  tau : Double
+  ridge : Double
+  train_frac : Double
+}
+
+pub(all) struct LmModel {
+  bpe : BpeModel
+  tokens : Array[Int32]
+  emb : Embed
+  gate : @markov.Kernel
+  mu0 : Array[Double]
+  p1 : Array[Double]
+  head : Head
+  train_n : Int32
+  vocab : Int32
+}
+
+pub(all) struct NormStats {
+  dropped : Int32
+  spaces_collapsed : Int32
+  ascii_lowercased : Int32
+  mapped_punct : Int32
+}
+
+pub(all) struct Rng {
+  mut s : UInt64
+}
+
+// Type aliases
+
+// Traits
