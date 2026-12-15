@@ -1,0 +1,10 @@
+import {
+  "moonbitlang/core/math",
+  "markov",
+  "markov/fep",
+  "markov/ops",
+  "markov/sheaf",
+  "markov/pipe",
+}
+
+pkgtype(kind: "executable")
