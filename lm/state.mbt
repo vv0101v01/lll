@@ -35,6 +35,7 @@ pub(all) struct StateDyn {
   series : @ops.OpenSys // opsys_series(s1, s2)（2H 狀態）
   ab : @sheaf.Bsr // series.a 的 BSR（2H×2H）
   d2s : Double // (1−w₂) + w₂(1−ρ₂)
+  tt : Array[Double] // Tᵀ（H×H；供重建/多層堆疊共用）
   mut xf : Array[Double] // 快狀態 x₁（H）
   mut xs : Array[Double] // 慢狀態 x₂（H）
 }
@@ -114,6 +115,7 @@ pub fn state_dyn_new(
     series,
     ab,
     d2s,
+    tt,
     xf: zeros_v(h),
     xs: zeros_v(h),
   }
@@ -140,6 +142,7 @@ pub fn state_dyn_clone(d : StateDyn) -> StateDyn {
     series: d.series,
     ab: d.ab,
     d2s: d.d2s,
+    tt: d.tt,
     xf: Array::makei(d.hsz, fn(i) { d.xf[i] }),
     xs: Array::makei(d.hsz, fn(i) { d.xs[i] }),
   }

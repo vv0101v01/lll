@@ -60,10 +60,17 @@ You can browse and install extra skills here:
     (`moon run world`; deterministic, seed 42; expected `@@SUMMARY ticks=460 accept=6 abstain=13 colgen_ticks=9 colgen_cols=11 pipe_ok=460`).
   - `probe/` — executable: diagnostic that replays the world RNG stream per phase.
   - `lm/` — library: text front-end + language model layers (normalize, pre-tokenize,
-    BPE-2048+char, Arena embedding views, output projection, FEP decoder, pretraining);
-    tests in `lm/*_test.mbt`; demo `moon run lm/demo --release`; design notes in `lm/README.md`.
+    BPE-2048/8192+char, Arena embedding views, output projection, FEP decoder, pretraining;
+    round 5: surprise-gated Ssm5 with slot bank + residual stack, <think> loop,
+    online natural-gradient fast weights, incremental BPE-8192);
+    tests in `lm/*_test.mbt`; demo `moon run lm/demo --release` (v4) and
+    `moon run lm/demo5 --release` (v5); design notes in `lm/README.md`.
+  - `lm/corpus/` — library: gzip + async fs + utf8 corpus I/O (`load_gzip_text`, `exists`,
+    `size_of`); supported_targets wasm+native (uses experimental gzip package).
+  - `lm/train/` — executable: full round-5 pretraining runner on `lm/data/corpus.gz`
+    (80 Gutenberg books, ~77MB raw, 28.5MB gz): `moon run lm/train --release --target native`.
 - Gates used by CI: `moon check --deny-warn`, `moon fmt && git diff --exit-code`,
-  `moon test --target all`, `moon test --target all --release` (currently 288 tests per target).
+  `moon test --target all`, `moon test --target all --release` (currently 310 tests per target; wasm-gc/js 308 since corpus async IO is wasm+native only).
 - Test IDs are theorem IDs (`T-lm-norm-1`, `T-cg-2`, ...); keep the naming when adding tests.
 - Comments/docs are written in Traditional Chinese; use `///|` block style and run
   `moon info && moon fmt` last.

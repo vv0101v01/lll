@@ -639,6 +639,51 @@ T-zdd/T-cc/T-cg/T-enc/T-zc-6 → 139 條。
 - **測試**：lm 26→39 條（＋norm-6、bpe-6、state-1..4、head2-1..3、dec-6..7、pre-6..7）
   → 全套件 288 條（四後端 × debug/release 全綠）。
 
+### 30d.5 第五輪實作：驚奇度門控 SSM×槽庫、<think> 閉環、線上 NG、8192 BPE、大語料
+
+> 檔案（新）：`lm/ssm.mbt`、`lm/think.mbt`、`lm/online.mbt`、`lm/bpe_big.mbt`、`lm/pretrain5.mbt`、
+> `lm/corpus/{corpus.mbt,moon.pkg}`、`lm/demo5/main.mbt`、`lm/train/main.mbt`、`lm/data/corpus.gz`（80 本、28.5MB）；
+> （改）：`lm/decode.mbt`（SSM 解碼補丁：`decoder_new_ssm`）、`lm/state.mbt`。
+
+- **驚奇度門控 SSM（`Ssm5`）**：廢除固定遺忘因子。`s̄_t = ema·s̄_{t−1} + (1−ema)·surp_t`；
+  `g_t = σ((s̄_t − s0)/τ_s)`；`ρ_t = ρ_min + (ρ_max − ρ_min)(1 − g_t)`；
+  `surp_t = −ln Σ_h μ_{t−1}[h]·likes1[h][o_t]`（`@fep.e_surprise` 同式）。每層以 `state_step_rho`
+  （BSR matvec＋動態 ρ 修正）遞推；ρ_t ≡ ρ 時與 v4 逐位等價。
+- **慢層粗粒化槽庫**：π : {0..H−1} → {0..K−1}（`@ops.mk_partition`，k-means 最遠點分槽）；
+  商核 Ḡ = `@ops.coarsen_kernel`；缺陷 r = `@ops.e_coarsen`；每步 z = π_*(μ)、m ← λ·m + (1−λ)·z、
+  z' = m·Ḡ、lift[h] = z'[π(h)]/|π(h)|、μ ← (1−w_slot)·μ + w_slot·lift。
+- **多層 BSR 殘差堆疊**（ResNet 式）：`h_l = state_step_rho(layer_l, z_l, ρ_t)`、`r_l = h_l − z_l`、
+  `acc += r_l`（`@fep.e_scratch` 就地）、`z_{l+1} ← h_l`（下一層輸入＝前一層輸出，非負）；
+  `μ = normalize(acc)`；∑r_l 有界（|r_l|₁ ≤ 2）。L=1、w_slot=0 退化為 v4。
+  ⚠ 首版把 signed 差分 `z_{l+1}=r_l` 饋入下一層 → 殘差爆炸 6e8；修正後 res_mean≈0.02–0.06。
+- **`<think>` 主動推理閉環**（world 四機制移植）：多步規劃（active-set 切片 e_gfe 動作 a = 溫度列、
+  受限母 LP `@ops.cg_solve`＋定價 `@ops.e_colgen` 憑證）／矛盾偵測（sheaf 滑動視窗殘差 ∨ 層塌縮殘差）／
+  矛盾回溯（回溯點 jmax＝殘差 argmax；反事實餘量 margin = ln p(o_alt) − ln p(o_chosen) → accept/abstain）。
+- **推理期線上自然梯度**（`OnlineNg`，快權重 ΔW）：`p_h(o) = softmax_o((W_h+ΔW_h)·e_o + ln p1[o])`；
+  `g_h = (1/mass)·Eᵀ(p̄−t̄)`；`F_h = Eᵀ diag(p̄|top-Kf) E − (Eᵀp̄)(Eᵀp̄)ᵀ + damp·I`；
+  `@fep.sypack_pack` 上三角＋CG（`@fep.e_sypack`）解 `F_h Δ = g_h`；`ΔW ← ΔW − lr·Δ`。
+- **增量 BPE 8192**：`bpe_word_freq`（串流計頻，迭代器＋pushback；不展開 Char 陣列）→
+  `bpe_train_freq`（自寫最大堆＋配對計數 f·m 遞減/加新，與 v4 `bpe_train` 等價 T-lm-bpebig-1）→
+  `bpe_encode_prefix`（嚴格截斷）。⚠ 大語料 `to_array()`（75.8M 字元 ≈300MB）曾 OOM，全部改串流。
+- **語料 I/O**：`lm/corpus` 套件（`load_gzip_text`/`exists`/`size_of`；async fs＋gzip＋utf8；
+  `options allow-experimental-packages`）＋`lm/data/corpus.gz`（80 本 Gutenberg、raw 77.1MB；
+  每本 `***** BOOK <id> START/END *****` 標記）＋`corpus_manifest.txt`。
+- **第五輪實測 1 — Alice（`moon run lm/demo5 --release --target native`）**：
+  vocab=2099、tokens=64708、L=2、K=16、w_slot=0.05；NLL unigram 4.1120／計數 3.4939／投影 3.6079；
+  退化配置（L=1、K=0、ρ 固定 0.1）**3.475348065039075 與 v4 逐位相等**；mean_rho=0.1275、ssm_res_mean=0.0309；
+  解碼 c1=true c2=8.9e-16 c3=4.9e-15 c4=1.93；生成 120 token：g_mean=2.648、surp_mean=2.861；
+  `<think>`：accept=2、backtracks=2、lp_gap=0；線上 NG 3 步：3.5751→3.2898（Δ=0.2853、cg_resid=1.9e-11）；
+  eDSL 見證：coarsen=0.9915、sypack=0、bsr=2.2e-16、odsys=1.4e-17、zview=0、colgen_gap=0。
+- **第五輪實測 2 — 大語料（`moon run lm/train --release --target native`，`/home/user/results/lm5_train.log`）**：
+  80 本 75,785,887 chars → BPE 8192（vocab=8349）→ tokens=2,000,000（train 1,600,000）；
+  d=128、H=256、L=2、K=16；t_blocks=234（t_saves=true）；NLL（stride 16，399,999 樣本）
+  unigram 4.7232／**計數 3.8782**／投影 4.2540；mean_rho=0.0864、ssm_res_mean=0.0239、slot_defect=0.9846；
+  解碼 c1=true c2=4.4e-16 c3=2.2e-15 c4=1.99；生成 g_mean=3.161、surp_mean=3.652、floods=0；
+  `<think>` accept=3、backtracks=3、res_max=0.0518；線上 NG 3 步 4.1724→3.5004（Δ=0.6719）；
+  預訓練 382s（全線 483s）。
+- **測試**：lm 39→**59 條**（＋ssm 6、think 4、online 4、bpebig 3、p5 3）＋新套件 `lm/corpus` 2 條
+  ＝61（`-p lm`）；全套件 **310**（wasm/native；wasm-gc/js 不含 corpus 為 308）四後端 × debug/release 全綠。
+
 ## 31. 線路圖圖解（Mermaid）
 
 對應 §30 之線路圖操作元與跡公理；以 Mermaid 繪製（GitHub 原生渲染）。
@@ -773,6 +818,6 @@ CI 點黏合 A=bit0, B=bit1, C=bit2。
   T-zc-4/5；第三輪擴充 5：T-zdd/T-cc/T-cg/T-enc/T-zc-6 匯總條目）與測試 ID 對應，
   獨立實例重算，`moon run cmd/main` 一鍵復核；
 - **閘門**：`moon check --deny-warn`、`moon fmt`（CI diff 檢查）、
-  `moon test --target all` 與 `--release`（288/288 × 4 目標 × 2 profile）；
+  `moon test --target all` 與 `--release`（310/310 × 4 目標 × 2 profile；wasm-gc/js 308）；
 - 數值：所有比較以 `|a−b| < eps`（eps = 1e-9）手動進行，避免 `Double ==`
   的 IEEE 語義（NaN ≠ NaN）。

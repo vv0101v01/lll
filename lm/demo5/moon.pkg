@@ -1,0 +1,7 @@
+import {
+  "moonbitlang/core/env",
+  "markov",
+  "markov/lm",
+}
+
+pkgtype(kind: "executable")

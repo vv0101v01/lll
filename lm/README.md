@@ -1,4 +1,4 @@
-# lm — 文字前端＋語言模型層（第四輪：多詞上下文狀態）
+# lm — 文字前端＋語言模型層（第五輪：驚奇度門控 SSM×槽庫、<think> 閉環、線上 NG、8192 BPE）
 
 > 本套件在 `markov` 模組內，依賴根套件（Kernel/Arena/ZView/zc_*）、`fep`、`ops`、`sheaf`。
 > 全部程式以 MoonBit 方塊式 `///|` 風格撰寫；不引入任何外部套件（僅 core math/hashmap/env）。
@@ -18,6 +18,13 @@
 | 預訓練管線 | `pretrain.mbt` | `lm_pretrain`：語料→BPE→PPMI 嵌入→k-means（H=256）→gate→T 過渡核→狀態→head2 | 整線 |
 | 內嵌語料 | `corpus_data.mbt` | Alice in Wonderland（Gutenberg #11 公版）全文 144602 chars | 資料 |
 | 示範程式 | `demo/main.mbt` | 跑整線並輸出 `@@HEADER/@@PRETRAIN/@@SPECIAL/@@VAL/@@FIDELITY/@@STATE/@@CONSIST/@@SAMPLE/@@GEN/@@WINDOW` | 展示 |
+| 驚奇度門控 SSM | `ssm.mbt` | `Ssm5`：動態 ρ（驚奇門控）＋L 層 BSR 殘差堆疊＋慢層粗粒化槽庫（`@ops.e_coarsen`） | ⑤-1..3 |
+| `<think>` 閉環 | `think.mbt` | 多步規劃＋矛盾偵測＋回溯（accept/abstain）＋列生成憑證（`@ops.e_colgen`） | ⑤-4 |
+| 線上自然梯度 | `online.mbt` | `OnlineNg`：`@fep.sypack_pack`/`@fep.e_sypack`＋CG 快權重 ΔW（推理期適應） | ⑤-5 |
+| 增量 BPE（8192） | `bpe_big.mbt` | `bpe_word_freq`（串流計頻）、`bpe_train_freq`（最大堆增量合併）、`bpe_encode_prefix`（串流編碼） | ⑤-6 |
+| 語料 I/O | `corpus/corpus.mbt` | gzip＋async fs＋utf8；`lm/data/corpus.gz`（80 本 Gutenberg、77MB 解壓） | ⑤-7 |
+| 第五輪預訓練 | `pretrain5.mbt` | `Lm5Config`/`lm5_pretrain`/`lm5_val_nll`/`lm5_online_context_adapt`/`lm5_edsl_witness` | 整線 |
+| 第五輪示範／訓練 | `demo5/main.mbt`、`train/main.mbt` | Alice 全線演示（`@@HEADER/@@PRETRAIN5/...`）；大語料 runner（`moon run lm/train --release --target native`） | 展示 |
 
 ## 設計要點（第四輪）
 
@@ -112,6 +119,98 @@ jitter 平手破除 `((v·131+h·17)%997)·1e-9`，**首中心取最高頻非零
 active-set 切片（k=16×K=256×5 動作）`select_g+e_gfe` 100 次 602ms（≈6ms/步，快 20×）；
 BSR 稀疏 matvec 100 次 1ms；全詞表混合+exp 100 次 3ms。
 
+## 設計要點（第五輪）
+
+### ⑧ 驚奇度門控 SSM（`ssm.mbt`）
+把第四輪的固定遺忘因子升級為三層結構 `Ssm5`：
+1. **驚奇度門控（動態 ρ）**：`s̄_t = ema·s̄_{t−1} + (1−ema)·surp_t`；`g_t = σ((s̄_t − s0)/τ_s)`；
+   `ρ_t = ρ_min + (ρ_max − ρ_min)(1 − g_t)`（高驚奇 → 門開 → 遺忘加快）。
+   `surp_t = −ln Σ_h μ_{t−1}[h]·likes1[h][o_t]`（教師 head1；`@fep.e_surprise` 同式）。
+   每層狀態以 `state_step_rho`（BSR 稀疏 matvec＋動態 ρ 修正）遞推；ρ_t ≡ ρ 時與 v4 `state_step`
+   逐位等價（T-lm-ssm-2）。
+2. **慢層粗粒化槽庫（SlotBank）**：分割 π : {0..H−1} → {0..K−1}（`@ops.mk_partition`，k-means 最遠點分槽）、
+   商核 Ḡ = `@ops.coarsen_kernel(T, π)`、缺陷 r = `@ops.e_coarsen(T, π)`（lumpability 審計）；
+   每步 z = π_*(μ) → 駐留 m ← λ·m + (1−λ)·z → z' = m·Ḡ → lift[h] = z'[π(h)]/|π(h)| →
+   μ ← (1−w_slot)·μ + w_slot·lift。
+3. **多層 BSR 殘差堆疊（ResNet 式）**：`z₁=u；acc=u`；逐層 `h_l = state_step_rho(layer_l, z_l, ρ_t)`、
+   `r_l = h_l − z_l`、`acc += r_l`（`@fep.e_scratch` 就地）、`z_{l+1} ← h_l`；
+   `μ = normalize(acc)`；∑r_l 有界（|r_l|₁ ≤ 2）。L=1、w_slot=0 時退化為單層（與 v4 等價）。
+   ⚠ 第一版把 `z_{l+1}=r_l`（signed 差分）饋入下一層 → 殘差爆炸（6e8）；改「下一層輸入＝前一層輸出」後有界（~0.02–0.06）。
+
+### ⑨ `<think>` 主動推理閉環（`think.mbt`）
+world/ 四機制移植進 LM 思考段：
+- **多步規劃**：每步 active-set 切片 Fep（top-16 狀態×top-256 token），動作 a = 溫度列（temps），
+  `G(a) = @fep.e_gfe`；受限母問題 LP（`@ops.cg_solve`）＋定價列生成憑證（`@ops.e_colgen`）。
+- **矛盾偵測**：sheaf 滑動視窗殘差（`@sheaf.fn_restrict`/`fn_eq`）∨ 層殘差（`@fep.e_gfe` 塌縮殘差 > τ_layer）；
+  連續 persist 步超標 ⇒ 觸發回溯。
+- **矛盾回溯**：回溯點 jmax = 殘差歷史視窗 argmax；反事實餘量 margin = ln p(o_alt) − ln p(o_chosen)；
+  margin > τ_attr ⇒ accept（截斷、還原 `DecSnap`、強制大步替代）；否則 abstain。
+
+### ⑩ 推理期線上自然梯度（`online.mbt`）
+`OnlineNg`：`p_h(o) = softmax_o((W_h + ΔW_h)·e_o + ln p1[o])`（投影似然＋快權重 ΔW，零初始化）；
+每步對質量最大 n_cal 狀態 h：`g_h = (1/mass)·Eᵀ(p̄ − t̄)`、
+`F_h = Eᵀ diag(p̄|top-Kf) E − (Eᵀp̄)(Eᵀp̄)ᵀ + damp·I` → `@fep.sypack_pack` 上三角打包 →
+CG（`@fep.e_sypack` packed matvec）解 `F_h Δ = g_h` → `ΔW_h ← ΔW_h − lr·Δ`。
+`online_new_for_model5`/`lm5_online_context_adapt(m, ol, ctx, steps)` 一鍵端到端。
+
+### ⑪ 增量 BPE（8192）與大語料（`bpe_big.mbt`、`corpus/`、`train/`）
+- **串流計頻**：`bpe_word_freq(corpus)`（迭代器＋pushback 特殊 token 比對，不展開 Char 陣列）→
+  `HashMap[String,Int32]`；3024 萬 piece、10.5 萬唯一詞。
+- **增量合併**：`bpe_train_freq(wfreq, 8192)`：最大堆（自寫 binary heap，lazy 驗證）＋
+  配對計數表按出現次數 f·m 遞減/加新；與 v4 `bpe_train` 等價（T-lm-bpebig-1）。
+- **串流編碼**：`bpe_encode_prefix(corpus, b, max_tokens)` 嚴格截斷。
+- **語料**：`lm/data/corpus.gz`（80 本 Gutenberg、gzip 28.5MB／解壓 77.1MB；每本 `***** BOOK <id> START/END *****` 標記；
+  `corpus_manifest.txt` 80 筆）；`lm/corpus` 套件提供 `load_gzip_text`/`exists`/`size_of`（async fs＋gzip＋utf8）。
+- ⚠ 大語料記憶體：`to_array()` 展開 75.8M 字元（≈300MB）曾致 OOM；全部改串流迭代。
+  另 `lm5_val_nll` mode 0（unigram）改為直接掃描（不建 μ 序列）；狀態模式建議 stride≥16
+  （stride=1×400k val tokens×256 維 ≈ 819MB）。
+
+## 實測（第五輪）
+
+### Alice 小語料（`moon run lm/demo5 --release --target native`，`/home/user/results/lm_demo5_native.log`）
+
+| 指標 | v4（第四輪） | **v5（第五輪，demo5）** |
+|------|-------------|--------------------------|
+| 詞表 | 2099 | 2099（demo5 以 n_merges=2048 上限） |
+| 驗證 NLL unigram | 4.1120 | 4.1120 |
+| 驗證 NLL 計數（Ssm5 L=2/K=16/w=0.05） | 3.4753（v4 StateDyn） | 3.4939 |
+| 驗證 NLL 投影 | 3.6041 | 3.6079 |
+| 退化配置（L=1、K=0、ρ 固定 0.1） | — | **3.475348065039075（與 v4 逐位相等，T-lm-p5-1）** |
+| mean_rho（動態） | 固定 0.1 | 0.1275 |
+| 層殘差均值 ssm_res_mean | — | 0.0309 |
+| 槽缺陷 slot_defect | — | 0.9915（e_coarsen 一致） |
+| 解碼一致性 c1..c4 | true／8.9e-16／2.2e-15／1.91 | true／8.9e-16／4.9e-15／1.93 |
+| 生成 120 token g_mean／surp | 2.679／3.055 | 2.648／2.861（penalties=3、floods=0） |
+| `<think>` 規劃 | — | accept=2、backtracks=2、res_max=0.0467、lp_gap=0 |
+| 線上 NG（3 步） | — | loss 3.5751 → 3.2898（Δ=0.2853，cg_resid=1.9e-11） |
+| eDSL 見證 | — | coarsen=0.9915、sypack=0、bsr=2.2e-16、odsys=1.4e-17、zview=0、colgen_gap=0 |
+| 執行時間 | 預訓練 24.3s | 預訓練 9.8s（native release 全線 34.5s） |
+
+掃描（Alice、w_slot/L 取捨）：L1-K0-fixed: 3.47535（＝v4）；L1-K0-dyn: 3.47822；L2-K0-dyn: 3.49214；
+L4-K0-dyn: 3.52199；L2-K16-w.25: 3.56427；L2-K16-w.05: 3.49386；L2-K16-w.02: 3.48776；L1-K16-w.25: 3.54806。
+→ L（多層）與槽都會輕微加 NLL；取 **L=2、K=16、w_slot=0.05** 為折衷（機制在、代價 <0.02 nats）。
+
+### 大語料預訓練（`moon run lm/train --release --target native`，`/home/user/results/lm5_train.log`）
+
+| 指標 | 值 |
+|------|----|
+| 語料 | 80 本 Gutenberg：75,785,887 chars（gzip 28.5MB → 解壓 77.1MB） |
+| BPE | 8192 merges（3014 萬 piece、10.5 萬唯一詞；vocab=8349） |
+| tokens／train_n | 2,000,000／1,600,000（`bpe_encode_prefix` 截斷，前 471 萬 chars） |
+| 模型 | d=128、H=256、L=2 層、K=16 槽、bs=8（234 塊，t_saves=true） |
+| 驗證 NLL（stride 16；399,999 樣本） | unigram 4.7232／**計數 3.8782**／投影 4.2540 |
+| mean_rho／ssm_res_mean／slot_defect | 0.0864／0.0239／0.9846 |
+| 解碼 c1..c4 | true／4.4e-16／2.2e-15／1.99 |
+| 生成 120 token | g_mean=3.161、surp_mean=3.652、penalties=2、floods=0 |
+| `<think>` | accept=3、backtracks=3、res_max=0.0518、lp_gap=0 |
+| 線上 NG（3 步） | 4.1724 → 3.5004（Δ=0.6719，cg_resid=2.4e-8） |
+| eDSL 見證 | coarsen=0.9846、sypack=0、bsr=4.4e-16、odsys=1.4e-17、zview=0、colgen_gap=0 |
+| 時間 | 預訓練 382s（全線 483s；native release） |
+
+**與 v4 對照**：v4 基準（Alice、2K BPE、d=128/H=256、v4 StateDyn）count NLL 3.4753；
+v5 在 80 本語料、8192 BPE、Ssm5（L=2＋槽）下 count NLL 3.8782；注意語料/詞表不同。
+同語料同詞表的嚴格對照是退化等價（T-lm-p5-1）：L=1、無槽、ρ 固定時與 v4 逐位相等。
+
 ## 失敗與權衡（誠實記錄）
 
 1. `post_out` 貝氏濾波在長序列塌縮成 delta → 改編碼器回饋（v1 起）；
@@ -125,7 +224,7 @@ BSR 稀疏 matvec 100 次 1ms；全詞表混合+exp 100 次 3ms。
 8. 全量 e_gfe 太慢（125ms/步）→ active-set 切片（top-16 狀態×top-256 token）；
 9. 對話模板（項目 7）依指示暫不建。
 
-## 測試清單（39 條）
+## 測試清單（lm 59 ＋ lm/corpus 2 ＝ 61 條）
 
 | 檔案 | 條數 | 內容 |
 |------|------|------|
@@ -137,3 +236,9 @@ BSR 稀疏 matvec 100 次 1ms；全詞表混合+exp 100 次 3ms。
 | `state_test.mbt` | 4 | T-lm-state-1..4（串聯等價、BSR 等價、遺忘歸一、決定性） |
 | `decode_test.mbt` | 7 | T-lm-dec-1..7（含 dec-6 sheaf 視窗、dec-7 leaky 記憶） |
 | `pretrain_test.mbt` | 7 | T-lm-pre-1..7（含 pre-6 特殊進詞表、pre-7 動力學審計） |
+| `ssm_test.mbt` | 6 | T-lm-ssm-1..6（動態 ρ 單調、靜態極限、L=1 退化、槽庫缺陷、k-means 分槽、zero-copy 審計） |
+| `think_test.mbt` | 4 | T-lm-think-1..4（規劃長度、矛盾回溯、決定性、colgen 憑證） |
+| `online_test.mbt` | 4 | T-lm-online-1..4（適應下降、sypack/CG 等值、零步不動、上下文編碼） |
+| `bpe_big_test.mbt` | 3 | T-lm-bpebig-1..3（與 v4 等價、串流頻次 = 預分詞、8192 截斷＋roundtrip） |
+| `pretrain5_test.mbt` | 3 | T-lm-p5-1..3（退化等價、機制審計、詞表與截斷） |
+| `corpus/corpus_test.mbt` | 2 | T-lm-corpus-1..2（sample.gz 讀取、缺檔抛錯） |

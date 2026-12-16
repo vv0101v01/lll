@@ -49,6 +49,19 @@ pub(all) struct Decoder {
   mut floods : Int32 // 視窗殘差 ≥ 1 的次數（週期 1）
   k_active : Int32 // active-set 狀態數（0 = 全量）
   k_tokens : Int32 // active-set 結果數（0 = 全量）
+  mut ssm : Ssm5? // 第五輪：驚奇度門控 SSM（Some 時取代 stdyn 遞推）
+  mut mu_cur : Array[Double] // 當前狀態分佈（供驚奇度評估）
+}
+
+///|
+/// 解碼器狀態快照（<think> 回溯用）。
+pub(all) struct DecSnap {
+  mu : Array[Double]
+  xf : Array[Double]
+  xs : Array[Double]
+  ssm : Ssm5?
+  ring : Array[Int32]
+  ring_len : Int32
 }
 
 ///|
@@ -133,6 +146,8 @@ pub fn decoder_new_dyn(
     floods: 0,
     k_active,
     k_tokens,
+    ssm: None,
+    mu_cur: Array::makei(hs, fn(i) { mu0[i] }),
   }
 }
 
@@ -156,16 +171,115 @@ pub fn decoder_gate_vec(dc : Decoder, tok : Int32) -> Array[Double] {
 
 ///|
 /// 狀態遞推一步：u = gate(tok) → μ（leaky＋級聯＋過渡回饋）。
-/// （第四輪：取代 v2 的「mu := gate(token)」；有遺忘因子。）
+/// 第五輪：若 dc.ssm 存在，改以驚奇度門控 SSM（多層堆疊＋槽庫）遞推；
+/// 驚奇度 surp = −ln Σ_h μ_cur[h]·likes[h][tok]（@fep.e_surprise 同式）。
 pub fn decoder_state_mu(dc : Decoder, tok : Int32) -> Array[Double] {
   let u = decoder_gate_vec(dc, tok)
-  state_step(dc.stdyn, u)
+  match dc.ssm {
+    Some(s) => {
+      let hs = dc.hd.hsz
+      let mut p = 0.0
+      for h in 0..<hs {
+        let mh = dc.mu_cur[h]
+        if mh > 0.0 {
+          p = p + mh * @markov.at(dc.hd.likes[h], 0, tok)
+        }
+      }
+      let surp = -@math.ln(if p > 1.0e-300 { p } else { 1.0e-300 })
+      let mu = ssm5_step(s, u, surp)
+      dc.mu_cur = Array::makei(hs, fn(i) { mu[i] })
+      mu
+    }
+    None => {
+      let mu = state_step(dc.stdyn, u)
+      dc.mu_cur = Array::makei(dc.hd.hsz, fn(i) { mu[i] })
+      mu
+    }
+  }
+}
+
+///|
+/// 以驚奇度門控 SSM 建解碼器（第五輪）：取代固定 leaky 的 stdyn 遞推。
+pub fn decoder_new_ssm(
+  hd : Head,
+  gate : @markov.Kernel,
+  mu0 : Array[Double],
+  temps : Array[Double],
+  seed : UInt64,
+  ssm : Ssm5,
+  k_active : Int32,
+  k_tokens : Int32,
+) -> Decoder {
+  let sd = state_dyn_plain(hd.hsz, 0.1, 0.1)
+  let dc = decoder_new_dyn(hd, gate, mu0, temps, seed, sd, k_active, k_tokens)
+  dc.ssm = Some(ssm)
+  dc
+}
+
+///|
+/// 狀態快照：捕獲 μ、stdyn 快慢狀態、SSM 克隆、表面視窗（回溯還原用）。
+pub fn decoder_snapshot(dc : Decoder, mu : Array[Double]) -> DecSnap {
+  let hs = dc.hd.hsz
+  DecSnap::{
+    mu: Array::makei(hs, fn(i) { mu[i] }),
+    xf: Array::makei(hs, fn(i) { dc.stdyn.xf[i] }),
+    xs: Array::makei(hs, fn(i) { dc.stdyn.xs[i] }),
+    ssm: match dc.ssm {
+      Some(s) => Some(ssm5_clone(s))
+      None => None
+    },
+    ring: Array::makei(dc.ring.length(), fn(i) { dc.ring[i] }),
+    ring_len: dc.ring_len,
+  }
+}
+
+///|
+/// 狀態還原：把快照寫回解碼器（ssm 以克隆還原，避免別名共享）。
+pub fn decoder_restore(dc : Decoder, sn : DecSnap) -> Unit {
+  let hs = dc.hd.hsz
+  for i in 0..<hs {
+    dc.stdyn.xf[i] = sn.xf[i]
+    dc.stdyn.xs[i] = sn.xs[i]
+    dc.mu_cur[i] = sn.mu[i]
+  }
+  match sn.ssm {
+    Some(s) => dc.ssm = Some(ssm5_clone(s))
+    None => dc.ssm = None
+  }
+  for i in 0..<dc.ring.length() {
+    dc.ring[i] = if i < sn.ring.length() { sn.ring[i] } else { 0 }
+  }
+  dc.ring_len = sn.ring_len
+}
+
+///|
+/// 層殘差（第五輪）：SSM 路徑 = ssm.last_res（½‖acc − u‖₁，層殘差能量）；
+/// 舊路徑 = ½‖xf − xs‖₁（快慢層分歧）。
+pub fn decoder_layer_residual(dc : Decoder) -> Double {
+  match dc.ssm {
+    Some(s) => s.last_res
+    None => {
+      let hs = dc.hd.hsz
+      let mut d = 0.0
+      for i in 0..<hs {
+        d = d + (dc.stdyn.xf[i] - dc.stdyn.xs[i]).abs()
+      }
+      d * 0.5
+    }
+  }
 }
 
 ///|
 /// 重設解碼器狀態（dyn 狀態、sheaf 視窗與計數）。
 pub fn decoder_reset(dc : Decoder) -> Unit {
   state_reset(dc.stdyn)
+  match dc.ssm {
+    Some(s) => ssm5_reset(s)
+    None => ()
+  }
+  for i in 0..<dc.hd.hsz {
+    dc.mu_cur[i] = dc.mu0[i]
+  }
   dc.ring_len = 0
   dc.penalties = 0
   dc.floods = 0

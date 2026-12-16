@@ -8,7 +8,7 @@ DMA、雙緩衝；範疇3：13 高階 + 3 底層——scratch、查表、半存�
 範疇4：18 高階 + 3 底層——BSR、髒標記局部影響域擴散、zero-copy 視圖；
 範疇5：14 高階 + 4 底層——SRAM 暫存器駐留、算子融合、Tile、PIM），
 並從可執行計算中推論出定理與算法——所有定理皆有測試與定理報告支撐
-（`moon check --deny-warn` 0 警告、`moon test --target all` 288/288（debug+release）、
+（`moon check --deny-warn` 0 警告、`moon test --target all` 310/310（debug+release；wasm-gc/js 308）、
 `moon run cmd/main` 139/139 全綠）。
 
 第二輪擴充（eDSL +8 高階 + 2 底層，分配至既有範疇、不另開範疇）：
@@ -79,11 +79,32 @@ DMA、雙緩衝；範疇3：13 高階 + 3 底層——scratch、查表、半存�
   生成 120 token：g_mean=2.679、surp_mean=3.055、penalties=2、floods=0；
   lm 測試 26→**39 條**（＋norm-6、bpe-6、state-1..4、head2-1..3、dec-6..7、pre-6..7）→ 全套件 288。
 
+第五輪擴充（`lm/` 驚奇度門控 SSM×槽庫、<think> 閉環、線上 NG、8192 BPE、大語料）：
+- **驚奇度門控 SSM**（`lm/ssm.mbt`）：`Ssm5`：動態遺忘 `ρ_t = ρ_min + (ρ_max−ρ_min)(1−σ((s̄_t−s0)/τ_s))`
+  （`s̄` 驚奇度 EMA；`surp = −ln Σ μ·likes`＝`@fep.e_surprise`）＋ L 層 BSR 殘差堆疊（ResNet 式，
+  `@fep.e_scratch` 就地累加）＋慢層粗粒化槽庫（`@ops.coarsen_kernel`/`@ops.e_coarsen`，`@markov.pushforward`）；
+- **`<think>` 主動推理閉環**（`lm/think.mbt`）：多步規劃（切片 e_gfe×溫度動作＋`@ops.cg_solve` LP＋
+  `@ops.e_colgen` 定價憑證）＋矛盾偵測（sheaf 滑窗 ∨ 層塌縮殘差）＋回溯（accept/abstain，反事實餘量）；
+- **推理期線上自然梯度**（`lm/online.mbt`）：快權重 ΔW；`@fep.sypack_pack`＋`@fep.e_sypack`＋CG
+  （`g=Eᵀ(p̄−t̄)`、`F=Eᵀ diag(p̄|topKf) E − mmᵀ + damp·I`）；
+- **增量 BPE 8192**（`lm/bpe_big.mbt`）：`bpe_word_freq`（串流計頻）＋`bpe_train_freq`（最大堆增量）＋
+  `bpe_encode_prefix`（串流截斷）；與 v4 `bpe_train` 等價（T-lm-bpebig-1）；
+- **語料 I/O**（`lm/corpus/`）：`load_gzip_text`（async fs＋gzip＋utf8）；`lm/data/corpus.gz`
+  （80 本 Gutenberg、77.1MB 解壓、gzip 28.5MB）；`lm/train` executable runner；
+- **第五輪實測**：Alice（demo5）：v4 逐位退化等價 3.475348065039075（L=1/K=0/ρ 固定）；
+  L=2、K=16、w_slot=0.05 → 計數 NLL 3.4939、投影 3.6079、mean_rho=0.1275、ssm_res_mean=0.0309；
+  `<think>` accept=2 backtracks=2 lp_gap=0；線上 NG 3 步 Δ=0.2853（cg_resid 1.9e-11）；
+  eDSL 見證 sypack=0、bsr=2.2e-16、odsys=1.4e-17、zview=0、colgen_gap=0。
+  大語料（lm/train，native release）：75.8M chars → BPE 8192 → 2M tokens → 計數 NLL **3.8782**
+  （stride 16）、投影 4.2540、unigram 4.7232；L=2/K=16、234 塊（t_saves=true）、mean_rho=0.0864；
+  線上 NG 4.1724→3.5004（Δ=0.6719）；預訓練 382s。
+  lm 測試 39→**59 條**＋`lm/corpus` 2 條＝61；全套件 **310**（wasm/native；wasm-gc/js 308）。
+
 ## 快速開始
 
 ```bash
 moon check --deny-warn   # 靜態檢查（0 errors / 0 warnings）
-moon test --target all   # 288 項測試（黑盒 + 白盒 × 4 目標，debug + release）
+moon test --target all   # 310 項測試（黑盒 + 白盒 × 4 目標，debug + release；wasm-gc/js 308）
 moon run cmd/main   # 定理報告：139 項可執行定理逐條 PASS/FAIL
 moon fmt      # 格式化（統一 moonfmt 排版）
 ```
