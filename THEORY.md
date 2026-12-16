@@ -609,6 +609,36 @@ T-zdd/T-cc/T-cg/T-enc/T-zc-6 → 139 條。
 4. 投影頭為低秩對數線性逼近（d=16），維持 NLL 但多樣性有限；
 5. 對話模板（項目 7）依指示暫不建。
 
+### 30d.4 第四輪實作：多詞上下文狀態、容量、sheaf 視窗、特殊 token
+
+> 檔案：`lm/state.mbt`（新）、`lm/head2.mbt`（新）、`lm/norm.mbt`/`bpe.mbt`/`decode.mbt`/`pretrain.mbt`（改）。
+
+- **容量**：d=128、H=256；詞表 2099（＋5 特殊 token）。PPMI 右向（C=128）→ LCG 投影 ℝ^128；
+  k-means 首中心修零列 bug＋確定性 jitter 平手破除（無空叢集：min 1／med 4／max 449）。
+- **多詞上下文狀態**（`StateDyn`）：快層 leaky `x₁' = (ρI + γTᵀ)x₁ + (1−ρ)u`（ρ=0.1）、
+  慢層 `x₂' = ρ₂x₂ + (1−ρ₂)x₁'`（ρ₂=0.02）、`y = d2s·x₁' + w₂ρ₂·x₂`（w₂=0.5）；
+  兩層以 `@ops.opsys_series` 串聯（2H=512 狀態），系統矩陣 A 以 `@sheaf.bsr_from_dense`
+  （bs=8，198 塊）稀疏存儲，每步 `@sheaf.bsr_matvec`；串聯殘差 1.3e-15、`e_bsr` 殘差 8.9e-16。
+  T 過渡核由訓練段 leaky 支撐累積（列歸一＋閾值 0.15）。
+- **投影頭**（`head_new2`）：截斷嶺迴歸（top-256 token 加權 Gram＋相對嶺 0.03）＋
+  自然梯度校準（32 狀態×3 輪；截斷費雪 Kf=128；`@fep.sypack_pack` 上三角＋`@fep.e_sypack`
+  packed matvec＋CG；對角阻尼 0.05，lr 0.5）。
+- **解碼器 v3**：`mu = state_step(dyn, gate(o))`（帶遺忘因子連續遞推，取代 `mu := gate(token)`）；
+  sheaf 滑動視窗（8 token 函式層截面，`@sheaf.fn_restrict`/`fn_eq`：週期 1→1.0、週期 2→0.5）
+  ＋候選懲罰（重複 ×0.25/×0.1、bigram ×0.5、trigram ×0.25）；active-set 切片 Fep
+  （top-16 狀態×top-256 token；`e_gfe` 125ms/步 → 6ms/步）。
+- **特殊 token**：`special_tokens()`＝`<think>` `</think>` `<answer>` `</answer>` `<eos>`；
+  `preTokenize` 最長優先整體成 piece；`bpe_train` 排除；`bpe_encode_piece` 單一 id；
+  詞表佈局：字元／合併／特殊／`<unk>`。
+- **第四輪實測**（`moon run lm/demo --release`，wasm，`results/lm_demo_v4.log`）：
+  vocab=2099、tokens=64708、train_n=51766、d=128、hsz=256、t_blocks=198、t_saves=true；
+  NLL unigram 4.1120／計數 3.4753／投影 3.6041（對照 v1：4.1119／3.9292／3.9646）；
+  投影忠實度 4.84e-4；c1=true c2=8.9e-16 c3=2.2e-15 c4=1.91；
+  切片捕獲質量 0.6747（狀態）／0.8445（token）；生成 120 token：g_mean=2.679、
+  surp_mean=3.055、penalties=2、floods=0；預訓練 24.3s（全線 29.6s）。
+- **測試**：lm 26→39 條（＋norm-6、bpe-6、state-1..4、head2-1..3、dec-6..7、pre-6..7）
+  → 全套件 288 條（四後端 × debug/release 全綠）。
+
 ## 31. 線路圖圖解（Mermaid）
 
 對應 §30 之線路圖操作元與跡公理；以 Mermaid 繪製（GitHub 原生渲染）。
@@ -743,6 +773,6 @@ CI 點黏合 A=bit0, B=bit1, C=bit2。
   T-zc-4/5；第三輪擴充 5：T-zdd/T-cc/T-cg/T-enc/T-zc-6 匯總條目）與測試 ID 對應，
   獨立實例重算，`moon run cmd/main` 一鍵復核；
 - **閘門**：`moon check --deny-warn`、`moon fmt`（CI diff 檢查）、
-  `moon test --target all` 與 `--release`（275/275 × 4 目標 × 2 profile）；
+  `moon test --target all` 與 `--release`（288/288 × 4 目標 × 2 profile）；
 - 數值：所有比較以 `|a−b| < eps`（eps = 1e-9）手動進行，避免 `Double ==`
   的 IEEE 語義（NaN ≠ NaN）。

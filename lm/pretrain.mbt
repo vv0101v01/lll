@@ -1,14 +1,31 @@
 ///|
 /// ================================================================
-/// 預訓練管線：語料 → 正規化 → 預分詞 → BPE(2048) → 計數統計 →
-/// PPMI+隨機投影嵌入 → k-means 語意狀態 → 軟門控 → 輸出投影頭 → 解碼評估
+/// 預訓練管線（第四輪）：語料 → 正規化 → 預分詞（含特殊 token）→
+/// BPE(2048) → 共現統計 → PPMI+隨機投影嵌入（d=128）→ k-means 語意狀態
+/// （H=256，確定性 jitter 平手破除）→ 軟門控 → leaky 多詞上下文狀態
+/// （OpenSys 串聯＋BSR；遺忘因子 ρ）→ 過渡核 T（稀疏回饋）→
+/// 計數似然 → 截斷嶺迴歸投影頭＋自然梯度校準 → 解碼評估。
 /// ---------------------------------------------------------------
 /// 設計目標：全部運算僅依賴 markov 庫（Arena 嵌入、zc_matmul_into 投影、
-/// @fep.e_gfe 解碼）與 std core；訓練結果決定性（無亂數依賴排序）。
-/// 切分：前 80% token 作訓練、後 20% 作驗證（NLL 比較：unigram／計數似然／投影似然）。
+/// @fep.e_gfe 解碼、@ops.odsys 串聯、@sheaf.bsr 稀疏）與 std core；
+/// 訓練結果決定性（無亂數依賴排序）。
+/// 切分：前 80% token 作訓練、後 20% 作驗證（NLL 比較：unigram／計數似然／
+/// 投影似然；第四輪均以 leaky 多詞狀態 μ 評估）。
+/// 超參數預設（與行為驗證過的 Python 原型相同）：
+///   n_merges=2048, n_ctx=128, d=128, n_states=256, alpha=4, tau=0.08,
+///   rho=0.1（快層遺忘）, rho_slow=0.02（慢層）, w_slow=0.5, mix=0.1,
+///   gamma=0.1（過渡回饋）, t_sup=1e-3（T 累積支撐）, t_thresh=0.15,
+///   topk=256, ridge_frac=0.03, n_cal=32, cal_iters=3, cal_kf=128,
+///   cal_lr=0.5, cal_damp=0.05, bs_hint=8, train_frac=0.8。
+/// 原型實測（Alice 整本、wasm release）：unigram 4.1114；
+///   gate-only 計數 3.5107（舊 v1 單詞狀態的加碼對照）；
+///   leaky 級聯計數 3.5161（stride 3）／3.4747（stride 1）；
+///   截斷嶺投影 3.6790（stride 3）；NG 校準投影 3.6176。
+///   ⚠ 需注意：級聯/回饋未改善 held-out NLL（vs gate-only 3.5107），
+///   是為多詞上下文與遺忘語意所付的代價（見 README「失敗與權衡」）。
 
 ///|
-/// 預訓練超參數。
+/// 預訓練超參數（第四輪擴充）。
 pub(all) struct LmConfig {
   n_merges : Int32
   n_ctx : Int32 // PPMI 上下文列數 csz
@@ -16,36 +33,88 @@ pub(all) struct LmConfig {
   n_states : Int32 // 隱狀態數 hsz
   alpha : Double // 平滑
   tau : Double // 門控溫度
-  ridge : Double // 嶺係數
+  ridge : Double // （相容保留；head_new 用）嶺係數
   train_frac : Double
+  rho : Double // 快層遺忘因子（leaky）
+  rho_slow : Double // 慢層遺忘因子
+  w_slow : Double // 慢層輸出混合權
+  mix : Double // μ = (1−mix)·u + mix·y
+  gamma : Double // 過渡回饋強度
+  t_sup : Double // T 累積支撐閾值
+  t_thresh : Double // T 稀疏閾值（行歸一後）
+  topk : Int32 // 截斷嶺 top-K token
+  ridge_frac : Double // 相對嶺
+  n_cal : Int32 // NG 校準狀態數
+  cal_iters : Int32
+  cal_kf : Int32
+  cal_lr : Double
+  cal_damp : Double
+  bs_hint : Int32 // BSR 塊邊長提示
 }
 
 ///|
 pub fn lm_config_default() -> LmConfig {
   LmConfig::{
     n_merges: 2048,
-    n_ctx: 64,
-    d: 16,
-    n_states: 16,
+    n_ctx: 128,
+    d: 128,
+    n_states: 256,
     alpha: 4.0,
     tau: 0.08,
     ridge: 0.03,
     train_frac: 0.8,
+    rho: 0.1,
+    rho_slow: 0.02,
+    w_slow: 0.5,
+    mix: 0.1,
+    gamma: 0.1,
+    t_sup: 1.0e-3,
+    t_thresh: 0.15,
+    topk: 256,
+    ridge_frac: 0.03,
+    n_cal: 32,
+    cal_iters: 3,
+    cal_kf: 128,
+    cal_lr: 0.5,
+    cal_damp: 0.05,
+    bs_hint: 8,
   }
 }
 
 ///|
-/// 預訓練結果聚合。
+/// 預訓練結果聚合（第四輪）。
 pub(all) struct LmModel {
   bpe : BpeModel
   tokens : Array[Int32]
   emb : Embed // Arena 上的 vsz×d 嵌入
   gate : @markov.Kernel // vsz×hsz 軟門控
-  mu0 : Array[Double] // 1×hsz 長期狀態分佈
+  mu0 : Array[Double] // 1×hsz 長期狀態分佈（驗證/訓練段平均）
   p1 : Array[Double] // vsz unigram
   head : Head
   train_n : Int32
   vocab : Int32
+  stdyn : StateDyn // leaky 級聯狀態動力學（含 OpenSys 串聯＋BSR）
+  tt : Array[Double] // Tᵀ（hsz×hsz；由訓練段統計、行歸一＋閾值稀疏）
+  t_blocks : Int32 // BSR 非零塊數（審計）
+  t_saves : Bool // BSR 是否省存儲
+}
+
+///|
+/// 由 gate 取 token 的狀態分佈 u（長 hsz，拷貝；行歸一防禦）。
+fn gate_vec(gate : @markov.Kernel, tok : Int32, hsz : Int32) -> Array[Double] {
+  let u = Array::make(hsz, 0.0)
+  let mut z = 0.0
+  for h in 0..<hsz {
+    let g = @markov.at(gate, tok, h)
+    u[h] = g
+    z = z + g
+  }
+  if z > 0.0 {
+    for h in 0..<hsz {
+      u[h] = u[h] / z
+    }
+  }
+  u
 }
 
 ///|
@@ -55,10 +124,10 @@ pub fn lm_pretrain(
   cfg : LmConfig,
   arena : @markov.Arena,
 ) -> LmModel {
-  // 1) 正規化 + 預分詞
+  // 1) 正規化 + 預分詞（特殊 token 整體 piece）
   let (norm, _st) = normalizeText(corpus)
   let pieces = preTokenize(norm)
-  // 2) BPE 訓練（2048 merges）
+  // 2) BPE 訓練（2048 merges；特殊 token 佔獨立 id，不可切分）
   let bpe = bpe_train(pieces, cfg.n_merges)
   let vsz = bpe_vocab(bpe) + 1
   // 3) 編碼整份語料
@@ -115,13 +184,18 @@ pub fn lm_pretrain(
       nc[j] = nc[j] + vc[v][j]
     }
   }
-  // 7) PPMI（log 比值；稀疏）
+  // 7) PPMI（右向：tok_i → tok_{i+1}；稀疏）
   let ppmi = Array::makei(vsz, fn(_) { Array::make(csz, 0.0) })
   for v in 0..<vsz {
     if nv[v] > 0.0 {
       for j in 0..<csz {
         if vc[v][j] > 0.0 {
-          let x = @math.ln(vc[v][j] * train_n.to_double() / (nv[v] * nc[j]))
+          let den = if nv[v] * nc[j] > 1.0e-12 {
+            nv[v] * nc[j]
+          } else {
+            1.0e-12
+          }
+          let x = @math.ln(vc[v][j] * train_n.to_double() / den)
           if x > 0.0 {
             ppmi[v][j] = x
           }
@@ -164,43 +238,70 @@ pub fn lm_pretrain(
       }
     }
   }
-  // 9) k-means（hsz 狀態；決定性初始：最高頻 token 起點 + 最遠點加權）
+  // 9) k-means（hsz 狀態；決定性初始：最高頻非零嵌入 token + 最遠點加權；
+  //    確定性 jitter 平手破除（(v·131+h·17)%997·1e-9）；空叢集保留不前進）
   let hsz = cfg.n_states
   let cent = Array::makei(hsz, fn(_) { Array::make(d, 0.0) })
-  let c0 = order[0]
-  for k in 0..<d {
-    cent[0][k] = embed_get(emb, c0, k)
+  let row_ok = Array::make(vsz, false)
+  for v in 0..<vsz {
+    let mut n2 = 0.0
+    for k in 0..<d {
+      let x = embed_get(emb, v, k)
+      n2 = n2 + x * x
+    }
+    row_ok[v] = n2 > 1.0e-18
+  }
+  // 首中心：最高頻且非零（掃描 order；零列略過——修復原型 bug）
+  let mut first = -1
+  for t in 0..<vsz {
+    if first < 0 && row_ok[order[t]] {
+      first = order[t]
+    }
+  }
+  if first >= 0 {
+    for k in 0..<d {
+      cent[0][k] = embed_get(emb, first, k)
+    }
+  }
+  // 最遠點加權初始化（best 相似度）
+  let bestsim = Array::make(vsz, -1.0e300)
+  for v in 0..<vsz {
+    let mut ip = 0.0
+    for k in 0..<d {
+      ip = ip + embed_get(emb, v, k) * cent[0][k]
+    }
+    bestsim[v] = ip
   }
   for h in 1..<hsz {
-    // 每個 token 與已選中心的最高相似度
     let mut bestv = -1
     let mut bests = -1.0e300
     for v in 0..<vsz {
-      let mut mx = -1.0e300
-      for hh in 0..<h {
-        let mut ip = 0.0
-        for k in 0..<d {
-          ip = ip + embed_get(emb, v, k) * cent[hh][k]
+      if row_ok[v] {
+        let score = (1.0 - bestsim[v]) * (freq[v] + 1.0).sqrt()
+        if score > bests {
+          bests = score
+          bestv = v
         }
-        if ip > mx {
-          mx = ip
-        }
-      }
-      let score = (1.0 - mx) * (freq[v] + 1.0).sqrt()
-      if score > bests {
-        bests = score
-        bestv = v
       }
     }
     if bestv >= 0 {
       for k in 0..<d {
         cent[h][k] = embed_get(emb, bestv, k)
       }
+      for v in 0..<vsz {
+        let mut ip = 0.0
+        for k in 0..<d {
+          ip = ip + embed_get(emb, v, k) * cent[h][k]
+        }
+        if ip > bestsim[v] {
+          bestsim[v] = ip
+        }
+      }
     }
   }
   let assign = Array::make(vsz, 0)
-  for _it in 0..<25 {
-    // E 步：指派
+  for _it in 0..<10 {
+    // E 步：指派（cos + 確定性 jitter 平手破除）
     for v in 0..<vsz {
       let mut bi = 0
       let mut bs = -1.0e300
@@ -209,14 +310,16 @@ pub fn lm_pretrain(
         for k in 0..<d {
           ip = ip + embed_get(emb, v, k) * cent[h][k]
         }
-        if ip > bs {
-          bs = ip
+        let jit = ((v * 131 + h * 17) % 997).to_double() * 1.0e-9
+        let s = ip + jit
+        if s > bs {
+          bs = s
           bi = h
         }
       }
       assign[v] = bi
     }
-    // M 步：更新中心（歸一至單位球）
+    // M 步：更新中心（歸一至單位球；空叢集保留）
     for h in 0..<hsz {
       let acc = Array::make(d, 0.0)
       let mut cnt_h = 0
@@ -264,21 +367,98 @@ pub fn lm_pretrain(
       gate_rows[v * hsz + h] = e
       z = z + e
     }
-    for h in 0..<hsz {
-      gate_rows[v * hsz + h] = gate_rows[v * hsz + h] / z
+    if z > 0.0 {
+      for h in 0..<hsz {
+        gate_rows[v * hsz + h] = gate_rows[v * hsz + h] / z
+      }
     }
   }
   let gate = @markov.mk_flat(vsz, hsz, gate_rows)
-  // 11) 計數：前 token 狀態門控 → 後 token 計數 cnt[h][o]
-  let cnt = Array::makei(hsz, fn(_) { Array::make(vsz, 0.0) })
-  for i in 0..<(train_n - 1) {
-    let pv = toks[i]
-    let ov = toks[i + 1]
+  // 11) 過渡核 T（訓練段；以 leaky 快狀態 x 的支撐累積）：
+  //     T[i][j] = Σ_t x_t[i]·u_{t+1}[j]（i ∈ supp(x_t)、j ∈ supp(u_{t+1})）
+  let tsup = cfg.t_sup
+  let tsup_sel : Array[Array[Int32]] = Array::makei(vsz, fn(o) {
+    let sel : Array[Int32] = []
     for h in 0..<hsz {
-      cnt[h][ov] = cnt[h][ov] + @markov.at(gate, pv, h)
+      if @markov.at(gate, o, h) > tsup {
+        sel.push(h)
+      }
+    }
+    sel
+  })
+  let tf = Array::make(hsz * hsz, 0.0)
+  let xf = Array::make(hsz, 0.0)
+  for i in 0..<(train_n - 1) {
+    let u = gate_vec(gate, toks[i], hsz)
+    for h in 0..<hsz {
+      xf[h] = cfg.rho * xf[h] + (1.0 - cfg.rho) * u[h]
+    }
+    let sx : Array[Int32] = []
+    for h in 0..<hsz {
+      if xf[h] > tsup {
+        sx.push(h)
+      }
+    }
+    if sx.length() > 0 {
+      let sel = tsup_sel[toks[i + 1]]
+      if sel.length() > 0 {
+        for a in 0..<sx.length() {
+          let ia = sx[a]
+          let xa = xf[ia]
+          for b in 0..<sel.length() {
+            tf[ia * hsz + sel[b]] = tf[ia * hsz + sel[b]] +
+              xa * gate_rows[toks[i + 1] * hsz + sel[b]]
+          }
+        }
+      }
     }
   }
-  // mu0 = 平均門控（長期狀態分佈）
+  // 列歸一（每列 i 對 j 歸一：Tn[i][j]=T[i][j]/Σ_j T[i][j]）→ 閾值稀疏 → 再歸一；
+  // 輸出 Tᵀ（tt[j*hsz+i] = Tn[i][j]），使 A₁ = ρI + γ·tt 時
+  // (A₁x)_i = ρx_i + γ Σ_j Tn[i][j] x_j（與 Python 原型一致）
+  let tt = Array::make(hsz * hsz, 0.0)
+  let tmp = Array::make(hsz, 0.0)
+  for i in 0..<hsz {
+    let mut rs = 0.0
+    for j in 0..<hsz {
+      rs = rs + tf[i * hsz + j]
+    }
+    let mut rs2 = 0.0
+    for j in 0..<hsz {
+      let v = if rs > 0.0 { tf[i * hsz + j] / rs } else { 0.0 }
+      tmp[j] = if v > cfg.t_thresh { v } else { 0.0 }
+      rs2 = rs2 + tmp[j]
+    }
+    for j in 0..<hsz {
+      tt[j * hsz + i] = if rs2 > 0.0 { tmp[j] / rs2 } else { 0.0 }
+    }
+  }
+  // 12) 多詞上下文狀態動力學：StateDyn（OpenSys 串聯＋BSR）
+  let sdyn = state_dyn_new(
+    hsz,
+    cfg.rho,
+    cfg.rho_slow,
+    cfg.w_slow,
+    cfg.mix,
+    cfg.gamma,
+    tt,
+    cfg.bs_hint,
+  )
+  let (t_blocks, _t_vals, t_saves) = state_bsr_audit(sdyn)
+  // 13) 狀態序列（訓練段全程；驗證段由訓練末狀態續跑）
+  let cnt = Array::makei(hsz, fn(_) { Array::make(vsz, 0.0) })
+  for i in 0..<(train_n - 1) {
+    let u = gate_vec(gate, toks[i], hsz)
+    let mu = state_step(sdyn, u)
+    let ov = toks[i + 1]
+    for h in 0..<hsz {
+      let mh = mu[h]
+      if mh > 0.0 {
+        cnt[h][ov] = cnt[h][ov] + mh
+      }
+    }
+  }
+  // mu0 = 訓練段平均狀態分佈（供解碼器初態/相容）
   let mu0 = Array::make(hsz, 0.0)
   let mut mz = 0.0
   for v in 0..<vsz {
@@ -291,38 +471,98 @@ pub fn lm_pretrain(
   for h in 0..<hsz {
     mu0[h] = mu0[h] / mz
   }
-  // 12) 輸出投影頭（嶺迴歸 + zc_matmul_into）
-  let head = head_new(cnt, p1, emb.tab, cfg.alpha, cfg.ridge)
-  LmModel::{ bpe, tokens: toks, emb, gate, mu0, p1, head, train_n, vocab: vsz, }
+  // 14) 計數似然與投影頭（截斷嶺迴歸 + NG 校準）
+  let h2cfg = Head2Cfg::{
+    topk: cfg.topk,
+    ridge_frac: cfg.ridge_frac,
+    n_cal: cfg.n_cal,
+    cal_iters: cfg.cal_iters,
+    cal_kf: cfg.cal_kf,
+    cal_lr: cfg.cal_lr,
+    cal_damp: cfg.cal_damp,
+  }
+  let head = head_new2(cnt, p1, emb.tab, cfg.alpha, h2cfg)
+  LmModel::{
+    bpe,
+    tokens: toks,
+    emb,
+    gate,
+    mu0,
+    p1,
+    head,
+    train_n,
+    vocab: vsz,
+    stdyn: sdyn,
+    tt,
+    t_blocks,
+    t_saves,
+  }
+}
+
+///|
+/// 驗證段狀態序列（由訓練末狀態續跑；回傳 val 步數 × hsz 的扁平 μ 陣列）。
+/// 對齊：val 步 k（0-based）對應 token 位置 i = train_n + k，
+/// 以 toks[i] 之 gate 為輸入，μ_k 用以預測 toks[i+1]。
+pub fn lm_val_states(
+  m : LmModel,
+  stride : Int32,
+) -> (Array[Double], Array[Int32]) {
+  let nt = m.tokens.length()
+  let hsz = m.stdyn.hsz
+  let d2 = state_dyn_clone(m.stdyn)
+  // 補上訓練迴圈未及的最後一步（u_{train_n−1}），使驗證首步狀態連續
+  if m.train_n >= 1 && m.train_n < nt {
+    let _ = state_step(d2, gate_vec(m.gate, m.tokens[m.train_n - 1], hsz))
+  }
+  let mus : Array[Double] = []
+  let tgts : Array[Int32] = []
+  let mut i = m.train_n
+  while i + 1 < nt {
+    let u = gate_vec(m.gate, m.tokens[i], hsz)
+    let mu = state_step(d2, u)
+    // 若能整除 stride 才收（保持訓練狀態連續前進）
+    if (i - m.train_n) % stride == 0 {
+      for h in 0..<hsz {
+        mus.push(mu[h])
+      }
+      tgts.push(m.tokens[i + 1])
+    }
+    i = i + 1
+  }
+  (mus, tgts)
 }
 
 ///|
 /// 驗證段 NLL（nats/token）：mode 0=unigram、1=計數似然混合、2=投影似然混合。
+/// 第四輪：狀態 μ 由 leaky 級聯遞推（lm_val_states；stride 抽樣）。
 pub fn lm_val_nll(m : LmModel, mode : Int32, stride : Int32) -> (Double, Int32) {
-  let nt = m.tokens.length()
-  let hsz = m.head.hsz
+  let (mus, tgts) = lm_val_states(m, stride)
+  let hsz = m.stdyn.hsz
+  let n = tgts.length()
+  if n == 0 {
+    return (0.0, 0)
+  }
   let mut tot = 0.0
-  let mut n = 0
-  let mut i = m.train_n
-  while i + 1 < nt {
-    let o = m.tokens[i + 1]
-    let mu = Array::make(hsz, 0.0)
-    for h in 0..<hsz {
-      mu[h] = @markov.at(m.gate, m.tokens[i], h)
-    }
+  for k in 0..<n {
+    let o = tgts[k]
     let mut p = 0.0
     if mode == 0 {
       p = m.p1[o]
     } else {
       let use_proj = mode == 2
       for h in 0..<hsz {
-        let row = if use_proj { m.head.likes_proj[h] } else { m.head.likes[h] }
-        p = p + mu[h] * @markov.at(row, 0, o)
+        let mh = mus[k * hsz + h]
+        if mh > 0.0 {
+          let row = if use_proj {
+            m.head.likes_proj[h]
+          } else {
+            m.head.likes[h]
+          }
+          p = p + mh * @markov.at(row, 0, o)
+        }
       }
     }
     tot = tot - @math.ln(if p > 1.0e-300 { p } else { 1.0e-300 })
-    n = n + 1
-    i = i + stride
   }
   (tot / n.to_double(), n)
 }

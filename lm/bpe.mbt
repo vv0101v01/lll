@@ -18,13 +18,33 @@
 ///   T-lm-bpe-4 pretokenize 邊界不黏：piece 不跨界合併（pieceClass 不變）。
 
 ///|
-/// BPE 模型（詞表＋合併規則＋分數表）。
+/// BPE 模型（詞表＋合併規則＋分數表＋特殊 token）。
+/// 詞表佈局（第四輪）：0..C−1 字元、C..C+M−1 合併子詞、
+/// C+M..C+M+S−1 特殊 token（不可切分）、C+M+S 為 <unk>。
 pub(all) struct BpeModel {
   chars : Array[Char] // 字元表（排序唯一）
   char_id : @hashmap.HashMap[Char, Int32] // 字元 → id
   merges : Array[(Int32, Int32)] // rank r 的配對 (a_r, b_r)
   scores : Array[Int32] // rank r 的訓練頻次分數
   rank_of : @hashmap.HashMap[Int64, Int32] // (a,b) → rank
+  specials : Array[String] // 特殊 token 表（不可切分；id = C+M+idx）
+}
+
+///|
+/// 特殊 token 起始 id（= chars + merges）。
+pub fn bpe_special_base(b : BpeModel) -> Int32 {
+  b.chars.length() + b.merges.length()
+}
+
+///|
+/// 特殊 token 的 id（查無 → −1）。
+pub fn bpe_special_id(b : BpeModel, name : String) -> Int32 {
+  for i in 0..<b.specials.length() {
+    if b.specials[i] == name {
+      return bpe_special_base(b) + i
+    }
+  }
+  -1
 }
 
 ///|
@@ -34,9 +54,9 @@ fn pair_key(a : Int32, b : Int32) -> Int64 {
 }
 
 ///|
-/// 詞表大小（字元＋合併；不含 <unk>）。
+/// 詞表大小（字元＋合併＋特殊 token；不含 <unk>）。
 pub fn bpe_vocab(b : BpeModel) -> Int32 {
-  b.chars.length() + b.merges.length()
+  b.chars.length() + b.merges.length() + b.specials.length()
 }
 
 ///|
@@ -46,7 +66,7 @@ pub fn bpe_unk(b : BpeModel) -> Int32 {
 }
 
 ///|
-/// 合併子詞展開為字串（遞迴展開；id < C 為字元）。
+/// 合併子詞展開為字串（遞迴展開；id < C 為字元；特殊 token 為字面）。
 pub fn bpe_token_string(b : BpeModel, id : Int32) -> String {
   let sb = StringBuilder()
   bpe_expand(b, id, sb)
@@ -56,12 +76,15 @@ pub fn bpe_token_string(b : BpeModel, id : Int32) -> String {
 ///|
 fn bpe_expand(b : BpeModel, id : Int32, sb : StringBuilder) -> Unit {
   let c = b.chars.length()
+  let sb0 = c + b.merges.length()
   if id >= 0 && id < c {
     sb.write_char(b.chars[id])
-  } else if id >= c && id < c + b.merges.length() {
+  } else if id >= c && id < sb0 {
     let p = b.merges[id - c]
     bpe_expand(b, p.0, sb)
     bpe_expand(b, p.1, sb)
+  } else if id >= sb0 && id < sb0 + b.specials.length() {
+    sb.write_string(b.specials[id - sb0])
   } else {
     sb.write_string("<unk>")
   }
@@ -82,9 +105,16 @@ pub fn bpe_tokenize(b : BpeModel, text : String) -> Array[Int32] {
 }
 
 ///|
-/// 單一 piece 編碼：字元序列起始，反覆以「最小 rank 配對」合併。
+/// 單一 piece 編碼：特殊 token 直接按其 id 回傳（不可切分）；
+/// 否則字元序列起始，反覆以「最小 rank 配對」合併。
 /// 未登錄字元以 <unk> 佔位（每字元一個）。
 pub fn bpe_encode_piece(b : BpeModel, piece : String) -> Array[Int32] {
+  // 特殊 token：整體一個 id，不經字元合併
+  for si in 0..<b.specials.length() {
+    if piece == b.specials[si] {
+      return [bpe_special_base(b) + si]
+    }
+  }
   let cs = piece.to_array()
   let ids = Array::make(cs.length(), 0)
   for i in 0..<cs.length() {
@@ -158,9 +188,12 @@ pub fn bpe_char_count(b : BpeModel) -> Int32 {
 /// 迭代：重算全部詞的相鄰配對頻次 → 選最大頻次配對（平手取 (a,b) 字典序小者）
 /// → 賦 rank 與分數 → 對所有詞套用合併（左到右貪心、不重疊）。
 pub fn bpe_train(pieces : Array[String], n_merges : Int32) -> BpeModel {
-  // 詞頻表
+  // 詞頻表（特殊 token 不進入字元統計與合併；保持不可切分）
   let wfreq : @hashmap.HashMap[String, Int32] = @hashmap.HashMap([])
   for p in pieces {
+    if is_special_piece(p) {
+      continue
+    }
     let c = match wfreq.get(p) {
       Some(v) => v
       None => 0
@@ -266,5 +299,12 @@ pub fn bpe_train(pieces : Array[String], n_merges : Int32) -> BpeModel {
       }
     }
   }
-  BpeModel::{ chars, char_id, merges, scores, rank_of, }
+  BpeModel::{
+    chars,
+    char_id,
+    merges,
+    scores,
+    rank_of,
+    specials: special_tokens(),
+  }
 }

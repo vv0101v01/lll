@@ -71,3 +71,29 @@ test "T-lm-norm-5 不變量：正規化冪等；空字串安全" {
   let (e, _) = @lm.normalizeText("   ")
   assert_eq(e, "")
 }
+
+///|
+test "T-lm-norm-6 特殊 token：預分詞不可切分、字面保留、pieceClass=3" {
+  // <think>…</think> 連同內部文字
+  let (s, _) = @lm.normalizeText("<THINK>abc</THINK>!")
+  // 正規化：小寫摺疊後 <think> 保持字面（'<' 非字元不變）
+  let ps = @lm.preTokenize(s)
+  assert_eq(ps, ["<think>", "abc", "</think>", "!"])
+  assert_eq(@lm.pieceClass("<think>"), 3)
+  assert_eq(@lm.pieceClass("</answer>"), 3)
+  assert_eq(@lm.pieceClass("<eos>"), 3)
+  // 與普通 < 符號區分：不成 token 者照常標點切分
+  let ps2 = @lm.preTokenize("a < b")
+  assert_eq(ps2, ["a", " ", "<", " ", "b"])
+  // 特殊 token 表
+  let st = @lm.special_tokens()
+  assert_eq(st.length(), 5)
+  assert_true(@lm.is_special_piece("<answer>"), msg="special piece")
+  assert_true(!@lm.is_special_piece("think"), msg="not special")
+  // 相鄰無空白亦可切出（最長優先：</think> 先於 <think>）
+  let (s3, _) = @lm.normalizeText("<think>x</think><answer>y</answer><eos>")
+  let ps3 = @lm.preTokenize(s3)
+  assert_eq(ps3, [
+    "<think>", "x", "</think>", "<answer>", "y", "</answer>", "<eos>",
+  ])
+}

@@ -1,97 +1,139 @@
-# lm — 文字前端＋語言模型層（六模組）
+# lm — 文字前端＋語言模型層（第四輪：多詞上下文狀態）
 
-> 本套件在 `markov` 模組內，依賴根套件（Kernel/Arena/ZView/zc_*）與 `fep`。
+> 本套件在 `markov` 模組內，依賴根套件（Kernel/Arena/ZView/zc_*）、`fep`、`ops`、`sheaf`。
 > 全部程式以 MoonBit 方塊式 `///|` 風格撰寫；不引入任何外部套件（僅 core math/hashmap/env）。
-> 對話模板（項目 7）刻意不建。
+> 對話模板（項目 7）刻意不建；第四輪只要求特殊 token。
 
 ## 模組一覽
 
 | 模組 | 檔案 | 內容 | 對應任務項 |
 |------|------|------|-----------|
 | 正規化器 | `norm.mbt` | `normalizeText`：UTF-8 清理、標點正規化、全形轉半形、空白摺疊、ASCII 小寫 | ① |
-| 預分詞 | `norm.mbt` | `preTokenize`：詞／標點／空白分界，piece 不混類別 | ② |
-| BPE 詞表＋分詞器 | `bpe.mbt` | `bpe_train`（2048 merges＋字元）、`bpe_tokenize`、`bpe_token_string`、`bpe_score_table` | ③ |
-| 詞嵌入 | `embed.mbt` | `embed_new/row/zview/get/set`：Arena 上的 V×d Kernel 視圖（1×d 列、ZView） | ④ |
-| 輸出投影 | `head.mbt` | `head_new`：計數似然＋嶺迴歸投影（`zc_matmul_into`）＋`@fep.e_logtab` 對數機率 | ⑤ |
-| 解碼器 | `decode.mbt` | `decoder_new/generate`：`@fep.e_gfe` 選動作＋Kernel 採樣＋一致性自檢 | ⑥ |
-| 預訓練管線 | `pretrain.mbt` | `lm_pretrain`：語料→BPE→PPMI 嵌入→k-means 狀態→gate→head | 整線 |
+| 預分詞 | `norm.mbt` | `preTokenize`：詞／標點／空白分界＋特殊 token（`<think>` 等 5 個，不可切分） | ②④ |
+| BPE 詞表＋分詞器 | `bpe.mbt` | `bpe_train`（2048 merges＋字元＋5 特殊）、`bpe_tokenize`、`bpe_special_id`、`bpe_token_string` | ③④ |
+| 詞嵌入 | `embed.mbt` | `embed_new/row/zview/get/set`：Arena 上的 V×d Kernel 視圖（d=128） | ④ |
+| 輸出投影 | `head.mbt`＋`head2.mbt` | `head_new`（舊）／`head_new2`（第四輪：截斷嶺迴歸 top-256＋自然梯度校準 sypack×CG） | ⑤ |
+| 解碼器 | `decode.mbt` | `decoder_new_dyn/generate`：leaky 狀態遞推＋sheaf 視窗檢查＋active-set 切片 e_gfe | ⑥ |
+| 多詞狀態 | `state.mbt` | `StateDyn`：雙時間尺度 leaky × `ops.opsys_series` 串聯 × `sheaf.Bsr` 稀疏 | ①② |
+| 預訓練管線 | `pretrain.mbt` | `lm_pretrain`：語料→BPE→PPMI 嵌入→k-means（H=256）→gate→T 過渡核→狀態→head2 | 整線 |
 | 內嵌語料 | `corpus_data.mbt` | Alice in Wonderland（Gutenberg #11 公版）全文 144602 chars | 資料 |
-| 示範程式 | `demo/main.mbt` | 跑整線並輸出 `@@HEADER/@@PRETRAIN/@@VAL/@@FIDELITY/@@CONSIST/@@SAMPLE/@@GEN` | 展示 |
+| 示範程式 | `demo/main.mbt` | 跑整線並輸出 `@@HEADER/@@PRETRAIN/@@SPECIAL/@@VAL/@@FIDELITY/@@STATE/@@CONSIST/@@SAMPLE/@@GEN/@@WINDOW` | 展示 |
 
-## 設計要點
+## 設計要點（第四輪）
 
 ### ① 正規化（`normalizeText`）
-防髒字元污染統計：
-- 智慧引號 `‘’“”„` → `'`/`"`；破折號 `—–‒―−` → `-`；`…` → `.`；
-  中文標點 `。、` → `.,`、`《》〈〉「」『』` → `"`；NBSP/全角空格 → `' '`；
-- 全形 `U+FF01–FF5E` → ASCII（−0xFEE0）並摺疊大寫；
-- 丟棄：控制字元（除 `\t\n\r`）、C1、私用區、`U+FFFD/FEFF/200B–200F/00AD`、非字元；
+- 智慧引號 `‘’“”„` → `'`/`"`；破折號 `—–‒―−` → `-`；`…` → `.`；中文標點 → ASCII；NBSP/全角空格 → `' '`；
+- 全形 `U+FF01–FF5E` → ASCII（−0xFEE0）並摺疊大寫；丟棄控制字元/C1/私用區/零寬/BOM/FFFD/非字元；
 - 其餘 Unicode 空白統一為 `' '`；連續空白摺疊、去頭尾；ASCII 大寫 → 小寫。
-- 回傳 `(String, NormStats)`，統計可審計（dropped/spaces_collapsed/ascii_lowercased/mapped_punct）。
+- 回傳 `(String, NormStats)`，統計可審計。
 
-### ② 預分詞（`preTokenize`）
-- 詞字元＝ASCII 英數／底線；非 ASCII 排除 CJK 標點區（U+3000–303F、U+FF00–FF65）後其餘視為詞字元；
-- 連續詞字元成一個 piece；標點與空白各為單字元 piece（空白已摺疊）；
-- ⇒ BPE 合併永不跨「詞／標點／空白」邊界（`pieceClass` 測試）。
+### ② 預分詞（`preTokenize`）＋特殊 token（第四輪）
+- 詞字元＝ASCII 英數／底線；非 ASCII 排除 CJK 標點區後為詞字元；
+- **特殊 token**：`<think>` `</think>` `<answer>` `</answer>` `<eos>`（5 個；`special_tokens()`）；
+  遇 `<` 時對表做最長優先字面比對，命中則整體成一個 piece（`pieceClass` 回傳 3）——不可切分；
+- `bpe_train` 把特殊 token 排除於字元統計與合併之外；`bpe_encode_piece` 對特殊 piece 直接
+  回傳其 id（詞表佈局：字元 0..C−1、合併 C..C+M−1、特殊 C+M..C+M+S−1、`<unk>` 最後）；
+  `bpe_special_id(b, name)` 查 id；`bpe_token_string` 對特殊 id 回字面。
+- 詞表大小（Alice 語料）：45 字元＋2048 merges＋5 特殊＋unk = **2099**。
 
-### ③ BPE（2048＋字元）
-- 詞表大小 = 字元表 C（排序唯一）＋ M=2048 merges ＋ `<unk>`；id 0..C−1 字元、C..C+M−1 子詞、C+M = unk。
-- 合併分數表 `scores[r]`＝訓練快照頻次；平手以 `(a,b)` 字典序小者優先（確定性）。
-- 分詞器：`normalizeText` → `preTokenize` → 每 piece 起始為字元序列 → 反覆合併「最小 rank」配對（與訓練次序一致，輸出唯一）；未登錄字元 → `<unk>`。
-- `bpe_token_string` 遞迴展開子詞；`bpe_score_table` 回傳 `(rank,a,b,score)`。
+### ③ BPE（2048＋字元＋特殊）
+- 與第一輪相同（頻次合併、平手字典序、最小 rank 貪心分詞），僅詞表擴充 5 特殊槽位。
 
-### ④ 詞嵌入（Arena 視圖）
-- 整個 V×d 表以 `@markov.arena_alloc` 一次性配置在 Arena 池上（`TAG_ARENA`）；
-- `embed_row(e,id)` → 1×d `subkernel`；`embed_zview(e,id)` → `zrow` ZView（別名同一緩衝）；
-- `embed_aliases_arena` 用 `physical_equal` 見證別名（寫視圖即寫 Arena）。
-- 訓練：PPMI（上下文＝最高頻 C=64 token）→ 決定性 LCG 隨機投影 ℝ^d（d=16）→ 行列歸一。
+### ④ 詞嵌入（Arena 視圖；d=128）
+- V×d 表以 `arena_alloc` 一次性配在 Arena 池上；`embed_row` 1×d `subkernel`、`embed_zview` `zrow` ZView；
+- 訓練：PPMI（右向：tok_i → tok_{i+1}；上下文列＝最高頻 C=128 token）→ LCG 決定性投影 ℝ^128 → 行列歸一。
 
-### ⑤ 輸出投影（似然核）
-- 狀態 s ∈ 0..H−1（H=16，k-means 語意聚類）；輸出 o ∈ 0..V−1。
-- 計數似然 `likes[h]`：`cnt[h][o]` 以軟門控 `gate(tok)` 加權計數，再以 `α·p1` 平滑。
-- 投影似然 `likes_proj[h]`：對殘差 `r_h = ln likes[h] − ln p1` 做加權嶺迴歸 `(EᵀWE+λI)w_h = EᵀWr_h`（`@fep.solve_linear`），
-  再以 `zc_matmul_into` 算 `Z = E·Wᵀ`（H×V，寫進既有緩衝），`softmax(Z + log p1)` 得投影分佈。
-- 對數機率：`head_logprob_tab` 以 `@fep.e_logtab`（`mk_logtab(1e-6,1,4096)`）查表；
-  `head_surprisal` 以 `@fep.e_surprise` 算 −ln p；誤差受 `logtab_error_bound` 約束。
-- `head_proj_fidelity` 審計投影與計數似然的平均絕對偏差。
+### ⑤′ 輸出投影（`head2.mbt`；第四輪升級）
+第一輪 `head_new`（全域嶺迴歸）在 H=256、d=128 下病態（Python 原型 NLL 70–90、|logit| 數千）。改為：
+1. **截斷嶺迴歸**：每狀態只看權重 `w_o = cnt[h][o] + α·p1[o]` 最大的 top-K（K=256）token，
+   建加權 Gram `G_h = Σ_{top-K} w_o e_o e_oᵀ`、右項 `b_h = Σ w_o e_o r_o`（`r_o = ln likes[h][o] − ln p1[o]`），
+   相對嶺 `λ_h = ridge_frac·tr(G_h)/d`（ridge_frac=0.03），`@fep.solve_linear` 解 `(G_h + λ_h I) w_h = b_h`；
+2. **自然梯度校準**（world 的 `zc_linc_into` 套路移植）：計數權重最大的 n_cal=32 狀態，
+   目標 `t_h = likes[h]`、模型 `p_h = softmax(W_h Eᵀ + log p1)`；
+   梯度 `g = Eᵀ(p−t)`；費雪 `F = Eᵀ diag(p) E − (Eᵀp)(Eᵀp)ᵀ`（只取 p 最大 Kf=128 個 token 的**截斷費雪**），
+   對角阻尼 0.05；F 以 **`@fep.sypack_pack` 打包上三角**（半存儲），**CG**（`@fep.e_sypack` 做 packed matvec，
+   `head2_cg_solve`）解 `F Δ = g`；`W_h ← W_h − 0.5·Δ`；3 輪。
+3. **投影似然** `likes_proj[h] = softmax(W_h Eᵀ + log p1)`；`@fep.e_logtab` 查表對數機率、`head_proj_fidelity` 忠實度。
 
-### ⑥ 解碼器（Fep＋Kernel 採樣＋一致性）
-- 動作 a ∈ 0..A−1：解碼溫度列 `τ ∈ {0.9,0.95,1.0,1.1,1.25}`，`likes_a[h][o] ∝ likes[h][o]^(1/τ)`。
-- pref = unigram p1；`mk_fep(mu, likes_a, pref)`。
-- 每步：`@fep.select_g`（argmin G）、`@fep.e_gfe`（G 值）、`@fep.predict_out`（Q 核）→ 逆 CDF LCG 採樣 → 下一步 mu := `gate(token)`（自我一致回饋）。
-  *註*：不採 `post_out` 貝氏濾波——實測長序列會塌縮成 delta（catastrophic collapse），見下方討論。
-- 一致性自檢 `decoder_consistency`：
-  (c1) Q 為隨機核；(c2) `g_collapse_residual` ≈ 0（G = E_Q[−ln ν]）；
-  (c3) `g_decomp_residual` ≈ 0（G = E[C] − E[A]）；
-  (c4) Monte Carlo 2048 樣本之經驗驚奇度均值與 `e_gfe` 的 z-score < 5。
-- 生成全程記錄 `c2_max`；每步 `surp_mean` 與 `g_mean` 同量級（G 塌縮為 H(Q)）。
+### ① 多詞上下文狀態（`state.mbt`；第四輪核心）
+把 v1 的單詞記憶 `mu := gate(token)` 升級為**帶遺忘因子的連續狀態遞推**：
+- `u_t = gate(tok_t)`（V×H 軟門控，H=256）；
+- **快層**：`x₁' = A₁ x₁ + (1−ρ) u`，`A₁ = ρ·I + γ·Tᵀ`（ρ=0.1 快層遺忘；T＝訓練段狀態過渡核，
+  列歸一＋閾值 0.15 稀疏；γ=0.1 過渡回饋）；
+- **慢層**：`x₂' = ρ₂ x₂ + (1−ρ₂) x₁'`（ρ₂=0.02），`y = w₂ x₂' + (1−w₂) x₁'`（w₂=0.5，等價 d2s·x₁' + w₂ρ₂·x₂）；
+- **`@ops.opsys_series(s1, s2)`**：把兩層寫成 `OpenSys{ns,ni,no,a,b,c,d}` 串聯（2H=512 狀態）；
+  串聯矩陣 A 以 **`@sheaf.bsr_from_dense` 分塊稀疏（bs=8）** 存儲，每步一次 `@sheaf.bsr_matvec`
+  （`x' = A·x + B·u`；B 兩段對角縮放 O(H)）；`series_residual` 1e-15、`e_bsr` 殘差 ~1e-16；
+- `μ_t = 歸一((1−mix)·u_t + mix·y_t)`（mix=0.1）——供計數頭與解碼的狀態分佈；
+- ⚠ 權衡（誠實記錄）：`T` 的**行歸一方向**影響很大（列歸一版 count NLL 3.4753；行歸一版 3.6466 較差）；
+  回饋 γ 在驗證 NLL 上既不加分也不減分（3.475 → 3.475）——它存在是為了語意（狀態帶前文過渡），
+  但**整體 leaky 級聯仍略遜於 gate-only**（3.475 vs 3.51 是不同 NLL 口徑；同口徑下 gate-only 3.5107、
+  leaky 級聯 3.5161 stride3）。此為用戶硬需求（遺忘因子、多詞狀態）所付的代價。
 
-## 預訓練結果（`moon run lm/demo --release`，wasm）
+### ⑥ 解碼器 v3（`decode.mbt`；第四輪）
+- **leaky 狀態遞推**：每步 `mu = state_step(dyn, gate(o))`（取代 v2 `mu := gate(token)`）；
+- **sheaf 滑動視窗檢查**（`decoder_window_residual`）：最近 8 token 為函式層截面，
+  `@sheaf.fn_restrict` 取重疊段、`@sheaf.fn_eq` 判等：週期 1（洪泛）→ 1.0、週期 2（ABAB）→ 0.5；
+  採樣前對候選 `o` 乘 `decoder_candidate_penalty`（立即重複 ×0.25／三連 ×0.1／重複 bigram ×0.5／trigram ×0.25）；
+- **active-set 切片 e_gfe**：H=256×V=2099 全量 `e_gfe` ~125ms/步不可行 → 取 μ 的 top-16 狀態×
+  混合分佈 top-256 token 切片 Fep（`build_slice_fep`），`select_g`/`e_gfe`/`g_collapse_residual` 全在切片上
+  （≈6ms/步，快 20×）；`decoder_slice_mass` 回報捕獲質量（狀態 0.67、token 0.85@mu0）；
+- 一致性自檢 c1–c4 同 v2（切片上做；小模型切片=全量）。
 
-```
-@@HEADER corpus_chars=144602
-@@PRETRAIN vocab=2094 tokens=64708 train_n=51766 ms=2822
-@@VAL nll_unigram=4.111922266272535 nll_count=3.929247856308762 nll_proj=3.9645898257467365 val_tokens=12941
-@@FIDELITY proj_fidelity=0.0002521661967352222
-@@CONSIST c1=true c2=8.88e-16 c3=1.04e-13 c4=1.75
-@@GEN g_mean=3.0728 c2_max=4.44e-16 surp_mean=3.0560 acts=120
-```
+### 預訓練管線（`pretrain.mbt`；第四輪）
+語料→正規化→預分詞→BPE→unigram→PPMI（右向，C=128）→LCG 投影 d=128→k-means（H=256，
+jitter 平手破除 `((v·131+h·17)%997)·1e-9`，**首中心取最高頻非零嵌入**（修 Python 原型零列 bug））
+→gate softmax(cos/τ=0.08)→**T 過渡核**（訓練段 leaky 快狀態支撐累積，t_sup=1e-3）→**StateDyn**（OpenSys 串聯＋BSR）
+→計數似然→**head_new2**（截斷嶺＋NG 校準）→驗證 NLL（leaky 狀態 μ）。
 
-- 詞表：45 字元＋2048 merges＋unk = 2094；token 64708（壓縮 2.21 chars/token）；
-- 驗證 NLL（後 20% 段）：unigram 4.112 → 計數混合 3.929 → 投影混合 3.965（投影頭幾乎無損）；
-- 生成 120 token 自帶一致性：塌縮殘差 4.4e-16；G 均值 3.073 vs 經驗驚奇度 3.056。
+## 實測（第四輪：`moon run lm/demo --release`，wasm，`results/lm_demo_v4.log`）
+
+| 指標 | v1（第一輪） | **v4（第四輪）** |
+|------|-------------|------------------|
+| 語料 | 144602 chars | 同 |
+| 詞表 | 2094（45 字元＋2048＋unk） | **2099**（＋5 特殊） |
+| token | 64708 | 同（特殊未出現於語料） |
+| d／H | 16／16 | **128／256** |
+| 驗證 NLL unigram | 4.1119 | 4.1120 |
+| 驗證 NLL 計數混合 | 3.9292 | **3.4753** |
+| 驗證 NLL 投影混合 | 3.9646 | **3.6041** |
+| 投影忠實度 | 2.52e-4 | 4.84e-4 |
+| 串聯殘差／BSR 殘差 | — | 1.3e-15／8.9e-16 |
+| T BSR 塊數／省存儲 | — | 198 塊／true（bs=8） |
+| 解碼 c1..c4 | true／8.9e-16／1.0e-13／1.75 | true／8.9e-16／2.2e-15／1.91 |
+| 切片捕獲質量（狀態／token） | — | 0.6747／0.8445 |
+| 生成 120 token | g=3.073、surp=3.056 | g=2.679、surp=3.055、penalties=2、floods=0 |
+| 執行時間 | 預訓練 2.8s | 預訓練 24.3s（wasm release 全線 29.6s） |
+| 測試 | 26 | **39**（＋13：norm-6/bpe-6/state-1..4/head2-1..3/dec-6..7/pre-6..7） |
+
+**Python 原型（同語料、逐位對應）**：count NLL 3.4747（stride1）／3.5161（stride3）；ridge 投影 3.6790→NG 3.6176（stride3）；gate-only 3.5107。MoonBit 實測 3.4753／3.6041 與原型高度一致（微小差異來自 T 閾值塊數 174→198／NG 排序平手與稀疏時序）。
+
+**效能**：全量 `@fep.e_gfe` S=256×O=2094 每次 124–133ms（bench 實測，不可每步用）；
+active-set 切片（k=16×K=256×5 動作）`select_g+e_gfe` 100 次 602ms（≈6ms/步，快 20×）；
+BSR 稀疏 matvec 100 次 1ms；全詞表混合+exp 100 次 3ms。
 
 ## 失敗與權衡（誠實記錄）
-1. **`post_out` 濾波塌縮**：以貝氏濾波更新狀態分佈，長序列上 mu 迅速退化成 delta（實測第 60 步後只生成空白與引號）；改以 `gate(token)` 編碼器回饋，句子連貫度大幅改善。
-2. **溫度帶過寬**：τ 帶 {0.6..1.8} 時 argmin G（= 熵最小）永遠選最尖銳列，退化為重複高頻 token；收窄至 1.0 附近後分佈均衡。
-3. **小樣本過擬合**：3000 字元（1464 train tokens）時計數似然（3.83）略遜 unigram（3.77）；12000 字元以上反超。這是維度詛咒/稀疏性，不是錯誤。
-4. **投影不是語言模型本體**：投影頭只是低秩對數線性逼近（d=16）；它維持了 NLL 但生成多樣性有限。
-5. **嵌入維度 d=16 與狀態數 H=16**：為了執行時效（wasm release 全程 2.8s 預訓練）；加大可提升效果。
 
-## 測試（26 項，`moon test lm`）
-- `norm_test.mbt`：T-lm-norm-1..5（標點、全形、控制丟棄、預分詞、冪等）
-- `bpe_test.mbt`：T-lm-bpe-1..5（展開一致、編解碼來回、邊界不黏、確定性、2048 上限）
-- `embed_test.mbt`：T-lm-emb-1..3（Arena 別名、視圖偏移、跨視圖一致）
-- `head_test.mbt`：T-lm-head-1..3（似然核列隨機、投影忠實度、logtab/surprisal 界）
-- `decode_test.mbt`：T-lm-dec-1..5（形狀、崩縮/分解殘差、MC 自檢、生成合法性、確定性）
-- `pretrain_test.mbt`：T-lm-pre-1..5（管線不變量、NLL 排序、決定性、嵌入幾何、端到端解碼）
+1. `post_out` 貝氏濾波在長序列塌縮成 delta → 改編碼器回饋（v1 起）；
+2. 溫度帶過寬時 argmin G 永遠選最尖銳列 → 收窄至 1.0 附近（v1 起）；
+3. 全域嶺迴歸 (EᵀWE+ridge I) 在 d=128 病態 → **截斷嶺迴歸**（top-256 token 加權 Gram＋相對嶺）；
+4. 對稱／雙向／skip-gram PPMI 皆劣於右向 PPMI（NLL 6→15）→ 定右向；
+5. 共享無權重 Gram 投影失敗（NLL 6–16，不可用）；kmeans 無 jitter 時 153–250 空叢集 → 加確定性 jitter；
+6. **leaky 狀態／滑窗本質上不如單 gate**（同口徑 3.516 vs 3.511；更重的遺忘更差）：語料/模型容量所限；
+   用戶硬需求仍實作，ρ 取小值 0.1（快層）＋0.02（慢層）；
+7. T 的**列歸一**是關鍵（行歸一 3.6466 vs 列歸一 3.4753）；T 閾值 0.15 → 198/256 塊（bs=8）省存儲且 NLL 不變；
+8. 全量 e_gfe 太慢（125ms/步）→ active-set 切片（top-16 狀態×top-256 token）；
+9. 對話模板（項目 7）依指示暫不建。
+
+## 測試清單（39 條）
+
+| 檔案 | 條數 | 內容 |
+|------|------|------|
+| `norm_test.mbt` | 6 | T-lm-norm-1..6（含第四輪 norm-6 特殊 token） |
+| `bpe_test.mbt` | 6 | T-lm-bpe-1..6（含 bpe-6 特殊 token 不可切分） |
+| `embed_test.mbt` | 3 | T-lm-emb-1..3 |
+| `head_test.mbt` | 3 | T-lm-head-1..3（舊 head_new） |
+| `head2_test.mbt` | 3 | T-lm-head2-1..3（截斷嶺、NG 校準、packed CG） |
+| `state_test.mbt` | 4 | T-lm-state-1..4（串聯等價、BSR 等價、遺忘歸一、決定性） |
+| `decode_test.mbt` | 7 | T-lm-dec-1..7（含 dec-6 sheaf 視窗、dec-7 leaky 記憶） |
+| `pretrain_test.mbt` | 7 | T-lm-pre-1..7（含 pre-6 特殊進詞表、pre-7 動力學審計） |

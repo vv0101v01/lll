@@ -12,6 +12,21 @@ fn tiny_cfg() -> @lm.LmConfig {
     tau: 0.1,
     ridge: 0.05,
     train_frac: 0.8,
+    rho: 0.1,
+    rho_slow: 0.02,
+    w_slow: 0.5,
+    mix: 0.1,
+    gamma: 0.1,
+    t_sup: 1.0e-3,
+    t_thresh: 0.15,
+    topk: 64,
+    ridge_frac: 0.05,
+    n_cal: 2,
+    cal_iters: 1,
+    cal_kf: 32,
+    cal_lr: 0.5,
+    cal_damp: 0.05,
+    bs_hint: 4,
   }
 }
 
@@ -137,4 +152,66 @@ test "T-lm-pre-5 預訓練 → 解碼：一致性成立、輸出 token 在詞表
   // 文字生成可逆展開（無 panic；非空）
   let txt = @lm.decoder_text(m, dc, m.tokens[0], 12)
   assert_true(txt.length() > 0, msg="non-empty text")
+}
+
+///|
+test "T-lm-pre-6 特殊 token 進詞表：tiny 管線詞表＝BPE+5 特殊+unk；可切出" {
+  let arena = @markov.arena_new(1 << 16)
+  let m = @lm.lm_pretrain(excerpt(), tiny_cfg(), arena)
+  // 詞表 = bpe_vocab（已含 5 特殊）+ unk
+  assert_eq(m.vocab, @lm.bpe_vocab(m.bpe) + 1)
+  let th = @lm.bpe_special_id(m.bpe, "<think>")
+  let eos = @lm.bpe_special_id(m.bpe, "<eos>")
+  assert_true(th >= 0 && th < m.vocab, msg="<think> id in vocab")
+  assert_true(eos >= 0 && eos < m.vocab, msg="<eos> id in vocab")
+  // 編碼含特殊 token 的文字：id 不出界、且特殊 token 為單一 token
+  let ids = @lm.bpe_tokenize(m.bpe, "a <think> b </think> c")
+  let mut cth = 0
+  for id in ids {
+    assert_true(id >= 0 && id < m.vocab, msg="id in vocab")
+    if id == th {
+      cth = cth + 1
+    }
+  }
+  assert_eq(cth, 1)
+  // 特殊 token 在語料未出現 → unigram 平滑值為小正數
+  assert_true(m.p1[th] > 0.0, msg="smoothed special p1 > 0")
+  // gate 對特殊 token 行仍為分佈（均勻/由嵌入決定）
+  for h in 0..<4 {
+    assert_true(@markov.at(m.gate, th, h) >= 0.0, msg="gate row valid")
+  }
+}
+
+///|
+test "T-lm-pre-7 狀態動力學審計：leaky 級聯存在、BSR 稀疏有效、驗證狀態可重現" {
+  let arena = @markov.arena_new(1 << 16)
+  let cfg = tiny_cfg()
+  let m = @lm.lm_pretrain(excerpt(), cfg, arena)
+  // 動力學參數與配置一致
+  assert_eq(m.stdyn.hsz, 4)
+  assert_true((m.stdyn.rho - cfg.rho).abs() < 1.0e-15, msg="rho cfg")
+  assert_true((m.stdyn.rho_slow - cfg.rho_slow).abs() < 1.0e-15, msg="rho_slow")
+  // 串聯系統形狀 2H
+  assert_eq(m.stdyn.series.ns, 8)
+  assert_eq(m.tt.length(), 16)
+  // BSR 審計（tiny：2H=8、bs=4 → 至多 4 塊）
+  assert_true(m.t_blocks >= 1 && m.t_blocks <= 4, msg="t_blocks range")
+  assert_true(m.t_saves, msg="BSR saves storage on tiny T")
+  // Tᵀ 佈局 tt[j*4+i] = Tn[i][j]：對固定 i 求和 j 為 Tn 第 i 列和（=1 或 0）
+  for i in 0..<4 {
+    let mut s = 0.0
+    for j in 0..<4 {
+      s = s + m.tt[j * 4 + i]
+    }
+    assert_true(s <= 1.0 + 1.0e-9, msg="Tn row sum ≤ 1")
+  }
+  // 驗證狀態重現：同模型呼叫兩次 lm_val_nll 相同
+  let (a, na) = @lm.lm_val_nll(m, 1, 4)
+  let (b, nb) = @lm.lm_val_nll(m, 1, 4)
+  assert_eq(na, nb)
+  assert_true((a - b).abs() < 1.0e-15, msg="val nll reproducible")
+  // 計數似然優於 unigram（tiny 語料 12k 字元）
+  let (n0, _) = @lm.lm_val_nll(m, 0, 2)
+  let (n1, _) = @lm.lm_val_nll(m, 1, 2)
+  assert_true(n1 < n0, msg="count beats unigram (leaky states)")
 }

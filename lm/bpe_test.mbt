@@ -21,8 +21,9 @@ test "T-lm-bpe-1 訓練：合併子詞展開一致＋rank/scores 表＋詞表大
     let rhs = @lm.bpe_token_string(b, a) + @lm.bpe_token_string(b, bb)
     assert_eq(lhs, rhs)
   }
-  assert_eq(@lm.bpe_vocab(b), csz + b.merges.length())
-  assert_eq(@lm.bpe_unk(b), csz + b.merges.length())
+  // 第四輪：詞表另含 5 個特殊 token（不可切分）；<unk> 排在最後
+  assert_eq(@lm.bpe_vocab(b), csz + b.merges.length() + 5)
+  assert_eq(@lm.bpe_unk(b), csz + b.merges.length() + 5)
 }
 
 ///|
@@ -92,5 +93,47 @@ test "T-lm-bpe-5 2048 上限：合併數 ≤ n_merges；字元表排序唯一" {
   for i in 1..<ch.length() {
     assert_true(ch[i - 1] < ch[i], msg="chars strictly sorted unique")
   }
-  assert_eq(@lm.bpe_vocab(b), ch.length() + b.merges.length())
+  assert_eq(@lm.bpe_vocab(b), ch.length() + b.merges.length() + 5)
+}
+
+///|
+test "T-lm-bpe-6 特殊 token：編碼為單一 id（不可切分）、token_string 字面、往返一致" {
+  let (norm, _) = @lm.normalizeText("low <think> low lower </think> new")
+  let pieces = @lm.preTokenize(norm)
+  let b = @lm.bpe_train(pieces, 20)
+  // 特殊 token 不參與字元統計：字元表不含 '<'？含（因為語料含 <）——改檢查合併子詞
+  // 不含任何跨特殊 token 邊界者
+  let ids = @lm.bpe_tokenize(b, "low <think> low lower </think> new")
+  // 找 <think> 的 id 出現恰一次
+  let th = @lm.bpe_special_id(b, "<think>")
+  let tcl = @lm.bpe_special_id(b, "</think>")
+  assert_true(th >= 0, msg="<think> id registered")
+  assert_true(tcl >= 0, msg="</think> id registered")
+  let mut cth = 0
+  let mut ctcl = 0
+  for id in ids {
+    if id == th {
+      cth = cth + 1
+    }
+    if id == tcl {
+      ctcl = ctcl + 1
+    }
+  }
+  assert_eq(cth, 1)
+  assert_eq(ctcl, 1)
+  // token_string 還原字面
+  assert_eq(@lm.bpe_token_string(b, th), "<think>")
+  assert_eq(@lm.bpe_token_string(b, tcl), "</think>")
+  // 特殊 token 編碼後直接往返：整串重建＝正規化
+  let sb = StringBuilder()
+  for id in ids {
+    if id != @lm.bpe_unk(b) {
+      sb.write_string(@lm.bpe_token_string(b, id))
+    }
+  }
+  assert_eq(sb.to_string(), norm)
+  // 特殊 id 不可經字元合併：bpe_encode_piece 直接回傳單一 id
+  let one = @lm.bpe_encode_piece(b, "<answer>")
+  assert_eq(one.length(), 1)
+  assert_eq(one[0], @lm.bpe_special_id(b, "<answer>"))
 }

@@ -8,7 +8,7 @@ DMA、雙緩衝；範疇3：13 高階 + 3 底層——scratch、查表、半存�
 範疇4：18 高階 + 3 底層——BSR、髒標記局部影響域擴散、zero-copy 視圖；
 範疇5：14 高階 + 4 底層——SRAM 暫存器駐留、算子融合、Tile、PIM），
 並從可執行計算中推論出定理與算法——所有定理皆有測試與定理報告支撐
-（`moon check --deny-warn` 0 警告、`moon test --target all` 275/275（debug+release）、
+（`moon check --deny-warn` 0 警告、`moon test --target all` 288/288（debug+release）、
 `moon run cmd/main` 139/139 全綠）。
 
 第二輪擴充（eDSL +8 高階 + 2 底層，分配至既有範疇、不另開範疇）：
@@ -52,11 +52,38 @@ DMA、雙緩衝；範疇3：13 高階 + 3 底層——scratch、查表、半存�
 - 內嵌語料 `corpus_data.mbt`：Alice in Wonderland（Gutenberg #11 公版）144602 chars；
   執行 `moon run lm/demo --release` 全程 2.8s（wasm）；26 項測試（T-lm-norm/bpe/emb/head/dec/pre）。
 
+第四輪升級（`lm/` 多詞上下文狀態＋容量 d=128/H=256＋sheaf 視窗＋特殊 token）：
+- **特殊 token**（`norm.mbt`/`bpe.mbt`）：`<think>` `</think>` `<answer>` `</answer>` `<eos>` 註冊為
+  不可切分 Token（`special_tokens()`、`is_special_piece`、`bpe_special_id`）；`preTokenize` 最長優先
+  整體成 piece（`pieceClass`=3）；`bpe_train` 排除特殊、`bpe_encode_piece` 單一 id；
+  詞表＝字元＋2048 merges＋5 特殊＋`<unk>`＝**2099**；
+- **多詞上下文狀態**（`state.mbt`）：`StateDyn`＝雙時間尺度 leaky（快 ρ=0.1、慢 ρ₂=0.02、mix=0.1）
+  × `@ops.opsys_series` 串聯（s₁:u→y₁、s₂:y₁→y₂；2H=512 狀態）× `@sheaf.bsr_from_dense` 稀疏
+  （bs=8、198 塊、`t_saves=true`）；過渡核 T（訓練段 leaky 支撐累積、列歸一＋閾值 0.15、γ=0.1 回饋）；
+  每步一次 `@sheaf.bsr_matvec`；串聯殘差 1.3e-15、`e_bsr` 殘差 8.9e-16；
+- **容量**：d=128、H=256；k-means 修零列 bug＋確定性 jitter 平手破除（空叢集 0）；
+- **投影頭**（`head2.mbt`）：截斷嶺迴歸（top-256 token 加權 Gram＋相對嶺 λ=0.03）＋
+  自然梯度校準（32 狀態×3 輪；截斷費雪 Kf=128；`@fep.sypack_pack` 上三角＋`@fep.e_sypack`
+  packed matvec＋CG 解 FΔ=g；阻尼 0.05）；`head_new2`/`head2_cg_solve`；
+- **解碼器 v3**（`decode.mbt`）：`mu = state_step(dyn, gate(o))`（帶遺忘因子連續狀態遞推，
+  取代 `mu := gate(token)`）；sheaf 滑動視窗檢查（8 token 函式層截面：`@sheaf.fn_restrict`/`fn_eq`，
+  週期 1→1.0/週期 2→0.5）＋候選懲罰（重複 ×0.25/三連 ×0.1、bigram ×0.5、trigram ×0.25；
+  `penalties`/`floods` 計數）；active-set 切片 Fep（μ 的 top-16 狀態×混合 top-256 token；
+  全量 `e_gfe` 125ms/步 → 切片 6ms/步）；`decoder_slice_mass` 捕獲質量審計（0.6747/0.8445@mu0）；
+- **預訓練管線**（`pretrain.mbt`）：PPMI 右向（C=128）→LCG 投影 d=128→k-means H=256→gate τ=0.08
+  →T 過渡核→StateDyn→計數似然→`head_new2`；驗證 NLL 以 leaky 狀態 μ 評估（`lm_val_states`）；
+- **第四輪實測**（`moon run lm/demo --release`，wasm，`results/lm_demo_v4.log` 29.6s）：
+  vocab=2099、tokens=64708、train_n=51766、d=128、hsz=256、t_blocks=198；
+  驗證 NLL **unigram 4.112／計數 3.4753／投影 3.6041**（v1：4.1119／3.9292／3.9646）；
+  投影忠實度 4.84e-4；解碼 c1=true c2=8.9e-16 c3=2.2e-15 c4=1.91；
+  生成 120 token：g_mean=2.679、surp_mean=3.055、penalties=2、floods=0；
+  lm 測試 26→**39 條**（＋norm-6、bpe-6、state-1..4、head2-1..3、dec-6..7、pre-6..7）→ 全套件 288。
+
 ## 快速開始
 
 ```bash
 moon check --deny-warn   # 靜態檢查（0 errors / 0 warnings）
-moon test --target all   # 275 項測試（黑盒 + 白盒 × 4 目標，debug + release）
+moon test --target all   # 288 項測試（黑盒 + 白盒 × 4 目標，debug + release）
 moon run cmd/main   # 定理報告：139 項可執行定理逐條 PASS/FAIL
 moon fmt      # 格式化（統一 moonfmt 排版）
 ```
@@ -236,6 +263,8 @@ moon fmt      # 格式化（統一 moonfmt 排版）
 | `lm/bpe.mbt` | ③BPE 2048＋字元：詞表、合併規則/分數表、分詞器 |
 | `lm/embed.mbt` | ④詞嵌入：Arena 上的 V×d 視圖（Kernel 1×d / ZView） |
 | `lm/head.mbt` | ⑤輸出投影：計數似然＋嶺迴歸投影＋`e_logtab` 對數機率 |
+| `lm/head2.mbt` | ⑤′投影頭（第四輪）：截斷嶺迴歸＋自然梯度校準（sypack×CG） |
+| `lm/state.mbt` | ⑦多詞上下文狀態：leaky 雙層×OpenSys 串聯×BSR 稀疏（StateDyn） |
 | `lm/decode.mbt` | ⑥解碼器：`e_gfe` 動作選擇＋Kernel 採樣＋一致性自檢 |
 | `lm/pretrain.mbt` | 預訓練管線：PPMI 嵌入→k-means 狀態→gate→head→NLL 評估 |
 | `lm/corpus_data.mbt` | 內嵌語料（Alice in Wonderland，144602 chars） |

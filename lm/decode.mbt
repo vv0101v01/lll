@@ -1,39 +1,64 @@
 ///|
 /// ================================================================
-/// ⑥ 解碼器：Fep（以 e_gfe 評估預期自由能）＋ Kernel 採樣，自帶一致性檢查
+/// ⑥ 解碼器 v3（第四輪）：leaky 狀態遞推 × sheaf 滑動視窗檢查 × e_gfe
 /// ---------------------------------------------------------------
 /// 生成模型＝範疇3 的主動推論 bandit 實例：
-///   狀態 s ∈ {0..H−1}（潛在語意狀態）、結果 o ∈ {0..V−1}（token）、
-///   動作 a ∈ {0..A−1}（解碼溫度列；A=5，τ ∈ {0.9,0.95,1.0,1.1,1.25}）。
-///   - 狀態分佈 mu：由 ④ 嵌入 + 狀態中心的軟門控（gate）給出——
-///     每個上下文 token 對應一個狀態分佈（編碼器回饋），不作貝氏濾波
-///     （post_out 濾波在長序列會塌縮成 delta，見 lm/README 討論）。
-///   - likes[a]：溫度硬化的計數似然核（H×V），τ 越小越尖銳；
-///     pref = unigram p1（1×V）。
-///   - 每步：@fep.e_gfe(fep, a) 對每個動作算 G(a)（= E_Q[−ln ν_a]，精確推斷下
-///     塌縮為 H(Q_a) 熵），@fep.select_g 取 argmin；Q_a = predict_out = mu∘likes[a]；
-///     以 LCG 逆 CDF 採樣 o；下一步 mu := gate(o)（自我一致：生成即再編碼）。
-///   - 一致性檢查（自檢）：
-///     (c1) Q_a 為機率核（is_stochastic）；
-///     (c2) @fep.g_collapse_residual(fep, a) ≈ 0：G(a) = E_Q[−ln ν_a]；
-///     (c3) @fep.g_decomp_residual(fep, a) ≈ 0：G = E[C] − E[A]；
-///     (c4) Monte Carlo：由 Q_a 抽 K 個樣本，經驗平均驚奇度
-///          −ln Q_a(o) 與 e_gfe(fep, a) 相符（容差 5σ 上界）。
-/// 不變量（測試）：見 decode_test.mbt 的 T-lm-dec-1..5。
+///   狀態 s ∈ {0..H−1}、結果 o ∈ {0..V−1}（token）、動作 a ∈ {0..A−1}
+///   （解碼溫度列；A=5，τ ∈ {0.9,0.95,1.0,1.1,1.25}）。
+/// 第四輪變更（對照 v2 的 mu := gate(token) 單詞回饋）：
+///   (1) 狀態遞推：u = gate(token) → StateDyn 一步（leaky 遺忘因子 ρ、
+///       慢層 ρ₂、過渡回饋 γ；OpenSys 串聯＋BSR）：mu = state_step(dyn,u)。
+///       即「多詞上下文狀態」——前文以指數遺忘留在 μ 中。
+///   (2) sheaf 滑動視窗檢查（reward）：最近 WH=8 個生成 token 形成視窗；
+///       以函式層截面（token id 序列）比對「移位視窗」：
+///         fn_restrict 取重疊段（[1..L−1] vs [0..L−2]）→ fn_eq 判等；
+///         等 ⇒ 週期 1（同 token/空白洪泛）或週期 2（ABAB 重複片語）。
+///       採樣前對候選 o 施加乘法懲罰（decoder_candidate_penalty）：
+///         o == 前一 token → ×0.25；連續三同 → 再 ×0.1；
+///         視窗內已出現同 bigram → ×0.5；同 trigram → ×0.25。
+///       懲罰後重新歸一，再以逆 CDF 採樣（penalties/floods 計數於 Decoder）。
+///   (3) active-set e_gfe：H=256 全量 @fep.e_gfe 每次 ~125ms（過慢）；
+///       每步取 μ 的 top-k 狀態（k=16）與 q 的 top-K 結果（K=256）切片，
+///       在切片 Fep 上呼叫 @fep.select_g / e_gfe / g_collapse_residual /
+///       predict_out（精確推斷塌縮 G = H(Q_slice)）；並回報捕獲質量。
+///   (4) decoder_consistency 亦以切片 Fep 檢查 c1–c4（小模型切片=全量）。
+/// 不變量（decode_test.mbt）：
+///   T-lm-dec-1 建構：Fep 形狀正確、溫度核為隨機矩陣（切片）。
+///   T-lm-dec-2 一致性：c1 隨機、c2 塌縮殘差、c3 分解殘差皆≈0。
+///   T-lm-dec-3 Monte Carlo 自檢：經驗驚奇度均值與 e_gfe 相符（z ≤ 5σ）。
+///   T-lm-dec-4 生成：token/動作在範圍、塌縮殘差小、G>0。
+///   T-lm-dec-5 確定性：同種子同序列；不同種子有差異。
+///   T-lm-dec-6 sheaf 視窗：週期序列殘差 1.0／0.5；懲罰降低重複率。
+///   T-lm-dec-7 leaky 狀態：連續兩 token 的 μ 不同（記憶存在），
+///               且 state_reset 後重現初態（決定性）。
+/// ================================================================
 
 ///|
-/// 解碼器狀態。
+/// 解碼器（第四輪）。
 pub(all) struct Decoder {
-  fep : @fep.Fep // 模板 Fep（mu = mu0；每步以實際 mu 重建）
+  fep : @fep.Fep // 模板 Fep（mu = mu0；完整 H×V×A 溫度核）
   hd : Head
   temps : Array[Double]
   gate : @markov.Kernel // V×H 軟門控（token → 狀態分佈）
   mu0 : Array[Double] // 1×H 長期狀態分佈
   rng : Rng
+  stdyn : StateDyn // leaky 級聯上下文狀態
+  mut ring : Array[Int32] // sheaf 視窗（最近 WH 個 token；最近在後）
+  mut ring_len : Int32
+  mut penalties : Int32 // 觸發 sheaf 懲罰的次數
+  mut floods : Int32 // 視窗殘差 ≥ 1 的次數（週期 1）
+  k_active : Int32 // active-set 狀態數（0 = 全量）
+  k_tokens : Int32 // active-set 結果數（0 = 全量）
 }
 
 ///|
-/// 建構解碼器：likes_a[h][o] ∝ likes[h][o]^(1/τ)（行歸一）→ A 個溫度核。
+/// sheaf 視窗長度（滑動多步）。
+pub fn decoder_window() -> Int32 {
+  8
+}
+
+///|
+/// 建構解碼器（預設 leaky 動力學：ρ=0.1、mix=0.1 單層）。
 pub fn decoder_new(
   hd : Head,
   gate : @markov.Kernel,
@@ -41,9 +66,25 @@ pub fn decoder_new(
   temps : Array[Double],
   seed : UInt64,
 ) -> Decoder {
+  let sd = state_dyn_plain(hd.hsz, 0.1, 0.1)
+  decoder_new_dyn(hd, gate, mu0, temps, seed, sd, 0, 0)
+}
+
+///|
+/// 建構解碼器（指定 StateDyn；k_active/k_tokens 為 active-set 上限，0=全量）。
+pub fn decoder_new_dyn(
+  hd : Head,
+  gate : @markov.Kernel,
+  mu0 : Array[Double],
+  temps : Array[Double],
+  seed : UInt64,
+  sd : StateDyn,
+  k_active : Int32,
+  k_tokens : Int32,
+) -> Decoder {
   let hs = hd.hsz
   let vs = hd.vocab
-  // pref（1×V）= unigram p1 = exp(log_p1) 正規化
+  // pref（1×V）= unigram p1
   let pref_row = Array::make(vs, 0.0)
   let mut pz = 0.0
   for o in 0..<vs {
@@ -55,6 +96,7 @@ pub fn decoder_new(
     pref_row[o] = pref_row[o] / pz
   }
   let pref = @markov.mk_flat(1, vs, pref_row)
+  // 溫度核 likes_a[h][o] ∝ likes[h][o]^(1/τ)（行歸一）
   let likes_a : Array[@markov.Kernel] = []
   for t in 0..<temps.length() {
     let tau = temps[t]
@@ -77,12 +119,26 @@ pub fn decoder_new(
   }
   let mu_k = @markov.mk_flat(1, hs, mu0)
   let fep = @fep.mk_fep(mu_k, likes_a, pref)
-  Decoder::{ fep, hd, temps, gate, mu0, rng: rng_new(seed), }
+  Decoder::{
+    fep,
+    hd,
+    temps,
+    gate,
+    mu0,
+    rng: rng_new(seed),
+    stdyn: sd,
+    ring: Array::make(decoder_window(), 0),
+    ring_len: 0,
+    penalties: 0,
+    floods: 0,
+    k_active,
+    k_tokens,
+  }
 }
 
 ///|
-/// 由 gate 得 token 的狀態分佈 mu（1×H，複製為 Array；行歸一）。
-pub fn decoder_state_mu(dc : Decoder, tok : Int32) -> Array[Double] {
+/// 由 gate 取 token 的狀態分佈 u（1×H，歸一）。
+pub fn decoder_gate_vec(dc : Decoder, tok : Int32) -> Array[Double] {
   let out = Array::make(dc.hd.hsz, 0.0)
   let mut z = 0.0
   for h in 0..<dc.hd.hsz {
@@ -96,6 +152,126 @@ pub fn decoder_state_mu(dc : Decoder, tok : Int32) -> Array[Double] {
     }
   }
   out
+}
+
+///|
+/// 狀態遞推一步：u = gate(tok) → μ（leaky＋級聯＋過渡回饋）。
+/// （第四輪：取代 v2 的「mu := gate(token)」；有遺忘因子。）
+pub fn decoder_state_mu(dc : Decoder, tok : Int32) -> Array[Double] {
+  let u = decoder_gate_vec(dc, tok)
+  state_step(dc.stdyn, u)
+}
+
+///|
+/// 重設解碼器狀態（dyn 狀態、sheaf 視窗與計數）。
+pub fn decoder_reset(dc : Decoder) -> Unit {
+  state_reset(dc.stdyn)
+  dc.ring_len = 0
+  dc.penalties = 0
+  dc.floods = 0
+  for i in 0..<dc.ring.length() {
+    dc.ring[i] = 0
+  }
+}
+
+///|
+/// 推入一個 token 至 sheaf 視窗（滑動；最近在後）。
+pub fn decoder_ring_push(dc : Decoder, tok : Int32) -> Unit {
+  let w = decoder_window()
+  if dc.ring_len < w {
+    dc.ring[dc.ring_len] = tok
+    dc.ring_len = dc.ring_len + 1
+  } else {
+    for i in 1..<w {
+      dc.ring[i - 1] = dc.ring[i]
+    }
+    dc.ring[w - 1] = tok
+  }
+}
+
+///|
+/// sheaf 視窗殘差（函式層截面 + 限制 + 判等）：
+///   截面 s_i = tok_i + 1（實數編碼）於視窗位置；
+///   限制 rA = fn_restrict(s, all, tail)（位置 1..L−1）；
+///   移位截面 t_i = tok_{i−1}+1 → rB = fn_restrict(t, all, tail)；
+///   fn_eq(rA, rB) ⇒ 週期 1（同 token 洪泛）→ 回傳 1.0；
+///   再比位置 2..L−1（位移 2）⇒ 週期 2（ABAB）→ 0.5；否則 0。
+pub fn decoder_window_residual(dc : Decoder) -> Double {
+  let l = dc.ring_len
+  if l < 3 {
+    return 0.0
+  }
+  let w = decoder_window()
+  let mask_all = (1 << l) - 1
+  let sec = Array::make(w, 0.0)
+  let sh1 = Array::make(w, 0.0)
+  let sh2 = Array::make(w, 0.0)
+  for i in 0..<l {
+    sec[i] = (dc.ring[i] + 1).to_double()
+    if i >= 1 {
+      sh1[i] = (dc.ring[i - 1] + 1).to_double()
+    }
+    if i >= 2 {
+      sh2[i] = (dc.ring[i - 2] + 1).to_double()
+    }
+  }
+  let mask_t1 = mask_all & (mask_all - 1)
+  let r1a = @sheaf.fn_restrict(sec, mask_all, mask_t1)
+  let r1b = @sheaf.fn_restrict(sh1, mask_all, mask_t1)
+  if @sheaf.fn_eq(r1a, r1b) {
+    return 1.0
+  }
+  let mask_t2 = mask_t1 & (mask_t1 - 1)
+  let r2a = @sheaf.fn_restrict(sec, mask_all, mask_t2)
+  let r2b = @sheaf.fn_restrict(sh2, mask_all, mask_t2)
+  if @sheaf.fn_eq(r2a, r2b) {
+    return 0.5
+  }
+  0.0
+}
+
+///|
+/// 候選 token 的 sheaf 懲罰係數（乘法，≤ 1.0）：
+///   立即重複 o==last → ×0.25；三連相同 → 再 ×0.1；
+///   視窗內同 bigram 已出現 → ×0.5；同 trigram 已出現 → ×0.25。
+pub fn decoder_candidate_penalty(dc : Decoder, o : Int32) -> Double {
+  let l = dc.ring_len
+  if l == 0 {
+    return 1.0
+  }
+  let mut pen = 1.0
+  let last = dc.ring[l - 1]
+  if o == last {
+    pen = pen * 0.25
+    if l >= 2 && dc.ring[l - 2] == last {
+      pen = pen * 0.1
+    }
+  }
+  // bigram (last, o) 是否在視窗較早位置出現
+  if l >= 2 {
+    let mut j = 0
+    while j + 1 < l - 1 {
+      if dc.ring[j] == last && dc.ring[j + 1] == o {
+        pen = pen * 0.5
+        break
+      }
+      j = j + 1
+    }
+  }
+  // trigram (ring[l−2], ring[l−1], o) 是否已出現
+  if l >= 3 {
+    let mut j = 0
+    while j + 2 < l - 2 {
+      if dc.ring[j] == dc.ring[l - 2] &&
+        dc.ring[j + 1] == dc.ring[l - 1] &&
+        dc.ring[j + 2] == o {
+        pen = pen * 0.25
+        break
+      }
+      j = j + 1
+    }
+  }
+  pen
 }
 
 ///|
@@ -117,61 +293,253 @@ fn kernel_sample_row(row : @markov.Kernel, n : Int32, u : Double) -> Int32 {
 }
 
 ///|
-/// 濾波式生成 n 步（mu 以 gate(token) 回饋）。
-/// 回傳 (token 序列, 選用動作序列, 平均 G, 最大塌縮殘差, 經驗平均驚奇度)。
+/// 對扁平陣列前 n 項以 CDF 逆變換採樣。
+fn sample_flat(w : Array[Double], n : Int32, u : Double) -> Int32 {
+  let mut acc = 0.0
+  let mut last = 0
+  for j in 0..<n {
+    let p = w[j]
+    if p > 0.0 {
+      acc = acc + p
+      last = j
+      if u < acc {
+        return j
+      }
+    }
+  }
+  last
+}
+
+///|
+/// 取 mu（長 H）的 top-k 索引（降序；平手取小 id）。
+fn topk_indices(v : Array[Double], k : Int32) -> Array[Int32] {
+  let n = v.length()
+  let idx = Array::makei(n, fn(i) { i })
+  idx.sort_by(fn(a, b) {
+    if v[a] > v[b] {
+      -1
+    } else if v[a] < v[b] {
+      1
+    } else {
+      a - b
+    }
+  })
+  let kk = if k < n { k } else { n }
+  Array::makei(kk, fn(i) { idx[i] })
+}
+
+///|
+/// active-set 切片 Fep：μ 的 top-k 狀態 × q 的 top-K 結果。
+/// 回傳 (fep, act_states, tok_list, q_slice)。
+priv struct SliceFep {
+  fep : @fep.Fep
+  act : Array[Int32]
+  toks : Array[Int32]
+}
+
+///|
+fn build_slice_fep(
+  dc : Decoder,
+  mu : Array[Double],
+  k_act : Int32,
+  k_tok : Int32,
+) -> SliceFep {
+  let hs = dc.hd.hsz
+  let vs = dc.hd.vocab
+  let ka = if k_act <= 0 || k_act > hs { hs } else { k_act }
+  let act = topk_indices(mu, ka)
+  // 狀態切片正規化
+  let mus = Array::make(ka, 0.0)
+  let mut mz = 0.0
+  for i in 0..<ka {
+    mus[i] = mu[act[i]]
+    mz = mz + mus[i]
+  }
+  if mz > 0.0 {
+    for i in 0..<ka {
+      mus[i] = mus[i] / mz
+    }
+  }
+  // 結果切片：以基礎混合 q0 = Σ_h mus[h]·likes[h][o] 取 top-K
+  let q0 = Array::make(vs, 0.0)
+  for i in 0..<ka {
+    let h = act[i]
+    let w = mus[i]
+    if w > 0.0 {
+      for o in 0..<vs {
+        q0[o] = q0[o] + w * @markov.at(dc.hd.likes[h], 0, o)
+      }
+    }
+  }
+  let kt = if k_tok <= 0 || k_tok > vs { vs } else { k_tok }
+  let tk = topk_indices(q0, kt)
+  // 切片核：mu'、likes_a'（每動作 k×kt，溫度硬化並行歸一）、pref'
+  let mu_k = @markov.mk_flat(1, ka, mus)
+  let na = dc.temps.length()
+  let likes_sl : Array[@markov.Kernel] = []
+  for a in 0..<na {
+    let tau = dc.temps[a]
+    let buf = Array::make(ka * kt, 0.0)
+    for i in 0..<ka {
+      let h = act[i]
+      let mut z = 0.0
+      for j in 0..<kt {
+        let o = tk[j]
+        let p = @markov.at(dc.hd.likes[h], 0, o)
+        let q = @math.exp(
+          @math.ln(if p > 1.0e-300 { p } else { 1.0e-300 }) / tau,
+        )
+        buf[i * kt + j] = q
+        z = z + q
+      }
+      for j in 0..<kt {
+        buf[i * kt + j] = buf[i * kt + j] / z
+      }
+    }
+    likes_sl.push(@markov.mk_flat(ka, kt, buf))
+  }
+  let pref_row = Array::make(kt, 0.0)
+  let mut pz = 0.0
+  for j in 0..<kt {
+    let v = @math.exp(dc.hd.log_p1[tk[j]])
+    pref_row[j] = v
+    pz = pz + v
+  }
+  for j in 0..<kt {
+    pref_row[j] = pref_row[j] / pz
+  }
+  let pref = @markov.mk_flat(1, kt, pref_row)
+  let fep = @fep.mk_fep(mu_k, likes_sl, pref)
+  SliceFep::{ fep, act, toks: tk, }
+}
+
+///|
+/// 由切片狀態與動作 a 產生全詞表取樣分佈（未歸一；經 sheaf 懲罰後採樣用）。
+/// w[o] = Σ_{i<ka} mus[i]·exp(ln likes[act_i][o]/τ_a)·penalty(o)。
+/// 回傳 (weights, 元素和)。
+fn full_mixture_weights(
+  dc : Decoder,
+  act : Array[Int32],
+  mus_raw : Array[Double],
+  tau : Double,
+  apply_sheaf : Bool,
+) -> (Array[Double], Double) {
+  let vs = dc.hd.vocab
+  let w = Array::make(vs, 0.0)
+  let ka = act.length()
+  let mut s = 0.0
+  for i in 0..<ka {
+    let h = act[i]
+    let mh = mus_raw[i]
+    if mh > 0.0 {
+      for o in 0..<vs {
+        let p = @markov.at(dc.hd.likes[h], 0, o)
+        let q = @math.exp(
+          @math.ln(if p > 1.0e-300 { p } else { 1.0e-300 }) / tau,
+        )
+        w[o] = w[o] + mh * q
+      }
+    }
+  }
+  for o in 0..<vs {
+    if apply_sheaf {
+      w[o] = w[o] * decoder_candidate_penalty(dc, o)
+    }
+    s = s + w[o]
+  }
+  (w, s)
+}
+
+///|
+/// 取樣式生成 n 步：
+///   每步（a）μ 由 leaky 狀態遞推持有；
+///        （b）active-set Fep → select_g 選溫度動作 a、e_gfe 得 G、
+///             g_collapse_residual 檢查；
+///        （c）全詞表混合 + sheaf 視窗懲罰 → 逆 CDF 採樣 o；
+///        （d）μ ← state_step(gate(o))（自我一致：生成即再編碼）；
+///        （e）推入 sheaf 視窗。
+/// 回傳 (token 序列, 動作序列, 平均 G, 最大塌縮殘差, 平均驚奇度)。
 pub fn decoder_generate(
   dc : Decoder,
   start_tok : Int32,
   n : Int32,
 ) -> (Array[Int32], Array[Int32], Double, Double, Double) {
-  let hs = dc.hd.hsz
-  let vs = dc.hd.vocab
+  decoder_reset(dc)
   let toks : Array[Int32] = []
   let acts : Array[Int32] = []
   let mut g_sum = 0.0
   let mut c2_max = 0.0
   let mut surp_sum = 0.0
+  // 初態：起點 token 的門控經狀態遞推
   let mut mu = decoder_state_mu(dc, start_tok)
+  decoder_ring_push(dc, start_tok)
   for _ in 0..<n {
-    let mu_k = @markov.mk_flat(1, hs, mu)
-    let fep = @fep.mk_fep(mu_k, dc.fep.likes, dc.fep.pref)
-    let a = @fep.select_g(fep)
-    let g = @fep.e_gfe(fep, a)
-    let c2 = @fep.g_collapse_residual(fep, a)
+    let sl = build_slice_fep(dc, mu, dc.k_active, dc.k_tokens)
+    let a = @fep.select_g(sl.fep)
+    let g = @fep.e_gfe(sl.fep, a)
+    let c2 = @fep.g_collapse_residual(sl.fep, a)
     if c2 > c2_max {
       c2_max = c2
     }
     g_sum = g_sum + g
-    let q = @fep.predict_out(fep, a)
-    let o = kernel_sample_row(q, vs, rng_u01(dc.rng))
-    let qo = @markov.at(q, 0, o)
-    surp_sum = surp_sum + -@math.ln(if qo > 1.0e-300 { qo } else { 1.0e-300 })
+    // 全詞表混合（含 sheaf 懲罰）→ 採樣
+    let ka = sl.act.length()
+    let mus_raw = Array::make(ka, 0.0)
+    let mut mz = 0.0
+    for i in 0..<ka {
+      mus_raw[i] = mu[sl.act[i]]
+      mz = mz + mus_raw[i]
+    }
+    if mz > 0.0 {
+      for i in 0..<ka {
+        mus_raw[i] = mus_raw[i] / mz
+      }
+    }
+    let res_before = decoder_window_residual(dc)
+    let (w, s) = full_mixture_weights(dc, sl.act, mus_raw, dc.temps[a], true)
+    let mut o = 0
+    let mut po = 1.0
+    if s > 0.0 {
+      for j in 0..<w.length() {
+        w[j] = w[j] / s
+      }
+      o = sample_flat(w, dc.hd.vocab, rng_u01(dc.rng))
+      po = w[o]
+      // 統計 sheaf 事件（視窗殘差與重複懲罰）
+      if decoder_candidate_penalty(dc, o) < 1.0 {
+        dc.penalties = dc.penalties + 1
+      }
+      if res_before >= 1.0 {
+        dc.floods = dc.floods + 1
+      }
+    }
+    surp_sum = surp_sum + -@math.ln(if po > 1.0e-300 { po } else { 1.0e-300 })
     toks.push(o)
     acts.push(a)
-    // 自我一致回饋：下一狀態分佈 = gate(生成的 token)
+    // 狀態遞推（leaky 遺忘＋級聯＋回饋）與 sheaf 視窗
     mu = decoder_state_mu(dc, o)
+    decoder_ring_push(dc, o)
   }
   (toks, acts, g_sum / n.to_double(), c2_max, surp_sum / n.to_double())
 }
 
 ///|
-/// 解碼一致性自檢：對給定 mu（1×H）檢查
+/// 解碼一致性自檢（切片 Fep；小模型切片=全量）：
 /// (c1) Q 隨機；(c2) G 塌縮殘差；(c3) G 分解殘差；
-/// (c4) Monte Carlo：Q 抽 K 樣本之經驗驚奇度均值 vs e_gfe。
+/// (c4) Monte Carlo：Q 抽 K 樣本之經驗驚奇度均值 vs e_gfe（z ≤ 5σ）。
 /// 回傳 (c1, c2max, c3max, c4max)。
 pub fn decoder_consistency(
   dc : Decoder,
   mu : Array[Double],
 ) -> (Bool, Double, Double, Double) {
-  let hs = dc.hd.hsz
-  let vs = dc.hd.vocab
-  let mu_k = @markov.mk_flat(1, hs, mu)
-  let fep = @fep.mk_fep(mu_k, dc.fep.likes, dc.fep.pref)
+  let sl = build_slice_fep(dc, mu, dc.k_active, dc.k_tokens)
+  let fep = sl.fep
+  let vs = sl.toks.length()
   let mut c1 = true
   let mut c2max = 0.0
   let mut c3max = 0.0
   let mut c4max = 0.0
-  let n_mc = 2048
+  let n_mc = 512
   let mc_rng = rng_new(987654321UL)
   for a in 0..<fep.na {
     let q = @fep.predict_out(fep, a)
@@ -186,7 +554,6 @@ pub fn decoder_consistency(
     if c3 > c3max {
       c3max = c3
     }
-    // Monte Carlo 經驗驚奇度
     let mut acc = 0.0
     let mut acc2 = 0.0
     for _ in 0..<n_mc {
@@ -206,6 +573,47 @@ pub fn decoder_consistency(
     }
   }
   (c1, c2max, c3max, c4max)
+}
+
+///|
+/// 切片捕獲質量審計：回傳 (狀態質量, 結果質量) 佔全量的比例（1×H μ 與
+/// Σ_h μ_h·likes[h] 混合分佈上，top-k 切片所捕獲）。
+pub fn decoder_slice_mass(dc : Decoder, mu : Array[Double]) -> (Double, Double) {
+  let hs = dc.hd.hsz
+  let vs = dc.hd.vocab
+  let ka = if dc.k_active <= 0 || dc.k_active > hs { hs } else { dc.k_active }
+  let act = topk_indices(mu, ka)
+  let mut sm = 0.0
+  let mut tot = 0.0
+  for h in 0..<hs {
+    tot = tot + mu[h]
+  }
+  for i in 0..<ka {
+    sm = sm + mu[act[i]]
+  }
+  let smass = if tot > 0.0 { sm / tot } else { 1.0 }
+  let q0 = Array::make(vs, 0.0)
+  for i in 0..<ka {
+    let h = act[i]
+    let w = mu[h]
+    if w > 0.0 {
+      for o in 0..<vs {
+        q0[o] = q0[o] + w * @markov.at(dc.hd.likes[h], 0, o)
+      }
+    }
+  }
+  let kt = if dc.k_tokens <= 0 || dc.k_tokens > vs { vs } else { dc.k_tokens }
+  let tk = topk_indices(q0, kt)
+  let mut qs = 0.0
+  let mut qt = 0.0
+  for o in 0..<vs {
+    qt = qt + q0[o]
+  }
+  for j in 0..<kt {
+    qs = qs + q0[tk[j]]
+  }
+  let tmass = if qt > 0.0 { qs / qt } else { 1.0 }
+  (smass, tmass)
 }
 
 ///|

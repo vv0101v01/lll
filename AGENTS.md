@@ -63,7 +63,7 @@ You can browse and install extra skills here:
     BPE-2048+char, Arena embedding views, output projection, FEP decoder, pretraining);
     tests in `lm/*_test.mbt`; demo `moon run lm/demo --release`; design notes in `lm/README.md`.
 - Gates used by CI: `moon check --deny-warn`, `moon fmt && git diff --exit-code`,
-  `moon test --target all`, `moon test --target all --release` (currently 275 tests per target).
+  `moon test --target all`, `moon test --target all --release` (currently 288 tests per target).
 - Test IDs are theorem IDs (`T-lm-norm-1`, `T-cg-2`, ...); keep the naming when adding tests.
 - Comments/docs are written in Traditional Chinese; use `///|` block style and run
   `moon info && moon fmt` last.

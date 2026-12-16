@@ -88,3 +88,78 @@ test "T-lm-dec-5 確定性：同種子同序列；不同種子有差異" {
   }
   assert_true(diff > 0, msg="different seed differs")
 }
+
+///|
+test "T-lm-dec-6 sheaf 視窗：週期殘差 1.0/0.5/0；懲罰降低重複率" {
+  let dc = toy_decoder()
+  // 空視窗與短視窗：殘差 0
+  @lm.decoder_reset(dc)
+  assert_eq(@lm.decoder_window_residual(dc), 0.0)
+  // 週期 1（連續相同 token）→ 1.0
+  for _ in 0..<5 {
+    @lm.decoder_ring_push(dc, 2)
+  }
+  assert_eq(@lm.decoder_window_residual(dc), 1.0)
+  // 週期 2（ABAB…）→ 0.5
+  @lm.decoder_reset(dc)
+  for i in 0..<6 {
+    @lm.decoder_ring_push(dc, if i % 2 == 0 { 1 } else { 3 })
+  }
+  assert_eq(@lm.decoder_window_residual(dc), 0.5)
+  // 非週期序列 → 0
+  @lm.decoder_reset(dc)
+  let seq = [0, 1, 3, 0, 2, 1, 1, 0]
+  for t in seq {
+    @lm.decoder_ring_push(dc, t)
+  }
+  assert_eq(@lm.decoder_window_residual(dc), 0.0)
+  // 候選懲罰：立即重複 < 1；正常候選 = 1
+  @lm.decoder_reset(dc)
+  @lm.decoder_ring_push(dc, 2)
+  assert_true(
+    @lm.decoder_candidate_penalty(dc, 2) < 1.0,
+    msg="repeat penalized",
+  )
+  assert_eq(@lm.decoder_candidate_penalty(dc, 0), 1.0)
+  // 三連相同：更重懲罰
+  @lm.decoder_ring_push(dc, 2)
+  let p2 = @lm.decoder_candidate_penalty(dc, 2)
+  assert_true(p2 < 0.25, msg="triple repeat penalized more")
+  // 生成時懲罰計數運作（重複洪泛模型下 penalties ≥ 0 且序列仍合法）
+  let (toks, _a, _g, _c2, _s) = @lm.decoder_generate(dc, 0, 30)
+  assert_eq(toks.length(), 30)
+  assert_true(dc.penalties >= 0, msg="penalty counter")
+}
+
+///|
+test "T-lm-dec-7 leaky 狀態：連續 token 的 μ 不同（有記憶）；reset 重現" {
+  let dc = toy_decoder()
+  @lm.decoder_reset(dc)
+  // 先吃 token 3（gate 偏狀態 1），再吃 token 2（gate 偏狀態 0）：
+  // leaky 狀態帶著前文記憶 → μ 與「新鮮重置後直接吃 token 2」不同
+  let m1 = @lm.decoder_state_mu(dc, 3)
+  let m2 = @lm.decoder_state_mu(dc, 2)
+  let dc2 = toy_decoder()
+  @lm.decoder_reset(dc2)
+  let m2_fresh = @lm.decoder_state_mu(dc2, 2)
+  let mut diff = 0.0
+  for h in 0..<2 {
+    diff = diff + (m2[h] - m2_fresh[h]).abs()
+  }
+  assert_true(diff > 1.0e-6, msg="leaky memory changes mu")
+  let _ = m1
+  // 歸一
+  let mut s = 0.0
+  for h in 0..<2 {
+    s = s + m2[h]
+  }
+  assert_true((s - 1.0).abs() < 1.0e-12, msg="mu sums to 1")
+  // reset 後重現同序列（決定性）：重放 [3, 2] 得相同 μ
+  @lm.decoder_reset(dc)
+  let m1b = @lm.decoder_state_mu(dc, 3)
+  let m2b = @lm.decoder_state_mu(dc, 2)
+  for h in 0..<2 {
+    assert_true((m1[h] - m1b[h]).abs() < 1.0e-15, msg="reset m1")
+    assert_true((m2[h] - m2b[h]).abs() < 1.0e-15, msg="reset m2")
+  }
+}

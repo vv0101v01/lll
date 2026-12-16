@@ -193,12 +193,48 @@ fn is_word_char(ord : Int32) -> Bool {
 ///|
 /// 預分詞：按空白與標點切開，回傳 piece 陣列（每個 piece 為 String）。
 /// 規則：連續詞字元 → 一 piece；其他字元（標點／符號／空白）各為獨立 piece。
+/// 特殊 token（`<think>` 等）最長優先整體成一 piece（不可切分）。
 /// 空白已由正規化器摺疊，此處不再壓縮。
 pub fn preTokenize(s : String) -> Array[String] {
   let out : Array[String] = []
   let sb = StringBuilder()
   let mut in_word = false
-  for ch in s {
+  let cs = s.to_array()
+  let n = cs.length()
+  let mut i = 0
+  while i < n {
+    // 特殊 token 編碼起點（`<`）：對 special_tokens() 逐一字面比對（最長優先）
+    if cs[i] == '<' {
+      let mut hit_idx = -1
+      let mut hit_len = 0
+      let sts = special_tokens()
+      for t_idx in 0..<sts.length() {
+        let tc = sts[t_idx].to_array()
+        if i + tc.length() <= n && tc.length() > hit_len {
+          let mut ok = true
+          for j in 0..<tc.length() {
+            if cs[i + j] != tc[j] {
+              ok = false
+            }
+          }
+          if ok {
+            hit_idx = t_idx
+            hit_len = tc.length()
+          }
+        }
+      }
+      if hit_idx >= 0 {
+        if in_word {
+          out.push(sb.to_string())
+          sb.reset()
+          in_word = false
+        }
+        out.push(sts[hit_idx])
+        i = i + hit_len
+        continue
+      }
+    }
+    let ch = cs[i]
     let w = is_word_char(ch.to_int())
     if w {
       sb.write_char(ch)
@@ -213,6 +249,7 @@ pub fn preTokenize(s : String) -> Array[String] {
       one.write_char(ch)
       out.push(one.to_string())
     }
+    i = i + 1
   }
   if in_word {
     out.push(sb.to_string())
@@ -221,10 +258,12 @@ pub fn preTokenize(s : String) -> Array[String] {
 }
 
 ///|
-/// 預分詞 piece 類別：0 詞、1 空白、2 標點／其他。
+/// 預分詞 piece 類別：0 詞、1 空白、2 標點／其他、3 特殊 token。
 pub fn pieceClass(p : String) -> Int32 {
   let cs = p.to_array()
-  if cs.length() == 0 {
+  if is_special_piece(p) {
+    3
+  } else if cs.length() == 0 {
     2
   } else if cs.length() == 1 && cs[0] == ' ' {
     1
@@ -233,4 +272,31 @@ pub fn pieceClass(p : String) -> Int32 {
   } else {
     2
   }
+}
+
+///|
+/// ================================================================
+/// 第四輪：特殊 token（對話控制符）——預分詞前即認列、不可切分。
+/// ---------------------------------------------------------------
+/// 詞表佈局：`<think>`、`</think>`、`<answer>`、`</answer>`、`<eos>`
+/// 共 S=5 個；每個特殊 token 在 BPE 模型佔獨立 id（位於字元＋合併之後）。
+/// 匹配規則：最長優先；正規化（小寫摺疊）後字面恰好為 `<think>` 等者。
+/// 語料中若無特殊 token，其 unigram 頻次為 0（平滑後仍為合法 id）。
+/// ================================================================
+
+///|
+/// 特殊 token 表（不可切分；連同未來對話控制符）。
+pub fn special_tokens() -> Array[String] {
+  ["<think>", "</think>", "<answer>", "</answer>", "<eos>"]
+}
+
+///|
+/// 是否為特殊 token piece（字面相等）。
+pub fn is_special_piece(p : String) -> Bool {
+  for s in special_tokens() {
+    if p == s {
+      return true
+    }
+  }
+  false
 }
