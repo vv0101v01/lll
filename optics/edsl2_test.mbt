@@ -1,7 +1,7 @@
-// eDSL 17 種語法 smoke（範疇2）
+// eDSL 18 種語法 smoke（範疇2）
 
 ///|
-test "T2-edsl 17 種語法全部可調用且回報正確語意" {
+test "T2-edsl 18 種語法全部可調用且回報正確語意" {
   // 輸入建材
   let mu = @markov.mk_dist(3, fn(x) { [0.2, 0.5, 0.3][x] })
   let f = @markov.random_kernel(3, 4, 391)

@@ -25,7 +25,7 @@
 ///   T-lin-5 正交解：相容系統 uF = v 之 orth_solve 殘差 0 且為極小範數。
 
 ///|
-/// 行化簡於工作緩衝上的主元消去（Colesky–Jordan）：回傳 (rank, rref, V)，
+/// 行化簡於工作緩衝上的主元消去（Gauss–Jordan）：回傳 (rank, rref, V)，
 /// 其中 rref = V·f（V 為 X×X 可逆左變換）。f 不被修改。
 fn rref_core(f : Kernel) -> (Int32, Kernel, Kernel) {
   let x = f.rows

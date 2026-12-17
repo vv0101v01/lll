@@ -82,6 +82,10 @@ pub fn e_logtab(LogTab, Double) -> Double
 
 pub fn e_ness(@markov.Kernel, @markov.Kernel) -> Double
 
+pub fn e_ntf_free(@markov.Kernel, @markov.Kernel, @markov.Kernel) -> (@markov.Kernel, Double, Double)
+
+pub fn e_ntf_slave(Array[Double], Int32, Double, Double, Double, Int32) -> (Double, Double, Double)
+
 pub fn e_pc(PCParams, Double, Int32, Double) -> Double
 
 pub fn e_precision(Array[Double], Array[Double]) -> Double
@@ -187,6 +191,14 @@ pub fn mv_row(Array[Double], Array[Double], Int32) -> Array[Double]
 pub fn natural_invariance_residual(Double, Array[Double]) -> Double
 
 pub fn natural_step(Array[Double], Array[Double]) -> Array[Double]
+
+pub fn ntf_free_descent_ratio(@markov.Kernel, @markov.Kernel, @markov.Kernel) -> Double
+
+pub fn ntf_free_optimal_eta(@markov.Kernel, @markov.Kernel) -> Double
+
+pub fn ntf_free_pairing_residual(@markov.Kernel, @markov.Kernel) -> Double
+
+pub fn ntf_free_step(@markov.Kernel, @markov.Kernel, @markov.Kernel) -> (@markov.Kernel, Double, Double)
 
 pub fn nth_perm(Int32, Int64) -> Array[Int32]
 

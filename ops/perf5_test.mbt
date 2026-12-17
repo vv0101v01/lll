@@ -104,5 +104,5 @@ test "T5-DSL1 eDSL 18 種全可調用" {
   ])
   let (obj, opt, gap) = @ops.e_colgen(lp, [0, 1], 30)
   assert_true(opt && (obj - 1.0).abs() < 1.0e-9 && gap < 1.0e-9, msg="e_colgen")
-  assert_true(@ops.edsl5_export() == 18, msg="eDSL 總數 = 18")
+  assert_true(@ops.edsl5_export() == 19, msg="eDSL 總數 = 19")
 }

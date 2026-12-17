@@ -47,6 +47,15 @@ fn v5_cfg(
 
 ///|
 async fn main {
+  // 第四輪內部整頓：預訓練軌道暫停（單一開關見 lm/pause.mbt）。
+  if !@lm.pretrain_should_start() {
+    println(
+      "@@PAUSED pretrain=\{@lm.pretrain_paused()} reason=\{@lm.pretrain_pause_reason()}",
+    )
+    println("@@PAUSED 替代入口：")
+    println("\{@lm.pretrain_alternative_entry()}")
+    return
+  }
   let t_load0 = @env.now()
   let corpus = @corpus.load_gzip_text("lm/data/corpus.gz")
   let t_load1 = @env.now()

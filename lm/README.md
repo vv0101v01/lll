@@ -242,3 +242,14 @@ v5 在 80 本語料、8192 BPE、Ssm5（L=2＋槽）下 count NLL 3.8782；注�
 | `bpe_big_test.mbt` | 3 | T-lm-bpebig-1..3（與 v4 等價、串流頻次 = 預分詞、8192 截斷＋roundtrip） |
 | `pretrain5_test.mbt` | 3 | T-lm-p5-1..3（退化等價、機制審計、詞表與截斷） |
 | `corpus/corpus_test.mbt` | 2 | T-lm-corpus-1..2（sample.gz 讀取、缺檔抛錯） |
+
+## 預訓練暫停（第六輪內部整頓）
+
+**狀態：暫停**。單一開關 `lm/pause.mbt` 之 `pretrain_paused()`（現為 `true`）：
+
+- `moon run lm/train` 立即印出 `@@PAUSED` 與替代入口後退出，不再耗時預訓練；
+- `lm_pretrain`／`lm5_pretrain` 等函式與已訓練狀態**凍結保留、行為不變**，
+  測試照常運行（可重現性不受影響），`lm/demo`／`lm/demo5` 解碼示範不受影響；
+- 理由：級聯/回饋未改善 held-out NLL（見上文「失敗與權衡」），算力改投
+  神經張量融合層（`ntf.mbt`：自由能學習 + 正交投影儲存，T-ntf-1..10）；
+- 重啟：把 `pretrain_paused()` 改回 `false`。

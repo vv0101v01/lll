@@ -54,8 +54,9 @@ You can browse and install extra skills here:
 
 ## This repository (`markov`)
 
-- Packages: root (`markov`: Markov category axioms + eDSL), `optics/`, `fep/`, `sheaf/`,
-  `ops/`, `pipe/`, `cmd/main/` (theorem report, 139 entries), plus three auxiliary packages:
+- Packages: root (`markov`: Markov category axioms + neural-tensor fusion layer `ntf.mbt`
+  + eDSL), `optics/`, `fep/`, `sheaf/`, `ops/`, `pipe/`, `cmd/main/`
+  (theorem report, 168 entries), plus three auxiliary packages:
   - `world/` — executable: 460-tick "model world × four mechanisms" simulation
     (`moon run world`; deterministic, seed 42; expected `@@SUMMARY ticks=460 accept=6 abstain=13 colgen_ticks=9 colgen_cols=11 pipe_ok=460`).
   - `probe/` — executable: diagnostic that replays the world RNG stream per phase.
@@ -69,8 +70,33 @@ You can browse and install extra skills here:
     `size_of`); supported_targets wasm+native (uses experimental gzip package).
   - `lm/train/` — executable: full round-5 pretraining runner on `lm/data/corpus.gz`
     (80 Gutenberg books, ~77MB raw, 28.5MB gz): `moon run lm/train --release --target native`.
+- eDSL inventory (103 syntaxes; five categories, no new category): cat1 26 (20 high-level
+  + 6 low-level), cat2 18, cat3 18, cat4 22, cat5 19; `ll_export() = 18` low-level total
+  (83 high-level + 20 low-level).
+- Neural Tensor Fusion Layer (round 6): `ntf.mbt` (free-energy spectral stationary point,
+  singular-value auto-completion, orthogonal-projection storage, TT bond selection,
+  algorithms A1 orth / A2 dual / A3 quotient, V128 `f64x2` FMA kernels) plus
+  `optics/ntf_lens.mbt`, `fep/ntf_free.mbt`, `sheaf/ntf_section.mbt`, `ops/ntf_sched.mbt`;
+  theorems T-ntf-1..10 / -lens / -free / -sec / -sch.
+- Round 7 (round-7 additions, still inside the five categories): `ntf_tail.mbt` geometric
+  tail `σ̂_{r+j} = c·σ_r·ρ^j` with bisection on `ρ` under an energy-conservation constraint,
+  closed-form certificate `ρ* = √(E/(E+a²))`, underflow truncation `J = ⌊ln(uf/a)/ln ρ⌋`
+  and the geometric-remainder bound `(aρ^{J+1})²/(1−ρ²)` (T-ntf-tail-1..4, `e_ntf_tail`);
+  `ntf_tcore.mbt` packed TT layout `[σ][u][q]`, double buffering, never materialising the
+  dense tensor, V128 `f64x2.relaxed_madd` FMA (T-ntf-tcore-1..4, `e_ntf_tcore`, low-level);
+  `ntf_slave.mbt` two-timescale slaving (fast free-energy variable `α_f`, slow storage
+  variable `α_s`, only order parameters), adiabatic bound `≤ (α_s/α_f)‖s−a‖_∞`, 2TS
+  Lyapunov function, slaved energy share `≤ δ ⇔ r = bond`, manifold offset `O(dt)`
+  (T-ntf-2ts-1..5, `e_ntf_slave`). Audit report: `AUDIT-第七輪.md`.
+  The root package imports the
+  experimental `moonbitlang/core/simd` package and acknowledges it in `moon.pkg`
+  (`options("allow-experimental-packages": [...])`); SIMD functions carry
+  `#warnings("-alert_experimental")` locally — keep `moon check --deny-warn` clean.
+- Pretraining is **paused** (single switch `lm/pretrain_paused()` in `lm/pause.mbt`);
+  `moon run lm/train` prints `@@PAUSED` and exits. Pretraining functions and trained
+  states stay frozen, so tests keep running unchanged.
 - Gates used by CI: `moon check --deny-warn`, `moon fmt && git diff --exit-code`,
-  `moon test --target all`, `moon test --target all --release` (currently 310 tests per target; wasm-gc/js 308 since corpus async IO is wasm+native only).
+  `moon test --target all`, `moon test --target all --release` (currently 349 tests per target; wasm-gc/js 347 since corpus async IO is wasm+native only).
 - Test IDs are theorem IDs (`T-lm-norm-1`, `T-cg-2`, ...); keep the naming when adding tests.
 - Comments/docs are written in Traditional Chinese; use `///|` block style and run
   `moon info && moon fmt` last.

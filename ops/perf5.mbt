@@ -18,7 +18,7 @@ pub fn dram_accesses_naive(seq : Array[Int32]) -> Int32 {
 }
 
 ///|
-/// 駻留後 DRAM 學取數：pinned[addr] = true 者片上命中。
+/// 駐留後 DRAM 存取數：pinned[addr] = true 者片上命中。
 pub fn dram_accesses_pinned(seq : Array[Int32], pinned : Array[Bool]) -> Int32 {
   let mut miss = 0
   for addr in seq {
@@ -67,7 +67,7 @@ pub fn pin_hot(seq : Array[Int32], n_addrs : Int32, cap : Int32) -> Array[Bool] 
 }
 
 ///|
-/// T5-sram-1 節省量 = 朴素 − 駻留（≥ 0；重複熱點下 > 0）。
+/// T5-sram-1 節省量 = 朴素 − 駐留（≥ 0；重複熱點下 > 0）。
 pub fn sram_saved_accesses(
   seq : Array[Int32],
   n_addrs : Int32,

@@ -57,7 +57,7 @@ test "T5-dynorg-2 輸送涵子性 transport(g∘f) = transport(g)∘transport(f)
   close5(@ops.transport_functorial_residual(f, 4, g, 5, s), 0.0, 1.0e-12)
 }
 
-// —— 開放動力系統 / 介面煤炭數 ——
+// —— 開放動力系統 / 介面餘代數 ——
 
 ///|
 fn o1() -> @ops.OpenSys {

@@ -1,6 +1,7 @@
 ///|
-/// ---------------- 範疇4：層論與黏合原理 eDSL（21 種） ----------------
-/// 18 種高階（原 14 + 新 4：e_chord / e_jtree / e_hyper / e_coglue）+
+/// ---------------- 範疇4：層論與黏合原理 eDSL（22 種） ----------------
+/// 19 種高階（原 14 + 新 4：e_chord / e_jtree / e_hyper / e_coglue
+/// + 第四輪 e_ntf_section：部分張量截面之黏合）+
 /// 3 種底層優化（e_bsr / e_dirty / e_zview，實作見 perf4.mbt）。
 /// 馬可夫範疇公理基底：同 cat1–3（局部可執行公理套件，不公設 copy 自然性）。
 /// 定理 T4-DSL1：21 種語法全可調用（edsl4_export = 21），底層等值由 T4-pf-* 覆蓋。
@@ -12,6 +13,7 @@
 /// | e_jtree     | junction.mbt    | T4-jt-1..4   |
 /// | e_hyper     | hypergraph.mbt  | T4-hg-1..4   |
 /// | e_coglue    | cosheaf.mbt     | T4-coh-1..3  |
+/// | e_ntf_section | ntf_section.mbt | T-ntf-sec-1..3 |
 
 ///|
 /// e_restrict —— 預層限制映射（函式層截斷）。
@@ -199,7 +201,25 @@ pub fn e_coglue(c : Cosheaf) -> Double {
 }
 
 ///|
-/// eDSL 總數匯出（= 21 = 18 高階 + 3 底層）。
+
+///|
+/// 語法二十二（高階，第四輪）：部分張量之截面黏合——
+/// 限制—黏合律殘差（T-ntf-sec-1，λ = 0 時為 0）與容量增益（T-ntf-sec-2）。
+pub fn e_ntf_section(
+  s : @markov.Kernel,
+  lambda : Double,
+  eps : Double,
+  tau : Double,
+  r_obs : Int32,
+) -> (Double, Double) {
+  (
+    ntf_section_restrict_residual(s, lambda, eps, tau, r_obs),
+    ntf_section_capacity_gain(s, lambda, eps, tau),
+  )
+}
+
+///|
+/// eDSL 總數匯出（= 22 = 19 高階 + 3 底層）。
 pub fn edsl4_export() -> Int32 {
-  21
+  22
 }

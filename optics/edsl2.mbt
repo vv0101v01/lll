@@ -1,5 +1,5 @@
 ///|
-/// ---------------- 範疇2 eDSL：17 種新語法（14 高階 + 3 底層優化） ----------------
+/// ---------------- 範疇2 eDSL：18 種新語法（15 高階 + 3 底層優化） ----------------
 /// 沿用範疇1 eDSL 慣例：以馬可夫範疇公理（@markov）為基底，
 /// 每個詞條封裝一個範疇2 結構的構造或定理殘差，可組合、可驗證。
 ///
@@ -20,6 +20,7 @@
 /// | e_popt     | popt.mbt      | T2-po-1..2   |
 /// | e_fb       | fb.mbt        | T2-fb-1..3   |
 /// | e_dyn      | dynamic.mbt   | T2-dy-1..4   |
+/// | e_ntf_lens | ntf_lens.mbt  | T-ntf-lens-1..2（融合層 = 貝氏透鏡）|
 ///
 /// 底層（3）：
 /// | e_cl   | perf.mbt | T2-pf-1（Cache Line 命中率）|
@@ -156,4 +157,17 @@ pub fn e_dma(
 /// 語法十七（底層）：雙緩衝區句柄（front 寫入 + swap 零拷貝，T2-pf-3）。
 pub fn e_db(n : Int32) -> DblBuf {
   mk_dbl_buf(n)
+}
+
+///|
+/// 語法十八（高階，第四輪）：神經張量融合層之雙向光學——
+/// get（讀出座標）／put（自由能收縮寫回）之 put-get 律殘差
+/// （T-ntf-lens-1：r ≥ rank K 時為 0）與收縮律殘差（T-ntf-lens-2：恆 0）。
+pub fn e_ntf_lens(
+  k : @markov.Kernel,
+  q : @markov.Kernel,
+  lambda : Double,
+  eps : Double,
+) -> (Double, Double) {
+  (ntf_lens_roundtrip_residual(k, q), ntf_lens_shrink_residual(k, lambda, eps))
 }

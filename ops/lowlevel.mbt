@@ -226,7 +226,7 @@ pub fn eng_sram_saved(
 }
 
 ///|
-/// SRAM 駻留方案（本包 perf5）。
+/// SRAM 駐留方案（本包 perf5）。
 pub fn eng_pin_hot(
   seq : Array[Int32],
   n_addrs : Int32,
@@ -379,7 +379,9 @@ pub fn ll_pim(x : Array[Double], banks : Int32) -> Double {
 }
 
 ///|
-/// 底層 eDSL 總數（root 2 + optics 3 + fep 3 + sheaf 3 + ops 4 = 15）。
+/// 底層 eDSL 總數（root 4 + optics 3 + fep 3 + sheaf 3 + ops 5 = 18；
+/// 第四輪新增 root e_ntf_pack（融合打包）與 ops e_ntf_sched（V128 排程）；
+/// 第七輪新增 root e_ntf_tcore（雙緩衝不物化 FMA））。
 pub fn ll_export() -> Int32 {
-  15
+  18
 }

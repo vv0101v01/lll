@@ -89,11 +89,7 @@ pub fn embed_zview(Embed, Int32) -> @markov.ZView
 
 pub fn gate_cfg_default() -> GateCfg
 
-pub fn head2_cfg_default() -> Head2Cfg
-
 pub fn head2_cg_solve(Array[Double], Int32, Array[Double], Int32) -> Array[Double]
-
-pub fn head2_seq_nll(Head, Array[Double], Int32, Array[Int32], Int32, Bool) -> (Double, Int32)
 
 pub fn head_logprob(Head, Int32, Int32) -> Double
 
@@ -113,8 +109,6 @@ pub fn is_special_piece(String) -> Bool
 
 pub fn is_word_char_pub(Char) -> Bool
 
-pub fn lm5_audit(LmModel5) -> (Int32, Bool, Double, Int32, Double)
-
 pub fn lm5_config_default() -> Lm5Config
 
 pub fn lm5_edsl_witness(LmModel5) -> (Double, Double, Double, Double, Double, Double)
@@ -122,8 +116,6 @@ pub fn lm5_edsl_witness(LmModel5) -> (Double, Double, Double, Double, Double, Do
 pub fn lm5_online_context_adapt(LmModel5, OnlineNg, Array[Int32], Int32) -> (Double, Double, Double)
 
 pub fn lm5_pretrain(String, Lm5Config, @markov.Arena) -> LmModel5
-
-pub fn lm5_to_v4_config(Lm5Config) -> LmConfig
 
 pub fn lm5_val_nll(LmModel5, Int32, Int32) -> (Double, Int32)
 
@@ -134,8 +126,6 @@ pub fn lm_config_default() -> LmConfig
 pub fn lm_embed_e2(LmModel) -> Array[Array[Double]]
 
 pub fn lm_embed_e2_5(LmModel5) -> Array[Array[Double]]
-
-pub fn lm_online_context_adapt(LmModel, OnlineNg, Array[Int32], Int32) -> (Double, Double, Double)
 
 pub fn lm_pretrain(String, LmConfig, @markov.Arena) -> LmModel
 
@@ -151,8 +141,6 @@ pub fn online_likes(OnlineNg, Head, Int32) -> Array[Double]
 
 pub fn online_new(Int32, Int32, Int32, Array[Array[Double]], Int32, Double, Double, Int32, Int32) -> OnlineNg
 
-pub fn online_new_for_model(LmModel) -> OnlineNg
-
 pub fn online_new_for_model5(LmModel5) -> OnlineNg
 
 pub fn online_nll(OnlineNg, Head, Array[Double], Int32, Array[Int32]) -> Double
@@ -166,6 +154,14 @@ pub fn pair_key_pub(Int32, Int32) -> Int64
 pub fn pieceClass(String) -> Int32
 
 pub fn preTokenize(String) -> Array[String]
+
+pub fn pretrain_alternative_entry() -> String
+
+pub fn pretrain_pause_reason() -> String
+
+pub fn pretrain_paused() -> Bool
+
+pub fn pretrain_should_start() -> Bool
 
 pub fn rng_new(UInt64) -> Rng
 

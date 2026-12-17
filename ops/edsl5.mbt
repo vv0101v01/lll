@@ -1,7 +1,8 @@
 ///|
-/// ---------------- 範疇5：操作元與動力系統 eDSL（18 種） ----------------
+/// ---------------- 範疇5：操作元與動力系統 eDSL（19 種） ----------------
 /// 14 種高階（原 12 + e_coarsen 有界損失商圖壓縮 + 第三輪 e_colgen 列生成）
-/// + 4 種底層優化（e_sram / e_fuse / e_tile / e_pim，實作見 perf5.mbt）。
+/// + 5 種底層優化（e_sram / e_fuse / e_tile / e_pim
+///   + 第四輪 e_ntf_sched：Tile 分塊＋V128 f64x2 FMA 硬體加速，實作見 ntf_sched.mbt）。
 /// 馬可夫範疇公理基底：同 cat1–4（局部可執行公理套件，不公設 copy 自然性）。
 /// 定理 T5-DSL1：18 種語法全可調用（edsl5_export = 18），底層等值由 T5-pf-* 覆蓋。
 ///
@@ -10,6 +11,7 @@
 /// |------------|-------------|-------------|
 /// | e_coarsen  | coarsen.mbt | T5-qc-1..4  |
 /// | e_colgen   | colgen.mbt  | T-cg-1..5   |
+/// | e_ntf_sched | ntf_sched.mbt | T-ntf-sch-1..3（底層硬體加速）|
 
 ///|
 /// e_typed —— 有型操作元：交換律殘差。
@@ -150,7 +152,21 @@ pub fn e_colgen(
 }
 
 ///|
-/// eDSL 總數匯出（= 18 = 14 高階 + 4 底層）。
+
+///|
+/// e_ntf_sched —— 神經張量融合層之排程與硬體加速（底層優化 5）：
+/// Tile 分塊 + V128 f64x2 融合乘加的投影儲存；回傳與 naive 投影之等值殘差
+/// （T-ntf-sch-1，恆 < 1e-12）與 lane 覆蓋率（T-ntf-sch-2）。
+pub fn e_ntf_sched(
+  k : @markov.Kernel,
+  q : @markov.Kernel,
+  bs : Int32,
+) -> (Double, Double) {
+  (ntf_sched_residual(k, q, bs), ntf_sched_lane_coverage(k.cols))
+}
+
+///|
+/// eDSL 總數匯出（= 19 = 14 高階 + 5 底層）。
 pub fn edsl5_export() -> Int32 {
-  18
+  19
 }

@@ -116,36 +116,6 @@ pub(all) struct LmModel5 {
 }
 
 ///|
-/// 把 Lm5Config 轉為 v4 相容的 LmConfig（供微型測試比較退化等價）。
-pub fn lm5_to_v4_config(c : Lm5Config) -> LmConfig {
-  LmConfig::{
-    n_merges: c.n_merges,
-    n_ctx: c.n_ctx,
-    d: c.d,
-    n_states: c.n_states,
-    alpha: c.alpha,
-    tau: c.tau,
-    ridge: 0.03,
-    train_frac: c.train_frac,
-    rho: c.rho,
-    rho_slow: c.rho_slow,
-    w_slow: c.w_slow,
-    mix: c.mix,
-    gamma: c.gamma,
-    t_sup: c.t_sup,
-    t_thresh: c.t_thresh,
-    topk: c.topk,
-    ridge_frac: c.ridge_frac,
-    n_cal: c.n_cal,
-    cal_iters: c.cal_iters,
-    cal_kf: c.cal_kf,
-    cal_lr: c.cal_lr,
-    cal_damp: c.cal_damp,
-    bs_hint: c.bs_hint,
-  }
-}
-
-///|
 /// 第五輪預訓練主流程。
 pub fn lm5_pretrain(
   corpus : String,
@@ -711,12 +681,6 @@ pub fn lm5_val_nll(
     tot = tot - @math.ln(if p > 1.0e-300 { p } else { 1.0e-300 })
   }
   (tot / n.to_double(), n)
-}
-
-///|
-/// 模型機制審計：回傳 (t_blocks, t_saves, slot_defect, n_layers, mean_rho)。
-pub fn lm5_audit(m : LmModel5) -> (Int32, Bool, Double, Int32, Double) {
-  (m.t_blocks, m.t_saves, m.slot_defect, m.n_layers, m.mean_rho)
 }
 
 ///|

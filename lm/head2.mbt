@@ -33,19 +33,6 @@ pub(all) struct Head2Cfg {
 }
 
 ///|
-pub fn head2_cfg_default() -> Head2Cfg {
-  Head2Cfg::{
-    topk: 256,
-    ridge_frac: 0.03,
-    n_cal: 32,
-    cal_iters: 3,
-    cal_kf: 128,
-    cal_lr: 0.5,
-    cal_damp: 0.05,
-  }
-}
-
-///|
 /// 從 head2 專用原型：全 head 由 W 與 E、log p1 計算。
 fn softmax_rows_into(out : Array[Double], z : Array[Double], n : Int32) -> Unit {
   let mut mx = -1.0e300
@@ -386,36 +373,4 @@ fn calibrate_ng(
     }
   }
   w
-}
-
-///|
-/// 對數線性頭（NG 校準前後）的全域驗證 NLL（stride 抽樣）：
-/// mu 序列（val 長 × H，扁平）→ Σ −ln Σ_h mu_t[h]·P[o | h]。
-pub fn head2_seq_nll(
-  hd : Head,
-  mu_seq : Array[Double],
-  hdim : Int32,
-  targets : Array[Int32],
-  stride : Int32,
-  use_proj : Bool,
-) -> (Double, Int32) {
-  let nt = targets.length()
-  let mut tot = 0.0
-  let mut n = 0
-  let mut i = 0
-  while i < nt {
-    let o = targets[i]
-    let mut q = 0.0
-    for h in 0..<hdim {
-      let muh = mu_seq[i * hdim + h]
-      if muh > 0.0 {
-        let row = if use_proj { hd.likes_proj[h] } else { hd.likes[h] }
-        q = q + muh * @markov.at(row, 0, o)
-      }
-    }
-    tot = tot - @math.ln(if q > 1.0e-300 { q } else { 1.0e-300 })
-    n = n + 1
-    i = i + stride
-  }
-  (tot / n.to_double(), n)
 }

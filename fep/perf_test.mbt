@@ -57,11 +57,11 @@ test "T3-DSL1 e_precision ⇔ 1/σ²（eDSL 與底層公式一致）" {
   let gamma = Array::makei(3, fn(i) { 1.0 / vars[i] })
   let e = [1.0, -1.0, 0.5]
   close3(@fep.e_precision(gamma, e), @fep.swe(gamma, e), 1.0e-12)
-  assert_true(@fep.edsl3_export() == 16, msg="eDSL 總數 = 16")
+  assert_true(@fep.edsl3_export() == 18, msg="eDSL 總數 = 18")
 }
 
 ///|
-test "T3-DSL smoke：16 種 eDSL 全部可調用" {
+test "T3-DSL smoke：18 種 eDSL 全部可調用" {
   // 高階 13
   let mu = @markov.mk_dist(3, fn(x) { [0.3, 0.4, 0.3][x] })
   let o = @markov.random_kernel(3, 3, 777)

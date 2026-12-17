@@ -100,6 +100,8 @@ pub fn e_fb(@markov.Kernel, @markov.Kernel, @markov.Kernel) -> Double
 
 pub fn e_groth(FiberLens) -> Double
 
+pub fn e_ntf_lens(@markov.Kernel, @markov.Kernel, Double, Double) -> (Double, Double)
+
 pub fn e_optic(@markov.Lens, @markov.Lens) -> Double
 
 pub fn e_pdouble(@markov.Kernel, Param1, Param1) -> Double
@@ -181,6 +183,18 @@ pub fn mk_popt(Int32, Int32, Int32, @markov.Kernel, @markov.Kernel) -> ParamLens
 pub fn mono_of(@markov.Lens) -> MonoOptic
 
 pub fn n_classes(Array[Int32]) -> Int32
+
+pub fn ntf_lens_get(@markov.Kernel, @markov.Kernel) -> @markov.Kernel
+
+pub fn ntf_lens_put(@markov.Kernel, @markov.Kernel) -> @markov.Kernel
+
+pub fn ntf_lens_put_free(@markov.Kernel, Double, Double) -> (@markov.Kernel, Double)
+
+pub fn ntf_lens_roundtrip_residual(@markov.Kernel, @markov.Kernel) -> Double
+
+pub fn ntf_lens_shrink_ratio(@markov.Kernel, Double, Double) -> Double
+
+pub fn ntf_lens_shrink_residual(@markov.Kernel, Double, Double) -> Double
 
 pub fn p_law_getput(ParamLens) -> Double
 

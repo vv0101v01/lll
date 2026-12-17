@@ -355,49 +355,6 @@ pub fn online_reset(ol : OnlineNg) -> Unit {
 }
 
 ///|
-/// 由 LmModel 建線上 NG 層（參數同 head2 校準：kf=128、lr=0.5、damp=0.05）。
-pub fn online_new_for_model(m : LmModel) -> OnlineNg {
-  online_new(
-    m.head.hsz,
-    m.head.d,
-    m.head.vocab,
-    lm_embed_e2(m),
-    128,
-    0.5,
-    0.05,
-    8,
-    8,
-  )
-}
-
-///|
-/// 端到端：以 m 的狀態動力學在上下文 ctx（長 ≥ 2）上建 (mu_seq, targets)，
-/// 執行 steps 步線上 NG（@fep.e_sypack）。回傳 (loss_before, loss_after, cg_resid)。
-pub fn lm_online_context_adapt(
-  m : LmModel,
-  ol : OnlineNg,
-  ctx : Array[Int32],
-  steps : Int32,
-) -> (Double, Double, Double) {
-  let hs = m.head.hsz
-  let n = ctx.length() - 1
-  if n <= 0 {
-    return (0.0, 0.0, 0.0)
-  }
-  let sd = state_dyn_clone(m.stdyn)
-  let mus = Array::make(n * hs, 0.0)
-  let tgts = Array::make(n, 0)
-  for i in 0..<n {
-    let mu = state_step(sd, gate_vec(m.gate, ctx[i], hs))
-    for h in 0..<hs {
-      mus[i * hs + h] = mu[h]
-    }
-    tgts[i] = ctx[i + 1]
-  }
-  online_adapt(ol, m.head, mus, n, tgts, steps)
-}
-
-///|
 /// 由 LmModel5 建線上 NG 層（嵌入表取自 m.emb；參數同 head2 校準）。
 pub fn online_new_for_model5(m : LmModel5) -> OnlineNg {
   online_new(

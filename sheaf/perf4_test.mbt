@@ -127,7 +127,7 @@ test "T4-DSL1 eDSL 21 種全可調用" {
     @sheaf.mk_cosheaf(@sheaf.mk_hypergraph(3, [0b011, 0b110]), [pa, pb]),
   )
   assert_true(cg < 1.0e-9, msg="e_coglue 殘差 0")
-  assert_true(@sheaf.edsl4_export() == 21, msg="eDSL 總數 = 21")
+  assert_true(@sheaf.edsl4_export() == 22, msg="eDSL 總數 = 22")
 }
 
 ///|

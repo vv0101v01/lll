@@ -1,15 +1,15 @@
-# markov — 馬可夫範疇 · 21+17+16+21+18 種 eDSL 語法 · MoonBit
+# markov — 馬可夫範疇 · 26+18+18+22+19 種 eDSL 語法（共 103）· MoonBit
 
 以專業、簡潔的 MoonBit 實作馬可夫範疇（Markov category）公理基底（範疇1）、
 參數化態射、雙向光學、貝氏透鏡引擎（範疇2）、自由能原理／主動推論（範疇3）
 與層論黏合原理（範疇4），以及操作元與線路圖及動力系統（範疇5），
-共 **93 種 eDSL 語法**（範疇1：17 高階 + 4 底層；範疇2：14 高階 + 3 底層——Cache Line、
-DMA、雙緩衝；範疇3：13 高階 + 3 底層——scratch、查表、半存儲；
-範疇4：18 高階 + 3 底層——BSR、髒標記局部影響域擴散、zero-copy 視圖；
-範疇5：14 高階 + 4 底層——SRAM 暫存器駐留、算子融合、Tile、PIM），
+共 **103 種 eDSL 語法**（範疇1：20 高階 + 6 底層；範疇2：15 高階 + 3 底層——Cache Line、
+DMA、雙緩衝；範疇3：15 高階 + 3 底層——scratch、查表、半存儲；
+範疇4：19 高階 + 3 底層——BSR、髒標記局部影響域擴散、zero-copy 視圖；
+範疇5：14 高階 + 5 底層——SRAM 暫存器駐留、算子融合、Tile、PIM、V128 排程），
 並從可執行計算中推論出定理與算法——所有定理皆有測試與定理報告支撐
-（`moon check --deny-warn` 0 警告、`moon test --target all` 310/310（debug+release；wasm-gc/js 308）、
-`moon run cmd/main` 139/139 全綠）。
+（`moon check --deny-warn` 0 警告、`moon test --target all` 349/349（debug+release；wasm-gc/js 347）、
+`moon run cmd/main` 168/168 全綠）。
 
 第二輪擴充（eDSL +8 高階 + 2 底層，分配至既有範疇、不另開範疇）：
 - 高階 8：`reblanket`（馬可夫毯動態重劃分）、`migrate`（零成本結構遷移態射）、
@@ -100,14 +100,97 @@ DMA、雙緩衝；範疇3：13 高階 + 3 底層——scratch、查表、半存�
   線上 NG 4.1724→3.5004（Δ=0.6719）；預訓練 382s。
   lm 測試 39→**59 條**＋`lm/corpus` 2 條＝61；全套件 **310**（wasm/native；wasm-gc/js 308）。
 
+第六輪擴充（**神經張量融合層 NTF · 內部整頓 · 預訓練暫停**；不另開範疇，全部併入既有五範疇）：
+
+- **動機**：自由能最小化學得快但容量不足（譜收縮，Σσ* ≤ Σa）；張量儲存容量大但學習慢。
+  NTF 把兩者接起來——**自由能在低維譜上快速學習 → 奇異值自動補全 → 正交投影落到
+  bond 受限神經張量作為儲存**，以譜維度（r）而非語料長度決定學習成本。
+- **數學核心**（`ntf.mbt`，計算機抽象導出 10 條定理）：
+  - T-ntf-1 自由能譜駐點閉式解 σ* = ½[(a−ε)+√((a+ε)²−4λ)]（λ→0 還原、嚴格單調、湮滅分支）；
+  - T-ntf-2 奇異值自動補全：未觀測模態以容量先驗 σ̄ 補上（落於 K 之正交補空間，
+    故不擾動已觀測分量而只增容量）；
+  - T-ntf-3 正交投影儲存 P = QᵀQ：P² = P、Pᵀ = P、⟨K−PK, PK⟩ = 0、rank ≤ r 時無損；
+  - T-ntf-4 容量恢復：自由能階段缺口 > 0、投影儲存後缺口歸零；
+  - T-ntf-5 張量網絡維度：展開秩下界 + δ-截斷（尾譜能量 ≤ δ·總能量）+ 參數嚴格節省；
+  - T-ntf-6／7／8 三空間演算法（見下）；T-ntf-9 底層 V128 等值；T-ntf-10 端到端界控。
+- **定理 → 三空間 → 三演算法**（沿用 `linalg.mbt` 第一同構定理之三特化，
+  實作皆在 `ntf.mbt`）：
+  - **正交空間 → A1** `ntf_orth_store`：修正 Gram–Schmidt 建 Q、投影 P = QᵀQ 儲存
+    （極小範數；P²=P、Pᵀ=P、殘差正交）——T-ntf-3；
+  - **對偶空間 → A2** `ntf_dual_step`：誤差 E = K−T 在伴隨空間回投 PE = P·E，
+    最優步長 η* = ⟨PE,E⟩/‖PE‖²（單調下降；E ∈ range(P) 一步歸零）——T-ntf-6；
+  - **商空間 → A3** `ntf_quot_compress`：rank-r 譜截斷 = 商映射 K ↠ K_r，
+    丟棄能量 ‖K−K_r‖² = Σ_{i>r}σ_i²（Eckart–Young 精確式）——T-ntf-7；
+  - 三者對同一 rank-r 目標重建一致（T-ntf-8）。
+- **eDSL +7（總 93 → 100，五範疇配額 24+18+17+22+19）**：
+  - NTF 專屬（範疇1 核心張量）：`e_ntf_fill`（高階：自由能奇異值補全＋融合）、
+    `e_ntf_project`（高階：正交投影儲存）、`e_ntf_pack`（底層：Tile 分塊＋V128 打包）；
+  - 定理導出（分配到既有範疇）：`e_ntf_lens`（範疇2：融合層 = 貝氏透鏡，put∘get 律）、
+    `e_ntf_free`（範疇3：對偶空間自由能步）、`e_ntf_section`（範疇4：部分張量截面黏合）、
+    `e_ntf_sched`（範疇5：**硬體加速** Tile + V128 f64x2 FMA（relaxed_madd）排程）。
+- **硬體加速**：`@simd` 之 `f64x2` 融合乘加（V128）用於融合投影內積，
+  四後端（wasm / wasm-gc / js / native）等值殘差 < 1e-12；
+  `moon.pkg` 以 `options("allow-experimental-packages": ["moonbitlang/core/simd"])` 明示相依。
+- **預訓練暫停**（`lm/pause.mbt`）：`moon run lm/train` 立即 @@PAUSED 退出；
+  既有預訓練函式與已訓練狀態凍結保留（行為不變、測試照跑），解碼／示範不受影響；
+  重啟只需把 `pretrain_paused()` 改回 `false`。
+- **內部整頓**：去重（範疇3/2 之對偶步、自由能收縮、投影打包全部委派範疇1
+  單一真實來源）、清死碼（v4 遺留 `lm_online_context_adapt`/`online_new_for_model`、
+  `lm5_audit`/`lm5_to_v4_config`、`head2_cfg_default`/`head2_seq_nll` 共 6 個孤兒函式）、
+  術語除錯（coalgebra 誤譯「煤炭數」→「餘代數」、Colesky–Jordan → Gauss–Jordan、
+  「駻留／學取」→「駐留／存取」）。
+
+第七輪擴充（eDSL +3：2 高階 + 1 底層，併入既有範疇、仍不另開範疇）：
+- **幾何尾巴**（`ntf_tail.mbt`，範疇1 高階 #25 `e_ntf_tail`）：把 δ-截斷切掉的尾譜
+  以 `σ̂_{r+j} = c·σ_r·ρ^j` 具體化，**固定 c、對 ρ 二分**使尾巴能量守恆
+  `E(ρ) = (cσ_r)²ρ²/(1−ρ²) = Σ_{i≥r}σ_i²`，並以閉式證書 `ρ* = √(E_tail/(E_tail+a²))`
+  交叉核對；再加**數值下溢截斷**（`σ̂ < uf` 一律沖零、長度 `J = ⌊ln(uf/(cσ_r))/ln ρ⌋`）。
+  守恆 ↔ 二分 ↔ 下溢三者以 `geo_conservation_residual`、`geo_trunc_bound`（幾何餘項界）
+  與 `geo_orthogonality_residual`（核心⟂尾巴、能量可加）逐項量測（T-ntf-tail-1..4）。
+- **tcore 打包 · 雙緩衝 · 不物化**（`ntf_tcore.mbt`，範疇1 底層 #26 `e_ntf_tcore`）：
+  TT 佈局 `[σ:n][u:n×rows][q:n×cols]` 打包成單一緩衝，二次型／Frobenius 能量全程
+  **只讀因式緩衝**（`K̂` 從未物化），運算落在 **V128 `f64x2.relaxed_madd` FMA**；
+  `tcore_stage_sigma` 只寫非作用中緩衝、`tcore_swap` 為對合（雙緩衝），
+  搬運流量 `n(1+rows+cols)` 對比稠密 `rows·cols`（T-ntf-tcore-1..4）。
+- **快慢奴役學習**（`ntf_slave.mbt`，範疇3 高階 #18 `e_ntf_slave`）：模態分解後
+  「自由能最小化」為快變量 `f`（速率 α_f）、「張量網絡儲存」為慢變量 `s`（速率 α_s，僅序參數），
+  補齊數學：快變量指數收斂、**絕熱消去誤差 `≤ (α_s/α_f)‖s−a‖_∞`**、
+  兩時間尺度 Lyapunov 函數 `F = ½Σ_{i<r}(f_i−s_i)² + ½Σ_{i<r}(s_i−a_i)² + ½Σ_{i≥r}f_i²`
+  單調不增、被役使能量佔比 `≤ δ` 決定序參數個數（`r = bond`）、吸引流形偏離 `O(dt)`
+  （T-ntf-2ts-1..5）。
+- **審核與減債**：見 [`AUDIT-第七輪.md`](AUDIT-第七輪.md)——本輪與過往程式碼之
+  錯漏、沉餘、死碼、隱含技術債逐項列出與修復（含 5 項實質修正：
+  截斷界語意、SVD 補全不變量、自由能夾邊殘差誠實化、FMA 內積單一真實來源、
+  奴役啟動的序參數參數化）。
+
 ## 快速開始
 
 ```bash
 moon check --deny-warn   # 靜態檢查（0 errors / 0 warnings）
-moon test --target all   # 310 項測試（黑盒 + 白盒 × 4 目標，debug + release；wasm-gc/js 308）
-moon run cmd/main   # 定理報告：139 項可執行定理逐條 PASS/FAIL
+moon test --target all   # 349 項測試（黑盒 + 白盒 × 4 目標，debug + release；wasm-gc/js 347）
+moon run cmd/main   # 定理報告：168 項可執行定理逐條 PASS/FAIL
+moon run lm/train   # 預訓練已暫停 → 印出 @@PAUSED 與替代入口後退出
 moon fmt      # 格式化（統一 moonfmt 排版）
 ```
+
+## 工具鏈與語法基線（2026-12 核查）
+
+本輪重新下載工具鏈並核查官方最新語法，記錄「採用／暫不採用」以免無謂改動：
+
+- **工具鏈**：`moon 0.1.20261207`（`curl -fsSL https://cli.moonbitlang.com/install/unix.sh | bash`，
+  安裝於 `~/.moon`）；官方 1.0 目標 2027-02-18，核心庫已穩定（`async`、`archive` 除外）。
+- **本庫採用**：`Int32` 顯式整數寬度（v0.10.19 起 `Int → Int32`，本庫早已全用 `Int32`）、
+  `///|` block 風格與 `moon fmt`、`moon check` 自動產生 `.mbti`、平行測試執行、
+  `#warnings("-alert_experimental")` 局部抑制實驗性告警、
+  `options("allow-experimental-packages": [...])` 明示實驗性相依、
+  **`@simd` 之 `f64x2` 內建（V128、`f64x2_relaxed_madd` 融合乘加）**——即 `e_ntf_pack`／
+  `e_ntf_sched` 的硬體加速基礎（wasm / wasm-gc / js / native 四後端等值驗證通過）。
+- **已核查、暫不採用**（避免為改而改；皆為可選語法糖）：`declare let`（頂層值宣告）、
+  列表推導 `[for .. => body]`、可擴充 enum 與 `E::@pkg.C`、`errdefer`、
+  位元組正則 `reb"..."`、`guard`／`guard!` 窮盡性、標籤區塊 `break :label v`、
+  `Float::total_compare`、`moon prove`（實驗性定理證明）、`moon run -c` 腳本模式。
+- **已知遷移風險**：下一版將改動 `Array` 在 JavaScript 後端的執行期佈局（本庫不依賴
+  其原生陣列語意，僅用索引與 `length()`，故不受影響）。
 
 ## 公理宣告（謹慎且正確）
 
@@ -122,7 +205,7 @@ moon fmt      # 格式化（統一 moonfmt 排版）
 
 公理總檢：`axiom_report()` 逐條 PASS（13 條），見 `standard.mbt` 與定理報告 A1–A5。
 
-## 21 種 eDSL 語法（`edsl.mbt`，檔頭有語法→模組→定理對照表）
+## 24 種 eDSL 語法（`edsl.mbt`，檔頭有語法→模組→定理對照表）
 
 | # | 語法 | 模組 | 定理 |
 |---|------|------|------|
@@ -136,7 +219,7 @@ moon fmt      # 格式化（統一 moonfmt 排版）
 | 8 | `lift` 參數提升（強制子） | param | T-par-1..4 |
 | 9 | `fiberwise` 狀態索引纖維合成 | indexed | T-idx-1 |
 | 10 | `lens` 貝氏透鏡 | indexed | T-lens-1..3 |
-| 11 | `evolve` 行為函式（煤炭數） | coalgebra | T-co-1..3 |
+| 11 | `evolve` 行為函式（餘代數） | coalgebra | T-co-1..3 |
 | 12 | `det` 確定性核 | det | T-det-1..3 |
 | 13 | `rewrite` **圖重寫**（底層） | rewrite | T-rw-1/2/4 |
 | 14 | `view` **zero-copy 視圖**（底層） | zerocopy | T-zc-1..3 |
@@ -147,8 +230,13 @@ moon fmt      # 格式化（統一 moonfmt 排版）
 | 19 | `zshare` **zero-copy 共享捆綁見證**（底層） | iface | T-zc-5 |
 | 20 | `zdd` 零抑制二元決策圖（ZDD） | zdd | T-zdd-1..8 |
 | 21 | `cfactor` c-component 分解 | ccfactor | T-cc-1..7 |
+| 22 | `e_ntf_fill` 自由能奇異值補全＋融合 | ntf | T-ntf-1..5 |
+| 23 | `e_ntf_project` 正交投影儲存（自由能→神經張量） | ntf | T-ntf-3..4 |
+| 24 | `e_ntf_pack` **Tile 分塊＋V128 打包**（底層） | ntf | T-ntf-9 |
+| 25 | `e_ntf_tail` 幾何尾巴 σ̂=cσ_rρ^j＋ρ 二分守恆＋下溢截斷 | ntf_tail | T-ntf-tail-1..4 |
+| 26 | `e_ntf_tcore` **雙緩衝不物化 V128 FMA**（底層） | ntf_tcore | T-ntf-tcore-1..4 |
 
-## 範疇2 · 17 種 eDSL 語法（`optics/edsl2.mbt`，檔頭有對照表）
+## 範疇2 · 18 種 eDSL 語法（`optics/edsl2.mbt`，檔頭有對照表）
 
 | # | 語法 | 模組 | 定理 | | # | 語法 | 模組 | 定理 |
 |---|------|------|------|-|---|------|------|------|
@@ -160,9 +248,9 @@ moon fmt      # 格式化（統一 moonfmt 排版）
 | 6 | `e_residual` 上下文記憶 | residual | T2-rs-1..2 | | 15 | `e_cl` Cache Line 命中率（底層） | perf | T2-pf-1 |
 | 7 | `e_tambara` 坦巴拉自然性 | tambara | T2-tm-1..2 | | 16 | `e_dma` DMA 分段預取（底層） | perf | T2-pf-2 |
 | 8 | `e_six` 纖維族律 | six | T2-sx-1..2 | | 17 | `e_db` 雙緩衝 zero-copy（底層） | perf | T2-pf-3 |
-| 9 | `e_groth` 格羅滕迪克總空間 | groth | T2-gr-1..3 | | | | | |
+| 9 | `e_groth` 格羅滕迪克總空間 | groth | T2-gr-1..3 | | 18 | `e_ntf_lens` 融合層透鏡（put∘get 律） | ntf_lens | T-ntf-lens-1..2 |
 
-## 範疇3 · 16 種 eDSL 語法（`fep/edsl3.mbt`，檔頭有對照表）
+## 範疇3 · 17 種 eDSL 語法（`fep/edsl3.mbt`，檔頭有對照表）
 
 馬可夫範疇公理基底同範疇1/2（局部可執行公理套件，不公設 copy 自然性）。
 
@@ -184,8 +272,10 @@ moon fmt      # 格式化（統一 moonfmt 排版）
 | 14 | `e_scratch` 就地預分配循環（底層） | perf | T3-pf-1 |
 | 15 | `e_logtab` 對數查表（底層） | perf | T3-pf-2 |
 | 16 | `e_sypack` 對稱半存儲 matvec（底層） | perf | T3-pf-3 |
+| 17 | `e_ntf_free` 融合層對偶空間自由能步 | ntf_free | T-ntf-free-1..3 |
+| 18 | `e_ntf_slave` 快慢奴役兩時間尺度學習 | ntf_slave | T-ntf-2ts-1..5 |
 
-## 範疇4 · 21 種 eDSL 語法（`sheaf/edsl4.mbt`，檔頭有對照表）
+## 範疇4 · 22 種 eDSL 語法（`sheaf/edsl4.mbt`，檔頭有對照表）
 
 馬可夫範疇公理基底同範疇1–3（局部可執行公理套件，不公設 copy 自然性）。
 
@@ -212,11 +302,13 @@ moon fmt      # 格式化（統一 moonfmt 排版）
 | 19 | `e_jtree` 樹分解／團樹 | junction | T4-jt-1..4 |
 | 20 | `e_hyper` 超圖轉化（α-非循環） | hypergraph | T4-hg-1..4 |
 | 21 | `e_coglue` 超圖餘層黏合 | cosheaf | T4-coh-1..3 |
+| 22 | `e_ntf_section` 部分張量截面黏合（限制—黏合律） | ntf_section | T-ntf-sec-1..3 |
 
-## 範疇5 · 18 種 eDSL 語法（`ops/edsl5.mbt`，檔頭有對照表）
+## 範疇5 · 19 種 eDSL 語法（`ops/edsl5.mbt`，檔頭有對照表）
 
 14 種高階（11 類結構 eDSL + `e_poly` 多項式函子 + `e_coarsen` 有界損失商圖壓縮
-+ `e_colgen` 列生成）+ 4 種底層優化語法：
++ `e_colgen` 列生成）+ 5 種底層優化語法（新增 `e_ntf_sched`：融合投影之 Tile 分塊
+＋V128 f64x2 FMA 硬體加速，T-ntf-sch-1..3）：
 
 | 底層 | 語意 | 殘差定理 |
 |------|------|----------|
@@ -224,13 +316,14 @@ moon fmt      # 格式化（統一 moonfmt 排版）
 | `e_fuse` | 相鄰算子融合（少一輪中間寫） | 融合前後語意相等、寫流量省 n |
 | `e_tile` | 分塊矩陣乘（快取局部性） | 分塊 = 朴素乘、搬運 O(n³/√c) |
 | `e_pim` | 存算一體部分和 | PIM 部分和 = 全和、搬運 k < n |
+| `e_ntf_sched` | 融合投影排程（Tile + V128 FMA） | 分塊＋V128 = naive、lane 覆蓋 ≤ 1、工作集 = min(bs, rows) |
 
 12 種高階對應 11 個數學結構域：有型操作元（`e_typed`）、線路圖（`e_circuit`）、
 操作元代數（`e_opalg`）、跡么半範疇（`e_trace`）、多項式函子（`e_poly`）、
 動態組織（`e_dynorg`）、開放動力系統（`e_odsys`）、切叢流（`e_flow`）、
 動力系統雙範疇（`e_dyncat`）、互模擬（`e_bisim`）、隨機動力系統（`e_sds`）、
 行為函子（`e_behav`）、有界損失商圖壓縮（`e_coarsen`）、列生成（`e_colgen`）；
-`edsl5_export() == 18` 為總數見證。
+`edsl5_export() == 19` 為總數見證。
 
 ## 檔案地圖
 
@@ -247,38 +340,47 @@ moon fmt      # 格式化（統一 moonfmt 排版）
 | `blackwell.mbt` | 布萊克威爾序：garbling 搜尋（push/const/det）+ 證偽證書（R-pin/R-rows） |
 | `param.mbt` | 參數族 Family、Kleisli 單位律、強制子、共享參數定理 |
 | `indexed.mbt` | 狀態索引範疇（FiberMap 函子性）與貝氏透鏡三律 |
-| `coalgebra.mbt` | 隨機煤炭數：行為=路徑和、冪迭代平穩、多項式動力系統與熵率 |
+| `coalgebra.mbt` | 隨機餘代數：行為=路徑和、冪迭代平穩、多項式動力系統與熵率 |
 | `presheaf.mbt` | 邊緣預層：限制、CI 黏合、不相容證書 |
 | `blanket.mbt` | 因果馬可夫毯、d-分離（Bayes-ball）、BN 聯合 |
 | `standard.mbt` | FinStoch 公理總檢、線路圖求值（確定封閉） |
-| `rewrite.mbt` / `zerocopy.mbt` / `edsl.mbt` | 圖重寫優化、zero-copy 緩衝與結構遷移（zcast/zslide/zwire）、19 語法薄包裝 |
+| `rewrite.mbt` / `zerocopy.mbt` / `edsl.mbt` | 圖重寫優化、zero-copy 緩衝與結構遷移（zcast/zslide/zwire）、26 語法薄包裝 |
 | `linalg.mbt` | 第一同構定理（RREF 分解）與三特化：正交（Gram–Schmidt）、對偶（伴隨）、商（quot_compress） |
+| `ntf.mbt` | **神經張量融合層**：自由能譜駐點／奇異值自動補全／正交投影儲存／容量、TT bond 選擇、三演算法（A1 正交、A2 對偶、A3 商）、V128 f64x2 FMA 底層（T-ntf-1..10） |
+| `optics/ntf_lens.mbt` | 融合層之雙向光學：get（讀出座標）／put（自由能收縮寫回）＋ put-get 律（T-ntf-lens-1..2） |
+| `fep/ntf_free.mbt` | 融合層對偶空間自由能步：E = K−T、PE = P·E、最優步長（T-ntf-free-1..3，委派範疇1） |
+| `sheaf/ntf_section.mbt` | 部分張量截面黏合：遮罩截面、層座標限制、容量單調（T-ntf-sec-1..3） |
+| `ops/ntf_sched.mbt` | 融合投影排程與硬體加速：Tile 分塊 + V128 FMA、lane 覆蓋、工作集（T-ntf-sch-1..3） |
+| `ntf_tail.mbt` | **幾何尾巴**：`GeoTail`、`geo_energy`/`geo_rho_closed`/`geo_rho_bisect`（守恆二分）、下溢截斷 `geo_tail_len`/`geo_tail_values`、幾何餘項界 `geo_trunc_bound`、`ntf_fuse_geo`、`geo_orthogonality_residual`（T-ntf-tail-1..4） |
+| `ntf_tcore.mbt` | **tcore 打包·雙緩衝·不物化**：`TCore` 佈局 `[σ][u][q]`、`tcore_pack`/`tcore_active`/`tcore_swap`/`tcore_stage_sigma`、`dot_range_v128`（FMA 單一真實來源）、`tcore_quad`/`tcore_energy`、搬運流量比、`tcore_flush_underflow`（T-ntf-tcore-1..4） |
+| `ntf_slave.mbt` | **快慢奴役**：`SlaveSys`、`slave_step`/`slave_run`（快 f 追 s、慢 s 追 a、序參數 i<r）、Lyapunov 違反量、絕熱界、吸引流形殘差、`slave_from_layer`（T-ntf-2ts-1..5） |
+| `lm/pause.mbt` | 預訓練暫停閘（單一開關）：`pretrain_paused`／理由／替代入口（T-lm-pause-1..2） |
 | `causal.mbt` | 干預截斷（圖手術/CPD 衰減）與反事實孿生圖（共享外生逆 CDF、do 查詢） |
 | `optics/action.mbt` / `pdouble.mbt` / `optic.mbt` | 範疇2：作用範疇、參數化雙範疇、雙向光學合成 |
 | `optics/coend.mbt` / `residual.mbt` / `tambara.mbt` / `six.mbt` | 餘端與雙自然性、上下文記憶、坦巴拉模組、纖維光學族 |
 | `optics/groth.mbt` / `blex.mbt` / `bvar.mbt` / `popt.mbt` | 格羅滕迪克構造、精確/變分貝氏透鏡、參數化光學 |
 | `optics/fb.mbt` / `dynamic.mbt` / `perf.mbt` | 散度反饋、動態透鏡、Cache/DMA/雙緩衝三件套 |
-| `optics/edsl2.mbt` | 範疇2 eDSL 17 語法薄包裝（檔頭對照表） |
+| `optics/edsl2.mbt` / `ntf_lens.mbt` | 範疇2 eDSL 18 語法薄包裝（檔頭對照表） |
 | `fep/vfe.mbt` / `surprise.mbt` / `precision.mbt` | 自由能下界、驚奇度、精度加權誤差 |
 | `fep/policy.mbt` / `fisher.mbt` | 預期自由能與價值、費雪自然梯度 |
 | `fep/ness.mbt` / `fp.mbt` / `motion.mbt` | 非平衡穩態、Fokker–Planck/亥姆霍茲、廣義運動座標 |
 | `fep/sync.mbt` / `pc.mbt` / `bethe.mbt` | 同步映射、預測編碼、貝特/菊池自由能 |
-| `fep/perf.mbt` / `edsl3.mbt` | scratch/查表/半存儲三底層 + 16 語法薄包裝 |
+| `fep/perf.mbt` / `edsl3.mbt` / `ntf_free.mbt` / `ntf_slave.mbt` | scratch/查表/半存儲三底層 + 18 語法薄包裝 |
 | `sheaf/order.mbt` / `section.mbt` / `site.mbt` | 偏序態射、函式層截面、景（J1/J2/J3 公理） |
 | `sheaf/descent.mbt` / `stalk.mbt` / `sheafify.mbt` | 下降黏合、莖與芽、層化函子 |
 | `sheaf/geom.mbt` / `cellular.mbt` / `laplacian.mbt` | 拉回/前推、胞腔層與上邊界、層拉普拉斯 |
 | `sheaf/cech.mbt` / `vorobev.mbt` / `ci.mbt` / `behaviour.mbt` | 切赫上同調、沃羅比約夫、IPFP/最大熵、行為層 |
 | `sheaf/chordal.mbt` / `junction.mbt` / `hypergraph.mbt` / `cosheaf.mbt` | 弦圖（MCS/PEO/三角化/極大團）、團樹與變數消去、超圖（primal/對偶/α-非循環）、超圖餘層黏合 |
-| `sheaf/perf4.mbt` / `edsl4.mbt` | BSR/髒擴散/視圖三底層 + 21 語法薄包裝 |
+| `sheaf/perf4.mbt` / `edsl4.mbt` / `ntf_section.mbt` | BSR/髒擴散/視圖三底層 + 22 語法薄包裝 |
 | `ops/typed.mbt` / `circuit.mbt` / `opalg.mbt` / `traced.mbt` | 有型操作元與對稱、線路圖、操作元代數、跡么半範疇 |
-| `ops/poly.mbt` / `dynorg.mbt` / `odsys.mbt` | 多項式函子、動態組織、開放動力系統（介面煤炭數） |
+| `ops/poly.mbt` / `dynorg.mbt` / `odsys.mbt` | 多項式函子、動態組織、開放動力系統（介面餘代數） |
 | `ops/tangent.mbt` / `dyncat.mbt` / `bisim.mbt` | 切叢與廣義座標流、動力系統雙範疇、互模擬與半共軛 |
 | `ops/sds.mbt` / `behavior.mbt` | 隨機動力系統（CK/遍歷）、行為函子 |
 | `ops/coarsen.mbt` | 有界損失商圖壓縮（粗粒化缺陷、同態精確、函子性界） |
-| `ops/perf5.mbt` / `edsl5.mbt` | SRAM/融合/Tile/PIM 四底層 + 17 語法薄包裝 |
-| `cmd/main/main.mbt` | **定理報告**（139 項，與測試 ID 一一對應） |
+| `ops/perf5.mbt` / `edsl5.mbt` / `ntf_sched.mbt` | SRAM/融合/Tile/PIM/V128 排程五底層 + 19 語法薄包裝 |
+| `cmd/main/main.mbt` | **定理報告**（168 項，與測試 ID 一一對應） |
 | `iface.mbt` + `optics|fep|sheaf|ops/…/iface.mbt` | 五範疇接口：握手/黏合（`iface_glue`↔`iface_release`）+ eDSL 高階轉發 + 產生器 + 主序乘積編碼 |
-| `ops/lowlevel.mbt` | 底層五引擎整合（重寫/零拷貝/稀疏增量/數值加速/快取PIM）+ `ll_*`×15 歸一 |
+| `ops/lowlevel.mbt` | 底層五引擎整合（重寫/零拷貝/稀疏增量/數值加速/快取PIM/V128）+ `ll_*`×18 歸一 |
 | `pipe/pipeline.mbt` | 雙向管線：push/pull/circulate/roundtrip、external_in/out、mesh_handshake |
 | `lm/norm.mbt` | ①文字正規化器＋②預分詞（詞/標點/空白三類 piece） |
 | `lm/bpe.mbt` | ③BPE 2048＋字元：詞表、合併規則/分數表、分詞器 |
@@ -326,7 +428,8 @@ C4Container
     Container_Boundary(c1, "markov（cat1 · 公理層）") {
         Container(core1, "公理與核心", "markov / kproduct / rewrite / zerocopy", "Kernel、張量、law_*、主序乘積編碼")
         Container(iface1, "接口 iface.mbt", "握手 / 黏合", "Envelope、dsl_*×12、core_*×12")
-        Container(edsl1, "eDSL edsl.mbt", "21 種語法", "17 高階 + 4 底層")
+        Container(ntf1, "神經張量融合 ntf*.mbt", "自由能→張量網絡", "ntf / ntf_tail / ntf_tcore（收斂 · 幾何尾巴 · 不物化 FMA）")
+        Container(edsl1, "eDSL edsl.mbt", "26 種語法", "20 高階 + 6 底層")
     }
     Container_Boundary(c2, "markov/optics（cat2 · 光學）") {
         Container(opt, "光學結構", "action / coend / tambara / dyn", "MonoOptic、DynLens、FiberLens")
@@ -342,10 +445,11 @@ C4Container
     }
     Container_Boundary(c5, "markov/ops（cat5 · 操作元與動力系統）") {
         Container(opc, "操作元與動力系統", "typed / circuit / trace / bisim / sds", "TypedOp、OpenSys、Poly")
-        Container(low, "底層整合 lowlevel.mbt", "五引擎 + ll_*×15", "重寫 / 零拷貝 / 稀疏增量 / 數值加速 / 快取PIM")
+        Container(low, "底層整合 lowlevel.mbt", "五引擎 + ll_*×18", "重寫 / 零拷貝 / 稀疏增量 / 數值加速 / 快取PIM / V128")
         Container(iface5, "接口 iface.mbt", "握手 / 黏合 + 互模擬類·共軛等變產生器", "dsl_*×12、gen_*×2")
     }
     Container(pipe, "markov/pipe", "雙向管線 pipeline.mbt", "push / pull / circulate / roundtrip / external_in·out")
+    Rel(edsl1, ntf1, "融合層語法")
     Rel(pipe, iface1, "Envelope", "push / pull")
     Rel(pipe, iface2, "Envelope", "push / pull")
     Rel(pipe, iface3, "Envelope", "push / pull")
@@ -517,3 +621,12 @@ flowchart TB
   `fuse_write_traffic`、負見證如非單射/破壞邊證偽），禁止恆等函式
   與由構造永真的比較式；
 - 數值律一律手動 eps 比較（避免 `Double ==` 的 IEEE 語義，NaN ≠ NaN）。
+- **NTF 專屬**：`ntf_test.mbt`（T-ntf-1..10，範疇1）＋ `optics/ntf_lens_test.mbt`、
+  `fep/ntf_free_test.mbt`、`sheaf/ntf_section_test.mbt`、`ops/ntf_sched_test.mbt`
+  （各範疇之新語法）＋ `lm/pause_test.mbt`（暫停閘）；共 34 條新測試。
+  第七輪再加 `ntf_tail_test.mbt`、`ntf_tcore_test.mbt`、`ntf_slave_test.mbt`
+  （T-ntf-tail-1..4、T-ntf-tcore-1..4、T-ntf-2ts-1..5，共 13 條）；
+  幾何尾巴以「守恆殘差」與「幾何餘項界」雙重量測（不混用下溢界與截斷界），
+  奴役標度律以 `dt` 小到 `α_f·dt ≪ 1` 才量測 `O(α_s/α_f)`。
+  譜分解以 `‖Kᵀu‖` 直接量測奇異值（避免 √ 放大捨入誤差），
+  δ-截斷與容量比皆以「殘差 = 0」形式核對而非僅比大小。

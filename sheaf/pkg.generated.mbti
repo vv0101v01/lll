@@ -136,6 +136,8 @@ pub fn e_laplacian(CellSheaf, Array[Double]) -> Double
 
 pub fn e_maxent(@markov.Kernel, @markov.Kernel, Array[Int32]) -> Bool
 
+pub fn e_ntf_section(@markov.Kernel, Double, Double, Double, Int32) -> (Double, Double)
+
 pub fn e_pullback(Array[Double], Int32, Int32, Int32) -> Double
 
 pub fn e_pushforward(Array[Double], Int32, Int32, Int32) -> Double
@@ -273,6 +275,20 @@ pub fn mk_poset(Int32, Array[Bool]) -> Poset
 pub fn mk_restriction(Poset, Int32, Array[Array[Double]]) -> RestrictionSystem
 
 pub fn mk_site(Poset, Array[Array[Array[Int32]]]) -> Site
+
+pub fn ntf_section_capacity_gain(@markov.Kernel, Double, Double, Double) -> Double
+
+pub fn ntf_section_glue(@markov.Kernel, Double, Double, Double) -> (@markov.Kernel, Int32)
+
+pub fn ntf_section_glue_layer(@markov.Kernel, Double, Double, Double) -> @markov.NtfLayer
+
+pub fn ntf_section_mask(@markov.Kernel, Array[Bool]) -> @markov.Kernel
+
+pub fn ntf_section_rank(@markov.Kernel, Double) -> Int32
+
+pub fn ntf_section_restrict(@markov.NtfLayer, Int32) -> @markov.Kernel
+
+pub fn ntf_section_restrict_residual(@markov.Kernel, Double, Double, Double, Int32) -> Double
 
 pub fn parity_joint(Bool) -> @markov.Kernel
 
