@@ -1,5 +1,5 @@
 ///|
-/// 語料審查工具（第七部份）：對 lm/data/en_k8.txt.gz 逐項量測。
+/// 語料審查工具（第七部份）：對 lm/data/pool_a/（101 檔，第六輪起）逐項量測。
 /// 用法：moon run lm/audit --release --target native
 /// 量測：正規化、預分詞（詞／數字／空白／標點／縮寫／詞尾）、無損往返、
 /// BPE 訓練（Brain-1 16,384 與 Brain-2 32,768 詞表）、詞元比例 token_ratio、
@@ -94,59 +94,13 @@ fn audit_bpe(
 ///|
 async fn main {
   let t0 = @env.now()
-  let base = @corpus.load_gzip_text("lm/data/en_k8.txt.gz")
-  let supp = @corpus.load_gzip_text("lm/data/supp_pd_science.txt.gz")
+  // 第六輪（2026-12-21）：pool_a 101 檔全量（manifest 序=檔名序，確定性）。
+  let paths = @corpus.read_list("lm/data/pool_a_manifest.txt")
+  let corpus = @corpus.load_texts("lm/data/pool_a", paths)
   println(
-    "@@load base_chars=\{base.length()} supp_chars=\{supp.length()} ms=\{@env.now() - t0}",
+    "@@load pool_a files=\{paths.length()} chars=\{corpus.char_length()} ms=\{@env.now() - t0}",
   )
-  // 覆蓋探針（高中學術詞）：補充前後各計一次
-  let probes = [
-    "analysis", "hypothesis", "evaluate", "equation", "molecule", "derivative", "photosynthesis",
-    "energy", "function", "theory", "economy", "environment", "democracy", "government",
-    "atom", "electron", "polynomial", "geometry", "triangle", "variable", "chemical",
-    "reaction", "cell", "species", "evidence", "argument", "significant", "consequence",
-    "hypotenuse", "isotope",
-  ]
-  let (bn, _) = @lm.normalizeText(base)
-  let (sn, _) = @lm.normalizeText(supp)
-  let bw = @lm.preTokenize(bn)
-  let sw = @lm.preTokenize(sn)
-  let mut b_hit = 0
-  let mut s_hit = 0
-  let miss : Array[String] = []
-  for pw in probes {
-    let mut cb = 0
-    let mut cs = 0
-    for w in bw {
-      if w.to_lower() == pw {
-        cb = cb + 1
-      }
-    }
-    for w in sw {
-      if w.to_lower() == pw {
-        cs = cs + 1
-      }
-    }
-    if cb == 0 && cs == 0 {
-      miss.push(pw)
-    }
-    if cb > 0 {
-      b_hit = b_hit + 1
-    }
-    if cb + cs > 0 {
-      s_hit = s_hit + 1
-    }
-    println("@@probe \{pw} base=\{cb} supp=\{cs}")
-  }
-  println(
-    "@@probe_summary total=\{probes.length()} base_hit=\{b_hit} combined_hit=\{s_hit} still_missing=\{miss.length()}",
-  )
-  for m in miss {
-    println("@@probe_missing \{m}")
-  }
-  let corpus = base + "\n\n" + supp
   println("@@load combined_chars=\{corpus.length()}")
-
   // 1) 正規化
   let (norm, st) = @lm.normalizeText(corpus)
   println(
@@ -162,6 +116,38 @@ async fn main {
 
   // 2) 預分詞分類
   let pieces = @lm.preTokenize(norm)
+
+  // 覆蓋探針（高中學術詞 30）：單遍 normalize 後計數。
+  // 第六輪去重：不再對兩池各做一次 normalize+preTokenize（舊版雙池獨立正規化）。
+  let probes = [
+    "analysis", "hypothesis", "evaluate", "equation", "molecule", "derivative", "photosynthesis",
+    "energy", "function", "theory", "economy", "environment", "democracy", "government",
+    "atom", "electron", "polynomial", "geometry", "triangle", "variable", "chemical",
+    "reaction", "cell", "species", "evidence", "argument", "significant", "consequence",
+    "hypotenuse", "isotope",
+  ]
+  let mut p_hit = 0
+  let miss : Array[String] = []
+  for pw in probes {
+    let mut c = 0
+    for w in pieces {
+      if w.to_lower() == pw {
+        c = c + 1
+      }
+    }
+    if c > 0 {
+      p_hit = p_hit + 1
+    } else {
+      miss.push(pw)
+    }
+    println("@@probe \{pw} n=\{c}")
+  }
+  println(
+    "@@probe_summary total=\{probes.length()} hit=\{p_hit} still_missing=\{miss.length()}",
+  )
+  for m in miss {
+    println("@@probe_missing \{m}")
+  }
   let mut n_word : Int32 = 0
   let mut n_cap : Int32 = 0
   let mut n_upper : Int32 = 0

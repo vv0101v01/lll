@@ -1,0 +1,74 @@
+{
+  "pack_id": "theme_03_qa_and_howto_handbooks",
+  "title": "日常問答與 How-To 實作手冊 / Q&A and How-To Handbooks",
+  "pool_a_eligible": true,
+  "part_of_pool_a": true,
+  "format": "txt",
+  "glob_txt": "themes/03_qa_and_howto_handbooks/*.txt",
+  "allowed_licenses_only": [
+    "CC BY 3.0",
+    "CC BY 4.0",
+    "Public Domain"
+  ],
+  "license_source_file_counts": {
+    "Public Domain": 5
+  },
+  "grade_source_file_counts": {
+    "G03": 1,
+    "G05": 1,
+    "G06": 2,
+    "G08": 1
+  },
+  "txt_files": 5,
+  "source_documents": 5,
+  "total_words": 600481,
+  "total_bytes": 3410107,
+  "vocab_hits_single_plus_plural": {
+    "polynomial_s": 0,
+    "derivative_s": 7,
+    "electron_s": 1,
+    "isotope_s": 0,
+    "atom_s": 54,
+    "equation_s": 0,
+    "molecule_s": 4,
+    "differential": 1
+  },
+  "overlap_note": "`themes/` 底下的 7 個主題資料夾設計成**兩兩互不重疊**（101 篇 Pool A 來源各自剛好歸屬 1 個主題）。因此您可以：\n- **單獨拿某一個主題**去用；或\n- **把 `themes/` 底下所有主題一起用**（`glob('themes/*/*.txt')`），這樣會得到**恰好一份完整 Pool A（101 篇、6,324,275 詞，每篇只出現一次）**，絕不重複！\n但是請不要把 `themes/` 又拿去跟 `sets/full_*`、`sets/primary_*` 等全量／學段包疊加，因為它們是同一批 Pool A 文章。",
+  "files": [
+    {
+      "name": "G03_pg16728_A_Catechism_of_Familiar_Things.txt",
+      "bytes": 354877,
+      "words": 61047,
+      "sha256": "1b17044996036dac9b901544a32c5c167d3293ea12f7a0f915b83fd62afc6f85",
+      "source_files": 1
+    },
+    {
+      "name": "G05_pg47748_The_reason_why_a_careful_collection_of_many_hund.txt",
+      "bytes": 757643,
+      "words": 130296,
+      "sha256": "35b563b46c2c8e316e768b83868a2cb3c9a5eda84ebcda945d3d563e5a559e43",
+      "source_files": 1
+    },
+    {
+      "name": "G06_pg10766_Enquire_within_upon_everything.txt",
+      "bytes": 1389980,
+      "words": 246544,
+      "sha256": "e2835632e7e580b587c0242974bd4a36b8fa2f52fcb47add3d3c01d298817177",
+      "source_files": 1
+    },
+    {
+      "name": "G06_pg29558_Boy_Scouts_Handbook.txt",
+      "bytes": 641659,
+      "words": 115385,
+      "sha256": "570a93f30bb5ac2ddae8abfae7c57051d4e29d1cdabd5f6b49032f52534eec7d",
+      "source_files": 1
+    },
+    {
+      "name": "G08_pg49064_Inventing_for_Boys.txt",
+      "bytes": 265948,
+      "words": 47209,
+      "sha256": "d7327a223e6a72db91dc04bdcf3ec333d1deb2efba889958382243d02d4e9f56",
+      "source_files": 1
+    }
+  ]
+}

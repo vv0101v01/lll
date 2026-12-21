@@ -1,0 +1,134 @@
+{
+  "pack_id": "theme_02_nature_study_and_botany",
+  "title": "自然觀察、動植物與兒童自然科學 / Nature Study & Elementary Science",
+  "pool_a_eligible": true,
+  "part_of_pool_a": true,
+  "format": "txt",
+  "glob_txt": "themes/02_nature_study_and_botany/*.txt",
+  "allowed_licenses_only": [
+    "CC BY 3.0",
+    "CC BY 4.0",
+    "Public Domain"
+  ],
+  "license_source_file_counts": {
+    "Public Domain": 13
+  },
+  "grade_source_file_counts": {
+    "G01": 1,
+    "G02": 2,
+    "G03": 1,
+    "G04": 2,
+    "G05": 3,
+    "G06": 1,
+    "G07": 2,
+    "G09": 1
+  },
+  "txt_files": 13,
+  "source_documents": 13,
+  "total_words": 1050268,
+  "total_bytes": 5849586,
+  "vocab_hits_single_plus_plural": {
+    "polynomial_s": 0,
+    "derivative_s": 0,
+    "electron_s": 0,
+    "isotope_s": 0,
+    "atom_s": 9,
+    "equation_s": 1,
+    "molecule_s": 0,
+    "differential": 1
+  },
+  "overlap_note": "`themes/` 底下的 7 個主題資料夾設計成**兩兩互不重疊**（101 篇 Pool A 來源各自剛好歸屬 1 個主題）。因此您可以：\n- **單獨拿某一個主題**去用；或\n- **把 `themes/` 底下所有主題一起用**（`glob('themes/*/*.txt')`），這樣會得到**恰好一份完整 Pool A（101 篇、6,324,275 詞，每篇只出現一次）**，絕不重複！\n但是請不要把 `themes/` 又拿去跟 `sets/full_*`、`sets/primary_*` 等全量／學段包疊加，因為它們是同一批 Pool A 文章。",
+  "files": [
+    {
+      "name": "G01_pg71462_Nature_readers_Sea_side_and_way_side_No_1.txt",
+      "bytes": 81119,
+      "words": 16843,
+      "sha256": "730cf62a32f7e35f7de77a4a4b0074191e3c4ef8ca5e8b3c740ce1afccc00171",
+      "source_files": 1
+    },
+    {
+      "name": "G02_pg58421_The_Child_s_Book_of_Nature.txt",
+      "bytes": 679355,
+      "words": 133637,
+      "sha256": "cefd207e68b76754c555262b22ce3767990c9d6c4e55aa50ecaf6d5cd2424a24",
+      "source_files": 1
+    },
+    {
+      "name": "G02_pg71843_Nature_readers_Seaside_and_wayside_No_2.txt",
+      "bytes": 183935,
+      "words": 36583,
+      "sha256": "a62ecac629a63a5cb6481d842b1ecbc15f195c81d8a7186b06c0374554e9472c",
+      "source_files": 1
+    },
+    {
+      "name": "G03_pg72044_Nature_readers_Sea_side_and_way_side_No_3.txt",
+      "bytes": 325101,
+      "words": 63068,
+      "sha256": "a65f2023d004bc19fb696165ab86f8b0f3f13bdd1f0ab7eb28625e00e49f624d",
+      "source_files": 1
+    },
+    {
+      "name": "G04_pg6441_Uncle_Robert_s_Geography_Uncle_Robert_s_Visit_V_.txt",
+      "bytes": 181339,
+      "words": 34052,
+      "sha256": "b92d8a342590d577edf088810d5cd2d70c8bd274334c8fc1c5896f564158c05b",
+      "source_files": 1
+    },
+    {
+      "name": "G04_pg72508_Nature_readers_Sea_side_and_way_side_No_4.txt",
+      "bytes": 574482,
+      "words": 103630,
+      "sha256": "9e3c314f69a5255426e4afc7f1ab7aa180ab9e1af81724243940711c79e67d38",
+      "source_files": 1
+    },
+    {
+      "name": "G05_pg26935_Conservation_Reader.txt",
+      "bytes": 261409,
+      "words": 47843,
+      "sha256": "ad6a422dadd32b37396ac3f67ed2af9fbc5c13a86618618d5bc42fcc0b9e7af9",
+      "source_files": 1
+    },
+    {
+      "name": "G05_pg3003_Wild_Flowers.txt",
+      "bytes": 988450,
+      "words": 161727,
+      "sha256": "284dc99285bf4ff65bc93bbfb852390f9aab1b1da92809ec8ed318f1b08cddd2",
+      "source_files": 1
+    },
+    {
+      "name": "G05_pg44186_Trees_Every_Child_Should_Know_Easy_Tree_Studies_.txt",
+      "bytes": 299465,
+      "words": 54819,
+      "sha256": "4b102ef8cd0419afaed887ed4219d4e71297904f50cb269c3ac947184827950e",
+      "source_files": 1
+    },
+    {
+      "name": "G06_pg33757_The_Elements_of_Botany_For_Beginners_and_For_Sch.txt",
+      "bytes": 463833,
+      "words": 77002,
+      "sha256": "f9d5e04fc0318ae46604afbe03cec58541733aab359c74ee3474a12437f0bbf3",
+      "source_files": 1
+    },
+    {
+      "name": "G07_pg34984_A_Guide_for_the_Study_of_Animals.txt",
+      "bytes": 248007,
+      "words": 42422,
+      "sha256": "1d8dcc59394e60643b3d082acd09a53ba4467d982cc46d7dc1808adbdf57047c",
+      "source_files": 1
+    },
+    {
+      "name": "G07_pg61273_An_Introduction_to_Nature_study.txt",
+      "bytes": 686678,
+      "words": 118723,
+      "sha256": "ae4cf75276fe8a9ba6c80f6ec1ce773c660a482e771bc4e326d4fd47f70f9821",
+      "source_files": 1
+    },
+    {
+      "name": "G09_pg43200_Cornell_Nature_Study_Leaflets.txt",
+      "bytes": 876413,
+      "words": 159919,
+      "sha256": "c5efd4b8a17b8d6dbcacaf64ce9be93e77be615a451d536d3757318536227b17",
+      "source_files": 1
+    }
+  ]
+}

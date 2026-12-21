@@ -1,0 +1,745 @@
+Entered according to Act of Congress, in the year 1894, by G. A. WENTWORTH, in the Office of the Librarian of Congress, at Washington.
+
+PREFACE. This book is written for pupils in the upper grades of grammar schools and the lower grades of high schools. The introduction of the simple elements of Algebra into these grades will, it is thought, so stimulate the mental activity of the pupils, that they will make considerable progress in Algebra without detriment to their progress in Arithmetic, even if no more time is allowed for the two studies than is usually given to Arithmetic alone. The great danger in preparing an Algebra for very young pupils is that the author, in endeavoring to smooth the path of the learner, will sacrifice much of the educational value of the study. To avoid this real and serious danger, and at the same time to gain the required simplicity, great care has been given to the explanations of the fundamental operations and rules, the arrangement of topics, the model solutions of examples, and the making of easy examples for the pupils to solve. Nearly all the examples throughout the book are new, and made expressly for beginners. The first chapter clears the way for quite a full treatment of simple integral equations with one unknown number. In the first two chapters only positive numbers are involved, and the learner is led to see the practical advantages of Algebra in its most interesting applications before he faces the difficulties of negative numbers. The third chapter contains a simple explanation of negative numbers. The recognition of the facts that the real nature of iii
+
+subtraction is counting backwards, and that the real nature of multiplication is forming the product from the multiplicand precisely as the multiplier is formed from unity, makes an easy road to the laws of addition and subtraction of algebraic numbers, and to the law of signs in multiplication and division. All the principles and rules of this chapter are illustrated and enforced by numerous examples involving simple algebraic expressions only. The ordinary processes with compound expressions, including simple cases of resolution into factors, and the treatment of fractions, naturally follow the third chapter. The immediate succession of topics that require similar work is of the highest importance to the beginner, and it is hoped that the half-dozen chapters on algebraic expressions will prove interesting, and give sufficient readiness in the use of symbols. A chapter on fractional equations with one unknown number, a chapter on simultaneous equations with two unknown numbers, and a chapter on quadratics follow in order. Only one method of elimination is given in simultaneous equations and one method of completing the square in quadratics. Moreover, the solution of the examples in quadratics requires the square roots of only small numbers such as every pupil knows who has learned the multiplication table. In each of these three chapters a considerable number of problems is given to state and solve. By this means the learner is led to exercise his reasoning faculty, and to realize that the methods of Algebra require a strictly logical process. These problems, however, are divided into classes, and a model solution of an example of each class is given as a guide to the solution of other examples of that class. The course may end with the chapter on quadratics, but the
+
+simple questions of arithmetical progression and of geometrical progression are so interesting in themselves, and show so clearly the power of Algebra, that it will be a great loss not to take the short chapters on these series. The last chapter is on square and cube roots. It is expected that pupils who use this book will learn how to extract the square and cube roots by the simple formulas of Algebra, and be spared the necessity of committing to memory the long and tedious rules given in Arithmetic, rules that are generally forgotten in less time than they are learned. Any corrections or suggestions will be thankfully received by the author. A teachers’ edition is in press, containing solutions of examples, and such suggestions as experience with beginners has shown to be valuable. G. A. WENTWORTH. Exeter, NH, April, 1894
+
+Introduction. . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 1 Simple Equations. . . . . . . . . . . . . . . . . . . . . . . . . . . . . 24 Positive and Negative Numbers. . . . . . . . . . . . 42 Addition and Subtraction. . . . . . . . . . . . . . . . . . . 58 Multiplication and Division. . . . . . . . . . . . . . . . . 67 Special Rules in Multiplication and Division. . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 82 Factors. . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 92 Common Factors and Multiples. . . . . . . . . . . 110 Fractions. . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 117 Fractional Equations.. . . . . . . . . . . . . . . . . . . . . .136 Simultaneous Equations of the First Degree. . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 162 Quadratic Equations.. . . . . . . . . . . . . . . . . . . . . . .175 Arithmetical Progression.. . . . . . . . . . . . . . . . .189 Geometrical Progression. . . . . . . . . . . . . . . . . . 197 Square and Cube Roots. . . . . . . . . . . . . . . . . . . . 203 Answers. . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 221
+
+CHAPTER I. INTRODUCTION. Note. The principal definitions are put at the beginning of the book for convenient reference. They are not to be committed to memory. It is a good plan to have definitions and explanations read aloud in the class, and to encourage pupils to make comments upon them, and ask questions about them.
+
+1. Algebra. Algebra, like Arithmetic, treats of numbers. 2. Units. In counting separate objects or in measuring magnitudes, the standards by which we count or measure are called units. Thus, in counting the boys in a school, the unit is a boy; in selling eggs by the dozen, the unit is a dozen eggs; in selling bricks by the thousand, the unit is a thousand bricks; in measuring short distances, the unit is an inch, a foot, or a yard; in measuring long distances, the unit is a rod or a mile.
+
+3. Numbers. Repetitions of the unit are expressed by numbers. 4. Quantities. A number of specified units of any kind is called a quantity; as, 4 pounds, 5 oranges.
+
+5. Number-Symbols in Arithmetic. Arithmetic employs the arbitrary symbols, 1, 2, 3, 4, 5, 6, 7, 8, 9, 0, called figures, to represent numbers. 6. Number-Symbols in Algebra. Algebra employs the letters of the alphabet in addition to the figures of Arithmetic to represent numbers. Letters are used as general symbols of numbers to which any particular values may be assigned. PRINCIPAL SIGNS OF OPERATIONS.
+
+7. The signs of the fundamental operations are the same in Algebra as in Arithmetic. 8. The Sign of Addition, +. The sign + is read plus. Thus, 4 + 3, read 4 plus 3, indicates that the number 3 is to be added to the number 4, a + b, read a plus b, indicates that the number b is to be added to the number a.
+
+Thus, 4 − 3, read 4 minus 3, indicates that the number 3 is to be subtracted from the number 4, a − b, read a minus b, indicates that the number b is to be subtracted from the number a.
+
+10. The Sign of Multiplication, ×. The sign × is read times. Thus, 4 × 3, read 4 times 3, indicates that the number 3 is to be multiplied by 4, a × b, read a times b, indicates that the number b is to be multiplied by the number a.
+
+A dot is sometimes used for the sign of multiplication. Thus 2 · 3 · 4 · 5 means the same as 2 × 3 × 4 × 5. Either sign is read multiplied by when followed by the multiplier. $a × b, or $a · b, is read a dollars multiplied by b. by.
+
+Thus, 4 ÷ 2, read 4 divided by 2, indicates that the number 4 is to be divided by 2, a ÷ b, read a divided by b, indicates that the number a is to be divided by the number b.
+
+Division is also indicated by writing the dividend above the divisor with a horizontal line between them. Thus,
+
+means the same as 4 ÷ 2; means the same as a ÷ b.
+
+12. The Sign of Equality, =. The sign = is read is equal to, when placed between two numbers and indicates that these two numbers are equal. Thus, 8+4 = 12 means that 8+4 and 12 stand for equal numbers; x + y = 20 means that x + y and 20 stand for equal numbers.
+
+13. The Sign of Inequality, > or <. The sign > or < is read is greater than and is less than respectively, and when placed between two numbers indicates that these two numbers are unequal, and that the number toward which the sign opens is the greater.
+
+Thus, 9+6 > 12 means that 9+6 is greater than 12; and 9+6 < 16 means that 9 + 6 is less than 16.
+
+14. The Sign of Deduction, ∴ The sign ∴ is read hence or therefore. 15. The Sign of Continuation, . . . . The sign . . . is read and so on. 16. The Signs of Aggregation. The signs of aggregation are the bar |, the vinculum , the parenthesis ( ), the bracket [ ], and the brace { }. ⃓ a ⃓⃓, a + b, (a + b), [a + b], {a + b}, +b signifies that a + b is to be treated as a single number. Thus, each of the expressions
+
+17. Factors. When a number consists of the product of two or more numbers, each of these numbers is called a factor of the product. The sign × is generally omitted between a figure and a letter, or between letters; thus, instead of 63 × a × b, we write 63ab; instead of a × b × c, we write abc. The expression abc must not be confounded with a + b + c. abc is a product; a + b + c is a sum. If then but
+
+Note. When a sign of operation is omitted in the notation of Arithmetic, it is always the sign of addition; but when a sign of operation is omitted in the notation of Algebra, it is always the sign of multiplication. Thus, 456 means 400 + 50 + 6, but 4ab means 4 × a × b.
+
+18. Factors expressed by letters are called literal factors; factors expressed by figures are called numerical factors. 19. If one factor of a product is equal to 0, the product is equal to 0, whatever the values of the other factors. Such a factor is called a zero factor. 20. Coefficients. A known factor of a product which is prefixed to another factor, to show the number of times that factor is taken, is called a coefficient. Thus, in 7c, 7 is the coefficient of c; in 7ax, 7 is the coefficient of ax, or, if a is known, 7a is the coefficient of x.
+
+By coefficient, we generally mean the numerical coefficient with its sign. If no numerical coefficient is written, 1 is understood. Thus, ax means the same as 1ax. 21. Powers and Roots. A product consisting of two or more equal factors is called a power of that factor, and one of the equal factors is called a root of the number. Thus, 9 = 3 × 3; that is, 9 is a power of 3, and 3 is a root of 9.
+
+22. Indices or Exponents. An index or exponent is a number-symbol written at the right of, and a little above, a number.
+
+If the index is a whole number, it shows the number of times the given number is taken as a factor. Thus, a1 , or simply a, denotes that a is taken once as a factor; a2 denotes that a is taken twice as a factor; a3 denotes that a is taken three times as a factor; and a4 denotes that a is taken four times as a factor; and so on. These are read: the first power of a; the second power of a; the third power of a; the fourth power of a; and so on. a3 is written instead of aaa. a4 is written instead of aaaa.
+
+23. The meaning of coefficient and exponent must be carefully distinguished. Thus,
+
+The second power of a number is generally called the square of that number; thus, a2 is called the square of a, because if a denotes the number of units of length in the side of a square, a2 denotes the number of units of surface in the square. The third power of a number is generally called the cube of that number; thus, a3 is called the cube of a, because if a denotes the number of units of length in the edge of a cube, a3 denotes the number of units of volume in the cube.
+
+24. An Algebraic Expression. An algebraic expression is a number written with algebraic symbols. An algebraic expression may consist of one symbol, or of several symbols connected by signs. Thus, a, 3abc, 5a + 2b − 3c, are algebraic expressions.
+
+25. Terms. A term is an algebraic expression, the parts of which are not separated by the sign + or −.
+
+3ab are algebraic expressions of one term Thus, a, 5xy, 2ab×4cd, 4cd each. A term may be separated into parts by the sign × or ÷.
+
+26. Simple Expressions. An algebraic expression of one term is called a simple expression or monomial. Thus, 5xy, 7a × 2b, 7a ÷ 2b, are simple expressions.
+
+27. Compound Expressions. An algebraic expression of two or more terms is called a compound expression or polynomial. Thus, 5xy + 7a, 2x − y − 3z, 4a − 3b + 2c − 3d are compound expressions.
+
+29. Positive and Negative Terms. The terms of a compound expression preceded by the sign + are called positive
+
+terms, and the terms preceded by the sign − are called negative terms. The sign + before the first term is omitted. 30. A positive and a negative term of the same numerical value cancel each other when combined. 31. Like Terms. Terms which have the same combination of letters are called like or similar terms; terms which do not have the same combination of letters are called unlike or dissimilar terms. Thus, 5a2 bc, −7a2 bc, a2 bc, are like terms; but 5a2 bc, 5ab2 c, 5abc2 , are unlike terms.
+
+32. Degree of a Term. A term that is the product of three letters is said to be of the third degree; a term of four letters is of the fourth degree; and so on. Thus, 5abc is of the third degree; 2a2 b2 c2 , that is, 2aabbcc, is of the sixth degree.
+
+33. Degree of a Compound Expression. The degree of a compound expression is the degree of that term of the expression which is of the highest degree. Thus, a2 x2 + bx + c is of the fourth degree, since a2 x2 is of the fourth degree.
+
+34. Dominant Letter. It often happens that there is one letter in an expression of more importance than the rest, and this is, therefore, called the dominant letter. In such cases the degree of the expression is generally called by the degree of the dominant letter.
+
+Thus, a2 x2 + bx + c is of the second degree in x.
+
+35. Arrangement of a Compound Expression. A compound expression is said to be arranged according to the powers of some letter when the exponents of that letter, reckoning from left to right, either descend or ascend in the order of magnitude. Thus, 3ax3 −4bx2 −6ax+8b is arranged according to the descending powers of x, and 8b − 6ax − 4bx2 + 3ax3 is arranged according to the ascending powers of x.
+
+36. If a compound expression is to be treated as a whole, it is enclosed in a parenthesis. Thus, 2 × (10 + 5) means that we are to add 5 to 10 and multiply the result by 2; if we were to omit the parenthesis and write 2×10+5, the meaning would be that we were to multiply 10 by 2 and add 5 to the result.
+
+Like the parenthesis, we use with the same meaning any other sign of aggregation. ⃓ ⃓
+
+Thus, (5 + 2), [5 + 2], {5 + 2}, 5 + 2, ⃓, all mean that the +2 expression 5 + 2 is to be treated as the single symbol 7.
+
+37. Parentheses preceded by +. If a man has 10 dollars and afterwards collects 3 dollars and then 2 dollars, it makes no difference whether he adds the 3 dollars to his 10 dollars, and then the 2 dollars, or puts the 3 and 2 dollars together and adds their sum to his 10 dollars.
+
+The first process is represented by 10 + 3 + 2. The second process is represented by 10 + (3 + 2).
+
+If a man has 10 dollars and afterwards collects 3 dollars and then pays a bill of 2 dollars, it makes no difference whether he adds the 3 dollars collected to his 10 dollars and pays out of this sum his bill of 2 dollars, or pays the 2 dollars from the 3 dollars collected and adds the remainder to his 10 dollars. The first process is represented by 10 + 3 − 2.
+
+From (1) and (2) it follows that If an expression within a parenthesis is preceded by the sign +, the parenthesis can be removed without making any change in the signs of the expression. Conversely. Any part of an expression can lie enclosed within a parenthesis and the sign + prefixed, without making any change in the signs of the terms thus enclosed. 38. Parentheses preceded by −. If a man has 10 dollars and has to pay two bills, one of 3 dollars and one of 2 dollars,
+
+it makes no difference whether he takes 3 dollars and 2 dollars in succession, or takes the 3 and 2 dollars at one time, from his 10 dollars. The first process is represented by 10 − 3 − 2.
+
+If a man has 10 dollars consisting of 2 five-dollar bills, and has a debt of 3 dollars to pay, he can pay his debt by giving a five-dollar bill and receiving 2 dollars. This process is represented by 10 − 5 + 2.
+
+Since the debt paid is 3 dollars, that is, (5 − 2) dollars, the number of dollars he has left can evidently be expressed by Hence,
+
+From (3) and (4) it follows that If an expression within a parenthesis is preceded by the sign −, the parenthesis can be removed, provided the sign before each term within the parenthesis is changed, the sign + to −, and the sign − to +. Conversely. Any part of an expression can be enclosed within a parenthesis and the sign − prefixed, provided the sign of each term enclosed is changed, the sign + to −, and the sign − to +.
+
+39. Multiplying a Compound Expression. The expression 4(5 + 3) means that we are to take the sum of the numbers 5 and 3 four times. The process can be represented by placing five dots in a line, and a little to the right three more dots in the same line, and then placing a second, third, and fourth line
+
+of dots underneath the first line and exactly similar to it. • • • • • • • • • • • • • • • • • • • •
+
+There are (5 + 3) dots in each line, and 4 lines. The total number of dots, therefore, is 4 × (5 + 3).
+
+We see that in the left-hand group there are 4×5 dots, and in the right-hand group 4 × 3 dots. The sum of these two numbers (4 × 5) + (4 × 3) must be equal to the total number; that is, 4(5 + 3) = (4 × 5) + (4 × 3) = 20 + 12. Again, the expression 4(8 − 3) means that we are to take the difference of the numbers 8 and 3 four times. The process can be represented by placing eight dots in a line and crossing the last three, and then placing a second, third, and fourth line of dots underneath the first line and exactly similar to it. • • • • • • • • • • • • • • • • • • • •
+
+The whole number of dots not crossed in each line is evidently (8 − 3), and the whole number of lines is 4. Therefore the total number of dots not crossed is 4 × (8 − 3).
+
+The total number of dots (crossed and not crossed) is (4×8), and the total number of dots crossed is (4 × 3). Therefore the total number of dots not crossed is that is,
+
+If a, b, and c stand for any three numbers, we have
+
+To multiply a compound expression by a simple one, Multiply each term by the multiplier, and write the successive products with the same signs as those of the original terms.
+
+40. The numerical value of an algebraic expression is the number obtained by putting for the letters involved the numbers for which these letters stand, and then performing the operations required by the signs. 1. If b = 4, find the value of 3b2 .
+
+41. The Numerical Value of a Compound Expression. If a stands for 10, b for 4, and c for 3, find the value of the expression 5ab − 10c2 − 5b2 . Find the value of each term, and combine the results. 5ab stands for 5 × 10 × 4 = 200;
+
+42. In finding the value of a compound expression the operations indicated for each term must be performed before the operation indicated by the sign prefixed to the term. When there is no sign expressed between single symbols or between simple and compound expressions, it must be remembered that the sign understood is the sign of multiplication. Thus 2(a − b) has the same meaning as 2 × (a − b).
+
+3. Write a increased by b. 4. Write six diminished by four.
+
+5. Write a diminished by b. 6. By how much does twenty-five exceed sixteen? 25 − 16. Ans. 7. By how much does x exceed y? 8. Write four times three; the fourth power of three. 4 × 3; 34 . Ans. 9. Write four times x; the fourth power of x. 10. If one part of twenty-five is fifteen, what is the other part? 25 − 15. Ans. 11. If one part of 35 is x, what is the other part? 12. If one part of x is a, what is the other part? 13. How much does ten lack of being twelve? 12 − 10. Ans. 14. How much does x lack of being fourteen? 15. How much does x lack of being a? 16. If a man walks four miles an hour, how many miles will he walk in three hours? 3 × 4. Ans. 17. If a man walks y miles an hour, how many miles will he walk in x hours? 18. If a man walks y miles an hour, how many hours will it take him to walk x miles?
+
+1. If the dividend is twenty and the quotient five, what is
+
+2. If the dividend is a and the quotient b, what is the divisor? 3. If John is twenty years old to-day, how old was he four years ago? How old will he be five years hence? 20 − 4; 20 + 5. Ans. 4. If James is x years old to-day, how old was he three years ago? How old will he be seven years hence? 5. Write four times the expression seven minus five. 4(7 − 5). Ans. 6. Write seven times the expression 2x minus y. 7. Write the next integral number above four. 4 + 1. Ans. 8. If x is an integral number, write the next integral number above it; the next integral number below it. 9. What number is less than 20 by d? 10. If the difference of two numbers is five, and the smaller number is fifteen, what is the greater number? 15 + 5. Ans. 11. If the difference of two numbers is eight, and the smaller number is x, what is the greater number?
+
+12. If the sum of two numbers is 30, and one of them is 20, what is the other? 30 − 20. Ans. 13. If the sum of two numbers is x, and one of them is 10, what is the other? 14. If 100 contains x ten times, what is the value of x? Exercise 7.
+
+1. In x years a man will be 40 years old; what is his present age? 2. How old will a man be in y years, if his present age is a years? 3. What is the value of x if 7x equals 28? 4. If it takes 3 men 4 days to reap a field, how many days will it take one man to reap it? 3 × 4. Ans. 5. If it takes a men b days to reap a field, how many days will it take one man to reap it? 6. What is the excess of 5x over 3x? 7. By how much does 20 − 3 exceed (10 + 1)? 20 − 3 − (10 + 1). Ans. 8. By how much does 2x − 3 exceed (x + 1)? 9. If x stands for 10, find the value of 4(3x − 20).
+
+10. If a stands for 10, and b for 2, find the value of 2(a − 2b). 11. How many cents in a dollars, b quarters, and c dimes? 12. A book-shelf contains French, Latin, and Greek books. There are 100 books in all, and there are x Latin and y Greek books. How many French books are there? 13. A regiment of men is drawn up in 10 ranks of 80 men each, and there are 15 men over. How many men are there in the regiment? 10 × 80 + 15. Ans. 14. A regiment of men is drawn up in x ranks of y men each, and there are c men over. How many men are there in the regiment? Exercise 8.
+
+1. A room is 10 yards long and 8 yards wide. In the middle there is a carpet 6 yards square. How many square yards of oilcloth will be required to cover the rest of the floor? 10 × 8 − 62 . Ans. 2. A room is x yards long and y yards wide. In the middle there is a carpet a yards square. How many square yards of oilcloth will be required to cover the rest of the floor? 3. How many rolls of paper g feet long and k feet wide will be required to paper a room, the perimeter of which, after proper allowance is made for doors and windows, is p feet and the height h feet?
+
+4. Write six times the square of m, plus five c times the expression d plus b minus a. 5. Write five times the expression two n plus one, diminished by six times the expression c minus a plus b. 6. A lady bought a dress for a dollars, a cloak for b dollars, two pairs of gloves for c dollars a pair. She gave a hundred-dollar bill in payment. How much money should be returned to her? 7. If a man can perform a piece of work in 4 days, how much
+
+8. If a man can perform a piece of work in x days, how much of it can he do in one day? 9. If A can do a piece of work in x days, B in y days, C in z days, how much of it can they all do in one day, working together? 10. Write an expression for the sum, and also for the product, of three consecutive numbers of which the least is n. 11. The product of two factors is 36; if one of the factors is x, what is the other factor? 12. If d is the divisor and q the quotient, what is the dividend? 13. If d is the divisor, q the quotient, and r the remainder, what is the dividend? 14. If x oranges can be bought for 50 cents, how many oranges can be bought for 100 cents?
+
+15. What is the price in cents of x apples, if they are ten cents a dozen? 16. If b oranges cost 6 cents, what will a oranges cost? 17. How many miles between two places, if a train travelling m miles an hour requires 4 hours to make the journey? 18. If a man was x years old 10 years ago, how many years old will he be 7 years hence? 19. If a man was x years old y years ago, how many years old will he be c years hence? 20. If a floor is 3x yards long and 12 yards wide, how many square yards does the floor contain? 21. How many hours will it take to walk c miles, at the rate of one mile in 15 minutes? 22. Write three consecutive numbers of which x is the middle number. 23. If an odd number is represented by 2n + 1, what will represent the next odd number?
+
+43. Equations. An equation is a statement in symbols that two expressions stand for the same number. Thus, the equation 3x + 2 = 8 states that 3x + 2 and 8 stand for the same number.
+
+44. That part of the equation which precedes the sign of equality is called the first member, or left side, and that which follows the sign of equality is called the second member, or right side. 45. The statement of equality between two algebraic expressions, if true for all values of the letters involved, is called an identical equation; but if true only for certain particular values of the letters involved, it is called an equation of condition. Thus, a + b = b + a, which is true for all values of a and b, is an identical equation, and 3x + 2 = 8, which is true only when x stands for 2, is an equation of condition.
+
+For brevity, an identical equation is called an identity, and an equation of condition is called simply an equation. 46. We often employ an equation to discover an unknown number from its relation to known numbers. We usually represent the unknown number by one of the last letters of the alphabet, as x, y, z; and by way of distinction, we use the first
+
+letters, a, b, c, etc., to represent numbers that are supposed to be known, though not expressed in the number-symbols of Arithmetic. Thus, in the equation ax + b = c, x is supposed to represent an unknown number, and a, b, and c are supposed to represent known numbers.
+
+47. Simple Equations. An equation which contains the first power of x, the symbol for the unknown number, and no higher power, is called a simple equation, or an equation of the first degree. Thus, ax + b = c is a simple equation, or an equation of the first degree in x.
+
+48. Solution of an Equation. To solve an equation is to find the unknown number; that is, the number which, when substituted for its symbol in the given equation, renders the equation an identity. This number is said to satisfy the equation, and is called the root of the equation. 49. Axioms. In solving an equation, we make use of the following axioms: Ax. 1. If equal numbers be added to equal numbers, the sums will be equal. Ax. 2. If equal numbers be subtracted from equal numbers, the remainders will be equal. Ax. 3. If equal numbers be multiplied by equal numbers, the products will be equal.
+
+Ax. 4. If equal numbers be divided by equal numbers, the quotients will be equal. If, therefore, the two sides of an equation be increased by, diminished by, multiplied by, or divided by equal numbers, the results will be equal. Thus, if 8x = 24, then 8x + 4 = 24 + 4, 8x − 4 = 24 − 4, 4 × 8x = 4 × 24, and 8x ÷ 4 = 24 ÷ 4.
+
+50. Transposition of Terms. It becomes necessary in solving an equation to bring all the terms that contain the symbol for the unknown number to one side of the equation, and all the other terms to the other side. This is called transposing the terms. We will illustrate by examples: 1. Find the number for which x stands when 14x − 11 = 5x + 70. The first object to be attained is to get all the terms which contain x on the left side of the equation, and all the other terms on the right side. This can be done by first subtracting 5x from both sides (Ax. 2), which gives 9x − 11 = 70, and then adding 11 to these equals (Ax. 1), which gives Combine, Divide by 9,
+
+2. Find the number for which x stands when x + b = a. The equation is Subtract b from each side,
+
+Since +b and −b in the left side cancel each other (§ 30), we have x = a − b. 3. Find the number for which x stands when x − b = a. The equation is Add +b to each side,
+
+Since +b and −b in the left side cancel each other (§ 30), we have x = a + b. 51. The effect of the operation in the preceding equations, when Axioms (1) and (2) are used, is to take a term from one side and put it on the other side with its sign changed. We can proceed in a like manner in any other case. Hence the general rule: 52. Any term may be transposed from one side of an equation to the other, provided its sign is changed. 53. Any term, therefore, which occurs on both sides with the same sign may be removed from both without affecting the equality; and the sign of every term of an equation may be changed without affecting the equality.
+
+54. Verification. When the root is substituted for its symbol in the given equation, and the equation reduces to an identity, the root is said to be verified. We will illustrate by examples: 1. What number added to twice itself gives 24? Let x stand for the number; then 2x will stand for twice the number, and the number added to twice itself will be x + 2x. But the number added to twice itself is 24. ∴ x + 2x = 24. Combine x and 2x, 3x = 24. Divide by 3, the coefficient of x, x = 8. Therefore the required number is 8.
+
+2. If 4x − 5 stands for 19, for what number does x stand? We have the equation Transpose −5, Combine, Divide by 4, Verification.
+
+3. If 3x − 7 stands for the same number as 14 − 4x, what number does x stand for? We have the equation 3x − 7 = 14 − 4x. Transpose −4x to the left side, and −7 to the right side, 3x + 4x = 14 + 7. Combine, 7x = 21. Divide by 7, x = 3. Verification. 3x − 7 = 14 − 4x, 3 × 3 − 7 = 14 − 4 × 3, 2 = 2.
+
+33. 7x − 5 − (6 − 8x) + 2 = 3x − 7 + 106. 34. 6x + 3 − (3x + 2) = (2x − 1) + 9. 35. 3(x + 10) + 4(x + 20) + 5x − 170 = 15 − 3x. 36. 20 − x + 4(x − 1) − (x − 2) = 30. 37. 5x + 3 − (2x − 2) + (1 − x) = 6(9 − x). 55. Statement and Solution of Problems. The difficulties which the beginner usually meets in stating problems will be quickly overcome if he will observe the following directions: Study the problem until you clearly understand its meaning and just what is required to be found. Remember that x must not be put for money, length, time, weight, etc., but for the required number of specified units of money, length, time, weight, etc. Express each statement carefully in algebraic language, and write out in full just what each expression stands for. Do not attempt to form the equation until all the statements are made in symbols. We will illustrate by examples: 1. John has three times as many oranges as James, and they together have 32. How many has each? Let
+
+x + 3x is the number of oranges they together have.
+
+But 32 is the number of oranges they together have. ∴ x + 3x = 32; or,
+
+Therefore James has 8 oranges, and John has 24 oranges. Note. Beginners in stating the preceding problem generally write: Let x = what James had. Now, we know what James had. He had oranges, and we are to discover simply the number of oranges he had.
+
+2. James and John together have $24, and James has $8 more than John. How many dollars has each?
+
+x + (x + 8) is the number of dollars they both have.
+
+But 24 is the number of dollars they both have. ∴ x + (x + 8) = 24. Removing the parenthesis, x + x + 8 = 24.
+
+Therefore John has $8, and James has $16. Note. The beginner must avoid the mistake of writing Let x = John’s money. We are required to find the number of dollars John has, and therefore x must represent this required number.
+
+3. The sum of two numbers is 18, and three times the greater number exceeds four times the less by 5. Find the numbers. Let x = the greater number. Then, since 18 is the sum and x is one of the numbers, the other number must be the sum minus x. Hence 18 − x = the smaller number. Now, three times the greater number is 3x, and four times the less number is 4(18 − x). Hence, But
+
+1. If a number is multiplied by 9, the product is 270. Find the number. 2. If the sum of the ages of a father and son is 60 years, and the father is 5 times as old as the son, what is the age of each? 3. The sum of two numbers is 91, and the greater is 6 times the less. Find the numbers. 4. A tree 90 feet high was broken so that the part broken off was 8 times the length of the part left standing. Find the length of each part. 5. The difference of two numbers is 7, and their sum is 53. Find the numbers. 6. The difference of two numbers is 12, and their sum is 84. Find the numbers. 7. Divide 35 into two parts so that one part shall be greater by 5 than the other part. 8. Three times a given number is equal to the number increased by 40. Find the number. 9. Three times a given number diminished by 24 is equal to the given number. Find the number. 10. One number is 4 times another, and their difference is 30. Find the numbers.
+
+11. The sum of two numbers is 36, and one of them exceeds twice the other by 6. Find the numbers. Hint. Let x equal the greater number: then 36 − x will equal the smaller.
+
+12. The sum of two numbers is 40, and 5 times the smaller exceeds 2 times the greater by 25. Find the numbers. 13. The number 30 is divided into two parts such that 4 times the greater part exceeds 5 times the smaller part by 30. Find the parts. 14. The sum of two numbers is 27, and twice the greater number increased by 3 times the less is 61. Find the numbers. 15. The sum of two numbers is 32, and five times the smaller is 3 times the greater number. Find the numbers. Exercise 11.
+
+1. A farmer sold a horse and a cow for $210. He sold the horse for four times as much as the cow. How much did he get for each? 2. Three times the excess of a certain number over 6 is equal to the number plus 144. Find the number. 3. Thirty-one times a certain number is as much above 40 as nine times the number is below 40. Find the number.
+
+1. In a company of 90 persons, composed of men, women, and children, there are three times as many children as men, and twice as many women as men. How many are there of each? 2. Find the number whose double exceeds 70 by as much as the number itself is less than 80. 3. A farmer employed two men to build 112 rods of wall. One of them built on the average 4 rods a day, and the other 3 rods a day. How many days did they work? 4. Two men travel in opposite directions, one 30 miles a day, and the other 20 miles a day. In how many days will they be 350 miles apart? 5. Two men travel in the same direction, one 30 miles a day, and the other 20 miles a day. In how many days will they be 350 miles apart? 6. A man bought 3 equal lots of hay for $408. For the first lot he gave $17 a ton, for the second $16, for the third $18. How many tons did he buy in all? 7. A farmer sold a quantity of wood for $84, one half of it at $3 a cord, and the other half at $4 a cord. How many cords did he sell? Hint. Let 2x equal the number of cords.
+
+8. If 2x − 3 stands for 29, for what number will 4 + x stand?
+
+9. At an election two opposing candidates received together 2044 votes, and one received 104 more votes than the other. How many votes did each candidate receive? Exercise 13.
+
+7. A father is four times as old as his son, but 4 years hence he will be only three times as old as his son. How old is each? 8. A workman was employed for 24 days. For every day he worked he was to receive $1.50, and for every day he was idle he was to pay $0.50 for his board. At the end of the time he received $28. How many days did he work? Exercise 14.
+
+1. A boy has 4 hours at his disposal. How far can he ride into the country at the rate of 9 miles an hour and walk back at the rate of 3 miles an hour, if he returns just on time? Hint. Let x = the number of hours he rides. Then 4 − x = the number he walks.
+
+2. A has $180, and B has $80. How much must A give B in order that six times B’s money shall be equal to 7 times A’s? 3. A grocer has two kinds of tea, one kind worth 45 cents a pound, and the other worth 65 cents a pound. How many pounds of each kind must he take to make 80 pounds, worth 50 cents a pound? 4. A tank holding 1200 gallons has three pipes. The first lets in 8 gallons a minute, the second 10 gallons, and the third 12 gallons a minute. In how many minutes will the tank be filled?
+
+5. The fore and hind wheels of a carriage are 10 feet and 12 feet respectively in circumference. How many feet will the carriage have passed over when the fore wheel has made 250 revolutions more than the hind wheel? 6. Divide a yard of tape into two parts so that one part shall be 6 inches longer than the other part. 7. A boy bought 7 dozen oranges for $1.50. For a part he paid 20 cents a dozen; and for the remainder, 25 cents a dozen. How many dozen of each kind did he buy? 8. How can a bill of $3.30 be paid in quarters and ten-cent pieces so as to pay three times as many ten-cent pieces as quarters?
+
+56. Quantities Opposite in Kind. If a person is engaged in trade, his capital will be increased by his gains, and diminished by his losses. Increase in temperature is measured by the number of degrees the mercury rises in a thermometer, and decrease in temperature by the number of degrees the mercury falls. In considering any quantity whatever, a quantity that increases the quantity considered is called a positive quantity; and a quantity that decreases the quantity considered is called a negative quantity. 57. Positive and Negative Numbers. If from a given point, marked 0, we draw a straight line to the right, and beginning from the zero point lay off units of length on this line, the successive repetitions of the unit will be expressed by the natural series of numbers, 1, 2, 3, 4, etc. Thus:
+
+If we wish to add 2 to 5, we begin at 5, count 2 units forwards, and arrive at 7, the sum required. If we wish to subtract 2 from 5, we begin at 5, count 2 units backwards, and arrive at 3, the difference required. If we wish to subtract 5 from 5, we count 5 units backwards, and arrive at 0. If we wish to subtract
+
+5 from 2, we cannot do it, because when we have counted backwards from 2 as far as 0, the natural series of numbers comes to an end. In order to subtract a greater number from a smaller, it is necessary to assume a new series of numbers, beginning at zero and extending to the left of zero. The series to the left of zero must proceed from zero by the repetitions of the unit, precisely like the natural series to the right of zero; and the opposition between the right-hand series and the left-hand series must be clearly marked. This opposition is indicated by calling every number in the right-hand series a positive number, and prefixing to it, when written, the sign +; and by calling every number in the left-hand series a negative number, and prefixing to it the sign −. The two series of numbers may be called the algebraic series of numbers, and written thus: ···
+
+If, now, we wish to subtract 7 from 4, we begin at 4 in the positive series, count 7 units in the negative direction (to the left), and arrive at −3 in the negative series; that is, 4 − 7 = −3. The result obtained by subtracting a greater number from a less, when both are positive, is always a negative number.
+
+In general, if a and b represent any two numbers of the positive series, the expression a − b will be a positive number when a is greater than b; will be zero when a is equal to b; will be a negative number when a is less than b.
+
+In counting from left to right in the algebraic series, numbers increase in magnitude; in counting from right to left, numbers decrease in magnitude. Thus −3, −1, 0, +2, +4, are arranged in ascending order of magnitude. 58. Every algebraic number, as +4 or −4, consists of a sign + or − and the absolute value of the number. The sign shows whether the number belongs to the positive or negative series of numbers; the absolute value shows the place the number has in the positive or negative series. When no sign stands before a number, the sign + is always understood. Thus 4 means the same as +4, a means the same as +a. But the sign − is never omitted. 59. Two algebraic numbers which have, one the sign +, and the other the sign −, are said to have unlike signs.
+
+Two algebraic numbers which have the same absolute values, but unlike signs, always cancel each other when combined. Thus +4 − 4 = 0; +a − a = 0. 60. Double Meanings of the Signs + and −. The use of the signs + and − to indicate addition and subtraction must be carefully distinguished from the use of the signs + and − to indicate in which series, the positive or the negative, a given number belongs. In the first sense they are signs of operations, and are common to Arithmetic and Algebra; in the second sense they are signs of opposition, and are employed in Algebra alone. Note. In Arithmetic, if the things counted are whole units, the numbers which count them are called whole numbers, integral
+
+numbers, or integers, where the adjective is transferred from the things counted to the numbers which count them. But if the things counted are only parts of units, the numbers which count them are called fractional numbers, or simply fractions, where again the adjective is transferred from the things counted to the numbers which count them. Likewise in Algebra, if the units counted are negative, the numbers which count them are called negative numbers, where the adjective which defines the nature of the units counted is transferred to the numbers that count them. A whole number means a number of whole units, a fractional number means a number of parts of units, and a negative number means a number of negative units.
+
+61. Addition and Subtraction of Algebraic Numbers. An algebraic number which is to be added or subtracted is often enclosed in a parenthesis, in order that the signs + and −, which are used to distinguish positive and negative numbers, may not be confounded with the + and − signs that denote the operations of addition and subtraction. Thus +4 + (−3) expresses the sum, and +4 − (−3) expresses the difference, of the numbers +4 and −3. 62. Addition. In order to add two algebraic numbers, we begin at the place in the series which the first number occupies, and count, in the direction indicated by the sign of the second number, as many units as there are in the absolute value of the second number. · · · −5
+
+Thus the sum of +4 + (+3) is found by counting from +4 three units in the positive direction; that is, to the right, and is, therefore, +7. The sum of +4 + (−3) is found by counting from +4 three units in the negative direction; that is, to the left, and is, therefore, +1. The sum of −4 + (+3) is found by counting from −4 three units in the positive direction, and is, therefore, −1.
+
+The sum of −4 + (−3) is found by counting from −4 three units in the negative direction, and is, therefore, −7. 63. Subtraction. In order to subtract one algebraic number from another, we begin at the place in the series which the minuend occupies, and count, in the direction opposite to that indicated by the sign of the subtrahend, as many units as there are in the absolute value of the subtrahend. Thus the result of subtracting +3 from +4 is found by counting from +4 three units in the negative direction; that is, in the direction opposite to that indicated by the sign + before 3, and is, therefore, +1. The result of subtracting −3 from +4 is found by counting from +4 three units in the positive direction, and is, therefore, +7. The result of subtracting +3 from −4 is found by counting from −4 three units in the negative direction, and is, therefore, −7.
+
+The result of subtracting −3 from −4 is found by counting from −4 three units in the positive direction, and is, therefore, −1. 64. Collecting the results obtained in addition and subtraction, we have: Addition. +4 + (−3) = +4 − 3 = +1. +4 + (+3) = +4 + 3 = +7. −4 + (−3) = −4 − 3 = −7. −4 + (+3) = −4 + 3 = −1.
+
+65. From these four cases of addition, therefore, To Add Algebraic Numbers, I. If the numbers have like signs, find the sum of their absolute values, and prefix the common sign to the result. II. If the numbers have unlike signs, find the difference of their absolute values, and prefix the sign of the greater number to the result. III. If there are more than two numbers, find the sum of the positive numbers and the sum of the negative numbers, take the difference between the absolute values of these two sums, and prefix the sign of the greater sum to the result. Note. Since the order in which numbers are added is immaterial, we may add any two of the numbers, and then this sum to any third number, and so on.
+
+66. The result is generally called the algebraic sum, in distinction from the arithmetical sum; that is, the sum of the absolute values of the numbers. 67. From the four cases of subtraction in § 64, we see that subtracting a positive number is equivalent to adding an equal negative number, and subtracting a negative number is equivalent to adding an equal positive number. To Subtract One Algebraic Number from Another, Change the sign of the subtrahend, and add the subtrahend to the minuend. 68. Examples. 1. Find the sum of 3a, 2a, a, 5a, 7a. The sum of the coefficients is 3 + 2 + 1 + 5 + 7 = 18. Hence the sum of the numbers is 18a. 2. Find the sum of −5c, −c, −3c, −4c, −2c.
+
+The sum of the coefficients is −5 − 1 − 3 − 4 − 2 = −15. Hence the sum of the numbers is −15c.
+
+The sum of the positive coefficients is 8 + 3 + 4 + 1 = 16. The sum of the negative coefficients is −9 − 1 − 12 = −22.
+
+The difference between 16 and 22 is 6, and the sign of the greater is negative. Hence the required sum is −6x.
+
+69. Multiplication. Multiplication is generally defined in Arithmetic as the process of finding the result when one number (the multiplicand) is taken as many times as there are units in another number (the multiplier). This definition fails when the multiplier is a fraction. In multiplying by a fraction, we divide the multiplicand into as many equal parts as there are units in the denominator, and take as many of these parts as there are units in the numerator. If, for example, we multiply 6 by 23 , we divide 6 into three equal parts and take two of these parts, obtaining 4 for the product. The multiplier, 23 , is 23 of 1, and the product, 4, is 23 of 6, in other words, the product is obtained from the multiplicand precisely as the multiplier is obtained from 1. This statement is also true when the multiplier is a whole number. Thus in 5 × 7 = 35, the multiplier, 5, is equal to 1 + 1 + 1 + 1 + 1,
+
+and the product, 35, is equal to 7 + 7 + 7 + 7 + 7. 70. Multiplication may be defined, therefore, As the operation of finding from two given numbers, called multiplicand and multiplier, a third number called product, which is formed from the multiplicand as the multiplier is formed from unity. 71. According to this definition of multiplication, since
+
+72. From these four cases it follows that in finding the product of two algebraic numbers, if the two numbers have like signs, the product will have the plus sign, and if unlike signs, the product will have the minus sign.
+
+Hence the Law of Signs in Multiplication is: Like signs give +, and unlike signs give −. If a and b stand for any two numbers, we have (+a) × (+b) = +ab, (+a) × (−b) = −ab, (−a) × (+b) = −ab, (−a) × (−b) = +ab. 73. The Index Law in Multiplication. Since
+
+If a stands for any number, and m and n for any integers, am × an = am+n . Hence,
+
+The index of the product of two powers of the same number is equal to the sum of the indices of the factors. 74. Examples. 1. Find the product of 6a2 b2 and 7ab2 c3 .
+
+Since the order of the factors is immaterial, 6a2 b3 × 7ab2 c3 = 6 × 7 × a2 × a × b3 × b2 × c3 = 42a3 b5 c3 . 2. Find the product of −3ab and 7ab3 . −3ab × 7ab3 = −3 × 7 × a × a × b × b3 = −21a2 b4 . 75. To Find the Product of Simple Expressions, therefore, Take the product of the coefficients and the sum of the indices of the like letters.
+
+76. Division. To divide 48 by 8 is to find the number of times it is necessary to take 8 to make 48. Here the product and one factor are given, and the other factor is required. We may, therefore, take for the definition of division: The operation by which when the product and one factor are given, the other factor is found.
+
+With reference to this operation the product is called the dividend, the given factor the divisor, and the required factor the quotient. 77. Law of Signs in Division. Since (+a) × (+b) = +ab, Since (+a) × (−b) = −ab, Since (−a) × (+b) = −ab, Since (−a) × (−b) = +ab,
+
+That is, if the dividend and divisor have like signs, the quotient has the plus sign; and if they have unlike signs, the quotient has the minus sign. Hence, in division, Like signs give +, and unlike signs give −. 78. Index Law in Division. The dividend contains all the factors of the divisor and of the quotient, and therefore the quotient contains the factors of the dividend that are not found in the divisor. aabx 124abc abc = a, = ax, = −31c. Thus, bc ab −4ab Divide a5 by a2 , a6 by a4 , a4 by a. a5 aaaaa = = aaa = a3 = a5−2 ;
+
+If m and n stand for any integers, and m is greater than n, am − an = am−n . The index of the quotient of two powers of the same letter is equal to the index of the letter in the dividend diminished by the index of the letter in the divisor. 79. Examples. 1. Divide 15xy by 5x. 15xy 3 × 5xy = = 3y. 5x 5x Here we cancel the factors 5 and x, which are common to the dividend and divisor. 2. Divide −21a2 b3 by 3ab2 .
+
+80. If an algebraic expression contains only integral forms, that is, contains no letter in the denominator of any of its terms, it is called an integral expression. Thus, x3 + 7cx2 − c3 − 5c2 x, is an integral expression.
+
+Integral and fractional expressions are so named on account of the form of the expressions, and with no reference whatever to the numerical value of the expressions when definite numbers are put in place of the letters. 81. Addition of Integral Compound Expressions. The addition of two algebraic expressions can be represented by connecting the second expression with the first by the sign +. If there are no like terms in the two expressions, the operation is algebraically complete when the two expressions are thus connected. If, for example, it is required to add m+n−p to a+b+c, the result will be a+b+c+(m+n−p); or, removing the parenthesis (§ 37), a + b + c + m + n − p. 82. If there are like terms in the expressions, the like terms can be collected ; that is, every set of like terms can be replaced by a single term with a coefficient equal to the algebraic sum of the coefficients of the like terms.
+
+This process is more conveniently represented by arranging the terms in columns, so that like terms shall stand in the same column, as follows: x2 − 4x − 5 6x2 + 5x + 4 7x2 + x − 1 The coefficient of x2 in the result will be 6 + 1, or 7; the coefficient of x will be −4 + 5, or 1; and the last term is −5 + 4, or −1. Note. When the coefficient of a term is 1, it is not written, but understood.
+
+The coefficient of c3 in the result will be 2 + 1 + 3, or 6; the coefficient of c2 d will be −5 + 6 − 1, or 0; therefore c2 d will not appear in the result; the coefficient of cd2 will be 6−5−7, or −6; and the coefficient of d3 will be 1 − 2 − 3, or −4.
+
+or, removing the parenthesis (§ 38), 2a3 − 3a2 + 2a − 1 − a3 − 2a2 − 3a + 5 = 2a3 − a3 − 3a2 − 2a2 + 2a − 3a − 1 + 5 = a3 − 5a2 − a + 4. This process is more easily performed by writing the subtrahend below the minuend, mentally changing the sign of each term in the subtrahend, and adding. 2a3 − 3a2 + 2a − 1 a3 + 2a2 + 3a − 5 a3 − 5a2 − a + 4 By changing the sign of each term in the subtrahend, the coefficient of a3 will be 2 − 1, or 1; the coefficient of a2 will be −3 − 2, or −5; the coefficient of a will be 2 − 3, or −1; the last term will be −1 + 5, or 4. Again, suppose it is required to subtract x5 − 2ax4 − 3a2 x3 + 4a3 x2 from 4a3 x2 − 2a2 x3 − 5ax4 . Here terms which are alike can be written in columns, as before: − 5ax4 − 2a2 x3 + 4a3 x2 x5 − 2ax4 − 3a2 x3 + 4a3 x2 −x5 − 3ax4 + a2 x3 There is no term of x5 in the minuend, hence the coefficient of x5 in the result will be 0 − 1, or −1; the coefficient of ax4 will be −5 + 2, or −3; the coefficient of a2 x3 will be −2 + 3, or +1; the coefficient of a3 x2 will be −4 + 4, or 0, and therefore the term a3 x2 will not appear in the result.
+
+That is, a parenthesis preceded by + may be removed without changing the sign of any term within the parenthesis; and any number of terms may be enclosed within a parenthesis preceded by the sign +, without changing the sign of any term. A parenthesis preceded by the sign − may be removed, provided the sign of every term within the parenthesis is changed, namely, + to −, and − to +; and any number of terms may be enclosed within a parenthesis preceded by the sign −, provided the sign of every term enclosed is changed. The same laws hold for negative numbers. 85. Expressions may occur having a parenthesis within a parenthesis. In such cases parentheses of different shapes are used, and the beginner when he meets with a branch of a parenthesis (, or bracket [, or brace {, must look carefully for the other part, whatever may intervene; and all that is included between the two parts of each parenthesis must be treated as the sign before it directs, without regard to other parentheses. It is best to remove each parenthesis in succession, beginning with
+
+Consider all the factors that precede x, y, and z, respectively, as the coefficients of these letters, and collect in brackets the coefficients of each of these letters: 14. ax + by + cz − ay + az − bx = (a − b)x − (a − b)y + (a + c)z. 15. ax + az + by − cz − ay + cx. 16. 2ax − 3ay − 4by + 5cx − 6bz − 7cz. 17. az − bmy + 3cz − anx − cny + acx. 18. mnx − x − mny − y + mnz + z.
+
+86. Multiplication. Polynomials by Monomials. We have for positive numbers (§ 39), a(b + c) = ab + ac, a(b − c) = ab − ac. The same law holds for negative numbers. To multiply a polynomial by a monomial, therefore, Multiply each term of the polynomial by the monomial, and add the partial products. 1. Find the product of ab + ac − bc and abc. ab + ac − bc abc 2 2 2 2 a b c + a bc − ab2 c2 Note. We multiply ab, the first term of the multiplicand, by abc, and work to the right.
+
+1. Multiply 2x − 3y by 5x − 4y. 2x − 3 y 5x − 4 y 10x2 − 15 xy − 8 xy + 12y 2 10x2 − 23 xy + 12y 2 We multiply 2x, the first term of the multiplicand, by 5x, the first term of the multiplier, and obtain 10x2 , then −3y, the second term of the multiplicand, by 5x, and obtain −15xy. The first line of partial products is 10x2 − 15xy. In multiplying by −4y, we obtain for a second line of partial products −8xy + 12y 2 , which is put one place to the right, so that the like terms −15xy and −8xy may stand in the same column. We then add the coefficients of the like terms, and obtain the complete product in its simplest form. 2. Multiply 2a + 3 − 4a2 by 3 − 2a2 − 3a.
+
+90. Division. Polynomials by Polynomials. If the divisor (one factor) = and the quotient (other factor) = then the dividend (product)
+
+The first term of the dividend is an; that is, the product of a, the first term of the divisor, by n, the first term of the quotient. The first term n of the quotient is therefore found by dividing an, the first term of the dividend, by a, the first term of the divisor. If the partial product formed by multiplying the entire divisor by n be subtracted from the dividend, the first term of the remainder ap is the product of a, the first term of the divisor, by p, the second term of the quotient; that is, the second term of the quotient is obtained by dividing the first term of the remainder by the first term of the divisor. In like manner, the third term of the quotient is obtained by dividing the first term of the new remainder by the first term of the divisor; and so on. To divide one polynomial by another, therefore, Arrange both the dividend and divisor in ascending or descending powers of some common letter. Divide the first term of the dividend by the first term of the divisor. Write the result as the first term of the quotient.
+
+Multiply all the terms of the divisor by the first term of the quotient. Subtract the product from the dividend. If there is a remainder, consider it as a new dividend, and proceed as before. 91. It is of fundamental importance to arrange the dividend and divisor in the same order with respect to a common letter, and to keep this order throughout the operation. The beginner should study carefully the processes in the following examples: 1. Divide x2 + 18x + 77 by x + 7. x2 + 18x + 77 x + 7 x2 + 7x x + 11 11x + 77 11x + 77 Note. The pupil will notice that by this process we have in effect separated the dividend into two parts, x2 + 7x and 11x + 77, and divided each part by x + 7, and that the complete quotient is the sum of the partial quotients x and 11. Thus, x2 + 18x + 77 = x2 + 7x + 11x + 77 = (x2 + 7x) + (11x + 77). ∴
+
+16. ax3 − cx + bx2 − bx3 + cx2 − x. 17. ax4 − 2x + bx4 − cx − ax3 + bx3 . 18. x3 − bx2 − cx + bx − cx2 + ax3 .
+
+92. Special Rules of Multiplication. Some results of multiplication are of so great utility in shortening algebraic work that they should be carefully noticed and remembered. The following are important: 93. Square of the Sum of Two Numbers. (a + b)2 = (a + b)(a + b) = a(a + b) + b(a + b) = a2 + ab + ab + b2 = a2 + 2ab + b2 . Since a and b stand for any two numbers, we have Rule 1. The square of the sum of two numbers is the sum of their squares plus twice their product. 94. Square of the Difference of Two Numbers. (a − b)2 = (a − b)(a − b) = a(a − b) − b(a − b) = a2 − ab − ab + b2 = a2 − 2ab + b2 .
+
+Hence we have Rule 2. The square of the difference of two numbers is the sum of their squares minus twice their product. 95. Product of the Sum and Difference of Two Numbers. (a + b)(a − b) = a(a − b) + b(a − b) = a2 − ab + ab − b2 = a2 − b2 . Hence, we have Rule 3. The product of the sum and difference of two numbers is the difference of their squares. If we put 2x for a, and 3 for b, we have Rule 1, Rule 2, Rule 3,
+
+96. Product of Two Binomials of the Form x+a, x+b. The product of two binomials which have the form x + a, x + b, should be carefully noticed and remembered. 1.
+
+2. The first term of each result is the product of the first terms of the binomials. 3. The last term of each result is the product of the second terms of the binomials. 4. The middle term of each result has for a coefficient the algebraic sum of the second terms of the binomials. 97. The intermediate step given above may be omitted, and the products written at once by inspection. Thus, 1. Multiply x + 8 by x + 7. 8 + 7 = 15, 8 × 7 = 56. ∴ (x + 8)(x + 7) = x2 + 15x + 56. 2. Multiply x − 8 by x − 7. (−8) + (−7) = −15, (−8)(−7) = +56. ∴ (x − 8)(x − 7) = x2 − 15x + 56.
+
+98. Special Rules of Division. Some results in division are so important in abridging algebraic work that they should be carefully noticed and remembered. 99. Difference of Two Squares. Since (a + b)(a − b) = a2 − b2 , a2 − b2 = a − b; ∴ a+b
+
+Rule 1. The difference of the squares of two numbers is divisible by the sum, and by the difference, of the numbers.
+
+100. Difference of Two Cubes. By performing the division we have a3 − b 3 = a2 + ab + b2 . Hence, a−b Rule 2. The difference of the cubes of two numbers is divisible by the difference of the numbers, and the quotient is the sum of the squares of the numbers plus their product.
+
+101. Sum of Two Cubes. By performing the division, we find that a3 + b 3 = a2 − ab + b2 . Hence, a+b Rule 3. The sum of the cubes of two numbers is divisible by the sum of the numbers, and the quotient is the sum of the squares of the numbers minus their product.
+
+102. Rational Expressions. An expression is rational when none of its terms contain square or other roots. 103. Factors of Rational and Integral Expressions. By factors of a given integral number in arithmetic we mean integral numbers that will divide the given number without remainder. Likewise by factors of a rational and integral expression in algebra we mean rational and integral expressions that will divide the given expression without remainder. 104. Factors of Monomials. The factors of a monomial may be found by inspection. Thus, the factors of 21a2 b are 3, 7, a, a, and b. 105. Factors of Polynomials. The form of a polynomial that can be resolved into factors often suggests the process of finding the factors. Case I.
+
+106. When all the terms have a common factor. 1. Resolve into factors 3a2 − 6ab.
+
+107. When the terms can be grouped so as to show a common factor in each group. 1. Resolve into factors ac + ad + bc + bd. ac + ad + bc + bd = (ac + ad) + (bc + bd) = a(c + d) + b(c + d) = (a + b)(c + d).
+
+Note. The first two terms of ac + ad + bc + bd are seen to have the common factor a, and the last two terms, the common factor b. Hence we bracket the first two terms and also the last two terms. Then we take out the factor a from (ac + ad) and b from (bc + bd), and get equation (2). Since one factor is seen in (2) to be c + d, dividing by c + d, we obtain the other factor, a + b.
+
+2. Find the factors of ac + ad − bc − bd. ac + ad − bc − bd = (ac + ad) − (bc + bd) = a(c + d) − b(c + d) = (a − b)(c + d). Note. Here the last two terms, −bc − bd, being put within a parenthesis preceded by the sign −, have their signs changed to +.
+
+108. When a binomial is the difference of two squares. 1. Resolve into factors x2 − y 2 . Since,
+
+the factors of x2 − y 2 are x + y and x − y. To find the factors of a binomial when it is the difference of two squares, therefore, Take the square root of the first term and the square root of the second term. The sum of these roots will form the first factor; The difference of these roots will form the second factor. 109. The square root of a monomial is one of the two equal factors of the monomial. Thus 9x8 y 2 = 3x4 y × 3x4 y; and 3x4 y is the square root of 9x8 y 2 . The rule for extracting the square root of a monomial, when a perfect square, is as follows: Extract the square root of the coefficient, and divide the index of each letter by 2.
+
+110. If the squares are compound expressions, the same method may be employed. 1. Resolve into factors (x + 3y)2 − 16a2 . The square root of the first term is x + 3y. The square root of the second term is 4a. The sum of these roots is x + 3y − 4a.
+
+111. When a binomial is the difference of two cubes. Since
+
+In like manner we can resolve into factors any expression which can be written as the difference of two cubes. 112. The rule for extracting the cube root of a monomial, when the monomial is a perfect cube, is, Extract the cube root of the coefficient, and divide the index of each letter by 3.
+
+we have, by putting 2a for a and 3b2 for b, (2a)3 − (3b2 )3 = (2a − 3b2 )[(2a)2 + 2a × 3b2 + (3b2 )2 ] = (2a − 3b2 )(4a2 + 6ab2 + 9b4 ). 2. Resolve into factors 64x3 − 1. 64x3 − 1 = (4x)3 − 1 = (4x − 1)[(4x)2 + 4x + 1] = (4x − 1)(16x2 + 4x + 1). To find the factors of a binomial when it is the difference of two cubes, therefore, Take the difference of the cube roots of the terms for one factor, and the sum of the squares of the cube roots of the terms plus their product for the other factor.
+
+In like manner we can resolve into factors any expression which can be written as the sum of two cubes. 1. Resolve into factors 8x3 + 27y 3 . Since by § 112, 8x3 = (2x)3 and 27y 3 = (3y)3 , we can write 8x + 27y 3 as (2x)3 + (3y)3 .
+
+∴ 125a3 + 64x6 = (5a + 4x2 )[(5a)2 − 5a × 4x2 + (4x2 )2 ] = (5a + 4x2 )(25a2 − 20ax2 + 16x4 ) To find the factors of a binomial when it is the sum of two cubes, therefore, Take the sum of the cube roots of the terms for one factor, and the sum of the squares of the cube roots of the terms minus their product for the other factor.
+
+Therefore, a trinomial is a perfect square, if its first and last terms are perfect squares and positive, and its middle term is twice the product of their square roots. To find the factors of a trinomial when it is a perfect square, therefore, Extract the square roots of the first and last terms, and connect these square roots by the sign of the middle term. Thus, if we wish to find the square root of 16a2 − 24ab + 9b2 , we take the square roots of 16a2 and 9b2 , which are 4a and 3b, respectively, and connect these square roots by the minus sign, the sign of the middle term. The square root is therefore 4a − 3b.
+
+Again, if we wish to find the square root of 25x2 + 40xy + 16y 2 , we take the square roots of 25x2 and 16y 2 and connect these roots by the plus sign, the sign of the middle term. The square root is therefore 5x + 4y. Exercise 37.
+
+115. When a trinomial has the form x2 + ax + b. Where a is the algebraic sum of two numbers, and is either positive or negative; and b is the product of these two numbers, and is either positive or negative. Since
+
+Hence, if a trinomial of the form x2 + ax + b is such an expression that it can be resolved into two binomial factors, it is obvious that the first term of each factor will be x, and that the second terms of the factors will be two numbers whose product is b, the last term of the trinomial, and whose algebraic sum is a, the coefficient of x in the middle term of the trinomial. 1. Resolve into factors x2 + 11x + 30. We are required to find two numbers whose product is 30 and whose sum is 11. Two numbers whose product is 30 are 1 and 30, 2 and 15, 3 and 10, 5 and 6, and the sum of the last two numbers is 11. Hence, x2 + 11x + 30 = (x + 5)(x + 6).
+
+We are required to find two numbers whose product is 12 and whose algebraic sum is −7.
+
+Since the product is +12, the two numbers are both positive or both negative, and since their sum is −7, they must both be negative. Two negative numbers whose product is 12 are −12 and −1, −6 and −2, −4 and −3, and the sum of the last two numbers is −7. Hence, x2 − 7x + 12 = (x − 4)(x − 3).
+
+We are required to find two numbers whose product is −24 and whose algebraic sum is 2. Since the product is −24, one of the numbers is positive and the other negative, and since their sum is +2, the larger number is positive. Two numbers whose product is −24, and the larger number positive, are 24 and −1, 12 and −2, 8 and −3, 6 and −4, and the sum of the last two numbers is +2. Hence, x2 + 2x − 24 = (x + 6)(x − 4).
+
+Since the product is −18, one of the numbers is positive and the other negative, and since their sum is −3, the larger number is negative. Two numbers whose product is −18, and the larger number negative, are −18 and 1, −9 and 2, −6 and 3, and the sum of the last two numbers is −3. Hence, x2 − 3x − 18 = (x − 6)(x + 3).
+
+116. Common Factors. A common factor of two or more integral numbers is an integral number which divides each of them without a remainder. 117. A common factor of two or more integral and rational expressions is an integral and rational expression which divides each of them without a remainder. Thus 5a is a common factor of 20a and 25a, 3x2 y 2 is a common factor of 12x2 y 2 and 15x3 y 3 .
+
+118. Two numbers are said to be prime to each other when they have no common factor except 1. 119. Two expressions are said to be prime to each other when they have no common factor except 1. 120. The highest common factor of two or more integral numbers is the greatest number that will divide each of them without a remainder. 121. The highest common factor of two or more integral and rational expressions is an integral and rational expression of highest degree that will divide each of them without a remainder. Thus 3a2 is the highest common factor of 3a2 , 6a3 , and 12a4 , 5x2 y 2 is the highest common factor of 10x3 y 2 and 15x2 y 2 .
+
+For brevity, we use H. C. F. for “highest common factor.”
+
+Find the product of all the common factors, taking each factor the least number of times it occurs in any of the given expressions. Note. The highest common factor in Algebra corresponds to the greatest common measure, or greatest common divisor in Arithmetic. We cannot apply the terms greatest and least to an algebraic expression in which particular values have not been given to the letters contained in the expression. Thus a is greater than a2 , if a stands for 14 . Exercise 40.
+
+124. The lowest common multiple of two or more numbers is the least number that is exactly divisible by each of the given numbers. The lowest common multiple of two or more expressions is the expression of lowest degree that is exactly divisible by each of the given expressions. We use L. C. M. for “lowest common multiple.” To find the lowest common multiple of two or more algebraic expressions. 1. Find the L. C. M. of 42a3 b2 , 30a2 b4 , and 66ab3 . 42a3 b2 = 2 × 3 × 7 × a3 × b2 ; 30a2 b4 = 2 × 3 × 5 × a2 × b4 ; 66ab3 = 2 × 3 × 11 × a × b3 . The L. C. M. must evidently contain each factor the greatest number of times that it occurs in any expression. ∴ L. C. M. = 2 × 3 × 7 × 5 × 11a3 × b4 , = 2310a3 b4 .
+
+To find the L. C. M. of two or more expressions, therefore, Resolve each expression into its simplest factors. Find the product of all the different factors, taking each factor the greatest number of times it occurs in any of the given expressions.
+
+125. An algebraic fraction is the indicated quotient of two expressions, written in the form df racab. The dividend a is called the numerator, and the divisor b is called the denominator; and the numerator and denominator are called the terms of the fraction. 126. The introduction of the same factor into the dividend and divisor does not alter the value of the quotient, and the rejection of the same factor from the dividend and divisor does not alter the value of the quotient. Thus
+
+The value of a fraction is not altered if the numerator and denominator are both multiplied, or both divided, by the same factor.
+
+127. To reduce a fraction is to change its form without altering its value.
+
+128. To Reduce a Fraction to its Lowest Terms. A fraction is in its lowest terms when the numerator and denominator have no common factor. We have, therefore, the following rule: Resolve the numerator and denominator into their prime factors, and cancel all the common factors. Reduce the following fractions to their lowest terms: 1.
+
+129. To Reduce a Fraction to an Integral or Mixed Expression. x3 − 1 to an integral or mixed expression. x−1 x3 − 1 By division, = x2 + x + 1. x−1
+
+To reduce a fraction to an integral or mixed expression, therefore, Divide the numerator by the denominator. Note. If there is a remainder, this remainder must be written as the numerator of a fraction of which the divisor is the denominator, and this fraction with its proper sign must be annexed to the integral part of the quotient. Exercise 43.
+
+130. To Reduce a Mixed Expression to a Fraction. The process is precisely the same as in Arithmetic. Hence, Multiply the integral expression by the denominator, to the product add the numerator, and under the result write the denominator. a2 − ab − b2 . Reduce to a fraction a − b − a+b a−b−
+
+Note. The dividing line between the terms of a fraction has the force of a vinculum affecting the numerator. If, therefore, a minus sign precedes the dividing line, as in the preceding Example, and this line is removed, the numerator of the given fraction must be enclosed in a parenthesis preceded by the minus sign, or the sign of every term of the numerator must be changed.
+
+131. To Reduce Fractions to their Lowest Common Denominator. The process is the same as in Arithmetic. Hence: Find the lowest common multiple of the denominators; this will be the required denominator. Divide this denominator by the denominator of each fraction. Multiply the first numerator by the first quotient, the second numerator by the second quotient, and so on. The products will be the respective numerators of the equivalent fractions.
+
+Note. Every fraction should be in its lowest terms before the common denominator is found.
+
+132. The algebraic sum of two or more fractions which have the same denominator, is a fraction whose numerator is the algebraic sum of the numerators of the given fractions, and whose denominator is the common denominator of the given fractions. Hence, To add fractions, Reduce the fractions to equivalent fractions having the same denominator; and write the algebraic sum of the numerators of these fractions over the common denominator. 133. When the denominators are simple expressions. 1. Simplify
+
+The multipliers, that is, the quotients obtained by dividing 12 by 4, 3, and 12, are 3, 4, and 1. Hence the sum of the fractions equals 9a − 12b 8a − 4b + 4c a − 4c − +
+
+134. When the denominators have compound expressions, arranged in the same order. 1. Simplify
+
+To find the product of two fractions, therefore, Find the product of the numerators for the required numerator, and the product of the denominators for the required denominator. In like manner, a c e ac e ace × × = × = . b d f bd f bdf 136. Reciprocals. If the product of two numbers is equal to 1, each of the numbers is called the reciprocal of the other. a b b a ba The reciprocal of is , for × = = 1. b a a b ab
+
+The reciprocal of a fraction, therefore, is the fraction inverted. a a b a Since ÷ = 1, and × = 1, it follows that b b a b To divide by a fraction is the same as to multiply by its reciprocal. 137. To Divide by a Fraction, therefore, Invert the divisor and multiply. Note. Every mixed expression should first be reduced to a fraction, and every integral expression should be written as a fraction having 1 for the denominator. Both terms of each fraction should be expressed in their prime factors, and if a factor is common to a numerator and denominator, it should be cancelled, as the cancelling of a common factor before the multiplication is evidently equivalent to cancelling it after the multiplication.
+
+138. Complex Fractions. A complex fraction is one that has a fraction in the numerator, or in the denominator, or in both. The shortest way to reduce to its simplest form a complex fraction is to multiply both terms of the fraction by the L. C. D. of the fractions contained in the numerator and denominator. 1. Simplify
+
+Multiply by 33, the L. C. M. of the denominators. Then, Transpose, Combine, Divide by −25,
+
+Note. Since the minus sign precedes the second fraction, in removing the denominator, the + (understood) before x, the first term of the numerator, is changed to −, and the − before 1, the second term of the numerator, is changed to +.
+
+To clear an equation of fractions, therefore, Multiply each term by the L. C. M. of the denominators. If a fraction is preceded by a minus sign, the sign of every term of the numerator must be changed when the denominator is removed. 2. Solve
+
+x+1 x−1 17 − x2 13. − = . 2(x − 1) x + 1 2(x2 − 1) 140. If the denominators contain both simple and compound expressions, it is generally best to remove the simple expressions first, and then the compound expressions. After each multiplication the result should be reduced to the simplest form. 1. Solve
+
+141. Literal Equations. Literal equations are equations in which some or all of the known numbers are represented by letters; the numbers regarded as known numbers are usually represented by the first letters of the alphabet. 1. Solve
+
+Ex. The sum of the third and fifth parts of a certain number exceeds two times the difference of the fourth and sixth parts by 22. Find the number. Let
+
+x = the number. x x + = the sum of its third and fifth parts, Then
+
+x x − = the difference of its fourth and sixth parts, (︂ x 4 x 6)︂
+
+1. The difference between the fifth and seventh parts of a certain number is 2. Find the number. 2. One-half of a certain number exceeds the sum of its fifth and seventh parts by 11. Find the number. 3. The sum of the third and sixth parts of a certain number exceeds the difference of its sixth and ninth parts by 16. Find the number. 4. There are two consecutive numbers, x and x+1, such that one-half the larger exceeds one-third the smaller number by 10. Find the numbers. Exercise 56.
+
+Ex. The sum of two numbers is 63, and if the greater is divided by the smaller number, the quotient is 2 and the remainder 3. Find the numbers.
+
+x = the greater number. 63 − x = the smaller number. Dividend − Remainder , Since the quotient = Divisor
+
+and since, in this problem, the dividend is x, the remainder is 3, and the divisor is 63 − x, we have
+
+1. The sum of two numbers is 100, and if the greater is divided by the smaller number, the quotient is 4 and the remainder 5. Find the numbers. 2. The sum of two numbers is 124, and if the greater is divided by the smaller number, the quotient is 4 and the remainder 4. Find the numbers. 3. The difference of two numbers is 49, and if the greater is divided by the smaller, the quotient is 4 and the remainder 4. Find the numbers. 4. The difference of two numbers is 91, and if the greater is divided by the smaller, the quotient is 8 and the remainder 7. Find the numbers. 5. Divide 320 into two parts such that the smaller part is contained in the larger part 11 times, with a remainder of 20.
+
+Ex. Eight years ago a boy was one-fourth as old as he will be one year hence. How old is he now?
+
+Then x − 8 = the number of years old he was eight years ago,
+
+x + 1 = the number of years old he will be one year hence.
+
+1. A son is one-fourth as old as his father. In 24 years he will be one-half as old. Find the age of the son. 2. B’s age is one-sixth of A’s age. In 15 years B’s age will be one-third of A’s age. Find their ages. 3. The sum of the ages of A and B is 30 years, and 5 years hence B’s age will be one-third of A’s. Find their ages. 4. A father is 35 years old, and his son is one-fourth of that age. In how many years will the son be half as old as his father? 5. A is 60 years old, and B’s age is two-thirds of A’s. How many years ago was B’s age one-fifth of A’s?
+
+6. A son is one-third as old as his father. Four years ago he was only one-fourth as old as his father. What is the age of each? 7. A is 50 years old, and B is half as old as A. In how many years will B be two-thirds as old as A? 8. B is one-half as old as A. Ten years ago he was one-fourth as old as A. What are their present ages? 9. The sum of the ages of a father and his son is 80 years. The son’s age increased by 5 years is one-fourth of the father’s age. Find their ages. Exercise 58.
+
+Ex. A can do a piece of work in 2 days, and B can do it in 3 days. How long will it take both together to do the work? Let
+
+x = the number of days it will take both together.
+
+= the part both together can do in one day, x
+
+Ex. A cistern can be filled by three pipes in 15, 20, and 30 hours, respectively. In what time will it be filled by all the pipes together? Let
+
+x = the number of hours it will take all together.
+
+= the part all together can fill in one hour. Then x
+
+1. A cistern can be filled by three pipes in 16, 24, and 32 hours, respectively. In what time will it be filled by all the pipes together? 2. A tank can be filled by two pipes in 3 hours and 4 hours, respectively, and can be emptied by a third pipe in 6 hours. In what time will the cistern be filled if the pipes are all running together? 3. A tank can be filled by three pipes in 1 hour and 40 minutes, 3 hours and 20 minutes, and 5 hours, respectively. In what time will the tank be filled if all three pipes are running together?
+
+4. A cistern can be filled by three pipes in 2 13 hours, 3 12 hours, and 4 32 hours, respectively. In what time will the cistern be filled if all the pipes are running together? 5. A cistern has three pipes. The first pipe will fill the cistern in 12 hours, the second in 20 hours, and all three pipes together will fill it in 6 hours. How long will it take the third pipe alone to fill it? Exercise 60.
+
+Ex. A courier who travels 6 miles an hour is followed, after 2 hours, by a second courier who travels 7 12 miles an hour. In how many hours will the second courier overtake the first?
+
+x − 2 = the number of hours the second travels, 6x = the number of miles the first travels,
+
+Therefore the second courier will overtake the first in 10 − 2, or 8 hours.
+
+1. A sets out from Boston and walks towards Portland at the rate of 3 miles an hour. Three hours afterward B sets out from the same place and walks in the same direction at the rate of 4 miles an hour. How far from Boston will B overtake A? 2. A courier who goes at the rate of 6 21 miles an hour is followed, after 4 hours, by another who goes at the rate of 7 12 miles an hour. In how many hours will the second overtake the first? 3. A person walks to the top of a mountain at the rate of two miles an hour, and down the same way at the rate of 4 miles an hour. If he is out 6 hours, how far is it to the top of the mountain? 4. In going a certain distance, a train travelling at the rate of 40 miles an hour takes 2 hours less than a train travelling 30 miles an hour. Find the distance. Exercise 61.
+
+Ex. A hare takes 4 leaps to a greyhound’s 3; but 2 of the greyhound’s leaps are equivalent to 3 of the hare’s. The hare has a start of 50 leaps. How many leaps must the greyhound take to catch the hare? Let
+
+4x = the number of leaps of the hare in the same time.
+
+Also, let a = the number of feet in one leap of the hare. 3a = the number of feet in one leap of the hound. Then
+
+As the hare has a start of 50 leaps, and takes 4x leaps more before she is caught, and as each leap is a feet, (50 + 4x)a = the whole distance. 9ax ∴ = (50 + 4x)a.
+
+1. A hound makes 3 leaps while a rabbit makes 5; but 1 of the hound’s leaps is equivalent to 2 of the rabbit’s. The rabbit has a start of 120 leaps. How many leaps will the rabbit take before she is caught? 2. A rabbit takes 6 leaps to a dog’s 5, and 7 of the dog’s leaps are equivalent to 9 of the rabbit’s. The rabbit has a start of 60 of her own leaps. How many leaps must the dog take to catch the rabbit? 3. A dog makes 4 leaps while a rabbit makes 5; but 3 of the dog’s leaps are equivalent to 4 of the rabbit’s. The rabbit has a start of 90 of the dog’s leaps. How many leaps will each take before the rabbit is caught?
+
+Ex. Find the time between 2 and 3 o’clock when the hands of a clock are together. At 2 o’clock the hour-hand is 10 minute-spaces ahead of the minute-hand. Let
+
+x = the number of spaces the minute-hand moves over.
+
+Then x − 10 = the number of spaces the hour-hand moves over. Now, as the minute-hand moves 12 times as fast as the hour-hand, 12(x − 10) = the number of spaces the minute-hand moves over.
+
+1. Find the time between 5 and 6 o’clock when the hands of a clock are together. 2. Find the time between 2 and 3 o’clock when the hands of a clock are at right angles to each other. Hint. In this case the minute-hand is 15 minutes ahead of the hour-hand.
+
+3. Find the time between 2 and 3 o’clock when the hands of a clock point in opposite directions.
+
+Hint. In this case the minute-hand is 30 minutes ahead of the hour-hand.
+
+4. Find the time between 1 and 2 o’clock when the hands of a clock are at right angles to each other. 5. Find the time between 1 and 2 o’clock when the hands of a clock point in opposite directions. 6. At what time between 7 and 8 o’clock are the hands of a watch together? Exercise 63.
+
+Ex. A rectangle has its length 6 feet more and its width 5 feet less than the side of its equivalent square. Find the dimensions of the rectangle. Let
+
+x = the number of feet in a side of the square.
+
+Then x + 6 = the number of feet in the length of the rectangle, and
+
+x − 5 = the number of feet in the width of the rectangle.
+
+Since the area of a rectangle is equal to the product of the number of units of length in the length and width of the rectangle, (x + 6)(x − 5) = the area of the rectangle in square feet,
+
+x × x = the area of the square in square feet.
+
+Therefore the dimensions of the rectangle are 36 feet and 25 feet.
+
+1. A rectangle has its length and breadth respectively 7 feet longer and 6 feet shorter than the side of the equivalent square. Find its area. 2. The length of a floor exceeds the breadth by 5 feet. If each dimension were 1 foot more, the area of the floor would be 42 sq. ft. more. Find its dimensions. 3. A rectangle whose length is 6 feet more than its breadth, would have its area 35 sq. ft. more, if each dimension were 1 foot more. Find its dimensions. 4. The length of a rectangle exceeds its width by 3 feet. If the length is increased by 3 feet and the width diminished by 2 feet, the area will not be altered. Find its dimensions. 5. The length of a floor exceeds its width by 10 feet If each dimension were 2 feet more, the area would be 144 sq. ft. more. Find its dimensions. 143. Formulas and Rules. When the given numbers of a problem are represented by letters, the result obtained from solving the problem is a general expression which includes all problems of that class. Such an expression is called a formula, and the translation of this formula into words is called a rule. 144. We will illustrate by examples. 1. The sum of two numbers is s, and their difference d. Find the numbers.
+
+As these formulas hold true whatever numbers s and d stand for, we have the general rule for finding two numbers when their sum and difference are given: Add the difference to the sum and take half the result for the greater number. Subtract the difference from the sum and take half the result for the smaller number. 2. If A can do a piece of work in a days, and B can do the same work in b days, in how many days can both together do it? Let Then,
+
+= the part both together can do in one day. x
+
+= the part B can do in one day, b 1 1 + = the part both together can do in one day a b
+
+The translation of this formula gives the following rule for finding the time required by two agents together to produce a given result when the time required by each agent separately is known. Divide the product of the numbers which express the units of time required by each to do the work by the sum of these numbers, the quotient is the time required by both together. 145. Interest Formulas. The elements involved in computation of interest are the principal, rate, time, interest, and amount. Let p = the principal, r = the interest of $1 for 1 year, at the given rate, t = the time expressed in years, i = the interest for the given time and rate, a = the amount (sum of principal and interest).
+
+146. Given the Principal, Rate, and Time. Find the Interest. Since r is the interest of $1 for 1 year, pr is the interest of $p for 1 year, and prt is the interest of $p for t years i = prt.
+
+Rule. Find the product of the principal, rate, and time. 147. Given the Interest, Rate, and Time. Find the Principal. By formula 1, Divide by rt,
+
+Rule. Divide the interest by the product of the rate and time. 148. Given the Amount, Rate, and Time. Find the Principal. From formula 1, or Divide by 1 + rt,
+
+Rule. Divide the amount by 1 plus the product of the rate and time.
+
+149. Given the Amount, Principal, and Rate. Find the Time. From formula 1, Transpose p, Divide by pr,
+
+Rule. Subtract the principal from the amount, and divide the result by the product of the principal and rate. 150. Given the Amount, Principal, and Time. Find the Rate. From formula 1, Transpose p, Divide by pt,
+
+Rule. Subtract the principal from the amount, and divide the result by the product of the principal and time.
+
+Solve the following examples by the preceding formulas: 1. The sum of two angles is 120◦ 30′ 30′′ and their difference 59◦ 30′ 30′′ . Find the angles. 2. Find the interest of $1000 for 3 years and 4 months at 4%.
+
+3. Find the principal that will amount to $2280 in 3 years and 6 months at 4%. 4. Find the principal that will produce $280 interest in 2 years and 4 months at 3%. 5. Find the principal that will produce $270 interest in 1 year and 6 months at 6%. 6. Find the principal that will amount to $590 in 4 years at 4 12 %. 7. Find the rate if the amount of $250 for 4 years is $300. 8. Find the rate if $1000 amounts to $2000 in 16 years and 8 months. 9. Find the time required for the interest on $400 to be $54 at 4 12 %. 10. Find the time required for $160 to amount to $250 at 6%. 11. How much money must be invested at 5% to yield an annual income of $1250? 12. Find the principal that will produce $100 a month if invested at 6% per annum. 13. Find the rate if the interest on $1000 for 8 months is $40. 14. Find the time for a sum of money on interest at 5% to double itself.
+
+151. If we have two unknown numbers and but one relation between them, we can find an unlimited number of pairs of values for which the given relation will hold true. Thus, if x and y are unknown, and we have given only the one relation x + y = 10, we can assume any value for x, and then from the relation x + y = 10 find the corresponding value of y. For from x + y = 10 we find y = 10 − x. If x stands for 1, y stands for 9; if x stands for 2, y stands for 8; if x stands for −2, y stands for 12; and so on without end. 152. We may, however, have two equations that express different relations between the two unknown numbers. Such equations are called independent equations. Thus, x+y = 10 and x − y = 2 are independent equations, for they evidently express different relations between x and y. 153. Independent equations involving the same unknown numbers are called simultaneous equations. If we have two unknown numbers, and two independent equations involving them, there is but one pair of values which will hold true for both equations. Thus, if besides the relation x + y = 10, we have also the relation x − y = 2, the only pair of values for which both equations will hold true is the pair x = 6, y = 4. Observe that in this problem x stands for the same number in both equations; so also does y.
+
+154. Simultaneous equations are solved by combining the equations so as to obtain a single equation with one unknown number. This process is called Elimination. 155. Elimination by Addition or Subtraction. 1. Solve: 5x − 3y = 20 2x + 5y = 39
+
+Substitute the value of x in (2), 14 + 5y = 39. 5y = 25. ∴ y = 5. In this solution y is eliminated by addition.
+
+156. To eliminate by addition or subtraction, therefore, Multiply the equations by such numbers as will make the coefficients of one of the unknown numbers equal in the resulting equations. Add the resulting equations if these equal coefficients have unlike signs; subtract one from the other if these equal coefficients have like signs. Note. It is generally best to select the letter to be eliminated which requires the smallest multipliers to make its coefficients equal; and the smallest multiplier for each equation is found by dividing the L. C. M. of the coefficients of this letter by the given coefficient in that equation. Thus, in example 2, the L. C. M. of 6 and 8 (the coefficients of x) is 24, and hence the smallest multipliers of the two equations are 4 and 3, respectively.
+
+Sometimes the solution is simplified by first adding the given equations, or by subtracting one from the other.
+
+Note. To find x in problem 26, add the equations; to find y, subtract one from the other. Do not clear of fractions.
+
+157. Problems involving Two Unknown Numbers. Ex. If A gives B $10, B will have three times as much money as A. If B gives A $10, A will have twice as much money as B. How much has each?
+
+x = the number of dollars A has, y = the number of dollars B has.
+
+Then, after A gives B $10, x − 10 = the number of dollars A has, y + 10 = the number of dollars B has.
+
+From the solution of equations (1) and (2), x = 22, and y = 26. Therefore A has $22, and B has $26. Exercise 66.
+
+1. If A gives B $200, A will then have half as much money as B; but if B gives A $200, B will have one-third as much as A. How much has each? 2. Half the sum of two numbers is 20, and three times their difference is 18. Find the numbers. 3. The sum of two numbers is 36, and their difference is equal to one-eighth of the smaller number increased by 2. Find the numbers.
+
+4. If 4 yards of velvet and 3 yards of silk are sold for $33, and 5 yards of velvet and 6 yards of silk for $48, what is the price per yard of the velvet and of the silk? 5. If 7 bushels of wheat and 10 of rye are sold for $15, and 4 bushels of wheat and 5 of rye are sold for $8, what is the price per bushel of the wheat and of the rye? 6. If 12 pounds of tea and 4 pounds of coffee cost $7, and 4 pounds of tea and 12 pounds of coffee cost $5, what is the price per pound of tea and of coffee? 7. Six horses and 7 cows can be bought for $1000, and 11 horses and 13 cows for $1844. Find the value of a horse and of a cow. Exercise 67.
+
+Ex. A certain fraction becomes equal to 12 if 2 is added to its numerator, and equal to 13 if 3 is added to its denominator. Find the fraction.
+
+The solution of these equations gives 7 for x, and 18 for y.
+
+1. If the numerator of a certain fraction is increased by 2 and its denominator diminished by 2, its value will be 1. If the numerator is increased by the denominator and the denominator is diminished by 5, its value will be 5. Find the fraction. 2. If 1 is added to the denominator of a fraction, its value will be 12 . If 2 is added to its numerator, its value will be 35 . Find the fraction. 3. If 1 is added to the numerator of a fraction, its value will be 15 . If 1 is added to its denominator, its value will be 71 . Find the fraction. 4. If the numerator of a fraction is doubled and its denominator diminished by 1, its value will be 12 . If its denominator is doubled and its numerator increased by 1, its value will be 71 . Find the fraction. 5. In a certain proper fraction the difference between the numerator and the denominator is 15. If the numerator is multiplied by 4 and the denominator increased by 6, its value will be 1. Find the fraction.
+
+The expression 64 means 60 + 4, that is, 10 times 6 + 4, and has for its digits 6 and 4. If the digits were unknown and represented by x and y, the number would be represented by 10x + y. Ex. The sum of the two digits of a number is 10, and if 18 is added to the number, the digits will be reversed. Find the number.
+
+1. The sum of the two digits of a number is 9, and if 9 is added to the number, the digits will be reversed. Find the number.
+
+2. A certain number of two digits is equal to eight times the sum of its digits, and if 45 is subtracted from the number, the digits will be reversed. Find the number. 3. The sum of a certain number of two digits and the number formed by reversing the digits is 132, and the difference of these numbers is 18. Find the numbers. 4. The sum of the two digits of a number is 9, and if the number is divided by the sum of its digits, the quotient is 6. Find the number. Exercise 69.
+
+Ex. A sum of money, at simple interest, amounted to $2480 in 4 years, and to $2600 in 5 years. Find the sum and the rate of interest. Let and
+
+x = the number of dollars in the principal, y = the rate of interest.
+
+xy y of the principal; that is, . The interest for one year is
+
+4xy 5xy For 4 years the interest is , and for 5 years . The amount is
+
+Divide (1) by 4 and (2) by 5, and we have 25x + xy = 62, 000 20x + xy = 52, 000 Subtract,
+
+Substitute the value of x in (1), y = 6. Therefore the sum is $2000, and the rate 6
+
+1. A sum of money, at simple interest, amounted in 5 years to $3000, and in 6 years to $3100. Find the sum and the rate of interest. 2. A sum of money, at simple interest, amounted in 10 months to $1680, and in 18 months to $1744. Find the sum and the rate of interest. 3. A man has $10, 000 invested, a part at 4%, and the remainder at 5%. The annual income from his 4% investment is $40 more than from his 5% investment. Find the sum invested at 4% and at 5%. Exercise 70. Miscellaneous Examples.
+
+1. Half the sum of two numbers is 20; and 5 times their difference is 20. Find the numbers.
+
+158. An equation which contains the square of the unknown number, but no higher power, is called a quadratic equation. 159. A quadratic equation which involves but one unknown number as x, can contain only: 1. Terms involving the square of x. 2. Terms involving the first power of x. 3. Terms which do not involve x. Collecting similar terms, every quadratic equation can be made to assume the form ax2 + bx + c = 0, where a, b, and c are known numbers, and x the unknown number. If a, b, c are numbers expressed by figures, the equation is a numerical quadratic. If a, b, c are numbers represented wholly or in part by letters, the equation is a literal quadratic. 160. In the equation ax2 + bx + c = 0, a, b, and c are called the coefficients of the equation. The third term, c, is called the constant term. If the first power of x is wanting, the equation is a pure quadratic; in this case b = 0. If the first power of x is present, the equation is an affected or complete quadratic.
+
+161. Examples. 1. Solve the equation 5x2 − 48 = 2x2 . We have Collect the terms,
+
+The sign ± before the 4, read plus or minus, shows that the root is either + or −. For (+4) × (+4) = 16, and (−4) × (−4) = 16 The square root of any number is positive or negative. Hitherto we have given only the positive value. In this chapter we shall give √ both values. This sign , called the √ radical sign, is used to indicate that a root√is to be extracted. Thus 4 means the square root of 4 is required. 3 4 means the third root of 4 is required; the small figure placed over the radical sign is called the index of the root, and shows the root required.
+
+2. Solve the equation 3x2 − 15 = 0. We have or Extract the square root,
+
+The roots cannot be found exactly, since the square root of 5 cannot be found exactly; it can, however, be determined approximately to any required degree of accuracy; for example, the roots lie between 2.23606 and 2.23607; and between −2.23606 and −2.23607.
+
+There is no square root of a negative number, since the square of any number, positive or negative, is positive; (−5) × (−5) = +25. The square root of −5 differs from the square root of +5 in that the latter can be found as accurately as we please, while the former cannot be found at all.
+
+162. A root which can be found exactly is called an exact or rational root. Such roots are either whole numbers or fractions. A root which is indicated but can be found only approximately is called a surd. Such roots involve the roots of imperfect powers. Rational and surd roots are together called real roots. A root which is indicated but cannot be found, either exactly or approximately, is called an imaginary root. Such roots involve the even roots of negative numbers.
+
+12. A boy bought a number of oranges for 36 cents. The price of an orange was to the number bought as 1 to 4. How many oranges did he buy, and how many cents did each orange cost? 13. A certain street contains 144 square rods, and the length is 16 times the width. Find the width. 14. Find the number of rods in the length, and in the width of a rectangular field containing 3 53 acres, if the length is 4 times the width.
+
+it is evident that the expression x2 + 2bx or x2 − 2bx lacks only the third term, b2 , of being a perfect square. This third term is the square of half the coefficient of x. Every affected quadratic may be made to assume the form x2 + 2bx = c or x2 − 2bx = c, by dividing the equation through by the coefficient of x2 . To solve such an equation: The first step is to add to both members the square of half the coefficient of x. This is called completing the square. The second step is to extract the square root of each member of the resulting equation. The third step is to reduce the two resulting simple equations. 1. Solve the equation x2 − 8x = 20. We have Complete the square, Extract the square root,
+
+Verify by putting these numbers for x in the given equation. x = −2,
+
+Since the square root of a negative number cannot be taken, the coefficient of x2 must be changed to +. x2 − 17 3 x = 2.
+
+Half the coefficient of x is 12 of − 17 3 = − 6 , and the square of − 6
+
+is 289 36 . Add the square of − 6 to both sides, and we have
+
+Verify by putting these numbers for x in the original equation. x = 6. 6+1 24 − 3 = . 6−1 6+9
+
+164. Problems involving Quadratics. Problems which involve quadratic equations apparently have two solutions, since a quadratic equation has two roots. When both roots of the quadratic equation are positive integers, they will, in general, both be admissible solutions. Fractional and negative roots will in some problems give admissible solutions; in other problems they will not give admissible solutions. The reason that every root of the equation will not always satisfy the conditions of the problem is that the problem may have certain restrictions, expressed or implied, that cannot be expressed in the equation. No difficulty will be found in selecting the result which belongs to the particular problem we are solving. Sometimes, by a change in the statement of the problem, we may form a new problem which corresponds to the result that was inapplicable to the original problem. Here as in simple equations x stands for an unknown number. 1. The sum of the squares of two consecutive numbers is 41. Find the numbers.
+
+x + (x + 1)2 = the sum of the squares; 41 = the sum of the squares.
+
+The negative root −5 is inapplicable to the problem, as consecutive numbers are understood to be integers which follow each other in the common scale: 1, 2, 3, 4 . . . . 2. In a certain nest seven times the number of birds in the nest is equal to twice the square of the number increased by 3. Find the number. Let
+
+As these two expressions are equal we have 2x2 + 3 = 7x. The solution of this equation gives x = 3 or x = 21 . The value 12 is not applicable to the problem for the number of birds must be a whole number.
+
+3. A cistern has two pipes. By one of them it can be filled 6 hours sooner than by the other, and by both together in 4 hours. Find the time it will take each pipe alone to fill it.
+
+x = the number of hours it takes the smaller pipe.
+
+Then x − 6 = the number of hours it takes the larger pipe. Therefore But
+
++ = the part both can fill in one hour. x x−6
+
+The solution of this equation gives x = 12 or x = 2. The value 2 is not applicable to the problem. Therefore it takes one pipe 12 hr. and the other 6 hr.
+
+4. A rug is 1 yard longer than it is broad. The number of sq. yds. in the rug is 12. Find its length and breadth.
+
+x = the number of yards in the breadth. x + 1 = the number of yards in the length x(x + 1) = the number of sq yds in the rug.
+
+Hence x(x + 1) = 12. The solution of this equation gives x = 3 or x = −4. The dimensions are therefore 3 yards and 4 yards.
+
+1. Find two numbers whose sum is 11, and whose product is 30. 2. Find two numbers whose difference is 10, and the sum of whose squares is 250. 3. A man is five times as old as his son, and the square of the son’s age diminished by the father’s age is 24. Find their ages. 4. A number increased by its square is equal to nine times the next higher number. Find the number. 5. The square of the sum of any two consecutive numbers lacks 1 of being twice the sum of the squares of the numbers. Show that this statement is true. 6. The length of a rectangular court exceeds its breadth by 2 rods. If the length and breadth were each increased by 3 rods, the area of the court would be 80 square rods. Find the dimensions of the court. 7. The area of a certain square will be doubled, if its dimensions are increased by 6 feet and 4 feet respectively. Find its dimensions. 8. The perimeter of a rectangular floor is 76 feet and the area of the floor is 360 square feet. Find the dimensions of the floor.
+
+9. The length of a rectangular court exceeds its breadth by 2 rods, and its area is 120 square rods. Find the dimensions of the court. 10. The combined ages of a father and son amount to 64 years. Twice the father’s age exceeds the square of the son’s age by 8 years. Find their respective ages. Exercise 74.
+
+Ex. A boat sails 30 miles at a uniform rate. If the rate had been 1 mile an hour more, the time of the sailing would have been 1 hour less. Find the rate of the sailing.
+
+On the other supposition the rate would have been x + 1 miles
+
+− = the difference in hours for the sailing. x x+1 1 = the difference in hours for the sailing.
+
+The solution of this equation gives x = 5, or x = −6. Therefore, the rate of the sailing is 5 miles an hour.
+
+1. A boat sails 30 miles at a uniform rate. If the rate had been 1 mile an hour less, the time of the sailing would have been 1 hour more. Find the rate of the sailing. 2. A laborer built 35 rods of stone wall. If he had built 2 rods less each day, it would have taken him 2 days longer. How many rods did he build a day on the average? 3. A man bought flour for $30. Had he bought 1 barrel more for the same sum, the flour would have cost him $1 less per barrel. How many barrels did he buy? 4. A man bought some knives for $6. Had he bought 2 less for the same money, he would have paid 25 cents more for each knife. How many knives did he buy? 5. What number exceeds its square root by 30? Hint. Let x2 denote the number.
+
+165. A series of numbers is said to form an Arithmetical Progression if the difference between any term and the preceding term is the same throughout the series. Thus a, b, c, d, etc., are in arithmetical progression if b − a, c − b, d − c, etc., are all equal.
+
+166. This difference is called the common difference of the progression, and is represented by d. If d is positive, the progression is an increasing series; if d is negative, the progression is a decreasing series. What is the common difference in each of the following series? 1, 4, 7, 10, . . . 5, 7, 9, 11, . . . 10, 9, 8, 7, . . . 7, 3, −1, −5, . . . 167. If the first term of an arithmetical progression is represented by a and the common difference by d, then the second term will be a + d, the third term will be a + 2d, the fourth term will be a + 3d,
+
+and so on, the coefficient of d in each term being always less by 1 than the number of the term. Hence the nth term will be a + (n − 1)d.
+
+168. We can, therefore, find any term of an arithmetical progression if the first term and common difference are given, or if any two terms are given. 1. Find the 10th term of an arithmetical progression if the 1st term is 3 and the common difference is 4. By formula (1), the 10th term is 3 + (10 − 1)4, or 39.
+
+2. If the 8th term of an arithmetical progression is 25, and the 23d term 70, find the series.
+
+169. Arithmetical Mean. If three numbers are in arithmetical progression, the middle number is called the arithmetical mean of the other two numbers. If a, A, b are in arithmetical progression, A is the arithmetical mean of a and b. Hence, by the definition of an arithmetical series,
+
+Hence, the arithmetical mean of any two numbers is found by taking half their sum. 170. Sometimes it is required to insert several arithmetical means between two numbers. If m = the number of means, and n = the whole number of terms, then m + 2 = n. If m + 2 is substituted for n in formula (1), the result is
+
+Thus, if it be required to insert six means between 3 and 17, the 17 − 3 value of d is found to be = 2; and the series will be 3, 5, 7, 9, 6+1 11, 13, 15, 17. Exercise 75.
+
+1. Find the 25th term in the series 3, 6, 9, . . . . 2. Find the 13th term in the series 50, 49, 48, . . . . 3. Find the 15th term in the series 17 , 37 , 75 , . . . . 4. Find the 19th term in the series 41 , − 14 , − 43 , . . . . 5. Find the 10th term in an arithmetical progression whose 1st term is 5 and 3d term 9. 6. Find the 11th term in an arithmetical progression whose 1st term is 10 and whose 6th term is 5. 7. If the 3d term of an arithmetical progression is 20 and the 13th term is 100, what is the 20th term? 8. Which term of the series 5, 7, 9, 11, . . . , is 43? 9. Which term of the series 34 , 32 , 53 , . . . , is 18? 10. What is the arithmetical mean of 20 and 32?
+
+1. Find the sum of the first 16 terms of the series 5, 7, 9, 11. Here
+
+2. Show that the sum of any number of odd numbers, beginning with 1, is a square number. The series of odd numbers is 1, 3, 5, 7, . . . . Here
+
+= n2 . Therefore the sum of the first 5 odd numbers is 52 or 25, of the first 8 odd numbers is 82 or 64, and so on.
+
+3. The sum of 20 terms of an arithmetical progression is 420, and the first term is 2. Find the common difference. Here
+
+Putting these values in formula (5), we have 420 = 20 2 (4 + 19d) = 40 + 190d 190d = 380 ∴ d = 2. Therefore the common difference is 2.
+
+1. Find the sum of 3, 5, 7, . . . , to 20 terms. 2. Find the sum of 14, 14 12 , 15, . . . , to 12 terms. 3. Find the sum of 76 , 1, 65 , . . . , to 10 terms. 4. Find the sum of −7, −5, −3, . . . , to 16 terms. 5. Find the sum of 12, 9, 6, . . . , to 21 terms. 6. Find the sum of −10 21 , −9, −7 21 , . . . , to 25 terms. 7. The sum of three numbers in arithmetical progression is 9, and the sum of their squares is 35. Find the numbers. Hint. Let x − y, x, x + y, stand for the numbers.
+
+8. A common clock strikes the hours from 1 to 12. How many times does it strike every 24 hours? 9. The Greenwich clock strikes the hours from 1 to 24. How many times does it strike in 24 hours? 10. In a potato race each man picked up 50 potatoes placed in line a yard apart, and the first potato one yard from the basket, picking up one potato at a time and bringing it to the basket. How many yards did each man run, the start being made from the basket? 11. A heavy body falling from a height falls 16.1 feet the first second, and in each succeeding second 32.2 feet more than in the second next preceding. How far will a body fall in 19 seconds?
+
+12. A stone dropped from a bridge reached the water in just 3 seconds. Find the height of the bridge. (See Ex. 11.) 13. The arithmetical mean between two numbers is 13, and the mean between the double of the first and the triple of the second is 33 12 . Find the numbers. 14. Find three numbers of an arithmetical series whose sum shall be 27, and the sum of the first and second shall be f rac45 of the sum of the second and third. 15. A travels uniformly 20 miles a day; B travels 8 miles the first day, 12 the second, and so on, in arithmetical progression. If they start Monday morning from the same place and travel in the same direction, how far apart will they be Saturday night? 16. The sum of three terms of an arithmetical progression is 36, and the square of the mean exceeds the product of the other two terms by 49. Find the numbers.
+
+172. A series of numbers is said to be in Geometrical Progression when the quotient of any term divided by the preceding term is the same throughout the series. Thus a, b, c, d, etc., are in geometrical progression if d , etc. c
+
+173. This quotient is called the common ratio, and is represented by r. State the common ratio of the following series: 1, 2, 16,
+
+174. If the first term of a geometrical progression is represented by a, and the common ratio by r, then the second term will be ar, the third term will be ar2 , the fourth term will be ar3 ,
+
+and so on, the index of r being always less by 1 than the number of the term in the series. Hence the nth term will be arn−1 . If we denote the nth term by l, we have l = arn−1 .
+
+175. If the first term and common ratio are given, or if any two terms are given, we can find the series. 1. Find the 5th term of a geometrical progression if the first is 3 and the common ratio 2. In formula (1), put 5 for n, 3 for a, and 2 for r. Then
+
+2. Find the geometrical series if the 5th term is 48 and the 7th term is 192. The 5th and 7th terms are ar4 and ar6 , respectively. Whence and Divide (2) by (1), From (1),
+
+176. Geometrical Mean. If three numbers are in geometrical progression, the middle number is called the geometrical mean of the other two numbers. Hence, if a, G, b are in geometrical progression, G is the geometrical mean of a and b. By the definition of a geometrical progression, G b = . a G ∴ G2 = ab, √ Formula (2) and G = ± ab. Hence, the geometrical mean of any two numbers is the square root of their product. 177. To Find the Sum of Any Number of Terms of a Geometrical Progression. If l denote the last term, a the first term, n the number of terms, r the common ratio, and s the sum of the n terms, then s = a + ar + ar2 + ar3 + · · · + arn−1 . Multiply by r, rs = ar + ar2 + ar3 + · · · + arn−1 + arn . Therefore, by subtracting the first equation from the second, or
+
+178. When r is < 1, this formula will be more convenient if written a(1 − rn ) s= . 1−r 1. Find the sum of 8 terms of the series 1,
+
+Here a = 1, r = 2, n = 8. From formula (3), s = 1(28 − 1) = 255. 2. Find the sum of 6 terms of the series 2,
+
+1. Find the 5th term of 3, 9, 27, . . . . 2. Find the 7th term of 3, 6, 12, . . . . 3. Find the 8th term of 6, 3, 32 , . . . . 4. Find the 9th term of 1, −2, 4, . . . . 5. Find the geometrical mean between 2 and 8. 6. Find the common ratio if the 1st and 3d terms are 2 and 32. Find the sum of the series: 7. 3, 9, 27, . . . to 6 terms. 8. 3, 6, 12, . . . to 8 terms. 9. 6, 3, 23 , . . . to 7 terms. 10. 8, 4, 2, . . . to 8 terms. 11. 64, 32, 16, . . . to 9 terms. 12. 64, −32, 16, . . . to 5 terms. 13.
+
+14. If a blacksmith uses seven nails in putting a shoe on a horse’s foot, and receives 1 cent for the first nail, 2 cents for the second nail, and so on, what does he receive for putting on the shoe?
+
+15. If a boy receives 2 cents for his first day’s work, 4 cents for his second day, 8 cents for the third day, and so on for 12 days, what will his wages amount to? 16. If the population of a city is 10, 000, and increases 10% a year for four years, what will be its population at the end of the four years? (Here l = ar4 .)
+
+CHAPTER XV. SQUARE AND CUBE ROOTS. Square Roots of Compound Expressions.
+
+179. Since the square of a + b is a2 + 2ab + b2 , the square root of a2 + 2ab + b2 is a + b. It is required to find a method of extracting the root a + b when a2 + 2ab + b2 is given. Ex. The first term, a, of the root is obviously the square root of the first term, a2 , in the expression. a2 + 2ab + b2 a + b a2 2a + b 2ab + b2 2ab + b2 If the a2 is subtracted from the given expression, the remainder is 2ab + b2 . Therefore the second term, b, of the root is obtained when the first term of this remainder is divided by 2a; that is, by double the part of the root already found. Also, since 2ab + b2 = (2a + b)b, the divisor is completed by adding to the trial-divisor the new term of the root.
+
+180. The same method will apply to longer expressions, if care be taken to obtain the trial-divisor at each stage of the process, by doubling the part of the root already found, and to obtain the complete divisor by annexing the new term of the root to the trial-divisor.
+
+5. 16x6 + 24x5 y + 9x4 y 2 − 16x3 y 3 − 12x2 y 4 + 4y 6 . 6. 4x6 − 4x4 y 2 + 12x3 y 3 + x2 y 4 − 6xy 5 + 9y 6 . 181. Arithmetical Square Roots. In the general method of extracting the square root of a number expressed by figures, the first step is to mark off the figures into groups. Since 1 = 12 , 100 = 102 , 10, 000 = 1002 , and so on, it is evident that the square root of a number between 1 and 100 lies between 1 and 10; of a number between 100 and 10, 000 lies between 10 and 100. In other words, the square root of a number expressed by one or two figures is a number of one figure, of a number expressed by three or four figures is a number of two figures, and so on. If, therefore, an integral square number is divided into groups of two figures each, from the right to the left, the number of figures in the root will be equal to the number of groups of figures. The last group to the left may have only one figure. Ex. Find the square root of 3249. 3249 (57
+
+In this case, a in the typical form a2 + 2ab + b2 represents 5 tens, that is, 50, and b represents 7. The 25 subtracted is really 2500, that is, a2 , and the complete divisor 2a + b is 2 × 50 + 7 = 107.
+
+182. The same method will apply to numbers of more than two groups of figures by considering a in the typical form to represent at each step the part of the root already found. It must be observed that a represents so many tens with respect to the next figure of the root. Ex. Find the square root of 94, 249. 9 42 49 (307
+
+Note. Since the first trial divisor, 60, is not contained in 42, we put a zero in the root, and bring down the next group, 49.
+
+183. If the square root of a number has decimal places, the number itself will have twice as many. Thus, if 0.21 is the square root of some number, this number will be (0.21)2 = 0.21×0.21 = 0.0441, and if 0.111 be the root, the number will be (0.111)2 = 0.111x0.111 = 0.012321. Therefore, the number of decimal places in every square decimal will be even, and the number of decimal places in the root will be half as many as in the given number itself. Hence, if a given number contain a decimal, we divide it into groups of two figures each, by beginning at the decimal point and marking toward the left for the integral number, and toward the right for the decimal. We must have the last group on the right of the decimal point contain two figures, annexing a cipher when necessary.
+
+184. If a number contain an odd number of decimal places, or if any number give a remainder when as many figures in the root have been obtained as the given number has groups, then its exact square root cannot be found. We may, however, approximate to its exact root as near as we please by annexing ciphers and continuing the operation. The square root of a common fraction whose denominator is not a perfect square can be found approximately by reducing the fraction to a decimal and then extracting the root; or by reducing the fraction to an equivalent fraction whose denominator is a perfect square, and extracting the square root of both terms of the fraction.
+
+2. Find the square root of 58 . Since the square root of
+
+The first term a of the root is obviously the cube root of the first term a3 of the given expression. If a3 be subtracted, the remainder is 3a2 b + 3ab2 + b3 ; therefore, the second term b of the root is obtained by dividing the first term of this remainder by three times the square of a. Also, since 3a2 b + 3ab2 + b3 = (3a2 + 3ab + b2 )b, the complete divisor is obtained by adding 3ab + b2 to the trial divisor 3a2 .
+
+186. The same method may be applied to longer expressions by considering a in the typical form 3a2 + 3ab + b2 to represent at each stage of the process the part of the root already found. Thus, if the part of the root already found is x + y, then 3a2 of
+
+Note. The root is placed above the given expression because there is no room for it on the page at the right of the expression. The first term of the root, x2 , is obtained by taking the cube root of the first term of the given expression; and the first trialdivisor, 3x4 , is obtained by taking three times the square of this term. The next term of the root is found by dividing −3x5 , the first term of the remainder after x6 is subtracted, by 3x4 , and the first complete divisor, 3x4 − 3x3 + x2 , is found by annexing to the trial divisor (3x2 − x)(−x), which expression corresponds to (3a + b)b in the typical form. The part of the root already found (a) is now represented by x2 − x, therefore 3a2 is represented by 3(x2 − x)2 = 3x4 − 6x3 + 3x2 ,
+
+187. Arithmetical Cube Roots. In extracting the cube root of a number expressed by figures, the first step is to mark it off into groups. Since 1 = 13 , 1000 = 103 , 1, 000, 000 = 1003 , and so on, it follows that the cube root of any number between 1 and 1000, that is, of any number which has one, two, or three figures, is a number of one figure, and that the cube root of any number between 1000 and 1, 000, 000, that is, of any number which has four, five, or six figures, is a number of two figures, and so on. If, therefore, an integral cube number be divided into groups of three figures each, from right to left, the number of figures in the root will be equal to the number of groups. The last group to the left may consist of one, two, or three figures. 188. If the cube root of a number have decimal places, the number itself will have three times as many. Thus, if 0.11 be the cube root of a number, the number is 0.11 × 0.11x0.11 = 0.001331. Hence, if a given number contain a decimal, we divide the figures of the number into groups of three figures each, by beginning at the decimal point and marking toward the left for the integral number, and toward the right for the decimal. We must be careful to have the last group on the right of the decimal point contain three figures, annexing ciphers when necessary.
+
+Extract the cube root of 42875. 42 875 (35 a3 = 27 3a2 = 3 × 302 = 2700 15 875 3ab = 3 × (30 × 5) = 450 b2 = 52 = 25 3175 15 875 Since 42875 has two groups, the root will have two figures. The first group, 42, contains the cube of the tens of the root. The greatest cube in 42 is 27, and the cube root of 27 is 3. Hence 3 is the tens’ figure of the root. We subtract 27 from 42, and bring down the next group, 875. Since a is 3 tens or 30, 3a2 = 3 × 302 , or 2700. This trial-divisor is contained 5 times in 15875. The trial-divisor is completed by adding 3ab + b2 ; that is, 450 + 25, to the trial-divisor.
+
+189. The same method will apply to numbers of more than two groups of figures, by considering in each case a, the part of the root already found, as so many tens with respect to the next figure of the root. Extract the cube root of 57512456.
+
+978124 1 956 248 It will be seen from the groups of figures that the root will have one integral and two decimal places.
+
+190. If the given number is not a perfect cube, ciphers may be annexed, and a value of the root may be found as near to the true value as we please. Extract the cube root of 1250.6894. 1 250.689 400 (10.77 a3 = 1 3a2 =
+
+Since 300 is not contained in 250, the next figure of the root will be 0. 3a2 = 3 × 1002 = 30000 250 689 3ab = 3 × (100 × 7) = 2100 b2 = 72 =
+
+191. Notice that if a denotes the first term, and b the second term of the root, the first complete divisor is 3a2 + 3ab + b2 , and the second trial-divisor is 3(a + b)2 , that is, 3a2 + 6ab + 3b2 .
+
+This expression may be obtained by adding to the preceding complete divisor, 3a2 + 3ab + b2 , its second term and twice its third term. Thus: 3a2 + 3ab+ b2 3ab+ 2b2 3a2 + 6ab+ 3b2 This method of obtaining trial-divisors is of great importance for shortening numerical work, as may be seen in the following example: Ex. Extract the cube root of 5 to five places of decimals. 5. 000 (1.70997 a3 = 1 3a2 = 3ab = b2 =
+
+After the first two figures of the root are found, the next trialdivisor is obtained by bringing down 259, the sum of the 210 and 49 obtained in completing the preceding divisor, then adding the three lines connected by the brace, and annexing two ciphers to the result. This trial divisor is 86, 700, and if we add 3ab + b2 to complete the divisor, when b = 1, the complete divisor will be 86, 700 + 511 = 87, 211, and this is larger than the dividend 87, 000. We therefore put 0 for the next figure of the root. We then bring down another group and annex two more ciphers to the trial-divisor. The last two figures of the root are found by division. The rule in such cases is, that two less than the number of figures already obtained may be found without error by division, the divisor being three times the square of the part of the root already found.
+
+192. The cube root of a common fraction whose denominator is not a perfect cube can be found approximately by reducing the fraction to a decimal, and then extracting the root. Exercise 81.

@@ -65,9 +65,11 @@ You can browse and install extra skills here:
     online natural-gradient fast weights, incremental BPE-8192);
     tests in `lm/*_test.mbt`; demo `moon run lm/demo --release` (v4) and
     `moon run lm/demo5 --release` (v5); design notes in `lm/README.md`.
-  - `lm/corpus/` — library: gzip + async fs + utf8 corpus I/O (`load_gzip_text`, `exists`,
-    `size_of`); supported_targets wasm+native (uses experimental gzip package).
-  - `lm/train/` — executable: pretraining runner on `lm/data/en_k8.txt.gz` + `lm/data/supp_pd_science.txt.gz`
+  - `lm/corpus/` — library: gzip + async fs + utf8 corpus I/O (`load_gzip_text`, `load_text`,
+    `read_list`, `filter_split`, `load_texts`, `exists`, `size_of`); pool_a manifests at
+    `lm/data/pool_a_manifest.txt` (101 paths) + `pool_a_split.txt` (train 93/val 8);
+    supported_targets wasm+native (uses experimental gzip package).
+  - `lm/train/` — executable: pretraining runner on `lm/data/pool_a/` train split 93 files
     (paused by `lm/pause.mbt`): `moon run lm/train --release --target native`.
   - `lm/audit/` — executable: corpus audit (tokenizer, token ratio, vocab coverage, probes):
     `moon run lm/audit --release --target native`.
@@ -97,7 +99,7 @@ You can browse and install extra skills here:
   `moon run lm/train` prints `@@PAUSED` and exits. Pretraining functions and trained
   states stay frozen, so tests keep running unchanged.
 - Gates used by CI: `moon check --deny-warn`, `moon fmt && git diff --exit-code`,
-  `moon test --target all`, `moon test --target all --release` (currently 349 tests per target; wasm-gc/js 347 since corpus async IO is wasm+native only).
+  `moon test --target all`, `moon test --target all --release` (currently 375 tests per target; wasm-gc/js 372 since the 3 corpus async-IO tests are wasm+native only).
 - Test IDs are theorem IDs (`T-lm-norm-1`, `T-cg-2`, ...); keep the naming when adding tests.
 - Comments/docs are written in Traditional Chinese; use `///|` block style and run
   `moon info && moon fmt` last.

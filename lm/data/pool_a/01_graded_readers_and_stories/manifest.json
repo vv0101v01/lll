@@ -1,0 +1,134 @@
+{
+  "pack_id": "theme_01_graded_readers_and_stories",
+  "title": "分級讀本與短篇故事 / Graded Readers & Stories",
+  "pool_a_eligible": true,
+  "part_of_pool_a": true,
+  "format": "txt",
+  "glob_txt": "themes/01_graded_readers_and_stories/*.txt",
+  "allowed_licenses_only": [
+    "CC BY 3.0",
+    "CC BY 4.0",
+    "Public Domain"
+  ],
+  "license_source_file_counts": {
+    "Public Domain": 13
+  },
+  "grade_source_file_counts": {
+    "G01": 3,
+    "G02": 2,
+    "G03": 2,
+    "G04": 2,
+    "G05": 1,
+    "G07": 1,
+    "G09": 1,
+    "G10": 1
+  },
+  "txt_files": 13,
+  "source_documents": 13,
+  "total_words": 564992,
+  "total_bytes": 3101280,
+  "vocab_hits_single_plus_plural": {
+    "polynomial_s": 0,
+    "derivative_s": 2,
+    "electron_s": 0,
+    "isotope_s": 0,
+    "atom_s": 2,
+    "equation_s": 0,
+    "molecule_s": 0,
+    "differential": 0
+  },
+  "overlap_note": "`themes/` 底下的 7 個主題資料夾設計成**兩兩互不重疊**（101 篇 Pool A 來源各自剛好歸屬 1 個主題）。因此您可以：\n- **單獨拿某一個主題**去用；或\n- **把 `themes/` 底下所有主題一起用**（`glob('themes/*/*.txt')`），這樣會得到**恰好一份完整 Pool A（101 篇、6,324,275 詞，每篇只出現一次）**，絕不重複！\n但是請不要把 `themes/` 又拿去跟 `sets/full_*`、`sets/primary_*` 等全量／學段包疊加，因為它們是同一批 Pool A 文章。",
+  "files": [
+    {
+      "name": "G01_pg14642_McGuffey_s_Eclectic_Primer_Revised_Edition.txt",
+      "bytes": 15211,
+      "words": 3248,
+      "sha256": "3be240446ba11b5972f92bc4251cfb3289b0833835fb19bff8ec4ff6bf46c702",
+      "source_files": 1
+    },
+    {
+      "name": "G01_pg28299_The_Orbis_Pictus.txt",
+      "bytes": 99673,
+      "words": 15791,
+      "sha256": "4e5d34f0ceeefc5f7756a8150f58247686e81fb55328969ce5dda421d17c1265",
+      "source_files": 1
+    },
+    {
+      "name": "G01_pg71792_Cobwebs_to_catch_flies_or_Dialogues_in_short_sen.txt",
+      "bytes": 49012,
+      "words": 10053,
+      "sha256": "fd2d1cb2c5bec19310034f32de4f3b18671e85cc29d6175878bf630eaeae3059",
+      "source_files": 1
+    },
+    {
+      "name": "G02_pg10294_Verse_and_Prose_for_Beginners_in_Reading.txt",
+      "bytes": 64153,
+      "words": 12715,
+      "sha256": "27e3bf9526bc998bdb911b8f469770e4905ae7736e6bf3a0996cecb8dfd424e5",
+      "source_files": 1
+    },
+    {
+      "name": "G02_pg14640_McGuffey_s_First_Eclectic_Reader_Revised_Edition.txt",
+      "bytes": 33236,
+      "words": 6836,
+      "sha256": "8745c640eed0fcf5c9e38c616fb42171124d81b900f84ee5a0ef81800a21001e",
+      "source_files": 1
+    },
+    {
+      "name": "G03_pg14668_McGuffey_s_Second_Eclectic_Reader.txt",
+      "bytes": 84653,
+      "words": 16252,
+      "sha256": "e7a1514a2465ae22c4ed634f68312b2d03920733dee5fab6b74d88bd93addb6d",
+      "source_files": 1
+    },
+    {
+      "name": "G03_pg18442_Fifty_Famous_Stories_Retold.txt",
+      "bytes": 163294,
+      "words": 32757,
+      "sha256": "7dfdfa4f143c09750068e10a9037e8e7f18dd4065c5ec7b3b89771bb64839c70",
+      "source_files": 1
+    },
+    {
+      "name": "G04_pg14766_McGuffey_s_Third_Eclectic_Reader.txt",
+      "bytes": 135810,
+      "words": 25676,
+      "sha256": "f71c45d49a7f9ef74390ca9aace2b2ac73a232daad39705211386196b196b3ba",
+      "source_files": 1
+    },
+    {
+      "name": "G04_pg6168_Fifty_Famous_People_A_Book_of_Short_Stories.txt",
+      "bytes": 164099,
+      "words": 31248,
+      "sha256": "e77e6884571292ea352512297aa9fae21bc702efe4f4a3ce7adc79973c0afff0",
+      "source_files": 1
+    },
+    {
+      "name": "G05_pg14880_McGuffey_s_Fourth_Eclectic_Reader.txt",
+      "bytes": 345540,
+      "words": 63590,
+      "sha256": "1b307cc4f548024655fd3877155b48d73c40fe100913a66e821f4dfd6d643a32",
+      "source_files": 1
+    },
+    {
+      "name": "G07_pg15040_McGuffey_s_Fifth_Eclectic_Reader.txt",
+      "bytes": 540939,
+      "words": 96890,
+      "sha256": "bee5b138cad37e9557a1c9e9699c5f1df9f05d4be1348567446b90ccd5b35f8b",
+      "source_files": 1
+    },
+    {
+      "name": "G09_pg16751_McGuffey_s_Sixth_Eclectic_Reader.txt",
+      "bytes": 751808,
+      "words": 132484,
+      "sha256": "4e1661207ba1692d3b39d43a369c55b4659f39417d9d9074331a2a681801f044",
+      "source_files": 1
+    },
+    {
+      "name": "G10_pg19923_The_Ontario_Readers_The_High_School_Reader_1886.txt",
+      "bytes": 653852,
+      "words": 117452,
+      "sha256": "b9a7e7bbc288fd54b6f6f7b3a38f95e6d6ab418c9a7d16946fc9b364f03b6be0",
+      "source_files": 1
+    }
+  ]
+}

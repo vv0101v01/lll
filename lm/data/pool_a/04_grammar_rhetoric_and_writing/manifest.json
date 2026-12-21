@@ -1,0 +1,217 @@
+{
+  "pack_id": "theme_04_grammar_rhetoric_and_writing",
+  "title": "英文文法、修辭與寫作手冊 / Grammar, Rhetoric & Composition",
+  "pool_a_eligible": true,
+  "part_of_pool_a": true,
+  "format": "txt",
+  "glob_txt": "themes/04_grammar_rhetoric_and_writing/*.txt",
+  "allowed_licenses_only": [
+    "CC BY 3.0",
+    "CC BY 4.0",
+    "Public Domain"
+  ],
+  "license_source_file_counts": {
+    "Public Domain": 25
+  },
+  "grade_source_file_counts": {
+    "G06": 2,
+    "G07": 1,
+    "G08": 5,
+    "G09": 1,
+    "G10": 7,
+    "G11": 4,
+    "G12": 5
+  },
+  "txt_files": 25,
+  "source_documents": 25,
+  "total_words": 2373364,
+  "total_bytes": 13819196,
+  "vocab_hits_single_plus_plural": {
+    "polynomial_s": 0,
+    "derivative_s": 175,
+    "electron_s": 0,
+    "isotope_s": 0,
+    "atom_s": 8,
+    "equation_s": 17,
+    "molecule_s": 8,
+    "differential": 2
+  },
+  "overlap_note": "`themes/` 底下的 7 個主題資料夾設計成**兩兩互不重疊**（101 篇 Pool A 來源各自剛好歸屬 1 個主題）。因此您可以：\n- **單獨拿某一個主題**去用；或\n- **把 `themes/` 底下所有主題一起用**（`glob('themes/*/*.txt')`），這樣會得到**恰好一份完整 Pool A（101 篇、6,324,275 詞，每篇只出現一次）**，絕不重複！\n但是請不要把 `themes/` 又拿去跟 `sets/full_*`、`sets/primary_*` 等全量／學段包疊加，因為它們是同一批 Pool A 文章。",
+  "files": [
+    {
+      "name": "G06_pg66712_Grammar_land_Or_Grammar_in_Fun_for_the_Children_.txt",
+      "bytes": 128017,
+      "words": 23307,
+      "sha256": "b99684cf0ab88e5fb5c4d5636e992cf55002b4c7d747e7fc61ff50169f32420a",
+      "source_files": 1
+    },
+    {
+      "name": "G06_pg7010_Graded_Lessons_in_English.txt",
+      "bytes": 287984,
+      "words": 48256,
+      "sha256": "26102f3e2a913400b39def7144c818e845380944c89d0c4beca3de0b22ffd3ec",
+      "source_files": 1
+    },
+    {
+      "name": "G07_pg14403_1001_Questions_and_Answers_on_Orthography_and_Re.txt",
+      "bytes": 103826,
+      "words": 16426,
+      "sha256": "afe12b96d402e3cfd9f288efc9600737cade9113b8d4ed84bbfb0828f4da29f5",
+      "source_files": 1
+    },
+    {
+      "name": "G08_pg20374_Capitals.txt",
+      "bytes": 43761,
+      "words": 7346,
+      "sha256": "184947d4f1952238c5c6e8fd8997ac6b6f03beb7dba61f1251b1301f350f01b0",
+      "source_files": 1
+    },
+    {
+      "name": "G08_pg20787_Punctuation.txt",
+      "bytes": 53585,
+      "words": 8978,
+      "sha256": "295ec08bba5f69fb88515e2b2cb4b73b2fc72f8534276780f1c426306f45fe7c",
+      "source_files": 1
+    },
+    {
+      "name": "G08_pg22577_Practical_Grammar_and_Composition.txt",
+      "bytes": 313058,
+      "words": 53160,
+      "sha256": "3a621b4d0435897d8d12cbe10f61c0ec62080e86abbc3cdb1a8e10b7a6e60fec",
+      "source_files": 1
+    },
+    {
+      "name": "G08_pg30036_Word_Study_and_English_Grammar.txt",
+      "bytes": 90858,
+      "words": 15431,
+      "sha256": "f969a973bfed91fe2067221269db69e430524b22967b7ed5ad7d66172eae821b",
+      "source_files": 1
+    },
+    {
+      "name": "G08_pg7188_Higher_Lessons_in_English_A_work_on_English_gram.txt",
+      "bytes": 576886,
+      "words": 96225,
+      "sha256": "dc450a6d689a3981d749c8bc350f083cb5d92720dd551cabfeba1127344e4c41",
+      "source_files": 1
+    },
+    {
+      "name": "G09_pg12088_Composition_Rhetoric.txt",
+      "bytes": 701059,
+      "words": 120553,
+      "sha256": "69492966877849bde62b1416dd2b65a9cbbc6293e2d35695028aa88803fa8db2",
+      "source_files": 1
+    },
+    {
+      "name": "G10_pg13910_A_Book_of_Exposition.txt",
+      "bytes": 213800,
+      "words": 37827,
+      "sha256": "57c48f90dcb9a199ab596317f96fdf529b252d3ed37048c8a8497c80a6e88170",
+      "source_files": 1
+    },
+    {
+      "name": "G10_pg21341_Practical_English_Composition_Book_II.txt",
+      "bytes": 172561,
+      "words": 29482,
+      "sha256": "8a2fa860d273237923eb2dcccb7169dd597352b6f4c21d328a9df66180c09595",
+      "source_files": 1
+    },
+    {
+      "name": "G10_pg28097_English_Composition_and_Literature.txt",
+      "bytes": 535311,
+      "words": 93003,
+      "sha256": "e3bc1cb73aa1f345bb9afe3a96b8ff4959d76e0df86604a2b44a15466db641e9",
+      "source_files": 1
+    },
+    {
+      "name": "G10_pg31766_Five_Hundred_Mistakes_of_Daily_Occurrence_in_Spe.txt",
+      "bytes": 112441,
+      "words": 19186,
+      "sha256": "6c73b0b8ea01cc2798e23b7c1a1e60562e2e00e466dc8d8e24962c975b5ab292",
+      "source_files": 1
+    },
+    {
+      "name": "G10_pg38046_Business_English_A_Practice_Book.txt",
+      "bytes": 554082,
+      "words": 94867,
+      "sha256": "6d78d63003fd1bf771a69ad51ca6b093101faf2bc9ac0afe3de01995319f59c0",
+      "source_files": 1
+    },
+    {
+      "name": "G10_pg48702_English_Grammar_and_Composition_for_Public_Schoo.txt",
+      "bytes": 197225,
+      "words": 33692,
+      "sha256": "d787783f1016630d5b4e30776e89c74f9ab29e78912e3858aec12f764bf3174f",
+      "source_files": 1
+    },
+    {
+      "name": "G10_pg4983_Slips_of_speech_a_helpful_book_for_everyone_who_.txt",
+      "bytes": 207778,
+      "words": 35365,
+      "sha256": "e88c8b3f78643ffba9199896422a35ea2d29753b1ac6c727dabb9aa7efb40cc6",
+      "source_files": 1
+    },
+    {
+      "name": "G11_pg30294_The_Century_Handbook_of_Writing.txt",
+      "bytes": 311959,
+      "words": 52935,
+      "sha256": "c60f87ea96370bb2454e793910af1380a75cb1dd479f7c47bd43d55b7dd2e3ec",
+      "source_files": 1
+    },
+    {
+      "name": "G11_pg37134_The_Elements_of_Style.txt",
+      "bytes": 73195,
+      "words": 12328,
+      "sha256": "02e0b4923f7cbd63062f604636e117aaa05d3eeb236749a5f4604e637a008b13",
+      "source_files": 1
+    },
+    {
+      "name": "G11_pg42580_Expository_Writing.txt",
+      "bytes": 623367,
+      "words": 109152,
+      "sha256": "44dc857c7d436d1b09d164847bb8dbad2284dc2abfeeb0a54cae7653b7a18a67",
+      "source_files": 1
+    },
+    {
+      "name": "G11_pg45814_An_Advanced_English_Grammar_with_Exercises.txt",
+      "bytes": 517131,
+      "words": 84537,
+      "sha256": "69ce9e2ca4c293c5ad713e66988b1cf7bf0fec9450f60b84ab4d1e0cc8f32999",
+      "source_files": 1
+    },
+    {
+      "name": "G12_pg11615_The_Grammar_of_English_Grammars.txt",
+      "bytes": 5281331,
+      "words": 897695,
+      "sha256": "6e5c3818989dcb78b9f5eda3627fd118727048e644ce84ff2d2b3681f14a4194",
+      "source_files": 1
+    },
+    {
+      "name": "G12_pg14006_An_English_Grammar.txt",
+      "bytes": 411170,
+      "words": 70323,
+      "sha256": "d85fb1ce78296db67e6b8fbedd62c04288f915c6ef831f934d43a4d171eaf2d6",
+      "source_files": 1
+    },
+    {
+      "name": "G12_pg45738_Dissertations_on_the_English_Language_with_Notes.txt",
+      "bytes": 496050,
+      "words": 85405,
+      "sha256": "37c7e4bd5661a53b3cd37fcc1c840d9a12fdb7f503d71fff42b7266b2bd77ac7",
+      "source_files": 1
+    },
+    {
+      "name": "G12_pg6333_Public_Speaking_Principles_and_Practice.txt",
+      "bytes": 624458,
+      "words": 111873,
+      "sha256": "23d22a617d9845370be89f5668b906ce64eaea7bbdd4cd710cf99ca4f5a83c03",
+      "source_files": 1
+    },
+    {
+      "name": "G12_pg66982_New_Century_Speaker_and_Writer_Being_a_Standard_.txt",
+      "bytes": 1188303,
+      "words": 216012,
+      "sha256": "e49267a7e9940ba91324b0810734c9b882d09909310818ce4f31fb6e4f3bfc1c",
+      "source_files": 1
+    }
+  ]
+}

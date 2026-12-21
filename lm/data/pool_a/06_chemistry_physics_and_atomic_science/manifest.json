@@ -1,0 +1,149 @@
+{
+  "pack_id": "theme_06_chemistry_physics_and_atomic_science",
+  "title": "化學、物理、原子與同位素 / Chemistry, Physics & Atomic Science",
+  "pool_a_eligible": true,
+  "part_of_pool_a": true,
+  "format": "txt",
+  "glob_txt": "themes/06_chemistry_physics_and_atomic_science/*.txt",
+  "allowed_licenses_only": [
+    "CC BY 3.0",
+    "CC BY 4.0",
+    "Public Domain"
+  ],
+  "license_source_file_counts": {
+    "Public Domain": 16
+  },
+  "grade_source_file_counts": {
+    "G11": 5,
+    "G12": 11
+  },
+  "txt_files": 16,
+  "source_documents": 16,
+  "total_words": 1297066,
+  "total_bytes": 7715324,
+  "vocab_hits_single_plus_plural": {
+    "polynomial_s": 0,
+    "derivative_s": 52,
+    "electron_s": 850,
+    "isotope_s": 138,
+    "atom_s": 1746,
+    "equation_s": 585,
+    "molecule_s": 1010,
+    "differential": 23
+  },
+  "overlap_note": "`themes/` 底下的 7 個主題資料夾設計成**兩兩互不重疊**（101 篇 Pool A 來源各自剛好歸屬 1 個主題）。因此您可以：\n- **單獨拿某一個主題**去用；或\n- **把 `themes/` 底下所有主題一起用**（`glob('themes/*/*.txt')`），這樣會得到**恰好一份完整 Pool A（101 篇、6,324,275 詞，每篇只出現一次）**，絕不重複！\n但是請不要把 `themes/` 又拿去跟 `sets/full_*`、`sets/primary_*` 等全量／學段包疊加，因為它們是同一批 Pool A 文章。",
+  "files": [
+    {
+      "name": "G11_pg14474_The_Chemical_History_of_a_Candle.txt",
+      "bytes": 158405,
+      "words": 29814,
+      "sha256": "976efe8985e70fa6c85965f62ca3063c41785f6f4e3dc6590773da581d5b531d",
+      "source_files": 1
+    },
+    {
+      "name": "G11_pg26908_Conversations_on_Chemistry_V_1_2.txt",
+      "bytes": 777415,
+      "words": 133034,
+      "sha256": "bbceb606ade0e4aecea9a4a025c913db3f00332355a5dbed02a58834e55f094e",
+      "source_files": 1
+    },
+    {
+      "name": "G11_pg52921_Science_for_the_School_and_Family_Part_I_Natural.txt",
+      "bytes": 572239,
+      "words": 104174,
+      "sha256": "89223dc7319e2661e1644695e9f6dfd4fcfbca7ca56c17fa665f022107d6677a",
+      "source_files": 1
+    },
+    {
+      "name": "G11_pg63372_Einstein_s_Theories_of_Relativity_and_Gravitatio.txt",
+      "bytes": 533123,
+      "words": 91752,
+      "sha256": "a011c6acf1b482bb797c69052e94f72e242c800fb85488b43e150501ded39ca6",
+      "source_files": 1
+    },
+    {
+      "name": "G11_pg70708_The_atom_and_the_Bohr_theory_of_its_structure_an.txt",
+      "bytes": 330249,
+      "words": 54946,
+      "sha256": "4a0165d13e4d4acbb228c13461fdb21aa07570d31e4f2755eb2d2f176be66ca1",
+      "source_files": 1
+    },
+    {
+      "name": "G12_pg15207_The_New_Physics_and_Its_Evolution.txt",
+      "bytes": 468365,
+      "words": 77277,
+      "sha256": "5051028bb4630637ad5d079017ac042dc135f6b5a68dbb48ba6073e49f8d8435",
+      "source_files": 1
+    },
+    {
+      "name": "G12_pg17149_Creative_Chemistry_Descriptive_of_Recent_Achieve.txt",
+      "bytes": 496612,
+      "words": 86035,
+      "sha256": "66d501d0f2ce393075b93f9f74b5d757712c9118ad21a3b6f653b5727b3af6c9",
+      "source_files": 1
+    },
+    {
+      "name": "G12_pg20848_An_Elementary_Study_of_Chemistry.txt",
+      "bytes": 666068,
+      "words": 109699,
+      "sha256": "9cdf0a74070ee4b1290ebd1c0e02eb18019bb0fe35df26422cf73341c4ce48c4",
+      "source_files": 1
+    },
+    {
+      "name": "G12_pg49036_Atoms_in_Agriculture_Applications_of_Nuclear_Sci.txt",
+      "bytes": 39969,
+      "words": 6292,
+      "sha256": "5aa664a0d8f36dd9f7b95fc8aada352301439f18e5cf71149ca2e4c8f7717a5b",
+      "source_files": 1
+    },
+    {
+      "name": "G12_pg49070_Nuclear_Clocks.txt",
+      "bytes": 85452,
+      "words": 13741,
+      "sha256": "c9fe9240ac5a4705f7cc7513dd68ab077726c26d7a823a1e979aa6fee30b1145",
+      "source_files": 1
+    },
+    {
+      "name": "G12_pg49334_Radioisotopes_and_Life_Processes_Revised.txt",
+      "bytes": 83166,
+      "words": 13288,
+      "sha256": "89b61c8947b6bed7b6b2384935353cc8d116872133f87a128134acb706658b66",
+      "source_files": 1
+    },
+    {
+      "name": "G12_pg49377_Radioisotopes_in_Medicine.txt",
+      "bytes": 80287,
+      "words": 12669,
+      "sha256": "8805b02410ee811cb8db9dca35671e9ea79e014bca67d21a20ca4f044fe740a5",
+      "source_files": 1
+    },
+    {
+      "name": "G12_pg51326_The_Principles_of_Chemistry_Volume_I.txt",
+      "bytes": 2143790,
+      "words": 352574,
+      "sha256": "338721950ad28ff8c7e38473aa4dacdad95384864c1779e8ad9dd2fd0e8b4507",
+      "source_files": 1
+    },
+    {
+      "name": "G12_pg55738_The_Genetic_Effects_of_Radiation.txt",
+      "bytes": 86091,
+      "words": 14033,
+      "sha256": "4179814e4f3c08c581482c49f62dffb703ab6fc5aa345265cf3dacab4782b900",
+      "source_files": 1
+    },
+    {
+      "name": "G12_pg64693_Radio_Activity.txt",
+      "bytes": 1101423,
+      "words": 183650,
+      "sha256": "e628bf62b5a4ae9e283f6e5a0565e2883ab4e568299698d04a67d35dfec64ee3",
+      "source_files": 1
+    },
+    {
+      "name": "G12_pg66268_The_Atom_and_the_Ocean.txt",
+      "bytes": 92670,
+      "words": 14088,
+      "sha256": "92ecad50fc179ea5078dadbc45200b378bd795de3f58183c8cfb3a757c606256",
+      "source_files": 1
+    }
+  ]
+}

@@ -1,0 +1,159 @@
+{
+  "pack_id": "theme_07_cc_by_modern_writing",
+  "title": "CC BY 現代英文寫作教材 / Modern CC BY English Composition",
+  "pool_a_eligible": true,
+  "part_of_pool_a": true,
+  "format": "txt",
+  "glob_txt": "themes/07_cc_by_modern_writing/*.txt",
+  "allowed_licenses_only": [
+    "CC BY 3.0",
+    "CC BY 4.0",
+    "Public Domain"
+  ],
+  "license_source_file_counts": {
+    "CC BY 3.0": 13,
+    "CC BY 4.0": 4
+  },
+  "grade_source_file_counts": {
+    "G09": 9,
+    "G10": 4,
+    "G11": 2,
+    "G12": 2
+  },
+  "txt_files": 17,
+  "source_documents": 17,
+  "total_words": 34772,
+  "total_bytes": 202472,
+  "vocab_hits_single_plus_plural": {
+    "polynomial_s": 0,
+    "derivative_s": 0,
+    "electron_s": 0,
+    "isotope_s": 0,
+    "atom_s": 0,
+    "equation_s": 0,
+    "molecule_s": 0,
+    "differential": 0
+  },
+  "overlap_note": "`themes/` 底下的 7 個主題資料夾設計成**兩兩互不重疊**（101 篇 Pool A 來源各自剛好歸屬 1 個主題）。因此您可以：\n- **單獨拿某一個主題**去用；或\n- **把 `themes/` 底下所有主題一起用**（`glob('themes/*/*.txt')`），這樣會得到**恰好一份完整 Pool A（101 篇、6,324,275 詞，每篇只出現一次）**，絕不重複！\n但是請不要把 `themes/` 又拿去跟 `sets/full_*`、`sets/primary_*` 等全量／學段包疊加，因為它們是同一批 Pool A 文章。",
+  "files": [
+    {
+      "name": "G09_ohsu_course94_ccby3_unit1.txt",
+      "bytes": 10499,
+      "words": 1854,
+      "sha256": "72d17c4f73339ce8dc18ad0bdb77f5a54ae0bbd49f6c52cc8c2b9ad4a43a5d7d",
+      "source_files": 1
+    },
+    {
+      "name": "G09_ohsu_course94_ccby3_unit2.txt",
+      "bytes": 13539,
+      "words": 2331,
+      "sha256": "24af362894add50c3cfedb0b6f372409eec871942835bb78bdcf9bd3a9aa313e",
+      "source_files": 1
+    },
+    {
+      "name": "G09_ohsu_course94_ccby3_unit3.txt",
+      "bytes": 11057,
+      "words": 1850,
+      "sha256": "42f439e30c27c71418661b87e0757fd8fd5c42b55f9366fb0b3a6c9c946d9069",
+      "source_files": 1
+    },
+    {
+      "name": "G09_ohsu_course94_ccby3_unit4.txt",
+      "bytes": 12902,
+      "words": 2176,
+      "sha256": "85058dda3c2bd76f445793d0f2b77d972f6c5df0d6f395b90a6bf6aac6421835",
+      "source_files": 1
+    },
+    {
+      "name": "G09_ohsu_course94_ccby3_unit5.txt",
+      "bytes": 12038,
+      "words": 2021,
+      "sha256": "9aadd1d74d2024929c0a6fc44bfcfa4b0a0627f4b907abfcc9f2099b1941a0f8",
+      "source_files": 1
+    },
+    {
+      "name": "G09_ohsu_course94_ccby3_unit6.txt",
+      "bytes": 10780,
+      "words": 1906,
+      "sha256": "80f95d776014091a8d0660ae7c325ae2bedf4bb193781110f9e35166e9e6eb4d",
+      "source_files": 1
+    },
+    {
+      "name": "G09_ohsu_course94_ccby3_unit7.txt",
+      "bytes": 10340,
+      "words": 1813,
+      "sha256": "edbb2e868a5f840d1e542b3f8b00cf2c583a0b4baff8435dcc5aa270d0c9d0dc",
+      "source_files": 1
+    },
+    {
+      "name": "G09_ohsu_course94_ccby3_unit8.txt",
+      "bytes": 10107,
+      "words": 1687,
+      "sha256": "996cf11ec54f4e318721a57f3714bab1945d83eb141b2ea55ffe668538b1200e",
+      "source_files": 1
+    },
+    {
+      "name": "G09_ohsu_course95_ccby3_unit1.txt",
+      "bytes": 6270,
+      "words": 1039,
+      "sha256": "b314a8ce3a4b331a9cbad3aedcfc3dad9b08bb0085a65943543283bcf2875d40",
+      "source_files": 1
+    },
+    {
+      "name": "G10_ohsu_course93_ccby3_unit1.txt",
+      "bytes": 11529,
+      "words": 1948,
+      "sha256": "443fb8d4ae8573c2fa0f95620d6c532de4f4003e08a46ceadf6ea9207d2f78ad",
+      "source_files": 1
+    },
+    {
+      "name": "G10_ohsu_course93_ccby3_unit2.txt",
+      "bytes": 11457,
+      "words": 1990,
+      "sha256": "09b4f73f5cf28af22654a17a01e8de8773b8e267afd509f12508992d353450a3",
+      "source_files": 1
+    },
+    {
+      "name": "G10_ohsu_course93_ccby3_unit3.txt",
+      "bytes": 22213,
+      "words": 3822,
+      "sha256": "00754d2bef01a2267db4302757c0da9b92df845f69d9344d2b0378c15faecac6",
+      "source_files": 1
+    },
+    {
+      "name": "G10_ohsu_course93_ccby3_unit4.txt",
+      "bytes": 11010,
+      "words": 1950,
+      "sha256": "78cc2ee33e423bbc2eb68c842334da3614dc88e36b8e214fcaafbf4709b42813",
+      "source_files": 1
+    },
+    {
+      "name": "G11_lumen_ccby4_composition_part1.txt",
+      "bytes": 9502,
+      "words": 1615,
+      "sha256": "d3b1c9931e7ba4d8e4abfe59c381631d174f36384c9482e45a51a6bfc24a6f68",
+      "source_files": 1
+    },
+    {
+      "name": "G11_lumen_ccby4_composition_part2.txt",
+      "bytes": 11795,
+      "words": 2025,
+      "sha256": "894a5ade7abb7e671ebab62275c25b9d5cf6f3d667382a024d69e3aa51dfa771",
+      "source_files": 1
+    },
+    {
+      "name": "G12_lumen_ccby4_composition_part1.txt",
+      "bytes": 11989,
+      "words": 2006,
+      "sha256": "2375a613c91cdc7c39f5e0f9566f593e6bd9a0399dfeeab790802696d6bf1ebd",
+      "source_files": 1
+    },
+    {
+      "name": "G12_lumen_ccby4_composition_part2.txt",
+      "bytes": 15445,
+      "words": 2739,
+      "sha256": "a5dc1bb06d87764c7b11002cb843f49a1486af950425dad3a1a2b521e0c280c8",
+      "source_files": 1
+    }
+  ]
+}

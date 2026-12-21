@@ -1,6 +1,7 @@
 ///|
-/// 第五輪完整預訓練 runner（lm/train）：lm/data/en_k8.txt.gz（80 書、77MB
-/// 解壓）→ BPE 8192 → lm5_pretrain（Ssm5 × L 層殘差堆疊 × 槽庫 ×
+/// 第五輪完整預訓練 runner（lm/train）：lm/data/pool_a/（第六輪起，101 檔 36.5MB；
+/// 此處載 train split 93 檔，val 8 檔待 P3 接 lm5_val 語料參數）→ BPE 8192 →
+/// lm5_pretrain（Ssm5 × L 層殘差堆疊 × 槽庫 ×
 /// StateDyn 教師）→ 驗證 NLL（三模式）→ Ssm5 解碼取樣 → <think> 閉環 →
 /// 推理期線上 NG（@fep.e_sypack）→ eDSL 見證。
 /// 用法：moon run lm/train --release --target native
@@ -57,14 +58,19 @@ async fn main {
     return
   }
   let t_load0 = @env.now()
-  let corpus0 = @corpus.load_gzip_text("lm/data/en_k8.txt.gz")
-  let corpus = corpus0 +
-    "\n\n" +
-    @corpus.load_gzip_text("lm/data/supp_pd_science.txt.gz")
+  // 第六輪（2026-12-21）：pool_a manifest → train split（93 檔，檔序=manifest 序，
+  // 確定性）；val 8 檔記錄於 split 檔，待 P3 接入 lm5_val（改語料參數）。
+  let paths_all = @corpus.read_list("lm/data/pool_a_manifest.txt")
+  let splits = @corpus.read_list("lm/data/pool_a_split.txt")
+  let paths = @corpus.filter_split(paths_all, splits, "train")
+  let corpus = @corpus.load_texts("lm/data/pool_a", paths)
   let t_load1 = @env.now()
-  println("@@CORPUS chars=\{corpus.char_length()} load_ms=\{t_load1 - t_load0}")
+  println(
+    "@@CORPUS files=\{paths.length()}/\{paths_all.length()} chars=\{corpus.char_length()} load_ms=\{t_load1 - t_load0}",
+  )
   let arena = @markov.arena_new(1 << 22)
-  // n_tokens=2,000,000：train 1.6M；語料 77MB 中約 4.7M chars 入訓
+  // n_tokens=2,000,000：樣本上限（v5 口徑，PRETRAIN-lllsd.md §4）；
+  // pool_a 全量 ~36.5MB，實測 T 與 E 於 P1/P3 定案後再調。
   let cfg = v5_cfg(2000000, 2, 16, 0.05)
   let t0 = @env.now()
   let m = @lm.lm5_pretrain(corpus, cfg, arena)

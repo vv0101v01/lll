@@ -1,0 +1,571 @@
+{
+  "project": "Pool A G01–G12 & Friends — 多格式多主題即插即用英文語料集",
+  "repo_url": "https://github.com/vv0101v01/lllsd",
+  "branch": "main",
+  "raw_base_url": "https://raw.githubusercontent.com/vv0101v01/lllsd/main",
+  "readme": "README.md",
+  "license_notice": "LICENSE_NOTICE.md",
+  "pool_a_policy": {
+    "pool_a_allowed_licenses_only": [
+      "Public Domain",
+      "CC BY 3.0",
+      "CC BY 4.0"
+    ],
+    "nc_allowed_in_pool_a": false,
+    "sa_allowed_in_pool_a": false,
+    "nd_allowed_in_pool_a": false,
+    "all_rights_reserved_allowed_in_pool_a": false,
+    "preserves_original_case": true,
+    "contains_unk_tokens": false,
+    "source_pool_a_unique_documents": 101,
+    "source_pool_a_total_words": 6324275,
+    "source_pool_a_total_bytes": 36495192,
+    "source_pool_a_license_file_counts": {
+      "Public Domain": 84,
+      "CC BY 3.0": 13,
+      "CC BY 4.0": 4
+    },
+    "excluded_from_pool_a": [
+      "CKLA Readers (CC BY-NC-SA 3.0/4.0 & 6 All Rights Reserved PDFs)",
+      "CKLA Anthologies (CC BY-NC-SA 3.0)",
+      "Utah OER Science (CC BY-NC 3.0)",
+      "en_k8 (contains unvetted third-party NC material)",
+      "OpenStax (CC BY-NC-SA 4.0 and explicit anti-AI-training terms)",
+      "Simple Wikipedia / Wikibooks (CC BY-SA 4.0 - isolated in extras zip only)",
+      "Darwin PG #1228 and Huygens PG #14725 (reserved as pure-PD baseline; in separate reference zip only)"
+    ]
+  },
+  "usage_rule_anti_duplication": "pool_a_packs 與 theme_packs 是同一批 101 篇 Pool A 來源的不同切法/包裝。請選一套用，或自由混合 theme_packs（theme_packs 彼此不重疊）。不要把多個 pool_a_packs 疊加訓練。extras_not_in_pool_a 下的 ZIP 是刻意隔離的非 Pool A 資料，預設不要解壓混入 Pool A。",
+  "pool_a_packs": [
+    {
+      "pack_id": "full_graded",
+      "title": "全量 Pool A G01–G12 分年級版（12 個 .txt）",
+      "path": "sets/full_graded",
+      "format": "txt",
+      "glob": "sets/full_graded/*.txt",
+      "raw_base_url": "https://raw.githubusercontent.com/vv0101v01/lllsd/main/sets/full_graded/",
+      "pool_a_eligible": true,
+      "licenses_allowed_only": [
+        "Public Domain",
+        "CC BY 3.0",
+        "CC BY 4.0"
+      ],
+      "license_source_file_counts": {
+        "CC BY 3.0": 13,
+        "CC BY 4.0": 4,
+        "Public Domain": 84
+      },
+      "source_documents": 101,
+      "total_words": 6324275,
+      "total_bytes": 36495281,
+      "best_for": "想要整套 G01–G12 又能按年級彈性採樣",
+      "grades": "G01–G12（PD+CC BY）",
+      "overlap_group": "part_of_pool_a_alternatives",
+      "manifest_json": "sets/full_graded/manifest.json",
+      "attributions_md": "sets/full_graded/ATTRIBUTIONS.md",
+      "txt_files": 12
+    },
+    {
+      "pack_id": "full_single_file",
+      "title": "全量 Pool A G01–G12 單一合併檔版（1 個 input.txt）",
+      "path": "sets/full_single_file",
+      "format": "txt",
+      "glob": "sets/full_single_file/*.txt",
+      "raw_base_url": "https://raw.githubusercontent.com/vv0101v01/lllsd/main/sets/full_single_file/",
+      "pool_a_eligible": true,
+      "licenses_allowed_only": [
+        "Public Domain",
+        "CC BY 3.0",
+        "CC BY 4.0"
+      ],
+      "license_source_file_counts": {
+        "CC BY 3.0": 13,
+        "CC BY 4.0": 4,
+        "Public Domain": 84
+      },
+      "source_documents": 101,
+      "total_words": 6324275,
+      "total_bytes": 36495292,
+      "best_for": "nanoGPT 等只要單一 `input.txt` 的專案（免拼檔）",
+      "grades": "G01–G12（PD+CC BY）",
+      "overlap_group": "part_of_pool_a_alternatives",
+      "manifest_json": "sets/full_single_file/manifest.json",
+      "attributions_md": "sets/full_single_file/ATTRIBUTIONS.md",
+      "txt_files": 1
+    },
+    {
+      "pack_id": "full_documents",
+      "title": "全量 Pool A G01–G12 獨立單篇原檔版（101 個 .txt）",
+      "path": "sets/full_documents",
+      "format": "txt",
+      "glob": "sets/full_documents/*.txt",
+      "raw_base_url": "https://raw.githubusercontent.com/vv0101v01/lllsd/main/sets/full_documents/",
+      "pool_a_eligible": true,
+      "licenses_allowed_only": [
+        "Public Domain",
+        "CC BY 3.0",
+        "CC BY 4.0"
+      ],
+      "license_source_file_counts": {
+        "CC BY 3.0": 13,
+        "CC BY 4.0": 4,
+        "Public Domain": 84
+      },
+      "source_documents": 101,
+      "total_words": 6324275,
+      "total_bytes": 36495192,
+      "best_for": "想文件級 shuffle／自切 train/val／用 HF text 載入器",
+      "grades": "G01–G12（PD+CC BY）",
+      "overlap_group": "part_of_pool_a_alternatives",
+      "manifest_json": "sets/full_documents/manifest.json",
+      "attributions_md": "sets/full_documents/ATTRIBUTIONS.md",
+      "txt_files": 101
+    },
+    {
+      "pack_id": "full_jsonl_chunks",
+      "title": "全量 G01–G12 JSONL 串流版（約 2,000 字元無重疊段落塊）",
+      "path": "sets/full_jsonl_chunks",
+      "format": "jsonl",
+      "glob": "sets/full_jsonl_chunks/*.jsonl",
+      "raw_base_url": "https://raw.githubusercontent.com/vv0101v01/lllsd/main/sets/full_jsonl_chunks/",
+      "pool_a_eligible": true,
+      "licenses_allowed_only": [
+        "Public Domain",
+        "CC BY 3.0",
+        "CC BY 4.0"
+      ],
+      "license_source_file_counts": {
+        "CC BY 3.0": 13,
+        "CC BY 4.0": 4,
+        "Public Domain": 84
+      },
+      "source_documents": 101,
+      "total_words": 6324275,
+      "total_bytes": 40180512,
+      "best_for": "Hugging Face `datasets` (`load_dataset('json', ...)`)／要逐筆帶 license 與來源",
+      "grades": "G01–G12（PD+CC BY）",
+      "overlap_group": "part_of_pool_a_alternatives",
+      "manifest_json": "sets/full_jsonl_chunks/manifest.json",
+      "attributions_md": "sets/full_jsonl_chunks/ATTRIBUTIONS.md",
+      "jsonl_files": 11,
+      "total_records": 20045
+    },
+    {
+      "pack_id": "primary_g01_g06",
+      "title": "小學段套裝（G01–G06，小一至小六）",
+      "path": "sets/primary_g01_g06",
+      "format": "txt",
+      "glob": "sets/primary_g01_g06/*.txt",
+      "raw_base_url": "https://raw.githubusercontent.com/vv0101v01/lllsd/main/sets/primary_g01_g06/",
+      "pool_a_eligible": true,
+      "licenses_allowed_only": [
+        "Public Domain",
+        "CC BY 3.0",
+        "CC BY 4.0"
+      ],
+      "license_source_file_counts": {
+        "Public Domain": 26
+      },
+      "source_documents": 26,
+      "total_words": 1572205,
+      "total_bytes": 8753349,
+      "best_for": "淺白故事、分級讀本、自然常識與短句對話，句子簡單",
+      "grades": "G01–G06",
+      "overlap_group": "part_of_pool_a_alternatives",
+      "manifest_json": "sets/primary_g01_g06/manifest.json",
+      "attributions_md": "sets/primary_g01_g06/ATTRIBUTIONS.md",
+      "txt_files": 6
+    },
+    {
+      "pack_id": "junior_secondary_g07_g09",
+      "title": "國中段套裝（G07–G09，國一至國三）",
+      "path": "sets/junior_secondary_g07_g09",
+      "format": "txt",
+      "glob": "sets/junior_secondary_g07_g09/*.txt",
+      "raw_base_url": "https://raw.githubusercontent.com/vv0101v01/lllsd/main/sets/junior_secondary_g07_g09/",
+      "pool_a_eligible": true,
+      "licenses_allowed_only": [
+        "Public Domain",
+        "CC BY 3.0",
+        "CC BY 4.0"
+      ],
+      "license_source_file_counts": {
+        "CC BY 3.0": 9,
+        "Public Domain": 17
+      },
+      "source_documents": 26,
+      "total_words": 991520,
+      "total_bytes": 5689456,
+      "best_for": "入門代數、文法作文、自然觀察＋OHSU CC BY 3.0 英語 9B/9A",
+      "grades": "G07–G09",
+      "overlap_group": "part_of_pool_a_alternatives",
+      "manifest_json": "sets/junior_secondary_g07_g09/manifest.json",
+      "attributions_md": "sets/junior_secondary_g07_g09/ATTRIBUTIONS.md",
+      "txt_files": 3
+    },
+    {
+      "pack_id": "senior_secondary_g10_g12",
+      "title": "高中段套裝（G10–G12，高一至高三）",
+      "path": "sets/senior_secondary_g10_g12",
+      "format": "txt",
+      "glob": "sets/senior_secondary_g10_g12/*.txt",
+      "raw_base_url": "https://raw.githubusercontent.com/vv0101v01/lllsd/main/sets/senior_secondary_g10_g12/",
+      "pool_a_eligible": true,
+      "licenses_allowed_only": [
+        "Public Domain",
+        "CC BY 3.0",
+        "CC BY 4.0"
+      ],
+      "license_source_file_counts": {
+        "CC BY 3.0": 4,
+        "CC BY 4.0": 4,
+        "Public Domain": 41
+      },
+      "source_documents": 49,
+      "total_words": 3760550,
+      "total_bytes": 22052476,
+      "best_for": "數理／化學／原子同位素學術英文與進階寫作（7 個缺口詞根主力段）",
+      "grades": "G10–G12",
+      "overlap_group": "part_of_pool_a_alternatives",
+      "manifest_json": "sets/senior_secondary_g10_g12/manifest.json",
+      "attributions_md": "sets/senior_secondary_g10_g12/ATTRIBUTIONS.md",
+      "txt_files": 3
+    },
+    {
+      "pack_id": "public_domain_only",
+      "title": "純 Public Domain 公版專用套裝（零 CC 署名義務）",
+      "path": "sets/public_domain_only",
+      "format": "txt",
+      "glob": "sets/public_domain_only/*.txt",
+      "raw_base_url": "https://raw.githubusercontent.com/vv0101v01/lllsd/main/sets/public_domain_only/",
+      "pool_a_eligible": true,
+      "licenses_allowed_only": [
+        "Public Domain",
+        "CC BY 3.0",
+        "CC BY 4.0"
+      ],
+      "license_source_file_counts": {
+        "Public Domain": 84
+      },
+      "source_documents": 84,
+      "total_words": 6289503,
+      "total_bytes": 36292792,
+      "best_for": "法務只准用 PD、不想履行 CC BY 署名義務的專案",
+      "grades": "G01–G12（全 PD）",
+      "overlap_group": "part_of_pool_a_alternatives",
+      "manifest_json": "sets/public_domain_only/manifest.json",
+      "attributions_md": "sets/public_domain_only/ATTRIBUTIONS.md",
+      "txt_files": 12
+    },
+    {
+      "pack_id": "cc_by_modern_english",
+      "title": "純 CC BY 現代英文寫作教材套裝（17 個 CC BY 檔）",
+      "path": "sets/cc_by_modern_english",
+      "format": "txt",
+      "glob": "sets/cc_by_modern_english/*.txt",
+      "raw_base_url": "https://raw.githubusercontent.com/vv0101v01/lllsd/main/sets/cc_by_modern_english/",
+      "pool_a_eligible": true,
+      "licenses_allowed_only": [
+        "Public Domain",
+        "CC BY 3.0",
+        "CC BY 4.0"
+      ],
+      "license_source_file_counts": {
+        "CC BY 3.0": 13,
+        "CC BY 4.0": 4
+      },
+      "source_documents": 17,
+      "total_words": 34772,
+      "total_bytes": 202472,
+      "best_for": "只要 21 世紀現代英文寫作與文法教學、不要 19 世紀古書口吻",
+      "grades": "G09–G12（CC BY）",
+      "overlap_group": "part_of_pool_a_alternatives",
+      "manifest_json": "sets/cc_by_modern_english/manifest.json",
+      "attributions_md": "sets/cc_by_modern_english/ATTRIBUTIONS.md",
+      "txt_files": 17
+    }
+  ],
+  "theme_packs": [
+    {
+      "pack_id": "theme_01_graded_readers_and_stories",
+      "theme_dir": "01_graded_readers_and_stories",
+      "title": "分級讀本與短篇故事 / Graded Readers & Stories",
+      "description": "McGuffey 入門至第六讀本、圖解入門讀本 Orbis Pictus、短篇韻文散文、對話短句書與著名故事改寫。",
+      "path": "themes/01_graded_readers_and_stories",
+      "format": "txt",
+      "glob": "themes/01_graded_readers_and_stories/*.txt",
+      "raw_base_url": "https://raw.githubusercontent.com/vv0101v01/lllsd/main/themes/01_graded_readers_and_stories/",
+      "pool_a_eligible": true,
+      "licenses_allowed_only": [
+        "Public Domain",
+        "CC BY 3.0",
+        "CC BY 4.0"
+      ],
+      "license_source_file_counts": {
+        "Public Domain": 13
+      },
+      "txt_files": 13,
+      "total_words": 564992,
+      "total_bytes": 3101280,
+      "vocab_hits_single_plus_plural": {
+        "polynomial_s": 0,
+        "derivative_s": 2,
+        "electron_s": 0,
+        "isotope_s": 0,
+        "atom_s": 2,
+        "equation_s": 0,
+        "molecule_s": 0,
+        "differential": 0
+      },
+      "overlap_group": "themes_partition_each_source_once",
+      "manifest_json": "themes/01_graded_readers_and_stories/manifest.json",
+      "attributions_md": "themes/01_graded_readers_and_stories/ATTRIBUTIONS.md"
+    },
+    {
+      "pack_id": "theme_02_nature_study_and_botany",
+      "theme_dir": "02_nature_study_and_botany",
+      "title": "自然觀察、動植物與兒童自然科學 / Nature Study & Elementary Science",
+      "description": "四季自然讀本（海邊與路旁 1–4 冊）、兒童自然之書、野花、樹木、植物學入門、動物研究指南、保育與自然觀察散文。",
+      "path": "themes/02_nature_study_and_botany",
+      "format": "txt",
+      "glob": "themes/02_nature_study_and_botany/*.txt",
+      "raw_base_url": "https://raw.githubusercontent.com/vv0101v01/lllsd/main/themes/02_nature_study_and_botany/",
+      "pool_a_eligible": true,
+      "licenses_allowed_only": [
+        "Public Domain",
+        "CC BY 3.0",
+        "CC BY 4.0"
+      ],
+      "license_source_file_counts": {
+        "Public Domain": 13
+      },
+      "txt_files": 13,
+      "total_words": 1050268,
+      "total_bytes": 5849586,
+      "vocab_hits_single_plus_plural": {
+        "polynomial_s": 0,
+        "derivative_s": 0,
+        "electron_s": 0,
+        "isotope_s": 0,
+        "atom_s": 9,
+        "equation_s": 1,
+        "molecule_s": 0,
+        "differential": 1
+      },
+      "overlap_group": "themes_partition_each_source_once",
+      "manifest_json": "themes/02_nature_study_and_botany/manifest.json",
+      "attributions_md": "themes/02_nature_study_and_botany/ATTRIBUTIONS.md"
+    },
+    {
+      "pack_id": "theme_03_qa_and_howto_handbooks",
+      "theme_dir": "03_qa_and_howto_handbooks",
+      "title": "日常問答與 How-To 實作手冊 / Q&A and How-To Handbooks",
+      "description": "問答百科（A Catechism of Familiar Things、The Reason Why）與 how-to 手冊（Enquire Within、Boy Scouts Handbook、Inventing for Boys），富含問答句型、祈使句與步驟說明。",
+      "path": "themes/03_qa_and_howto_handbooks",
+      "format": "txt",
+      "glob": "themes/03_qa_and_howto_handbooks/*.txt",
+      "raw_base_url": "https://raw.githubusercontent.com/vv0101v01/lllsd/main/themes/03_qa_and_howto_handbooks/",
+      "pool_a_eligible": true,
+      "licenses_allowed_only": [
+        "Public Domain",
+        "CC BY 3.0",
+        "CC BY 4.0"
+      ],
+      "license_source_file_counts": {
+        "Public Domain": 5
+      },
+      "txt_files": 5,
+      "total_words": 600481,
+      "total_bytes": 3410107,
+      "vocab_hits_single_plus_plural": {
+        "polynomial_s": 0,
+        "derivative_s": 7,
+        "electron_s": 1,
+        "isotope_s": 0,
+        "atom_s": 54,
+        "equation_s": 0,
+        "molecule_s": 4,
+        "differential": 1
+      },
+      "overlap_group": "themes_partition_each_source_once",
+      "manifest_json": "themes/03_qa_and_howto_handbooks/manifest.json",
+      "attributions_md": "themes/03_qa_and_howto_handbooks/ATTRIBUTIONS.md"
+    },
+    {
+      "pack_id": "theme_04_grammar_rhetoric_and_writing",
+      "theme_dir": "04_grammar_rhetoric_and_writing",
+      "title": "英文文法、修辭與寫作手冊 / Grammar, Rhetoric & Composition",
+      "description": "各級英文文法、正字法與閱讀問答、大寫與標點規則、作文與修辭手冊、實用商業英文、演說與寫作指南。",
+      "path": "themes/04_grammar_rhetoric_and_writing",
+      "format": "txt",
+      "glob": "themes/04_grammar_rhetoric_and_writing/*.txt",
+      "raw_base_url": "https://raw.githubusercontent.com/vv0101v01/lllsd/main/themes/04_grammar_rhetoric_and_writing/",
+      "pool_a_eligible": true,
+      "licenses_allowed_only": [
+        "Public Domain",
+        "CC BY 3.0",
+        "CC BY 4.0"
+      ],
+      "license_source_file_counts": {
+        "Public Domain": 25
+      },
+      "txt_files": 25,
+      "total_words": 2373364,
+      "total_bytes": 13819196,
+      "vocab_hits_single_plus_plural": {
+        "polynomial_s": 0,
+        "derivative_s": 175,
+        "electron_s": 0,
+        "isotope_s": 0,
+        "atom_s": 8,
+        "equation_s": 17,
+        "molecule_s": 8,
+        "differential": 2
+      },
+      "overlap_group": "themes_partition_each_source_once",
+      "manifest_json": "themes/04_grammar_rhetoric_and_writing/manifest.json",
+      "attributions_md": "themes/04_grammar_rhetoric_and_writing/ATTRIBUTIONS.md"
+    },
+    {
+      "pack_id": "theme_05_math_algebra_and_calculus",
+      "theme_dir": "05_math_algebra_and_calculus",
+      "title": "數學：代數、方程式與微積分 / Mathematics, Algebra & Calculus",
+      "description": "初等代數（含由公版 PDF 抽取的代數書）、代數複習、方程式論、平面三角、Fourier 級數、微積分與純數學經典。",
+      "path": "themes/05_math_algebra_and_calculus",
+      "format": "txt",
+      "glob": "themes/05_math_algebra_and_calculus/*.txt",
+      "raw_base_url": "https://raw.githubusercontent.com/vv0101v01/lllsd/main/themes/05_math_algebra_and_calculus/",
+      "pool_a_eligible": true,
+      "licenses_allowed_only": [
+        "Public Domain",
+        "CC BY 3.0",
+        "CC BY 4.0"
+      ],
+      "license_source_file_counts": {
+        "Public Domain": 12
+      },
+      "txt_files": 12,
+      "total_words": 403332,
+      "total_bytes": 2397227,
+      "vocab_hits_single_plus_plural": {
+        "polynomial_s": 184,
+        "derivative_s": 231,
+        "electron_s": 0,
+        "isotope_s": 0,
+        "atom_s": 2,
+        "equation_s": 2002,
+        "molecule_s": 4,
+        "differential": 337
+      },
+      "overlap_group": "themes_partition_each_source_once",
+      "manifest_json": "themes/05_math_algebra_and_calculus/manifest.json",
+      "attributions_md": "themes/05_math_algebra_and_calculus/ATTRIBUTIONS.md"
+    },
+    {
+      "pack_id": "theme_06_chemistry_physics_and_atomic_science",
+      "theme_dir": "06_chemistry_physics_and_atomic_science",
+      "title": "化學、物理、原子與同位素 / Chemistry, Physics & Atomic Science",
+      "description": "化學入門與原理、化學對話錄、蠟燭的化學史、自然哲學、相對論、波耳原子模型、新物理學，以及放射性、同位素與核能科普公版書。",
+      "path": "themes/06_chemistry_physics_and_atomic_science",
+      "format": "txt",
+      "glob": "themes/06_chemistry_physics_and_atomic_science/*.txt",
+      "raw_base_url": "https://raw.githubusercontent.com/vv0101v01/lllsd/main/themes/06_chemistry_physics_and_atomic_science/",
+      "pool_a_eligible": true,
+      "licenses_allowed_only": [
+        "Public Domain",
+        "CC BY 3.0",
+        "CC BY 4.0"
+      ],
+      "license_source_file_counts": {
+        "Public Domain": 16
+      },
+      "txt_files": 16,
+      "total_words": 1297066,
+      "total_bytes": 7715324,
+      "vocab_hits_single_plus_plural": {
+        "polynomial_s": 0,
+        "derivative_s": 52,
+        "electron_s": 850,
+        "isotope_s": 138,
+        "atom_s": 1746,
+        "equation_s": 585,
+        "molecule_s": 1010,
+        "differential": 23
+      },
+      "overlap_group": "themes_partition_each_source_once",
+      "manifest_json": "themes/06_chemistry_physics_and_atomic_science/manifest.json",
+      "attributions_md": "themes/06_chemistry_physics_and_atomic_science/ATTRIBUTIONS.md"
+    },
+    {
+      "pack_id": "theme_07_cc_by_modern_writing",
+      "theme_dir": "07_cc_by_modern_writing",
+      "title": "CC BY 現代英文寫作教材 / Modern CC BY English Composition",
+      "description": "Open High School of Utah 英文 9B／9A／10B 課程教學頁（CC BY 3.0）與 Lumen／QuillBot 英文作文課程頁（CC BY 4.0，逐頁核實純 by/4.0）的 21 世紀現代英文教學散文。",
+      "path": "themes/07_cc_by_modern_writing",
+      "format": "txt",
+      "glob": "themes/07_cc_by_modern_writing/*.txt",
+      "raw_base_url": "https://raw.githubusercontent.com/vv0101v01/lllsd/main/themes/07_cc_by_modern_writing/",
+      "pool_a_eligible": true,
+      "licenses_allowed_only": [
+        "Public Domain",
+        "CC BY 3.0",
+        "CC BY 4.0"
+      ],
+      "license_source_file_counts": {
+        "CC BY 3.0": 13,
+        "CC BY 4.0": 4
+      },
+      "txt_files": 17,
+      "total_words": 34772,
+      "total_bytes": 202472,
+      "vocab_hits_single_plus_plural": {
+        "polynomial_s": 0,
+        "derivative_s": 0,
+        "electron_s": 0,
+        "isotope_s": 0,
+        "atom_s": 0,
+        "equation_s": 0,
+        "molecule_s": 0,
+        "differential": 0
+      },
+      "overlap_group": "themes_partition_each_source_once",
+      "manifest_json": "themes/07_cc_by_modern_writing/manifest.json",
+      "attributions_md": "themes/07_cc_by_modern_writing/ATTRIBUTIONS.md"
+    }
+  ],
+  "themes_partition_summary": {
+    "glob_all_themes_txt": "themes/*/*.txt",
+    "pairwise_non_overlapping": true,
+    "union_equals_pool_a_exactly_once": true,
+    "total_txt_files": 101,
+    "total_words": 6324275,
+    "all_licenses": [
+      "Public Domain",
+      "CC BY 3.0",
+      "CC BY 4.0"
+    ]
+  },
+  "isolated_archives_not_in_pool_a": [
+    {
+      "file": "extras_not_in_pool_a/baseline_pd_reference_NOT_IN_POOL_A.zip",
+      "pool_a_eligible": false,
+      "license": "Public Domain",
+      "words": 187644,
+      "sha256": "a8f1421a4089f31b8a4d55008521054a424bb111d7702c10827b354240c2fd35",
+      "bytes": 344154,
+      "description": "Darwin #1228 + Huygens #14725 pure-PD baseline texts (excluded from Pool A by design; not included in any Pool A pack)."
+    },
+    {
+      "file": "extras_not_in_pool_a/by_sa_optional_CC_BY-SA_4.0_pool_a_eligible_FALSE.zip",
+      "pool_a_eligible": false,
+      "license": "CC BY-SA 4.0",
+      "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "words": 199682,
+      "simplewiki_items": 69,
+      "wikibooks_items": 88,
+      "sha256": "09e725446814d7aa8c05f0555ca882b2d16cb1c40449cd6c7abbf57193bd6816",
+      "bytes": 531460,
+      "description": "Quarantined optional CC BY-SA 4.0 zip (never mixed into Pool A; includes manifest.json with revid/oldid permalinks and ATTRIBUTIONS.md)."
+    }
+  ]
+}

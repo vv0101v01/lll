@@ -13,7 +13,7 @@ DMA、雙緩衝；範疇3：15 高階 + 3 底層——scratch、查表、半存�
 範疇4：19 高階 + 3 底層——BSR、髒標記局部影響域擴散、zero-copy 視圖；
 範疇5：14 高階 + 5 底層——SRAM 暫存器駐留、算子融合、Tile、PIM、V128 排程），
 並從可執行計算中推論出定理與算法——所有定理皆有測試與定理報告支撐
-（`moon check --deny-warn` 0 警告、`moon test --target all` 349/349（debug+release；wasm-gc/js 347）、
+（`moon check --deny-warn` 0 警告、`moon test --target all` 375/375（debug+release；wasm-gc/js 372）、
 `moon run cmd/main` 168/168 全綠）。
 
 第二輪擴充（eDSL +8 高階 + 2 底層，分配至既有範疇、不另開範疇）：
@@ -54,7 +54,7 @@ DMA、雙緩衝；範疇3：15 高階 + 3 底層——scratch、查表、半存�
   c4 Monte Carlo z-score）——生成全程塌縮殘差 4.4e-16；
 - 預訓練管線 `lm_pretrain`：語料→正規化→預分詞→BPE→PPMI（C=64）→LCG 隨機投影 d=16→
   k-means H=16→軟門控 gate→計數→投影頭→驗證 NLL（unigram 4.112／計數 3.929／投影 3.965）；
-- 語料授權：`lm/data/en_k8.txt.gz` 含 CKLA 6–8 第三方版權讀本（**CC BY-NC-SA 4.0，非商業限制**），未過濾，不入版本庫；補充 `supp_pd_science.txt.gz` 為 Gutenberg 公版文本。
+- 語料授權（第六輪 2026-12-21 起）：`lm/data/pool_a/` **101 檔入庫**（全 ASCII；**PD 84 ＋ CC BY 13 ＋ CC BY-SA 4，無 NC、免費可商用**），目錄僅收語言檔，`MANIFEST.md`／`README.md` 元數據不入訓練；逐檔授權核實法見 lllsd `README.md`「授權與引用」。舊 `en_k8.txt.gz`（CKLA 第三方讀本 CC BY-NC-SA 非商業）已不入庫、不再讀取；`supp_pd_science.txt.gz`（Gutenberg 公版）保留僅供 gz I/O 測試。
 - 測試用文字 `sample_text.mbt`：30 句確定性生成器（僅測試／demo；修訂三版取代 12000 字元 fixture）；
   執行 `moon run lm/demo --release` 全程 2.8s（wasm）；26 項測試（T-lm-norm/bpe/emb/head/dec/pre）。
 
@@ -95,8 +95,11 @@ DMA、雙緩衝；範疇3：15 高階 + 3 底層——scratch、查表、半存�
   （`g=Eᵀ(p̄−t̄)`、`F=Eᵀ diag(p̄|topKf) E − mmᵀ + damp·I`）；
 - **增量 BPE 8192**（`lm/bpe_big.mbt`）：`bpe_word_freq`（串流計頻）＋`bpe_train_freq`（最大堆增量）＋
   `bpe_encode_prefix`（串流截斷）；與 v4 `bpe_train` 等價（T-lm-bpebig-1）；
-- **語料 I/O**（`lm/corpus/`）：`load_gzip_text`（async fs＋gzip＋utf8）；`lm/data/en_k8.txt.gz`
-  （80 本 Gutenberg、77.1MB 解壓、gzip 28.5MB）；`lm/train` executable runner；
+- **語料 I/O**（`lm/corpus/`）：`load_gzip_text`（async fs＋gzip＋utf8）、`load_text`（純文字）、
+  `read_list`（manifest/split 清單）、`filter_split`（train/val 篩選，純函數）、`load_texts`
+  （檔序=manifest 序串接，確定性）；`lm/data/pool_a/`（101 檔 36,495,192 B）＋
+  `pool_a_manifest.txt`（101 路徑，檔名序）＋ `pool_a_split.txt`（train 93／33.76MB，val 8／2.73MB，
+  逐 theme `sha256(rel)` 排序取前 `⌈n×0.05⌉` 入 val，2026-12-21 定案）；`lm/train` executable runner；
 - **第五輪實測**：Alice（demo5）：v4 逐位退化等價 3.475348065039075（L=1/K=0/ρ 固定）；
   L=2、K=16、w_slot=0.05 → 計數 NLL 3.4939、投影 3.6079、mean_rho=0.1275、ssm_res_mean=0.0309；
   `<think>` accept=2 backtracks=2 lp_gap=0；線上 NG 3 步 Δ=0.2853（cg_resid 1.9e-11）；
@@ -173,7 +176,7 @@ DMA、雙緩衝；範疇3：15 高階 + 3 底層——scratch、查表、半存�
 
 ```bash
 moon check --deny-warn   # 靜態檢查（0 errors / 0 warnings）
-moon test --target all   # 349 項測試（黑盒 + 白盒 × 4 目標，debug + release；wasm-gc/js 347）
+moon test --target all   # 375 項測試（黑盒 + 白盒 × 4 目標，debug + release；wasm-gc/js 372）
 moon run cmd/main   # 定理報告：168 項可執行定理逐條 PASS/FAIL
 moon run lm/train   # 預訓練已暫停 → 印出 @@PAUSED 與替代入口後退出
 moon fmt      # 格式化（統一 moonfmt 排版）
