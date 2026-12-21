@@ -24,7 +24,7 @@ test "T-lm-bpe-1 訓練：合併子詞展開一致＋rank/scores 表＋詞表大
   // 第六部份：基底為 256 位元組；詞表另含 18 個特殊 token（不可切分）；<unk> 排在最後
   assert_eq(csz, 256)
   let ns = @lm.special_tokens().length()
-  assert_eq(ns, 18)
+  assert_eq(ns, 31)
   assert_eq(@lm.bpe_vocab(b), csz + b.merges.length() + ns)
   assert_eq(@lm.bpe_unk(b), csz + b.merges.length() + ns)
 }

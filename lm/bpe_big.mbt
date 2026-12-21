@@ -18,145 +18,29 @@
 /// ================================================================
 
 ///|
-/// 串流掃描輔助：從迭代器補足待讀場（pend 尾端＝下一字元）。
-fn fill_pend(pend : Array[Char], it : Iter[Char], want : Int32) -> Unit {
-  while pend.length() < want {
-    match it.next() {
-      Some(c) => pend.push(c)
-      None => break
-    }
-  }
+/// 最大堆元素：(count, pair_key)。
+priv struct BigHeap {
+  a : Array[(Int32, Int64)]
 }
 
 ///|
-/// 以 pend 前綴（自尾端起算）比對特殊 token（最長優先）；回傳 (idx, len)。
-fn match_special_pend(
-  pend : Array[Char],
-  sts_chars : Array[Array[Char]],
-) -> (Int32, Int32) {
-  let n = pend.length()
-  let mut hit_idx = -1
-  let mut hit_len = 0
-  for t in 0..<sts_chars.length() {
-    let tc = sts_chars[t]
-    if tc.length() <= n && tc.length() > hit_len {
-      let mut ok = true
-      for j in 0..<tc.length() {
-        if pend[n - 1 - j] != tc[j] {
-          ok = false
-        }
-      }
-      if ok {
-        hit_idx = t
-        hit_len = tc.length()
-      }
-    }
-  }
-  (hit_idx, hit_len)
-}
-
-///|
-/// 串流預分詞＋計頻：與 normalizeText + preTokenize 等價（不保留 piece 陣列），
-/// 直接累加 piece 頻次。回傳 (頻次表, 計數的 piece 總數)。
-/// 記憶體：O(1) 掃描緩衝（不把語料展開成 Char 陣列；77MB 語料可跑）。
+/// 計頻：與 normalizeText + preTokenize 完全同一套切分（第七部份：去除重複的串流分詞器）。
+/// 回傳 (頻次表, piece 總數)。語料約 15MB 時整段展開為 piece 陣列即可。
 pub fn bpe_word_freq(
   corpus : String,
 ) -> (@hashmap.HashMap[String, Int32], Int32) {
   let (norm, _st) = normalizeText(corpus)
   let wf : @hashmap.HashMap[String, Int32] = @hashmap.HashMap([])
-  let it = norm.iter()
-  let pend : Array[Char] = []
-  let sb = StringBuilder()
-  let mut in_word = false
-  let mut total = 0
-  let sts = special_tokens()
-  let sts_chars = Array::makei(sts.length(), fn(i) { sts[i].to_array() })
-  let mut max_sp = 0
-  for tc in sts_chars {
-    if tc.length() > max_sp {
-      max_sp = tc.length()
-    }
-  }
-  fill_pend(pend, it, 1)
-  while pend.length() > 0 {
-    // 特殊 token（`<` 起頭；kMP 式前綴比對）
-    if pend[pend.length() - 1] == '<' && max_sp > 1 {
-      fill_pend(pend, it, max_sp)
-      let (hit_idx, hit_len) = match_special_pend(pend, sts_chars)
-      if hit_idx >= 0 {
-        for _ in 0..<hit_len {
-          let _ = pend.pop()
-        }
-        if in_word {
-          let k = sb.to_string()
-          sb.reset()
-          in_word = false
-          let c = match wf.get(k) {
-            Some(v) => v
-            None => 0
-          }
-          wf.set(k, c + 1)
-          total = total + 1
-        }
-        let k = sts[hit_idx]
-        let c = match wf.get(k) {
-          Some(v) => v
-          None => 0
-        }
-        wf.set(k, c + 1)
-        total = total + 1
-        fill_pend(pend, it, 1)
-        continue
-      }
-    }
-    let ch = match pend.pop() {
-      Some(c) => c
-      None => break
-    }
-    if is_word_char(ch.to_int()) {
-      sb.write_char(ch)
-      in_word = true
-    } else {
-      if in_word {
-        let k = sb.to_string()
-        sb.reset()
-        in_word = false
-        let c = match wf.get(k) {
-          Some(v) => v
-          None => 0
-        }
-        wf.set(k, c + 1)
-        total = total + 1
-      }
-      let one = StringBuilder()
-      one.write_char(ch)
-      let k = one.to_string()
-      let c = match wf.get(k) {
-        Some(v) => v
-        None => 0
-      }
-      wf.set(k, c + 1)
-      total = total + 1
-    }
-    fill_pend(pend, it, 1)
-  }
-  if in_word {
-    let k = sb.to_string()
-    sb.reset()
-    let c = match wf.get(k) {
+  let mut total : Int32 = 0
+  for p in preTokenize(norm) {
+    let c = match wf.get(p) {
       Some(v) => v
       None => 0
     }
-    wf.set(k, c + 1)
+    wf.set(p, c + 1)
     total = total + 1
   }
   (wf, total)
-}
-
-///|
-/// 最大堆元素：(count, pair_key)。
-priv struct BigHeap {
-  a : Array[(Int32, Int64)]
 }
 
 ///|
@@ -447,96 +331,27 @@ pub fn pair_key_pub(a : Int32, b : Int32) -> Int64 {
 }
 
 ///|
-/// 串流編碼前綴：正規化 → 掃描 piece（同 preTokenize 規則）→
-/// bpe_encode_piece；累積至 max_tokens 即停。回傳 (tokens, 已掃描字元數)。
-/// 記憶體：串流迭代（不展開 Char 陣列）。
+/// 編碼前 max_tokens 個詞元（與 bpe_tokenize 同切分）。回傳 (ids, 正規化後字元數)。
 pub fn bpe_encode_prefix(
   corpus : String,
   b : BpeModel,
   max_tokens : Int32,
 ) -> (Array[Int32], Int32) {
   let (norm, _st) = normalizeText(corpus)
-  let it = norm.iter()
-  let pend : Array[Char] = []
   let out : Array[Int32] = []
-  let sb = StringBuilder()
-  let mut in_word = false
-  let sts = special_tokens()
-  let sts_chars = Array::makei(sts.length(), fn(i) { sts[i].to_array() })
-  let mut max_sp = 0
-  for tc in sts_chars {
-    if tc.length() > max_sp {
-      max_sp = tc.length()
+  for p in preTokenize(norm) {
+    if out.length() >= max_tokens.to_int() {
+      break
     }
-  }
-  let mut scanned = 0
-  let mut stopped = false
-  fill_pend(pend, it, 1)
-  while pend.length() > 0 && !stopped {
-    if pend[pend.length() - 1] == '<' && max_sp > 1 {
-      fill_pend(pend, it, max_sp)
-      let (hit_idx, hit_len) = match_special_pend(pend, sts_chars)
-      if hit_idx >= 0 {
-        for _ in 0..<hit_len {
-          let _ = pend.pop()
-        }
-        if in_word {
-          for id in bpe_encode_piece(b, sb.to_string()) {
-            out.push(id)
-          }
-          sb.reset()
-          in_word = false
-        }
-        out.push(bpe_special_base(b) + hit_idx)
-        scanned = scanned + hit_len
-        if out.length() >= max_tokens {
-          stopped = true
-        }
-        fill_pend(pend, it, 1)
-        continue
-      }
-    }
-    let ch = match pend.pop() {
-      Some(c) => c
-      None => break
-    }
-    scanned = scanned + 1
-    if is_word_char(ch.to_int()) {
-      sb.write_char(ch)
-      in_word = true
-    } else {
-      if in_word {
-        for id in bpe_encode_piece(b, sb.to_string()) {
-          out.push(id)
-        }
-        sb.reset()
-        in_word = false
-        if out.length() >= max_tokens {
-          stopped = true
-          fill_pend(pend, it, 1)
-          continue
-        }
-      }
-      let one = StringBuilder()
-      one.write_char(ch)
-      for id in bpe_encode_piece(b, one.to_string()) {
+    for id in bpe_encode_piece(b, p) {
+      if out.length() < max_tokens.to_int() {
         out.push(id)
       }
-      if out.length() >= max_tokens {
-        stopped = true
-      }
-    }
-    fill_pend(pend, it, 1)
-  }
-  if !stopped && in_word {
-    for id in bpe_encode_piece(b, sb.to_string()) {
-      out.push(id)
     }
   }
-  let res = if out.length() > max_tokens {
-    out[:max_tokens].to_owned()
-  } else {
-    out
+  let mut nc : Int32 = 0
+  for _c in norm {
+    nc = nc + 1
   }
-  (res, scanned)
+  (out, nc)
 }

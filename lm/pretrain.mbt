@@ -12,7 +12,7 @@
 /// 切分：前 80% token 作訓練、後 20% 作驗證（NLL 比較：unigram／計數似然／
 /// 投影似然；第四輪均以 leaky 多詞狀態 μ 評估）。
 /// 超參數預設（與行為驗證過的 Python 原型相同）：
-///   n_merges=2048, n_ctx=128, d=128, n_states=256, alpha=4, tau=0.08,
+///   n_merges=merges_for_vocab(16384)（Brain-1 詞表 16,384）, n_ctx=128, d=128, n_states=256, alpha=4, tau=0.08,
 ///   rho=0.1（快層遺忘）, rho_slow=0.02（慢層）, w_slow=0.5, mix=0.1,
 ///   gamma=0.1（過渡回饋）, t_sup=1e-3（T 累積支撐）, t_thresh=0.15,
 ///   topk=256, ridge_frac=0.03, n_cal=32, cal_iters=3, cal_kf=128,
@@ -55,7 +55,7 @@ pub(all) struct LmConfig {
 ///|
 pub fn lm_config_default() -> LmConfig {
   LmConfig::{
-    n_merges: 2048,
+    n_merges: merges_for_vocab(brain1_vocab()), // Brain-1 詞表 16,384（§6）
     n_ctx: 128,
     d: 128,
     n_states: 256,

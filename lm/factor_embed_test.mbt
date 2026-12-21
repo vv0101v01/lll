@@ -10,7 +10,10 @@ test "T-lm-fac-1 參數量＝葉數×d，與詞表大小無關（小／大合併
   let fs = @lm.factor_emb_new(small, d, 7L)
   let fb = @lm.factor_emb_new(big, d, 7L)
   assert_true(big.merges.length() > small.merges.length(), msg="vocab grows")
-  assert_eq(@lm.factor_param_count(fs), (256 + 18) * d)
+  assert_eq(
+    @lm.factor_param_count(fs),
+    (256 + @lm.special_tokens().length()) * d,
+  )
   assert_eq(@lm.factor_param_count(fb), @lm.factor_param_count(fs))
   assert_true(
     @lm.bpe_vocab(big) > @lm.bpe_vocab(small),

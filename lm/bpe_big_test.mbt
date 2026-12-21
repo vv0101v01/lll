@@ -3,9 +3,7 @@
 ///|
 /// 小語料片段（與 pretrain_test 的 excerpt 同源，取較小量以快測）。
 fn big_excerpt() -> String {
-  let cs = @lm.fixture_corpus().to_array()
-  let n = if cs.length() > 4000 { 4000 } else { cs.length() }
-  String::from_array(cs[:n])
+  @lm.sample_text(40)
 }
 
 ///|

@@ -49,6 +49,8 @@ fn punct_map(ord : Int32) -> Int32 {
     '-'.to_int()
   } else if ord == 0x2026 {
     '.'.to_int()
+  } else if ord == 0x2022 || ord == 0x2023 || ord == 0x25E6 {
+    ' '.to_int()
   } else if ord == 0x3002 {
     '.'.to_int()
   } else if ord == 0x3001 {
@@ -157,8 +159,8 @@ pub fn normalizeText(s : String) -> (String, NormStats) {
 }
 
 ///|
-/// 詞字元判定：ASCII 英數／底線；非 ASCII 中排除 CJK 標點／全形標點區
-/// （U+3000–303F、U+FF00–FF65），其餘（CJK 表意字、重音字母）為詞字元。
+/// 詞字元判定：ASCII 英數／底線；非 ASCII 中排除符號類區段（見 is_nonword_nonascii），
+/// 其餘（重音字母、連字、西里爾、希臘、CJK 表意字）為詞字元。
 pub fn is_word_char(ord : Int32) -> Bool {
   if ord >= 'a'.to_int() && ord <= 'z'.to_int() {
     true
@@ -168,20 +170,221 @@ pub fn is_word_char(ord : Int32) -> Bool {
     true
   } else if ord == '_'.to_int() {
     true
-  } else if ord >= 0x80 &&
-    !(ord >= 0x3000 && ord <= 0x303F) &&
-    !(ord >= 0xFF00 && ord <= 0xFF65) {
-    true
-  } else {
+  } else if ord < 0x80 {
     false
+  } else {
+    !is_nonword_nonascii(ord)
   }
 }
 
 ///|
-/// 預分詞：按空白與標點切開，回傳 piece 陣列（每個 piece 為 String）。
-/// 規則：連續詞字元 → 一 piece；其他字元（標點／符號／空白）各為獨立 piece。
-/// 特殊 token（`<think>` 等）最長優先整體成一 piece（不可切分）。
-/// 空白已由正規化器摺疊，此處不再壓縮。
+/// 非 ASCII 中屬於「符號」而非「字母」的區段（不計入詞字元，各自成 piece）：
+///   Latin-1 標點與符號 U+00A0–U+00BF（ª µ º 為字母，保留）、× ÷、
+///   一般標點／貨幣／字母符號／箭頭／數學／方塊 U+2000–U+2BFF、
+///   CJK 符號 U+3000–U+303F、半形符號 U+FF00–U+FF65、圖形符號 U+1F000–U+1FAFF。
+/// 重音字母（é、ñ）、連字（ﬁ）、西里爾、希臘、CJK 仍為詞字元。
+fn is_nonword_nonascii(ord : Int32) -> Bool {
+  if ord >= 0xA0 && ord <= 0xBF {
+    !(ord == 0xAA || ord == 0xB5 || ord == 0xBA)
+  } else if ord == 0xD7 || ord == 0xF7 {
+    true
+  } else if ord >= 0x2000 && ord <= 0x2BFF {
+    true
+  } else if ord >= 0x3000 && ord <= 0x303F {
+    true
+  } else if ord >= 0xFF00 && ord <= 0xFF65 {
+    true
+  } else {
+    ord >= 0x1F000 && ord <= 0x1FAFF
+  }
+}
+
+///|
+/// 詞表目標（§6）：Brain-1 16,384、Brain-2 32,768（含 256 位元組＋特殊 token，不含 unk）。
+pub fn brain1_vocab() -> Int32 {
+  16384
+}
+
+///|
+pub fn brain2_vocab() -> Int32 {
+  32768
+}
+
+///|
+/// 由詞表目標換算合併數：total − 256（位元組）− 31（特殊 token；見 special_tokens）。
+/// 特殊 token 數若改動，須同步此常數（norm_test 以 special_tokens().length() 核對）。
+pub fn merges_for_vocab(total : Int32) -> Int32 {
+  total - 256 - 31
+}
+
+///|
+/// 是否為 ASCII 數字（0–9）。數字逐位切分（每位一 piece）。
+fn is_digit_ord(o : Int32) -> Bool {
+  o >= '0'.to_int() && o <= '9'.to_int()
+}
+
+///|
+/// 是否為 ASCII 英文字母。
+fn is_ascii_letter(o : Int32) -> Bool {
+  (o >= 'a'.to_int() && o <= 'z'.to_int()) ||
+  (o >= 'A'.to_int() && o <= 'Z'.to_int())
+}
+
+///|
+/// 縮寫後綴：'s、't、're、've、'll、'd、'm（輸入為撇號之後的字母）。
+/// 回傳匹配長度（0 表示不匹配）；後接字元須非詞字元（避免切斷 'sun 之類）。
+fn clitic_len(cs : Array[Char], at : Int32) -> Int32 {
+  let n = cs.length()
+  for suf in ["re", "ve", "ll", "s", "t", "d", "m"] {
+    let sc = suf.to_array()
+    let l = sc.length()
+    if at + l <= n {
+      let mut ok = true
+      for j in 0..<l {
+        if cs[at + j] != sc[j] {
+          ok = false
+        }
+      }
+      if ok && (at + l == n || !is_word_char(cs[at + l].to_int())) {
+        return l
+      }
+    }
+  }
+  0
+}
+
+///|
+/// 詞尾例外（小寫整詞）：這些詞即使以 ing／ed／ly 結尾也不切分。
+fn morph_exception(lw : String) -> Bool {
+  match lw {
+    "thing"
+    | "things"
+    | "string"
+    | "strings"
+    | "king"
+    | "kings"
+    | "bring"
+    | "brings"
+    | "spring"
+    | "ring"
+    | "rings"
+    | "sing"
+    | "wing"
+    | "wings"
+    | "morning"
+    | "evening"
+    | "nothing"
+    | "something"
+    | "everything"
+    | "anything"
+    | "during"
+    | "ceiling"
+    | "sibling"
+    | "darling"
+    | "pudding"
+    | "wedding"
+    | "hundred"
+    | "ahead"
+    | "thread"
+    | "spread"
+    | "instead"
+    | "indeed"
+    | "speed"
+    | "breed"
+    | "bleed"
+    | "proceed"
+    | "succeed"
+    | "exceed"
+    | "shred"
+    | "dread"
+    | "bread"
+    | "family"
+    | "only"
+    | "early"
+    | "daily"
+    | "likely"
+    | "lovely"
+    | "lonely"
+    | "holy"
+    | "lily"
+    | "italy"
+    | "july"
+    | "apply"
+    | "supply"
+    | "reply"
+    | "rely"
+    | "ally"
+    | "belly"
+    | "jelly"
+    | "silly"
+    | "ugly"
+    | "jolly"
+    | "bully"
+    | "rally"
+    | "tally"
+    | "fly"
+    | "butterfly"
+    | "dragonfly"
+    | "gully"
+    | "sully" => true
+    _ => false
+  }
+}
+
+///|
+/// 詞尾切分（詞級、確定性）：純 ASCII 字母詞，長度 ≥ 5，以 ing／ed（詞幹 ≥ 3）或
+/// ly（詞幹 ≥ 4）結尾，且不在例外表 → 回傳 [詞幹, 詞尾]（保留原大小寫）；否則 [詞]。
+pub fn morph_parts(w : String) -> Array[String] {
+  let cs = w.to_array()
+  let n = cs.length()
+  if n < 5 {
+    return [w]
+  }
+  for c in cs {
+    if !is_ascii_letter(c.to_int()) {
+      return [w]
+    }
+  }
+  let lower : Array[Char] = []
+  for c in cs {
+    let o = c.to_int()
+    if o >= 'A'.to_int() && o <= 'Z'.to_int() {
+      lower.push(Int32::unsafe_to_char(o + 32))
+    } else {
+      lower.push(c)
+    }
+  }
+  let lw = String::from_array(lower)
+  if morph_exception(lw) {
+    return [w]
+  }
+  for suf in ["ing", "ed", "ly"] {
+    let sc = suf.to_array()
+    let sl = sc.length()
+    let stem = n - sl
+    let min_stem = if suf == "ly" { 4 } else { 3 }
+    if stem >= min_stem {
+      let mut ok = true
+      for j in 0..<sl {
+        if lower[stem + j] != sc[j] {
+          ok = false
+        }
+      }
+      if ok {
+        return [String::from_array(cs[:stem]), String::from_array(cs[stem:])]
+      }
+    }
+  }
+  [w]
+}
+
+///|
+/// 預分詞（第七部份：應用級）：
+///   - 詞字元連續 → 一詞，經 `morph_parts` 切出 ing／ed／ly 詞尾；
+///   - 數字：每位一 piece（1, 9, 9, 8 分開，數字詞表不膨脹）；
+///   - 縮寫：'s 't 're 've 'll 'd 'm 整段一 piece（don't → don ｜ 't）；
+///   - 其他標點／空白：各一 piece；
+///   - 特殊 token（`<|think|>` 等）最長優先整體一 piece；舊別名輸出規範名稱。
 pub fn preTokenize(s : String) -> Array[String] {
   let out : Array[String] = []
   let sb = StringBuilder()
@@ -190,11 +393,10 @@ pub fn preTokenize(s : String) -> Array[String] {
   let n = cs.length()
   let mut i = 0
   while i < n {
-    // 特殊 token 編碼起點（`<`）：對 special_tokens() 逐一字面比對（最長優先）
+    // 特殊 token 編碼起點（`<`）：規範名稱與舊別名，最長優先
     if cs[i] == '<' {
-      let mut hit_idx = -1
       let mut hit_len = 0
-      // 候選：規範特殊 token ＋ 舊別名（最長優先；舊別名輸出規範名稱）
+      let mut hit_out = ""
       let cands : Array[(String, String)] = []
       for t in special_tokens() {
         cands.push((t, t))
@@ -202,7 +404,6 @@ pub fn preTokenize(s : String) -> Array[String] {
       for pr in legacy_special_alias() {
         cands.push(pr)
       }
-      let mut hit_out = ""
       for cand in cands {
         let tc = cand.0.to_array()
         if i + tc.length() <= n && tc.length() > hit_len {
@@ -215,13 +416,14 @@ pub fn preTokenize(s : String) -> Array[String] {
           if ok {
             hit_out = cand.1
             hit_len = tc.length()
-            hit_idx = 0
           }
         }
       }
-      if hit_idx >= 0 {
+      if hit_len > 0 {
         if in_word {
-          out.push(sb.to_string())
+          for p in morph_parts(sb.to_string()) {
+            out.push(p)
+          }
           sb.reset()
           in_word = false
         }
@@ -231,24 +433,51 @@ pub fn preTokenize(s : String) -> Array[String] {
       }
     }
     let ch = cs[i]
-    let w = is_word_char(ch.to_int())
-    if w {
+    let o = ch.to_int()
+    if is_digit_ord(o) {
+      if in_word {
+        for p in morph_parts(sb.to_string()) {
+          out.push(p)
+        }
+        sb.reset()
+        in_word = false
+      }
+      out.push(ch.to_string())
+    } else if ch == '\'' && in_word && clitic_len(cs, i + 1) > 0 {
+      // 縮寫：撇號 + 後綴整段一 piece
+      for p in morph_parts(sb.to_string()) {
+        out.push(p)
+      }
+      sb.reset()
+      in_word = false
+      let l = clitic_len(cs, i + 1)
+      let one = StringBuilder()
+      one.write_char(ch)
+      for j in 0..<l {
+        one.write_char(cs[i + 1 + j])
+      }
+      out.push(one.to_string())
+      i = i + 1 + l
+      continue
+    } else if is_word_char(o) {
       sb.write_char(ch)
       in_word = true
     } else {
       if in_word {
-        out.push(sb.to_string())
+        for p in morph_parts(sb.to_string()) {
+          out.push(p)
+        }
         sb.reset()
         in_word = false
       }
-      let one = StringBuilder()
-      one.write_char(ch)
-      out.push(one.to_string())
+      out.push(ch.to_string())
     }
     i = i + 1
   }
   if in_word {
-    out.push(sb.to_string())
+    for p in morph_parts(sb.to_string()) {
+      out.push(p)
+    }
   }
   out
 }
@@ -281,14 +510,18 @@ pub fn pieceClass(p : String) -> Int32 {
 /// ================================================================
 
 ///|
-/// 特殊 token 表（第六部份規範；不可切分，各佔獨立 id）。
-/// 共 18 個：對話控制 6、思考／工具 8、答案／結束 2、引用標記一對（名稱為我的決定）。
+/// 特殊 token 表（不可切分，各佔獨立 id）。共 31 個：
+///   第六部份規範 18：對話控制 3、思考／工具 10、答案／結束 2、引用一對 2（名稱為我的決定）；
+///   第七部份新增 13：bos／pad／sep 3；工具參數與失敗 4；規劃／驗證各一對 4；回溯、棄答 2。
+///
 pub fn special_tokens() -> Array[String] {
   [
     "<|system|>", "<|user|>", "<|assistant|>", "<|think|>", "</think>", "<|tool_call|>",
     "</tool_call>", "<|tool_result|>", "</tool_result>", "<|search|>", "</search>",
     "<|information|>", "</information>", "<|answer|>", "</answer>", "<|eos|>", "<|cite|>",
-    "</cite>",
+    "</cite>", "<|pad|>", "<|bos|>", "<|sep|>", "<|tool_args|>", "</tool_args>",
+    "<|tool_error|>", "</tool_error>", "<|plan|>", "</plan>", "<|verify|>", "</verify>",
+    "<|backtrack|>", "<|abstain|>",
   ]
 }
 

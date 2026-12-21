@@ -33,9 +33,7 @@ fn tiny_cfg() -> @lm.LmConfig {
 ///|
 /// 語料前 12000 字元（避免測試跑整本；足夠讓計數似然勝過 unigram）。
 fn excerpt() -> String {
-  let cs = @lm.fixture_corpus().to_array()
-  let n = if cs.length() > 12000 { 12000 } else { cs.length() }
-  String::from_array(cs[:n])
+  @lm.sample_text(250)
 }
 
 ///|
@@ -118,12 +116,24 @@ test "T-lm-pre-4 嵌入幾何：單位球上（無零範數列）、無 NaN" {
       assert_true((n2 - 1.0).abs() < 1.0e-6, msg="unit norm")
     }
   }
-  // 高頻 token 必有嵌入
+  // 出現者：未出現者 p1 皆為平滑下限（最小值），其餘即出現者
+  let mut minp = m.p1[0]
+  for v in 0..<m.vocab {
+    if m.p1[v] < minp {
+      minp = m.p1[v]
+    }
+  }
+  let mut seen = 0
   let mut freq_total = 0.0
   for v in 0..<m.vocab {
     freq_total = freq_total + m.p1[v]
+    if m.p1[v] > minp * 1.000001 {
+      seen = seen + 1
+    }
   }
-  assert_true(nonzero > m.vocab / 4, msg="most tokens embedded")
+  // 嵌入來自 PPMI（top-csz 上下文欄）：未出現者不得有嵌入；至少有部分出現者有嵌入
+  assert_true(nonzero <= seen, msg="no embedding for unseen token")
+  assert_true(nonzero > 0 && seen > 0, msg="some tokens embedded")
   assert_true((freq_total - 1.0).abs() < 1.0e-9, msg="p1 sums to 1")
 }
 

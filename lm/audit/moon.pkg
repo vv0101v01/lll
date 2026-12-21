@@ -1,0 +1,10 @@
+supported_targets = "wasm+native"
+
+import {
+  "moonbitlang/core/env",
+  "moonbitlang/core/hashmap",
+  "markov/lm",
+  "markov/lm/corpus",
+}
+
+pkgtype(kind: "executable")

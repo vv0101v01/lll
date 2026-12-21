@@ -57,7 +57,10 @@ async fn main {
     return
   }
   let t_load0 = @env.now()
-  let corpus = @corpus.load_gzip_text("lm/data/en_k8.txt.gz")
+  let corpus0 = @corpus.load_gzip_text("lm/data/en_k8.txt.gz")
+  let corpus = corpus0 +
+    "\n\n" +
+    @corpus.load_gzip_text("lm/data/supp_pd_science.txt.gz")
   let t_load1 = @env.now()
   println("@@CORPUS chars=\{corpus.char_length()} load_ms=\{t_load1 - t_load0}")
   let arena = @markov.arena_new(1 << 22)

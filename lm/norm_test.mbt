@@ -39,7 +39,7 @@ test "T-lm-norm-4 預分詞：詞／標點／空白分界，piece 不混類別" 
   let (s, _) = @lm.normalizeText("Alice's adventure-book, [x]!")
   let ps = @lm.preTokenize(s)
   assert_eq(ps, [
-    "Alice", "'", "s", " ", "adventure", "-", "book", ",", " ", "[", "x", "]", "!",
+    "Alice", "'s", " ", "adventure", "-", "book", ",", " ", "[", "x", "]", "!",
   ])
   for p in ps {
     let c = @lm.pieceClass(p)
@@ -81,7 +81,7 @@ test "T-lm-norm-6 特殊 token：預分詞不可切分、字面保留、pieceCla
   // 舊別名平滑遷移：<think> 輸出規範名稱 <|think|>
   assert_eq(@lm.preTokenize("<think>x"), ["<|think|>", "x"])
   assert_eq(@lm.preTokenize("<eos>"), ["<|eos|>"])
-  assert_eq(@lm.special_tokens().length(), 18)
+  assert_eq(@lm.special_tokens().length(), 31)
   assert_eq(@lm.pieceClass("</answer>"), 3)
   assert_eq(@lm.pieceClass("<|eos|>"), 3)
   // 與普通 < 符號區分：不成 token 者照常標點切分
@@ -89,7 +89,7 @@ test "T-lm-norm-6 特殊 token：預分詞不可切分、字面保留、pieceCla
   assert_eq(ps2, ["a", " ", "<", " ", "b"])
   // 特殊 token 表
   let st = @lm.special_tokens()
-  assert_eq(st.length(), 18)
+  assert_eq(st.length(), 31)
   assert_true(@lm.is_special_piece("<|answer|>"), msg="special piece")
   assert_true(
     !@lm.is_special_piece("<answer>"),
@@ -102,4 +102,47 @@ test "T-lm-norm-6 特殊 token：預分詞不可切分、字面保留、pieceCla
   assert_eq(ps3, [
     "<|think|>", "x", "</think>", "<|answer|>", "y", "</answer>", "<|eos|>",
   ])
+}
+
+///|
+test "T-lm-norm-5 項目符號→空白；符號非詞字元；重音字母與連字仍為詞字元" {
+  let (s, _) = @lm.normalizeText("café • ﬁne © 3×4")
+  let ps = @lm.preTokenize(s)
+  assert_true(ps.contains("café"), msg="accented letter kept in word")
+  assert_true(ps.contains("ﬁne"), msg="ligature kept in word")
+  assert_false(ps.contains("•"), msg="bullet mapped to space")
+  assert_true(ps.contains("©"), msg="symbol is its own piece")
+  assert_false(@lm.is_word_char(0xA9), msg="© not word char")
+  assert_true(@lm.is_word_char(0xE9), msg="é word char")
+}
+
+///|
+test "T-lm-norm-6 詞表目標：Brain-1 16,384、Brain-2 32,768 換算合併數" {
+  assert_eq(@lm.merges_for_vocab(@lm.brain1_vocab()) + 256 + 31, 16384)
+  assert_eq(@lm.merges_for_vocab(@lm.brain2_vocab()) + 256 + 31, 32768)
+  assert_eq(
+    @lm.merges_for_vocab(@lm.brain1_vocab()) +
+    256 +
+    @lm.special_tokens().length(),
+    16384,
+  )
+}
+
+///|
+test "T-lm-norm-7 數字逐位切分；縮寫整段一 piece；ing／ed／ly 詞尾切分並有例外表" {
+  let (s, _) = @lm.normalizeText(
+    "Room 2026 don't running walked quickly thing family",
+  )
+  let ps = @lm.preTokenize(s)
+  assert_true(ps.contains("2"), msg="digit is its own piece")
+  assert_true(ps.contains("6"), msg="digit is its own piece")
+  assert_true(ps.contains("'t"), msg="clitic is one piece")
+  assert_true(ps.contains("ing"), msg="ing suffix split")
+  assert_true(ps.contains("ed"), msg="ed suffix split")
+  assert_true(ps.contains("ly"), msg="ly suffix split")
+  assert_true(ps.contains("thing"), msg="exception kept whole")
+  assert_true(ps.contains("family"), msg="exception kept whole")
+  assert_eq(@lm.morph_parts("walked"), ["walk", "ed"])
+  assert_eq(@lm.morph_parts("Running"), ["Runn", "ing"])
+  assert_eq(@lm.morph_parts("red"), ["red"])
 }

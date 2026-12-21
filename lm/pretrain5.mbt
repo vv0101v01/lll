@@ -59,7 +59,7 @@ pub(all) struct Lm5Config {
 ///|
 pub fn lm5_config_default() -> Lm5Config {
   Lm5Config::{
-    n_merges: 8192,
+    n_merges: merges_for_vocab(brain2_vocab()), // Brain-2 詞表 32,768（§6）
     n_ctx: 512,
     d: 128,
     n_states: 256,

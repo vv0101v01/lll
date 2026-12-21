@@ -60,15 +60,17 @@ You can browse and install extra skills here:
     (`moon run world`; deterministic, seed 42; expected `@@SUMMARY ticks=460 accept=6 abstain=13 colgen_ticks=9 colgen_cols=11 pipe_ok=460`).
   - `probe/` — executable: diagnostic that replays the world RNG stream per phase.
   - `lm/` — library: text front-end + language model layers (normalize, pre-tokenize,
-    BPE-2048/8192+char, Arena embedding views, output projection, FEP decoder, pretraining;
+    BPE (§6 targets: 16,097 / 32,481 merges + 31 special), factorized embedding (§5.1), grammar (ZDD), Arena embedding views, output projection, FEP decoder, pretraining;
     round 5: surprise-gated Ssm5 with slot bank + residual stack, <think> loop,
     online natural-gradient fast weights, incremental BPE-8192);
     tests in `lm/*_test.mbt`; demo `moon run lm/demo --release` (v4) and
     `moon run lm/demo5 --release` (v5); design notes in `lm/README.md`.
   - `lm/corpus/` — library: gzip + async fs + utf8 corpus I/O (`load_gzip_text`, `exists`,
     `size_of`); supported_targets wasm+native (uses experimental gzip package).
-  - `lm/train/` — executable: full round-5 pretraining runner on `lm/data/en_k8.txt.gz`
-    (80 Gutenberg books, ~77MB raw, 28.5MB gz): `moon run lm/train --release --target native`.
+  - `lm/train/` — executable: pretraining runner on `lm/data/en_k8.txt.gz` + `lm/data/supp_pd_science.txt.gz`
+    (paused by `lm/pause.mbt`): `moon run lm/train --release --target native`.
+  - `lm/audit/` — executable: corpus audit (tokenizer, token ratio, vocab coverage, probes):
+    `moon run lm/audit --release --target native`.
 - eDSL inventory (103 syntaxes; five categories, no new category): cat1 26 (20 high-level
   + 6 low-level), cat2 18, cat3 18, cat4 22, cat5 19; `ll_export() = 18` low-level total
   (83 high-level + 20 low-level).

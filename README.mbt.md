@@ -41,7 +41,7 @@ DMA、雙緩衝；範疇3：15 高階 + 3 底層——scratch、查表、半存�
 
 第四輪擴充（**語言模型層 `lm/`：文字前端＋ LM 六模組**，不改動範疇 eDSL，對話模板暫不建）：
 - ① `normalizeText`：輕量文字正規化（智慧引號／破折號／省略號／全形標點→ASCII、全形轉半形、
-  控制字元與 C1/私用區/零寬/BOM/FFFD 丟棄、空白統一與摺疊、ASCII 小寫），附統計 `NormStats`；
+  控制字元與 C1/私用區/零寬/BOM/FFFD 丟棄、空白統一與摺疊），附統計 `NormStats`（修訂三版：保留大小寫）；
 - ② `preTokenize`：按空白與標點切開（詞／標點／空白三類 piece 不混類，子詞合併不跨邊界）；
 - ③ BPE 2048＋字元：`bpe_train`（頻次合併、平手字典序、確定性）、`bpe_tokenize`（最小 rank 貪心）、
   `bpe_token_string` 展開、`bpe_score_table` 分數表——詞表 45 字元＋2048 merges＋unk＝2094；
@@ -54,7 +54,7 @@ DMA、雙緩衝；範疇3：15 高階 + 3 底層——scratch、查表、半存�
   c4 Monte Carlo z-score）——生成全程塌縮殘差 4.4e-16；
 - 預訓練管線 `lm_pretrain`：語料→正規化→預分詞→BPE→PPMI（C=64）→LCG 隨機投影 d=16→
   k-means H=16→軟門控 gate→計數→投影頭→驗證 NLL（unigram 4.112／計數 3.929／投影 3.965）；
-- 內嵌測試片段 `corpus_fixture.mbt`：McGuffey 公版讀本前 12000 字元（僅測試／demo）；
+- 測試用文字 `sample_text.mbt`：30 句確定性生成器（僅測試／demo；修訂三版取代 12000 字元 fixture）；
   執行 `moon run lm/demo --release` 全程 2.8s（wasm）；26 項測試（T-lm-norm/bpe/emb/head/dec/pre）。
 
 第四輪升級（`lm/` 多詞上下文狀態＋容量 d=128/H=256＋sheaf 視窗＋特殊 token）：
@@ -388,14 +388,14 @@ moon fmt      # 格式化（統一 moonfmt 排版）
 | `ops/lowlevel.mbt` | 底層五引擎整合（重寫/零拷貝/稀疏增量/數值加速/快取PIM/V128）+ `ll_*`×18 歸一 |
 | `pipe/pipeline.mbt` | 雙向管線：push/pull/circulate/roundtrip、external_in/out、mesh_handshake |
 | `lm/norm.mbt` | ①文字正規化器＋②預分詞（詞/標點/空白三類 piece） |
-| `lm/bpe.mbt` | ③BPE 2048＋字元：詞表、合併規則/分數表、分詞器 |
+| `lm/bpe.mbt` | ③BPE＋字元：詞表、合併規則/分數表、分詞器 |
 | `lm/embed.mbt` | ④詞嵌入：Arena 上的 V×d 視圖（Kernel 1×d / ZView） |
 | `lm/head.mbt` | ⑤輸出投影：計數似然＋嶺迴歸投影＋`e_logtab` 對數機率 |
 | `lm/head2.mbt` | ⑤′投影頭（第四輪）：截斷嶺迴歸＋自然梯度校準（sypack×CG） |
 | `lm/state.mbt` | ⑦多詞上下文狀態：leaky 雙層×OpenSys 串聯×BSR 稀疏（StateDyn） |
 | `lm/decode.mbt` | ⑥解碼器：`e_gfe` 動作選擇＋Kernel 採樣＋一致性自檢 |
 | `lm/pretrain.mbt` | 預訓練管線：PPMI 嵌入→k-means 狀態→gate→head→NLL 評估 |
-| `lm/corpus_fixture.mbt` | 內嵌測試片段（McGuffey 讀本前 12000 字元） |
+| `lm/sample_text.mbt` | 測試用確定性文字生成器（30 句） |
 | `lm/demo/main.mbt` | LM 示範程式（`@@HEADER/@@PRETRAIN/@@VAL/@@SAMPLE/@@GEN`） |
 | `lm/README.md` | LM 層設計文件（六模組、自檢不變量、失敗與權衡） |
 | `world/` | 模型世界×四機制（第二輪任務）：`world.mbt` 生成環境、`model.mbt` θ/毯/反事實、`efe.mbt` EFE/列生成、`audit.mbt` 審計、`main.mbt` 460-tick 主迴圈 |

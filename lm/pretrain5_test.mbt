@@ -44,9 +44,7 @@ fn tiny5_cfg() -> @lm.Lm5Config {
 ///|
 /// 語料前 12000 字元（與 pretrain_test.excerpt 同）。
 fn excerpt5() -> String {
-  let cs = @lm.fixture_corpus().to_array()
-  let n = if cs.length() > 12000 { 12000 } else { cs.length() }
-  String::from_array(cs[:n])
+  @lm.sample_text(250)
 }
 
 ///|
