@@ -54,6 +54,7 @@ DMA、雙緩衝；範疇3：15 高階 + 3 底層——scratch、查表、半存�
   c4 Monte Carlo z-score）——生成全程塌縮殘差 4.4e-16；
 - 預訓練管線 `lm_pretrain`：語料→正規化→預分詞→BPE→PPMI（C=64）→LCG 隨機投影 d=16→
   k-means H=16→軟門控 gate→計數→投影頭→驗證 NLL（unigram 4.112／計數 3.929／投影 3.965）；
+- 語料授權：`lm/data/en_k8.txt.gz` 含 CKLA 6–8 第三方版權讀本（**CC BY-NC-SA 4.0，非商業限制**），未過濾，不入版本庫；補充 `supp_pd_science.txt.gz` 為 Gutenberg 公版文本。
 - 測試用文字 `sample_text.mbt`：30 句確定性生成器（僅測試／demo；修訂三版取代 12000 字元 fixture）；
   執行 `moon run lm/demo --release` 全程 2.8s（wasm）；26 項測試（T-lm-norm/bpe/emb/head/dec/pre）。
 
