@@ -1,12 +1,12 @@
 // ⑪ 語料 I/O 測試（T-lm-corpus-1..2）
 
 ///|
-async test "T-lm-corpus-1 小樣本 gz 讀取：文字解壓一致" {
-  let s = @corpus.load_gzip_text("lm/corpus/sample.gz")
+async test "T-lm-corpus-1 語料 gz 讀取：文字解壓一致（en_k8）" {
+  let s = @corpus.load_gzip_text("lm/data/en_k8.txt.gz")
   assert_true(s.char_length() > 20, msg="non-empty")
-  assert_true(s.contains("gutenberg"), msg="contains sample text")
-  assert_true(@corpus.exists("lm/corpus/sample.gz"), msg="exists")
-  assert_true(@corpus.size_of("lm/corpus/sample.gz") > 0L, msg="size positive")
+  assert_true(s.contains("the"), msg="contains sample text")
+  assert_true(@corpus.exists("lm/data/en_k8.txt.gz"), msg="exists")
+  assert_true(@corpus.size_of("lm/data/en_k8.txt.gz") > 0L, msg="size positive")
 }
 
 ///|

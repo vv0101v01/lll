@@ -67,7 +67,7 @@ You can browse and install extra skills here:
     `moon run lm/demo5 --release` (v5); design notes in `lm/README.md`.
   - `lm/corpus/` — library: gzip + async fs + utf8 corpus I/O (`load_gzip_text`, `exists`,
     `size_of`); supported_targets wasm+native (uses experimental gzip package).
-  - `lm/train/` — executable: full round-5 pretraining runner on `lm/data/corpus.gz`
+  - `lm/train/` — executable: full round-5 pretraining runner on `lm/data/en_k8.txt.gz`
     (80 Gutenberg books, ~77MB raw, 28.5MB gz): `moon run lm/train --release --target native`.
 - eDSL inventory (103 syntaxes; five categories, no new category): cat1 26 (20 high-level
   + 6 low-level), cat2 18, cat3 18, cat4 22, cat5 19; `ll_export() = 18` low-level total

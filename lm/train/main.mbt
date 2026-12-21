@@ -1,5 +1,5 @@
 ///|
-/// 第五輪完整預訓練 runner（lm/train）：lm/data/corpus.gz（80 書、77MB
+/// 第五輪完整預訓練 runner（lm/train）：lm/data/en_k8.txt.gz（80 書、77MB
 /// 解壓）→ BPE 8192 → lm5_pretrain（Ssm5 × L 層殘差堆疊 × 槽庫 ×
 /// StateDyn 教師）→ 驗證 NLL（三模式）→ Ssm5 解碼取樣 → <think> 閉環 →
 /// 推理期線上 NG（@fep.e_sypack）→ eDSL 見證。
@@ -57,7 +57,7 @@ async fn main {
     return
   }
   let t_load0 = @env.now()
-  let corpus = @corpus.load_gzip_text("lm/data/corpus.gz")
+  let corpus = @corpus.load_gzip_text("lm/data/en_k8.txt.gz")
   let t_load1 = @env.now()
   println("@@CORPUS chars=\{corpus.char_length()} load_ms=\{t_load1 - t_load0}")
   let arena = @markov.arena_new(1 << 22)

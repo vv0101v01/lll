@@ -2,7 +2,7 @@
 /// LM demo（第四輪）：在內嵌語料上跑完整預訓練（d=128、H=256、leaky 級聯
 /// 狀態、截斷嶺迴歸＋自然梯度校準）→ 評估 → 解碼取樣（sheaf 視窗檢查）。
 fn main {
-  let corpus = @lm.corpus_raw()
+  let corpus = @lm.fixture_corpus()
   println("@@HEADER corpus_chars=\{corpus.char_length()}")
   let arena = @markov.arena_new(1 << 20)
   let cfg = @lm.lm_config_default()

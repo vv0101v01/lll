@@ -54,7 +54,7 @@ DMA、雙緩衝；範疇3：15 高階 + 3 底層——scratch、查表、半存�
   c4 Monte Carlo z-score）——生成全程塌縮殘差 4.4e-16；
 - 預訓練管線 `lm_pretrain`：語料→正規化→預分詞→BPE→PPMI（C=64）→LCG 隨機投影 d=16→
   k-means H=16→軟門控 gate→計數→投影頭→驗證 NLL（unigram 4.112／計數 3.929／投影 3.965）；
-- 內嵌語料 `corpus_data.mbt`：Alice in Wonderland（Gutenberg #11 公版）144602 chars；
+- 內嵌測試片段 `corpus_fixture.mbt`：McGuffey 公版讀本前 12000 字元（僅測試／demo）；
   執行 `moon run lm/demo --release` 全程 2.8s（wasm）；26 項測試（T-lm-norm/bpe/emb/head/dec/pre）。
 
 第四輪升級（`lm/` 多詞上下文狀態＋容量 d=128/H=256＋sheaf 視窗＋特殊 token）：
@@ -94,7 +94,7 @@ DMA、雙緩衝；範疇3：15 高階 + 3 底層——scratch、查表、半存�
   （`g=Eᵀ(p̄−t̄)`、`F=Eᵀ diag(p̄|topKf) E − mmᵀ + damp·I`）；
 - **增量 BPE 8192**（`lm/bpe_big.mbt`）：`bpe_word_freq`（串流計頻）＋`bpe_train_freq`（最大堆增量）＋
   `bpe_encode_prefix`（串流截斷）；與 v4 `bpe_train` 等價（T-lm-bpebig-1）；
-- **語料 I/O**（`lm/corpus/`）：`load_gzip_text`（async fs＋gzip＋utf8）；`lm/data/corpus.gz`
+- **語料 I/O**（`lm/corpus/`）：`load_gzip_text`（async fs＋gzip＋utf8）；`lm/data/en_k8.txt.gz`
   （80 本 Gutenberg、77.1MB 解壓、gzip 28.5MB）；`lm/train` executable runner；
 - **第五輪實測**：Alice（demo5）：v4 逐位退化等價 3.475348065039075（L=1/K=0/ρ 固定）；
   L=2、K=16、w_slot=0.05 → 計數 NLL 3.4939、投影 3.6079、mean_rho=0.1275、ssm_res_mean=0.0309；
@@ -395,7 +395,7 @@ moon fmt      # 格式化（統一 moonfmt 排版）
 | `lm/state.mbt` | ⑦多詞上下文狀態：leaky 雙層×OpenSys 串聯×BSR 稀疏（StateDyn） |
 | `lm/decode.mbt` | ⑥解碼器：`e_gfe` 動作選擇＋Kernel 採樣＋一致性自檢 |
 | `lm/pretrain.mbt` | 預訓練管線：PPMI 嵌入→k-means 狀態→gate→head→NLL 評估 |
-| `lm/corpus_data.mbt` | 內嵌語料（Alice in Wonderland，144602 chars） |
+| `lm/corpus_fixture.mbt` | 內嵌測試片段（McGuffey 讀本前 12000 字元） |
 | `lm/demo/main.mbt` | LM 示範程式（`@@HEADER/@@PRETRAIN/@@VAL/@@SAMPLE/@@GEN`） |
 | `lm/README.md` | LM 層設計文件（六模組、自檢不變量、失敗與權衡） |
 | `world/` | 模型世界×四機制（第二輪任務）：`world.mbt` 生成環境、`model.mbt` θ/毯/反事實、`efe.mbt` EFE/列生成、`audit.mbt` 審計、`main.mbt` 460-tick 主迴圈 |

@@ -16,15 +16,32 @@
 | 解碼器 | `decode.mbt` | `decoder_new_dyn/generate`：leaky 狀態遞推＋sheaf 視窗檢查＋active-set 切片 e_gfe | ⑥ |
 | 多詞狀態 | `state.mbt` | `StateDyn`：雙時間尺度 leaky × `ops.opsys_series` 串聯 × `sheaf.Bsr` 稀疏 | ①② |
 | 預訓練管線 | `pretrain.mbt` | `lm_pretrain`：語料→BPE→PPMI 嵌入→k-means（H=256）→gate→T 過渡核→狀態→head2 | 整線 |
-| 內嵌語料 | `corpus_data.mbt` | Alice in Wonderland（Gutenberg #11 公版）全文 144602 chars | 資料 |
+| 內嵌測試片段 | `corpus_fixture.mbt` | McGuffey 公版讀本前 12000 字元（僅單元測試與 demo；已移除舊 Alice 語料） | 資料 |
 | 示範程式 | `demo/main.mbt` | 跑整線並輸出 `@@HEADER/@@PRETRAIN/@@SPECIAL/@@VAL/@@FIDELITY/@@STATE/@@CONSIST/@@SAMPLE/@@GEN/@@WINDOW` | 展示 |
 | 驚奇度門控 SSM | `ssm.mbt` | `Ssm5`：動態 ρ（驚奇門控）＋L 層 BSR 殘差堆疊＋慢層粗粒化槽庫（`@ops.e_coarsen`） | ⑤-1..3 |
 | `<think>` 閉環 | `think.mbt` | 多步規劃＋矛盾偵測＋回溯（accept/abstain）＋列生成憑證（`@ops.e_colgen`） | ⑤-4 |
 | 線上自然梯度 | `online.mbt` | `OnlineNg`：`@fep.sypack_pack`/`@fep.e_sypack`＋CG 快權重 ΔW（推理期適應） | ⑤-5 |
-| 增量 BPE（8192） | `bpe_big.mbt` | `bpe_word_freq`（串流計頻）、`bpe_train_freq`（最大堆增量合併）、`bpe_encode_prefix`（串流編碼） | ⑤-6 |
-| 語料 I/O | `corpus/corpus.mbt` | gzip＋async fs＋utf8；`lm/data/corpus.gz`（80 本 Gutenberg、77MB 解壓） | ⑤-7 |
+| 增量 BPE（第六部份：256 位元組基底） | `bpe_big.mbt` | `bpe_word_freq`（串流計頻）、`bpe_train_freq`（最大堆增量合併）、`bpe_encode_prefix`（串流編碼） | ⑤-6 |
+| 語料 I/O | `corpus/corpus.mbt` | gzip＋async fs＋utf8；`lm/data/en_k8.txt.gz`（McGuffey 1–6＋CKLA 6–8，約 250 萬詞） | ⑤-7 |
 | 第五輪預訓練 | `pretrain5.mbt` | `Lm5Config`/`lm5_pretrain`/`lm5_val_nll`/`lm5_online_context_adapt`/`lm5_edsl_witness` | 整線 |
-| 第五輪示範／訓練 | `demo5/main.mbt`、`train/main.mbt` | Alice 全線演示（`@@HEADER/@@PRETRAIN5/...`）；大語料 runner（`moon run lm/train --release --target native`） | 展示 |
+| 第五輪示範／訓練 | `demo5/main.mbt`、`train/main.mbt` | 片段演示（`@@HEADER/@@PRETRAIN5/...`）；大語料 runner（`moon run lm/train --release --target native`，讀 `lm/data/en_k8.txt.gz`） | 展示 |
+| 分詞器（第六部份） | `norm.mbt`、`bpe.mbt`、`bpe_big.mbt` | `normalizeText`（保留大小寫）→`preTokenize`→`bpe_encode_piece`（位元組基底、零 unk）；`bpe_decode` 整段解碼；`special_tokens()`（18 個）＋`legacy_special_alias()`（舊 5 個平滑遷移） | 第六部份 |
+| 語法硬遮罩（第六部份） | `grammar.mbt` | `grammar_new`（ZDD 編碼合法括號狀態族）、`grammar_step`、`grammar_mask_logits`（解碼時硬遮罩 logits） | 第六部份 |
+| 因子化嵌入（§5.1） | `factor_embed.mbt` | `factor_emb_new`（葉表 274×d）、`factor_token_vec`（BPE 樹葉之和）、`factor_logits`（綁定輸出頭）；參數量與詞表大小無關 | §5.1 |
+
+## 第六部份術語對照（詞表與分詞器更新）
+
+| 術語 | 本套件中的實作 | 說明 |
+|---|---|---|
+| 分詞器 | `normalizeText` → `preTokenize` → `bpe_encode_piece` | 正規化保留大小寫；預分詞切開詞／標點／空白；BPE 編碼 |
+| 詞元（token） | BPE id | 0–255 位元組、合併子詞、18 個特殊詞元 |
+| 詞表（vocab） | `bpe_vocab(b)` ＝ 256 ＋ merges ＋ 18 | `<unk>` 為最後一個 id，但位元組基底下實際不會產生 |
+| 詞嵌入 | `factor_emb_new`（§5.1） | 葉表 274×d；詞元向量＝樹葉之和；**v4／v5 管線仍用舊 V×d `embed.mbt`，尚未切換** |
+| 最佳化器 | 校準步（`cal_lr`、`cal_damp`，`pretrain.mbt`／`pretrain5.mbt`） | 本套件**沒有梯度法**（無 Adam／SGD）；所謂優化是自然梯度式校準 |
+| 標籤平移 | 下一詞元目標 `toks[i+1]` | 每個位置 i 預測 i+1（`lm_pretrain`、`lm5_pretrain`） |
+| 特殊詞元 | `special_tokens()`（18）、`legacy_special_alias()` | 規範名稱；舊 `<think>`、`<answer>`、`<eos>` 讀入時改寫為 `<|think|>` 等 |
+| 子詞切分 | `bpe_train`／`bpe_train_freq`（合併）＋`bpe_encode_piece`（最小 rank 配對） | piece 內不跨詞／標點邊界；特殊詞元不切分 |
+| 上下文視窗 | v4／v5 的 `n_ctx`（PPMI 上下文欄，top-csz） | 注意**不是**注意力視窗；注意力視窗（128／512）在 `attn/` 與 `sheaf` 的窗口檢查 |
 
 ## 設計要點（第四輪）
 
@@ -159,8 +176,7 @@ CG（`@fep.e_sypack` packed matvec）解 `F_h Δ = g_h` → `ΔW_h ← ΔW_h −
 - **增量合併**：`bpe_train_freq(wfreq, 8192)`：最大堆（自寫 binary heap，lazy 驗證）＋
   配對計數表按出現次數 f·m 遞減/加新；與 v4 `bpe_train` 等價（T-lm-bpebig-1）。
 - **串流編碼**：`bpe_encode_prefix(corpus, b, max_tokens)` 嚴格截斷。
-- **語料**：`lm/data/corpus.gz`（80 本 Gutenberg、gzip 28.5MB／解壓 77.1MB；每本 `***** BOOK <id> START/END *****` 標記；
-  `corpus_manifest.txt` 80 筆）；`lm/corpus` 套件提供 `load_gzip_text`/`exists`/`size_of`（async fs＋gzip＋utf8）。
+- **語料**（第六部份，取代舊 Gutenberg 80 本）：`lm/data/en_k8.txt.gz`（McGuffey 讀本 1–6 公版＋CKLA 6–8 Grade 6–8 教材 CC BY-NC-SA；約 250 萬詞、解壓 14.8MB）；`lm/corpus` 套件提供 `load_gzip_text`/`exists`/`size_of`（async fs＋gzip＋utf8）。高中（9–12）待定。
 - ⚠ 大語料記憶體：`to_array()` 展開 75.8M 字元（≈300MB）曾致 OOM；全部改串流迭代。
   另 `lm5_val_nll` mode 0（unigram）改為直接掃描（不建 μ 序列）；狀態模式建議 stride≥16
   （stride=1×400k val tokens×256 維 ≈ 819MB）。
@@ -241,7 +257,9 @@ v5 在 80 本語料、8192 BPE、Ssm5（L=2＋槽）下 count NLL 3.8782；注�
 | `online_test.mbt` | 4 | T-lm-online-1..4（適應下降、sypack/CG 等值、零步不動、上下文編碼） |
 | `bpe_big_test.mbt` | 3 | T-lm-bpebig-1..3（與 v4 等價、串流頻次 = 預分詞、8192 截斷＋roundtrip） |
 | `pretrain5_test.mbt` | 3 | T-lm-p5-1..3（退化等價、機制審計、詞表與截斷） |
-| `corpus/corpus_test.mbt` | 2 | T-lm-corpus-1..2（sample.gz 讀取、缺檔抛錯） |
+| `corpus/corpus_test.mbt` | 2 | T-lm-corpus-1..2（en_k8 語料讀取、缺檔抛錯） |
+| `grammar_test.mbt` | 3 | T-lm-gram-1..3（ZDD 轉移、巢狀規則、硬遮罩） |
+| `factor_embed_test.mbt` | 4 | T-lm-fac-1..4（參數量、樹葉合成、綁定輸出頭、可重現） |
 
 ## 預訓練暫停（第六輪內部整頓）
 

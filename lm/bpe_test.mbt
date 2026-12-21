@@ -21,30 +21,31 @@ test "T-lm-bpe-1 訓練：合併子詞展開一致＋rank/scores 表＋詞表大
     let rhs = @lm.bpe_token_string(b, a) + @lm.bpe_token_string(b, bb)
     assert_eq(lhs, rhs)
   }
-  // 第四輪：詞表另含 5 個特殊 token（不可切分）；<unk> 排在最後
-  assert_eq(@lm.bpe_vocab(b), csz + b.merges.length() + 5)
-  assert_eq(@lm.bpe_unk(b), csz + b.merges.length() + 5)
+  // 第六部份：基底為 256 位元組；詞表另含 18 個特殊 token（不可切分）；<unk> 排在最後
+  assert_eq(csz, 256)
+  let ns = @lm.special_tokens().length()
+  assert_eq(ns, 18)
+  assert_eq(@lm.bpe_vocab(b), csz + b.merges.length() + ns)
+  assert_eq(@lm.bpe_unk(b), csz + b.merges.length() + ns)
 }
 
 ///|
-test "T-lm-bpe-2 分詞器：編碼再解碼＝正規化字串；未知字元→unk" {
+test "T-lm-bpe-2 分詞器：編碼再解碼＝正規化字串（大小寫保留）；未見字元→位元組回退（零 unk）" {
   let (norm, _) = @lm.normalizeText("Low lower lowest, newer new!")
   let pieces = @lm.preTokenize(norm)
   let b = @lm.bpe_train(pieces, 12)
-  let ids = @lm.bpe_tokenize(b, "low lower lowest, newer new!")
-  let sb = StringBuilder()
-  for id in ids {
-    if id != @lm.bpe_unk(b) {
-      sb.write_string(@lm.bpe_token_string(b, id))
-    }
-  }
-  assert_eq(sb.to_string(), norm)
-  // 未知字元：'z' 未在訓練語料出現 → unk
+  let ids = @lm.bpe_tokenize(b, "Low lower lowest, newer new!")
+  assert_eq(@lm.bpe_decode(b, ids), norm)
+  // 未見字元 'z'：位元組基底直接編碼，不產生 <unk>
   let ids2 = @lm.bpe_tokenize(b, "zzz")
   assert_eq(ids2.length(), 3)
   for id in ids2 {
-    assert_eq(id, @lm.bpe_unk(b))
+    assert_true(id < 256, msg="byte fallback")
+    assert_true(id != @lm.bpe_unk(b), msg="zero unk")
   }
+  // 多位元組字元（中文）往返一致
+  let ids3 = @lm.bpe_tokenize(b, "世界 Ünïcode")
+  assert_eq(@lm.bpe_decode(b, ids3), "世界 Ünïcode")
 }
 
 ///|
@@ -83,7 +84,7 @@ test "T-lm-bpe-4 訓練確定性：同輸入兩次訓練逐位相同" {
 }
 
 ///|
-test "T-lm-bpe-5 2048 上限：合併數 ≤ n_merges；字元表排序唯一" {
+test "T-lm-bpe-5 2048 上限：合併數 ≤ n_merges；位元組字元表 256 唯一排序" {
   let (norm, _) = @lm.normalizeText("ab ab ab abc abc abcd")
   let pieces = @lm.preTokenize(norm)
   let b = @lm.bpe_train(pieces, 2048)
@@ -93,21 +94,25 @@ test "T-lm-bpe-5 2048 上限：合併數 ≤ n_merges；字元表排序唯一" {
   for i in 1..<ch.length() {
     assert_true(ch[i - 1] < ch[i], msg="chars strictly sorted unique")
   }
-  assert_eq(@lm.bpe_vocab(b), ch.length() + b.merges.length() + 5)
+  assert_eq(ch.length(), 256)
+  assert_eq(
+    @lm.bpe_vocab(b),
+    ch.length() + b.merges.length() + @lm.special_tokens().length(),
+  )
 }
 
 ///|
 test "T-lm-bpe-6 特殊 token：編碼為單一 id（不可切分）、token_string 字面、往返一致" {
-  let (norm, _) = @lm.normalizeText("low <think> low lower </think> new")
+  let (norm, _) = @lm.normalizeText("low <|think|> low lower </think> new")
   let pieces = @lm.preTokenize(norm)
   let b = @lm.bpe_train(pieces, 20)
   // 特殊 token 不參與字元統計：字元表不含 '<'？含（因為語料含 <）——改檢查合併子詞
   // 不含任何跨特殊 token 邊界者
-  let ids = @lm.bpe_tokenize(b, "low <think> low lower </think> new")
-  // 找 <think> 的 id 出現恰一次
-  let th = @lm.bpe_special_id(b, "<think>")
+  let ids = @lm.bpe_tokenize(b, "low <|think|> low lower </think> new")
+  // 找 <|think|> 的 id 出現恰一次
+  let th = @lm.bpe_special_id(b, "<|think|>")
   let tcl = @lm.bpe_special_id(b, "</think>")
-  assert_true(th >= 0, msg="<think> id registered")
+  assert_true(th >= 0, msg="<|think|> id registered")
   assert_true(tcl >= 0, msg="</think> id registered")
   let mut cth = 0
   let mut ctcl = 0
@@ -122,7 +127,7 @@ test "T-lm-bpe-6 特殊 token：編碼為單一 id（不可切分）、token_str
   assert_eq(cth, 1)
   assert_eq(ctcl, 1)
   // token_string 還原字面
-  assert_eq(@lm.bpe_token_string(b, th), "<think>")
+  assert_eq(@lm.bpe_token_string(b, th), "<|think|>")
   assert_eq(@lm.bpe_token_string(b, tcl), "</think>")
   // 特殊 token 編碼後直接往返：整串重建＝正規化
   let sb = StringBuilder()
@@ -133,7 +138,7 @@ test "T-lm-bpe-6 特殊 token：編碼為單一 id（不可切分）、token_str
   }
   assert_eq(sb.to_string(), norm)
   // 特殊 id 不可經字元合併：bpe_encode_piece 直接回傳單一 id
-  let one = @lm.bpe_encode_piece(b, "<answer>")
+  let one = @lm.bpe_encode_piece(b, "<|answer|>")
   assert_eq(one.length(), 1)
-  assert_eq(one[0], @lm.bpe_special_id(b, "<answer>"))
+  assert_eq(one[0], @lm.bpe_special_id(b, "<|answer|>"))
 }

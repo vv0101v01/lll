@@ -4,7 +4,7 @@
 /// ---------------------------------------------------------------
 /// 目的：防止髒字元（控制字元、C1、私用區、零寬、U+FFFD、全形標點變體、
 /// 智慧引號／破折號）污染統計；把空白統一化、基礎標點正規化。
-/// 不做：NFKC 全表展開、大小寫摺疊之外的 Unicode 轉換、語言相依詞幹化。
+/// 不做：NFKC 全表展開、大小寫摺疊（已廢除）、語言相依詞幹化。
 ///
 /// 正規化逐字元規則（ord = 碼點）：
 ///   [標點表] U+2018/19/1A/1E/2C/2032 → ' ；U+201C/1D/1E/201E → " ；
@@ -17,7 +17,7 @@
 ///   [私用]   U+E000–F8FF → 丟棄；U+FFFD、U+FEFF、U+200B–200F、U+00AD → 丟棄；
 ///            非字元 U+FDD0–FDEF、碼點低16位恆 0xFFFE 者 → 丟棄
 ///   [空白]   其他 Unicode 空白（Char::is_whitespace）→ ' '
-///   [大小寫] ASCII A–Z → 小寫
+///   [大小寫] 保留（第六部份：不做大小寫摺疊；A–Z 與 a–z 各自為不同 token）
 ///   [摺疊]   連續空白 → 單一空格；去頭尾
 ///
 /// 預分詞（按空白與標點切開；避免子詞合併跨單字邊界黏死）：
@@ -90,11 +90,10 @@ fn is_dropped(ord : Int32) -> Bool {
 }
 
 ///|
-/// 正規化統計（丟棄/空白摺疊/大小寫摺疊的個數；供審計與測試）。
+/// 正規化統計（丟棄／空白摺疊／標點映射的個數；供審計與測試）。
 pub(all) struct NormStats {
   dropped : Int32
   spaces_collapsed : Int32
-  ascii_lowercased : Int32
   mapped_punct : Int32
 }
 
@@ -104,7 +103,6 @@ pub fn normalizeText(s : String) -> (String, NormStats) {
   let sb = StringBuilder()
   let mut dropped = 0
   let mut collapsed = 0
-  let mut lowercased = 0
   let mut mapped = 0
   let mut prev_space = true // 領頭空白不收
   for ch in s {
@@ -117,11 +115,6 @@ pub fn normalizeText(s : String) -> (String, NormStats) {
     } else if ord >= 0xFF01 && ord <= 0xFF5E {
       out_ord = ord - 0xFEE0
       mapped = mapped + 1
-      // 全形大寫轉小寫
-      if out_ord >= 'A'.to_int() && out_ord <= 'Z'.to_int() {
-        out_ord = out_ord + 32
-        lowercased = lowercased + 1
-      }
     } else if is_dropped(ord) {
       if ord == 0x09 || ord == 0x0A || ord == 0x0D {
         out_ord = ' '.to_int()
@@ -130,9 +123,6 @@ pub fn normalizeText(s : String) -> (String, NormStats) {
       }
     } else if ord == 0x00A0 || ord == 0x3000 || ch.is_whitespace() {
       out_ord = ' '.to_int()
-    } else if ord >= 'A'.to_int() && ord <= 'Z'.to_int() {
-      out_ord = ord + 32
-      lowercased = lowercased + 1
     } else {
       out_ord = ord
     }
@@ -162,20 +152,17 @@ pub fn normalizeText(s : String) -> (String, NormStats) {
   }
   (
     res,
-    NormStats::{
-      dropped,
-      spaces_collapsed: collapsed,
-      ascii_lowercased: lowercased,
-      mapped_punct: mapped,
-    },
+    NormStats::{ dropped, spaces_collapsed: collapsed, mapped_punct: mapped, },
   )
 }
 
 ///|
 /// 詞字元判定：ASCII 英數／底線；非 ASCII 中排除 CJK 標點／全形標點區
 /// （U+3000–303F、U+FF00–FF65），其餘（CJK 表意字、重音字母）為詞字元。
-fn is_word_char(ord : Int32) -> Bool {
+pub fn is_word_char(ord : Int32) -> Bool {
   if ord >= 'a'.to_int() && ord <= 'z'.to_int() {
+    true
+  } else if ord >= 'A'.to_int() && ord <= 'Z'.to_int() {
     true
   } else if ord >= '0'.to_int() && ord <= '9'.to_int() {
     true
@@ -207,9 +194,17 @@ pub fn preTokenize(s : String) -> Array[String] {
     if cs[i] == '<' {
       let mut hit_idx = -1
       let mut hit_len = 0
-      let sts = special_tokens()
-      for t_idx in 0..<sts.length() {
-        let tc = sts[t_idx].to_array()
+      // 候選：規範特殊 token ＋ 舊別名（最長優先；舊別名輸出規範名稱）
+      let cands : Array[(String, String)] = []
+      for t in special_tokens() {
+        cands.push((t, t))
+      }
+      for pr in legacy_special_alias() {
+        cands.push(pr)
+      }
+      let mut hit_out = ""
+      for cand in cands {
+        let tc = cand.0.to_array()
         if i + tc.length() <= n && tc.length() > hit_len {
           let mut ok = true
           for j in 0..<tc.length() {
@@ -218,8 +213,9 @@ pub fn preTokenize(s : String) -> Array[String] {
             }
           }
           if ok {
-            hit_idx = t_idx
+            hit_out = cand.1
             hit_len = tc.length()
+            hit_idx = 0
           }
         }
       }
@@ -229,7 +225,7 @@ pub fn preTokenize(s : String) -> Array[String] {
           sb.reset()
           in_word = false
         }
-        out.push(sts[hit_idx])
+        out.push(hit_out)
         i = i + hit_len
         continue
       }
@@ -285,9 +281,22 @@ pub fn pieceClass(p : String) -> Int32 {
 /// ================================================================
 
 ///|
-/// 特殊 token 表（不可切分；連同未來對話控制符）。
+/// 特殊 token 表（第六部份規範；不可切分，各佔獨立 id）。
+/// 共 18 個：對話控制 6、思考／工具 8、答案／結束 2、引用標記一對（名稱為我的決定）。
 pub fn special_tokens() -> Array[String] {
-  ["<think>", "</think>", "<answer>", "</answer>", "<eos>"]
+  [
+    "<|system|>", "<|user|>", "<|assistant|>", "<|think|>", "</think>", "<|tool_call|>",
+    "</tool_call>", "<|tool_result|>", "</tool_result>", "<|search|>", "</search>",
+    "<|information|>", "</information>", "<|answer|>", "</answer>", "<|eos|>", "<|cite|>",
+    "</cite>",
+  ]
+}
+
+///|
+/// 舊 token 平滑遷移：舊字面 → 規範名稱（僅用於讀入舊資料，不再產生）。
+/// 舊 5 個：<think>、</think>、<answer>、</answer>、<eos>；其中 </think>、</answer> 名稱不變。
+pub fn legacy_special_alias() -> Array[(String, String)] {
+  [("<think>", "<|think|>"), ("<answer>", "<|answer|>"), ("<eos>", "<|eos|>")]
 }
 
 ///|

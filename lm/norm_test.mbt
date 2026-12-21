@@ -3,15 +3,14 @@
 ///|
 test "T-lm-norm-1 標點正規化：智慧引號／破折號／省略號→ASCII" {
   let (s, st) = @lm.normalizeText("“Hi”—she said…‘ok’")
-  assert_eq(s, "\"hi\"-she said.'ok'")
+  assert_eq(s, "\"Hi\"-she said.'ok'")
   assert_true(st.mapped_punct >= 6, msg="mapped punct count")
-  assert_eq(st.ascii_lowercased, 1)
 }
 
 ///|
-test "T-lm-norm-2 全形轉半形：FF01–FF5E 減 0xFEE0 並小寫" {
+test "T-lm-norm-2 全形轉半形：FF01–FF5E 減 0xFEE0；大小寫保留" {
   let (s, _) = @lm.normalizeText("ＡＢＣ１２３！？")
-  assert_eq(s, "abc123!?")
+  assert_eq(s, "ABC123!?")
   let (s2, _) = @lm.normalizeText("。、")
   assert_eq(s2, ".,")
 }
@@ -40,14 +39,14 @@ test "T-lm-norm-4 預分詞：詞／標點／空白分界，piece 不混類別" 
   let (s, _) = @lm.normalizeText("Alice's adventure-book, [x]!")
   let ps = @lm.preTokenize(s)
   assert_eq(ps, [
-    "alice", "'", "s", " ", "adventure", "-", "book", ",", " ", "[", "x", "]", "!",
+    "Alice", "'", "s", " ", "adventure", "-", "book", ",", " ", "[", "x", "]", "!",
   ])
   for p in ps {
     let c = @lm.pieceClass(p)
     assert_true(c == 0 || c == 1 || c == 2, msg="class in range")
   }
   // 類別一致：詞 piece 首字元為詞字元；空白 piece 為單一 ' '
-  assert_eq(@lm.pieceClass("alice"), 0)
+  assert_eq(@lm.pieceClass("Alice"), 0)
   assert_eq(@lm.pieceClass(" "), 1)
   assert_eq(@lm.pieceClass("'"), 2)
   // 非 ASCII 詞字元（CJK 連續成詞）
@@ -74,26 +73,33 @@ test "T-lm-norm-5 不變量：正規化冪等；空字串安全" {
 
 ///|
 test "T-lm-norm-6 特殊 token：預分詞不可切分、字面保留、pieceClass=3" {
-  // <think>…</think> 連同內部文字
-  let (s, _) = @lm.normalizeText("<THINK>abc</THINK>!")
-  // 正規化：小寫摺疊後 <think> 保持字面（'<' 非字元不變）
+  // <|think|>…</think> 連同內部文字（大小寫保留；特殊 token 區分大小寫）
+  let (s, _) = @lm.normalizeText("<|think|>abc</think>!")
   let ps = @lm.preTokenize(s)
-  assert_eq(ps, ["<think>", "abc", "</think>", "!"])
-  assert_eq(@lm.pieceClass("<think>"), 3)
+  assert_eq(ps, ["<|think|>", "abc", "</think>", "!"])
+  assert_eq(@lm.pieceClass("<|think|>"), 3)
+  // 舊別名平滑遷移：<think> 輸出規範名稱 <|think|>
+  assert_eq(@lm.preTokenize("<think>x"), ["<|think|>", "x"])
+  assert_eq(@lm.preTokenize("<eos>"), ["<|eos|>"])
+  assert_eq(@lm.special_tokens().length(), 18)
   assert_eq(@lm.pieceClass("</answer>"), 3)
-  assert_eq(@lm.pieceClass("<eos>"), 3)
+  assert_eq(@lm.pieceClass("<|eos|>"), 3)
   // 與普通 < 符號區分：不成 token 者照常標點切分
   let ps2 = @lm.preTokenize("a < b")
   assert_eq(ps2, ["a", " ", "<", " ", "b"])
   // 特殊 token 表
   let st = @lm.special_tokens()
-  assert_eq(st.length(), 5)
-  assert_true(@lm.is_special_piece("<answer>"), msg="special piece")
+  assert_eq(st.length(), 18)
+  assert_true(@lm.is_special_piece("<|answer|>"), msg="special piece")
+  assert_true(
+    !@lm.is_special_piece("<answer>"),
+    msg="legacy alias is not canonical",
+  )
   assert_true(!@lm.is_special_piece("think"), msg="not special")
-  // 相鄰無空白亦可切出（最長優先：</think> 先於 <think>）
+  // 相鄰無空白亦可切出（舊別名一律輸出規範名稱）
   let (s3, _) = @lm.normalizeText("<think>x</think><answer>y</answer><eos>")
   let ps3 = @lm.preTokenize(s3)
   assert_eq(ps3, [
-    "<think>", "x", "</think>", "<answer>", "y", "</answer>", "<eos>",
+    "<|think|>", "x", "</think>", "<|answer|>", "y", "</answer>", "<|eos|>",
   ])
 }

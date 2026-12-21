@@ -14,7 +14,7 @@
 ///                合併序列 (merges) 完全相同。
 ///   T-lm-bpebig-2 串流預分詞頻次 = preTokenize 計數（同語料）。
 ///   T-lm-bpebig-3 8192 配置：n_merges=8192（小語料不足時截斷）；
-///                vocab = chars + merges + 5 special；roundtrip 可逆。
+///                vocab = 256 位元組 + merges + 18 special；roundtrip 可逆（零 unk）。
 /// ================================================================
 
 ///|
@@ -113,7 +113,7 @@ pub fn bpe_word_freq(
       Some(c) => c
       None => break
     }
-    if is_word_char_pub(ch) {
+    if is_word_char(ch.to_int()) {
       sb.write_char(ch)
       in_word = true
     } else {
@@ -151,25 +151,6 @@ pub fn bpe_word_freq(
     total = total + 1
   }
   (wf, total)
-}
-
-///|
-/// 詞字元判定（與 norm.mbt 的私有 is_word_char 同式；此為公開別名）。
-pub fn is_word_char_pub(ch : Char) -> Bool {
-  let ord = ch.to_int()
-  if ord >= 'a'.to_int() && ord <= 'z'.to_int() {
-    true
-  } else if ord >= '0'.to_int() && ord <= '9'.to_int() {
-    true
-  } else if ord == '_'.to_int() {
-    true
-  } else if ord >= 0x80 &&
-    !(ord >= 0x3000 && ord <= 0x303F) &&
-    !(ord >= 0xFF00 && ord <= 0xFF65) {
-    true
-  } else {
-    false
-  }
 }
 
 ///|
@@ -258,22 +239,12 @@ pub fn bpe_train_freq(
     if is_special_piece(k) {
       continue
     }
-    words_s.push(k)
+    words_s.push(to_byte_chars(k)) // 詞以位元組字元表示（byte-level）
     freqs.push(v)
   }
   let nw = words_s.length()
-  // 字元表（排序唯一）
-  let cmap : @hashmap.HashMap[Char, Bool] = @hashmap.HashMap([])
-  for w in words_s {
-    for ch in w {
-      cmap.set(ch, true)
-    }
-  }
-  let chars : Array[Char] = []
-  for ch, _ in cmap {
-    chars.push(ch)
-  }
-  chars.sort()
+  // 字元表：固定 256 位元組（零 unk）
+  let chars = byte_alphabet()
   let char_id : @hashmap.HashMap[Char, Int32] = @hashmap.HashMap([])
   for i in 0..<chars.length() {
     char_id.set(chars[i], i)
@@ -530,7 +501,7 @@ pub fn bpe_encode_prefix(
       None => break
     }
     scanned = scanned + 1
-    if is_word_char_pub(ch) {
+    if is_word_char(ch.to_int()) {
       sb.write_char(ch)
       in_word = true
     } else {

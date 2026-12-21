@@ -1,6 +1,7 @@
 import {
   "moonbitlang/core/math",
   "moonbitlang/core/hashmap",
+  "moonbitlang/core/encoding/utf8",
   "markov",
   "markov/fep",
   "markov/ops",

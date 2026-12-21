@@ -5,7 +5,7 @@
 /// 推理期線上自然梯度（@fep.e_sypack 快權重）、eDSL 見證。
 /// 輸出 @@ 行與 v4 對照可比。
 fn main {
-  let corpus = @lm.corpus_raw()
+  let corpus = @lm.fixture_corpus()
   println("@@HEADER v=5 corpus_chars=\{corpus.char_length()}")
   let arena = @markov.arena_new(1 << 20)
   // v5 配置（Alice 小語料：BPE 仍 8192 上限但語料自然截斷；L=2、K=16 槽）

@@ -44,7 +44,7 @@ fn tiny5_cfg() -> @lm.Lm5Config {
 ///|
 /// 語料前 12000 字元（與 pretrain_test.excerpt 同）。
 fn excerpt5() -> String {
-  let cs = @lm.corpus_raw().to_array()
+  let cs = @lm.fixture_corpus().to_array()
   let n = if cs.length() > 12000 { 12000 } else { cs.length() }
   String::from_array(cs[:n])
 }
@@ -231,7 +231,7 @@ test "T-lm-p5-3 詞表與 token：vocab = bpe_vocab + 1；n_tokens 截斷生效"
   assert_true(m.tokens.length() <= 1500, msg="n_tokens cap enforced")
   assert_true(m.tokens.length() > 1000, msg="tokens non-trivial")
   // 特殊 token 存在於詞表
-  assert_true(@lm.bpe_special_id(m.bpe, "<think>") >= 0, msg="think id")
+  assert_true(@lm.bpe_special_id(m.bpe, "<|think|>") >= 0, msg="think id")
   // p1 與 mu0 均為分佈
   let mut pz = 0.0
   for v in 0..<m.vocab {

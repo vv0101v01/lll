@@ -31,6 +31,35 @@ pub(all) struct BpeModel {
 }
 
 ///|
+/// 位元組字元表（byte-level BPE 基底）：第 b 個字元 = 位元組值 b（0–255）。
+/// 固定 256 個，任何 UTF-8 文字都能被編碼，因此零 `<unk>`。
+pub fn byte_alphabet() -> Array[Char] {
+  Array::makei(256, fn(i) { Int32::unsafe_to_char(i) })
+}
+
+///|
+/// 字串 → 位元組字元字串（每個 UTF-8 位元組對應一個字元 0–255）。
+pub fn to_byte_chars(s : String) -> String {
+  let bs = @utf8.encode(s)
+  let sb = StringBuilder()
+  for i in 0..<bs.length() {
+    sb.write_char(Int32::unsafe_to_char(bs[i].to_int()))
+  }
+  sb.to_string()
+}
+
+///|
+/// 位元組字元字串 → 字串（容錯 UTF-8 解碼；截斷的多位元組序列以 U+FFFD 代替）。
+pub fn from_byte_chars(s : String) -> String {
+  let cs = s.to_array()
+  let bs : Array[Byte] = []
+  for c in cs {
+    bs.push(c.to_int().to_byte())
+  }
+  @utf8.decode_lossy(Bytes::from_array(bs))
+}
+
+///|
 /// 特殊 token 起始 id（= chars + merges）。
 pub fn bpe_special_base(b : BpeModel) -> Int32 {
   b.chars.length() + b.merges.length()
@@ -68,9 +97,33 @@ pub fn bpe_unk(b : BpeModel) -> Int32 {
 ///|
 /// 合併子詞展開為字串（遞迴展開；id < C 為字元；特殊 token 為字面）。
 pub fn bpe_token_string(b : BpeModel, id : Int32) -> String {
+  let sb0 = b.chars.length() + b.merges.length()
+  if id >= sb0 && id < sb0 + b.specials.length() {
+    return b.specials[id - sb0]
+  }
   let sb = StringBuilder()
   bpe_expand(b, id, sb)
-  sb.to_string()
+  from_byte_chars(sb.to_string())
+}
+
+///|
+/// 整段 id 序列解碼：連續位元組先串接再一次解碼（跨 token 的多位元組字元不會被切壞）。
+/// 特殊 token 以字面插入。
+pub fn bpe_decode(b : BpeModel, ids : Array[Int32]) -> String {
+  let out = StringBuilder()
+  let raw = StringBuilder()
+  let sb0 = b.chars.length() + b.merges.length()
+  for id in ids {
+    if id >= sb0 && id < sb0 + b.specials.length() {
+      out.write_string(from_byte_chars(raw.to_string()))
+      raw.reset()
+      out.write_string(b.specials[id - sb0])
+    } else {
+      bpe_expand(b, id, raw)
+    }
+  }
+  out.write_string(from_byte_chars(raw.to_string()))
+  out.to_string()
 }
 
 ///|
@@ -115,7 +168,7 @@ pub fn bpe_encode_piece(b : BpeModel, piece : String) -> Array[Int32] {
       return [bpe_special_base(b) + si]
     }
   }
-  let cs = piece.to_array()
+  let cs = to_byte_chars(piece).to_array()
   let ids = Array::make(cs.length(), 0)
   for i in 0..<cs.length() {
     ids[i] = match b.char_id.get(cs[i]) {
@@ -207,25 +260,15 @@ pub fn bpe_train(pieces : Array[String], n_merges : Int32) -> BpeModel {
     words_s.push(k)
     freqs.push(v)
   }
-  // 字元表（排序唯一）
-  let cmap : @hashmap.HashMap[Char, Bool] = @hashmap.HashMap([])
-  for w in words_s {
-    for ch in w {
-      cmap.set(ch, true)
-    }
-  }
-  let chars : Array[Char] = []
-  for ch, _ in cmap {
-    chars.push(ch)
-  }
-  chars.sort()
+  // 字元表：固定 256 位元組（byte-level；零 unk）
+  let chars = byte_alphabet()
   let char_id : @hashmap.HashMap[Char, Int32] = @hashmap.HashMap([])
   for i in 0..<chars.length() {
     char_id.set(chars[i], i)
   }
-  // 詞 → id 陣列
+  // 詞 → id 陣列（詞以位元組字元表示）
   let words = Array::makei(words_s.length(), fn(wi) {
-    let cs = words_s[wi].to_array()
+    let cs = to_byte_chars(words_s[wi]).to_array()
     let arr = Array::make(cs.length(), 0)
     for i in 0..<cs.length() {
       arr[i] = match char_id.get(cs[i]) {

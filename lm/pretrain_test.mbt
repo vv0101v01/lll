@@ -33,7 +33,7 @@ fn tiny_cfg() -> @lm.LmConfig {
 ///|
 /// 語料前 12000 字元（避免測試跑整本；足夠讓計數似然勝過 unigram）。
 fn excerpt() -> String {
-  let cs = @lm.corpus_raw().to_array()
+  let cs = @lm.fixture_corpus().to_array()
   let n = if cs.length() > 12000 { 12000 } else { cs.length() }
   String::from_array(cs[:n])
 }
@@ -155,17 +155,17 @@ test "T-lm-pre-5 預訓練 → 解碼：一致性成立、輸出 token 在詞表
 }
 
 ///|
-test "T-lm-pre-6 特殊 token 進詞表：tiny 管線詞表＝BPE+5 特殊+unk；可切出" {
+test "T-lm-pre-6 特殊 token 進詞表：tiny 管線詞表＝BPE+18 特殊+unk；可切出" {
   let arena = @markov.arena_new(1 << 16)
   let m = @lm.lm_pretrain(excerpt(), tiny_cfg(), arena)
-  // 詞表 = bpe_vocab（已含 5 特殊）+ unk
+  // 詞表 = bpe_vocab（已含 18 特殊）+ unk
   assert_eq(m.vocab, @lm.bpe_vocab(m.bpe) + 1)
-  let th = @lm.bpe_special_id(m.bpe, "<think>")
-  let eos = @lm.bpe_special_id(m.bpe, "<eos>")
-  assert_true(th >= 0 && th < m.vocab, msg="<think> id in vocab")
-  assert_true(eos >= 0 && eos < m.vocab, msg="<eos> id in vocab")
+  let th = @lm.bpe_special_id(m.bpe, "<|think|>")
+  let eos = @lm.bpe_special_id(m.bpe, "<|eos|>")
+  assert_true(th >= 0 && th < m.vocab, msg="<|think|> id in vocab")
+  assert_true(eos >= 0 && eos < m.vocab, msg="<|eos|> id in vocab")
   // 編碼含特殊 token 的文字：id 不出界、且特殊 token 為單一 token
-  let ids = @lm.bpe_tokenize(m.bpe, "a <think> b </think> c")
+  let ids = @lm.bpe_tokenize(m.bpe, "a <|think|> b </think> c")
   let mut cth = 0
   for id in ids {
     assert_true(id >= 0 && id < m.vocab, msg="id in vocab")

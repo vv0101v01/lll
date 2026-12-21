@@ -576,9 +576,5 @@ pub fn decoder_text(
   n : Int32,
 ) -> String {
   let (toks, _acts, _g, _c2, _s) = decoder_generate(dc, start_tok, n)
-  let sb = StringBuilder()
-  for t in toks {
-    sb.write_string(bpe_token_string(m.bpe, t))
-  }
-  sb.to_string()
+  bpe_decode(m.bpe, toks)
 }
