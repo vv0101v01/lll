@@ -6,7 +6,19 @@ pub fn action_hom_residual(@markov.Kernel, @markov.Kernel, @markov.Kernel) -> Do
 
 pub fn action_iter_residual(@markov.Kernel, @markov.Kernel, @markov.Kernel, Int32) -> Double
 
+pub fn axpy_v128(Double, Array[Double], Array[Double]) -> Unit
+
 pub fn bayes_identity_residual(Ctx) -> Double
+
+pub fn block_project_residual(@markov.Kernel, @markov.Kernel, Int32) -> Double
+
+pub fn bond_choose(Array[Double], Double) -> Int32
+
+pub fn bond_tail_ratio(Array[Double], Int32) -> Double
+
+pub fn capacity_deficit(@markov.Kernel, @markov.Kernel) -> Double
+
+pub fn capacity_ratio(@markov.Kernel, @markov.Kernel) -> Double
 
 pub fn cl_stats(Array[Double], Int32, Int32) -> (Double, Double)
 
@@ -34,9 +46,17 @@ pub fn core_mk_mono(Int32, Int32, @markov.Kernel) -> MonoOptic
 
 pub fn core_mk_param1(Int32, Int32, Int32, @markov.Kernel) -> Param1
 
+pub fn dense_param_count(Array[Int32]) -> Int32
+
 pub fn dina_pairs(CoendData, Int32, Int32, Array[Int32], Array[Int32]) -> Array[(Int32, Int32)]
 
 pub fn dma_stage(Array[Double], Int32, Int32, Array[Double], Int32) -> Array[Double]
+
+pub fn dot_range_v128(Array[Double], Int32, Array[Double], Int32, Int32) -> Double
+
+pub fn dot_v(Array[Double], Array[Double]) -> Double
+
+pub fn dot_v128(Array[Double], Array[Double]) -> Double
 
 pub fn dsl_action(@markov.Kernel, @markov.Kernel, @markov.Kernel) -> Double
 
@@ -65,6 +85,10 @@ pub fn dsl_residual(@markov.Kernel, @markov.Kernel) -> Double
 pub fn dsl_six(FiberLens) -> Double
 
 pub fn dsl_tambara(Int32, Int32, @markov.Kernel) -> Double
+
+pub fn dual_optimal_eta(@markov.Kernel, @markov.Kernel) -> Double
+
+pub fn dual_pairing_residual_n(@markov.Kernel, @markov.Kernel) -> Double
 
 pub fn dyn_bisim(DynLens, DynLens) -> Array[Int32]
 
@@ -100,7 +124,17 @@ pub fn e_fb(@markov.Kernel, @markov.Kernel, @markov.Kernel) -> Double
 
 pub fn e_groth(FiberLens) -> Double
 
+pub fn e_ntf_fill(@markov.Kernel, Double, Double, Double, Double) -> NtfLayer
+
 pub fn e_ntf_lens(@markov.Kernel, @markov.Kernel, Double, Double) -> (Double, Double)
+
+pub fn e_ntf_pack(@markov.Kernel, @markov.Kernel, Int32) -> Double
+
+pub fn e_ntf_project(@markov.Kernel, Int32) -> @markov.Kernel
+
+pub fn e_ntf_tail(@markov.Kernel, Double, Double, Double, Double, Double, Double) -> (Double, Int32, Double)
+
+pub fn e_ntf_tcore(NtfLayer, Array[Double], Array[Double]) -> (Double, Double)
 
 pub fn e_optic(@markov.Lens, @markov.Lens) -> Double
 
@@ -115,6 +149,8 @@ pub fn e_residual(@markov.Kernel, @markov.Kernel) -> Double
 pub fn e_six(FiberLens) -> Double
 
 pub fn e_tambara(Int32, Int32, @markov.Kernel) -> Double
+
+pub fn eckart_young_residual(@markov.Kernel, Int32) -> Double
 
 pub fn elbo(@markov.Kernel, @markov.Kernel, Int32, @markov.Kernel) -> Double
 
@@ -140,9 +176,39 @@ pub fn fb_post_tau(FeedbackLoop, Double, Int32) -> @markov.Kernel
 
 pub fn fb_pullback_residual(FeedbackLoop, Double, Int32) -> Double
 
+pub fn fe_fill_spectrum(Array[Double], Array[Bool], Array[Double], Double, Double) -> Array[Double]
+
+pub fn fe_stationary(Double, Double, Double) -> Double
+
+pub fn fe_stationary_residual(Double, Double, Double) -> Double
+
+pub fn fe_value(Array[Double], Array[Double], Double, Double) -> Double
+
 pub fn fiber_lens_comp(FiberLens, FiberLens) -> FiberLens
 
 pub fn fiber_lens_residual(FiberLens) -> Double
+
+pub fn fro2(@markov.Kernel) -> Double
+
+pub fn geo_conservation_residual(Double, Double, Double) -> Double
+
+pub fn geo_energy(Double, Double) -> Double
+
+pub fn geo_orthogonality_residual(NtfLayer, Int32) -> Double
+
+pub fn geo_rho_bisect(Double, Double, Int32, Double) -> Double
+
+pub fn geo_rho_closed(Double, Double) -> Double
+
+pub fn geo_tail_build(Array[Double], Int32, Double, Double, Int32, Int32) -> GeoTail
+
+pub fn geo_tail_energy_actual(GeoTail) -> Double
+
+pub fn geo_tail_len(Double, Double, Double, Int32) -> Int32
+
+pub fn geo_tail_values(GeoTail) -> Array[Double]
+
+pub fn geo_trunc_bound(GeoTail) -> Double
 
 pub fn groth_prefix(FiberLens) -> Array[Int32]
 
@@ -157,6 +223,8 @@ pub fn iface_handshake(String) -> Bool
 pub fn iface_id() -> String
 
 pub fn iface_release(MonoOptic) -> @markov.Envelope
+
+pub fn inner_m(@markov.Kernel, @markov.Kernel) -> Double
 
 pub fn is_action_hom(@markov.Kernel, @markov.Kernel, @markov.Kernel) -> Bool
 
@@ -184,6 +252,22 @@ pub fn mono_of(@markov.Lens) -> MonoOptic
 
 pub fn n_classes(Array[Int32]) -> Int32
 
+pub fn ntf_algo_agreement_residual(@markov.Kernel, Int32) -> Double
+
+pub fn ntf_block_project(@markov.Kernel, @markov.Kernel, Int32) -> @markov.Kernel
+
+pub fn ntf_dual_step(@markov.Kernel, @markov.Kernel, @markov.Kernel) -> (@markov.Kernel, Double, Double)
+
+pub fn ntf_edsl_export() -> Int32
+
+pub fn ntf_fe_store(@markov.Kernel, Double, Double) -> (@markov.Kernel, Double)
+
+pub fn ntf_fuse(@markov.Kernel, Double, Double, Double, Double) -> NtfLayer
+
+pub fn ntf_fuse_geo(@markov.Kernel, Double, Double, Double, Double, Double, Double, Int32) -> (NtfLayer, GeoTail)
+
+pub fn ntf_layer_params(NtfLayer) -> Int32
+
 pub fn ntf_lens_get(@markov.Kernel, @markov.Kernel) -> @markov.Kernel
 
 pub fn ntf_lens_put(@markov.Kernel, @markov.Kernel) -> @markov.Kernel
@@ -195,6 +279,18 @@ pub fn ntf_lens_roundtrip_residual(@markov.Kernel, @markov.Kernel) -> Double
 pub fn ntf_lens_shrink_ratio(@markov.Kernel, Double, Double) -> Double
 
 pub fn ntf_lens_shrink_residual(@markov.Kernel, Double, Double) -> Double
+
+pub fn ntf_orth_store(@markov.Kernel, Int32) -> (@markov.Kernel, Int32)
+
+pub fn ntf_project_store(@markov.Kernel, Int32) -> (@markov.Kernel, @markov.Kernel)
+
+pub fn ntf_quot_compress(@markov.Kernel, Int32) -> (@markov.Kernel, Double)
+
+pub fn ntf_read(NtfLayer) -> @markov.Kernel
+
+pub fn ntf_spectrum_prime(Spectrum, Double, Double, Double) -> Array[Double]
+
+pub fn orthogonality_residual(@markov.Kernel, @markov.Kernel) -> Double
 
 pub fn p_law_getput(ParamLens) -> Double
 
@@ -210,6 +306,8 @@ pub fn predict(Ctx) -> @markov.Kernel
 
 pub fn project_to_support(@markov.Kernel, Int32) -> @markov.Kernel
 
+pub fn projector_residual(@markov.Kernel) -> Double
+
 pub fn recall(Ctx) -> @markov.Kernel
 
 pub fn remember(@markov.Kernel, @markov.Kernel) -> Ctx
@@ -222,6 +320,34 @@ pub fn repar2_residual(@markov.Kernel, Param1, Param1) -> Double
 
 pub fn repar_popt(@markov.Kernel, @markov.Kernel, ParamLens) -> ParamLens
 
+pub fn slave_adiabatic_bound(SlaveSys) -> Double
+
+pub fn slave_error(SlaveSys) -> Double
+
+pub fn slave_free_energy(SlaveSys) -> Double
+
+pub fn slave_from_layer(NtfLayer, Int32, Double, Double, Double) -> (SlaveSys, Double)
+
+pub fn slave_init(Array[Double], Int32, Double, Double, Double) -> SlaveSys
+
+pub fn slave_lyapunov_violation(SlaveSys) -> Double
+
+pub fn slave_manifold_residual(SlaveSys) -> Double
+
+pub fn slave_run(SlaveSys, Int32) -> SlaveSys
+
+pub fn slave_seed(SlaveSys, Array[Double]) -> SlaveSys
+
+pub fn slave_step(SlaveSys) -> SlaveSys
+
+pub fn slaved_energy_share(Array[Double], Int32) -> Double
+
+pub fn spectrum_rebuild(Spectrum, Int32, Int32, Int32) -> @markov.Kernel
+
+pub fn storage_residual(@markov.Kernel, @markov.Kernel) -> Double
+
+pub fn svd_small(@markov.Kernel, Int32) -> Spectrum
+
 pub fn swap_buf(DblBuf) -> Unit
 
 pub fn tambara_inv(Int32, Int32, Int32) -> @markov.Kernel
@@ -230,9 +356,37 @@ pub fn tambara_iso(Int32, Int32, Int32) -> @markov.Kernel
 
 pub fn tambara_natural_residual(Int32, Int32, Int32, @markov.Kernel) -> Double
 
+pub fn tcore_active(TCore) -> Array[Double]
+
+pub fn tcore_dense_traffic(TCore) -> Int32
+
+pub fn tcore_energy(TCore) -> Double
+
+pub fn tcore_energy_residual(TCore, NtfLayer) -> Double
+
+pub fn tcore_flush_underflow(TCore, Double) -> (TCore, Int32)
+
+pub fn tcore_pack(NtfLayer) -> TCore
+
+pub fn tcore_quad(TCore, Array[Double], Array[Double]) -> Double
+
+pub fn tcore_quad_residual(TCore, NtfLayer, Array[Double], Array[Double]) -> Double
+
+pub fn tcore_stage_sigma(TCore, Int32, Double) -> TCore
+
+pub fn tcore_swap(TCore) -> TCore
+
+pub fn tcore_traffic(TCore) -> Int32
+
+pub fn tcore_traffic_ratio(TCore) -> Double
+
 pub fn total_probability_residual(Ctx) -> Double
 
+pub fn tt_param_count(Array[Int32], Array[Int32]) -> Int32
+
 pub fn update(Ctx, Int32) -> Ctx
+
+pub fn v128_dot_residual(Array[Double], Array[Double]) -> Double
 
 pub fn write_active(DblBuf, Int32, Double) -> Unit
 
@@ -282,10 +436,30 @@ pub(all) struct FiberLens {
   ls : Array[@markov.Lens]
 }
 
+pub(all) struct GeoTail {
+  c : Double
+  rho : Double
+  sigma_r : Double
+  target : Double
+  energy : Double
+  j_max : Int32
+  uf : Double
+  iters : Int32
+}
+
 pub(all) struct MonoOptic {
   s : Int32
   a : Int32
   get : @markov.Kernel
+}
+
+pub(all) struct NtfLayer {
+  dims : Array[Int32]
+  bonds : Array[Int32]
+  u : @markov.Kernel
+  q : @markov.Kernel
+  sigma : Array[Double]
+  lambda : Double
 }
 
 pub(all) struct Param1 {
@@ -301,6 +475,31 @@ pub(all) struct ParamLens {
   p : Int32
   get : @markov.Kernel
   put : @markov.Kernel
+}
+
+pub(all) struct SlaveSys {
+  a : Array[Double]
+  fast : Array[Double]
+  slow : Array[Double]
+  r : Int32
+  af : Double
+  as_ : Double
+  dt : Double
+}
+
+pub(all) struct Spectrum {
+  s : Array[Double]
+  u : @markov.Kernel
+  vt : @markov.Kernel
+}
+
+pub(all) struct TCore {
+  rows : Int32
+  cols : Int32
+  n : Int32
+  buf : Array[Double]
+  buf2 : Array[Double]
+  active : Int32
 }
 
 // Type aliases

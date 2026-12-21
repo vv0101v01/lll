@@ -54,8 +54,7 @@ You can browse and install extra skills here:
 
 ## This repository (`markov`)
 
-- Packages: root (`markov`: Markov category axioms + neural-tensor fusion layer `ntf.mbt`
-  + eDSL), `optics/`, `fep/`, `sheaf/`, `ops/`, `pipe/`, `cmd/main/`
+- Packages: root (`markov`: Markov category axioms + eDSL), `optics/` (範疇2，含神經張量融合層 `optics/ntf*.mbt`，由範疇1 搬入), `fep/`, `sheaf/`, `ops/`, `pipe/` (40 承重層＋5 注意力層堆疊), `attn/` (注意力五格), `cmd/main/`
   (theorem report, 168 entries), plus three auxiliary packages:
   - `world/` — executable: 460-tick "model world × four mechanisms" simulation
     (`moon run world`; deterministic, seed 42; expected `@@SUMMARY ticks=460 accept=6 abstain=13 colgen_ticks=9 colgen_cols=11 pipe_ok=460`).

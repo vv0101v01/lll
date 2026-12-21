@@ -132,11 +132,11 @@ pub fn e_ntf_slave(
   dt : Double,
   steps : Int32,
 ) -> (Double, Double, Double) {
-  let st = @markov.slave_run(@markov.slave_init(a, r, af, as_, dt), steps)
+  let st = @optics.slave_run(@optics.slave_init(a, r, af, as_, dt), steps)
   (
-    @markov.slave_error(st),
-    @markov.slave_adiabatic_bound(st),
-    @markov.slave_lyapunov_violation(st),
+    @optics.slave_error(st),
+    @optics.slave_adiabatic_bound(st),
+    @optics.slave_lyapunov_violation(st),
   )
 }
 

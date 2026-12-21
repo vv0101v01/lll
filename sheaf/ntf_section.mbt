@@ -41,7 +41,7 @@ pub fn ntf_section_mask(
 ///|
 /// T-ntf-sec-3 觀測模態數 r_obs = #{i : σ_i > τ}。
 pub fn ntf_section_rank(s : @markov.Kernel, tau : Double) -> Int32 {
-  let sp = @markov.svd_small(s, 64)
+  let sp = @optics.svd_small(s, 64)
   let mut r = 0
   for i in 0..<sp.s.length() {
     if sp.s[i] > tau {
@@ -58,8 +58,8 @@ pub fn ntf_section_glue_layer(
   lambda : Double,
   eps : Double,
   tau : Double,
-) -> @markov.NtfLayer {
-  @markov.ntf_fuse(s, lambda, eps, tau, 0.0)
+) -> @optics.NtfLayer {
+  @optics.ntf_fuse(s, lambda, eps, tau, 0.0)
 }
 
 ///|
@@ -71,13 +71,13 @@ pub fn ntf_section_glue(
   tau : Double,
 ) -> (@markov.Kernel, Int32) {
   let layer = ntf_section_glue_layer(s, lambda, eps, tau)
-  (@markov.ntf_read(layer), ntf_section_rank(s, tau))
+  (@optics.ntf_read(layer), ntf_section_rank(s, tau))
 }
 
 ///|
 /// 限制：在融合層座標中取前 r 個模態之部分和 Σ_{t<r} σ*_t u_t v_tᵀ。
 pub fn ntf_section_restrict(
-  layer : @markov.NtfLayer,
+  layer : @optics.NtfLayer,
   r : Int32,
 ) -> @markov.Kernel {
   let rmax = layer.sigma.length()
@@ -115,5 +115,5 @@ pub fn ntf_section_capacity_gain(
   tau : Double,
 ) -> Double {
   let (glued, _) = ntf_section_glue(s, lambda, eps, tau)
-  @markov.fro2(glued) - @markov.fro2(s)
+  @optics.fro2(glued) - @optics.fro2(s)
 }

@@ -37,13 +37,13 @@ pub fn ntf_lens_roundtrip_residual(
 
 ///|
 /// T-ntf-lens-2 自由能收縮之能量比 ρ = Σσ*²/Σσ²（σ* 為 λ 下之駐點譜）。
-/// 委派範疇1 `@markov.ntf_fe_store`（單一真實來源）。
+/// 委派同套件 `ntf_fe_store`（單一真實來源；原屬範疇1，修訂二版搬入範疇2）。
 pub fn ntf_lens_shrink_ratio(
   k : @markov.Kernel,
   lambda : Double,
   eps : Double,
 ) -> Double {
-  let (_, rho) = @markov.ntf_fe_store(k, lambda, eps)
+  let (_, rho) = ntf_fe_store(k, lambda, eps)
   rho
 }
 
@@ -64,11 +64,11 @@ pub fn ntf_lens_shrink_residual(
 
 ///|
 /// 融合層寫回（put 之完整版）：以自由能駐點譜寫回，回傳 (寫回張量、能量比 ρ)。
-/// 委派 `@markov.ntf_fe_store`。
+/// 委派 `ntf_fe_store`。
 pub fn ntf_lens_put_free(
   k : @markov.Kernel,
   lambda : Double,
   eps : Double,
 ) -> (@markov.Kernel, Double) {
-  @markov.ntf_fe_store(k, lambda, eps)
+  ntf_fe_store(k, lambda, eps)
 }

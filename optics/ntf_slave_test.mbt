@@ -6,18 +6,18 @@ test "T-ntf-2ts-1 指數收斂：快變量以 α_f 收斂（與解析 Euler 核�
   let a = [2.0, 1.0, 0.5, 0.25]
   let dt = 0.1
   let af = 5.0
-  let st = @markov.slave_seed(@markov.slave_init(a, 2, af, 0.0, dt), [
+  let st = @optics.slave_seed(@optics.slave_init(a, 2, af, 0.0, dt), [
     1.0, -1.0, 1.0, 1.0,
   ])
-  let e0 = @markov.slave_error(st)
-  let one = @markov.slave_run(st, 1)
-  let e1 = @markov.slave_error(one)
+  let e0 = @optics.slave_error(st)
+  let one = @optics.slave_run(st, 1)
+  let e1 = @optics.slave_error(one)
   check_close(e1, e0 * (1.0 - af * dt).abs(), 1.0e-12)
   // 多步後單調下降且遠小於初始
-  let many = @markov.slave_run(st, 20)
-  assert_true(@markov.slave_error(many) < e1, msg="誤差須單調下降")
+  let many = @optics.slave_run(st, 20)
+  assert_true(@optics.slave_error(many) < e1, msg="誤差須單調下降")
   assert_true(
-    @markov.slave_error(many) < 1.0e-3 * e0,
+    @optics.slave_error(many) < 1.0e-3 * e0,
     msg="20 步後收斂至 0.1% 以下",
   )
 }
@@ -29,17 +29,17 @@ test "T-ntf-2ts-2 絕熱消去：誤差 O(α_s/α_f)，α_f 加倍 ⇒ 誤差減
   // dt 取小使 α_f·dt ≪ 1（離散誤差因子 (1−α_f dt) 對兩者皆 ≈ 1，
   // 方能分離出連續極限之 O(α_s/α_f) 標度）
   let dt = 1.0e-3
-  let st50 = @markov.slave_run(@markov.slave_init(a, 2, 50.0, as_, dt), 3000)
-  let st25 = @markov.slave_run(@markov.slave_init(a, 2, 25.0, as_, dt), 3000)
-  let e50 = @markov.slave_error(st50)
-  let e25 = @markov.slave_error(st25)
+  let st50 = @optics.slave_run(@optics.slave_init(a, 2, 50.0, as_, dt), 3000)
+  let st25 = @optics.slave_run(@optics.slave_init(a, 2, 25.0, as_, dt), 3000)
+  let e50 = @optics.slave_error(st50)
+  let e25 = @optics.slave_error(st25)
   // 誤差受絕熱界控
   assert_true(
-    e50 <= @markov.slave_adiabatic_bound(st50) + 1.0e-12,
+    e50 <= @optics.slave_adiabatic_bound(st50) + 1.0e-12,
     msg="須滿足絕熱界",
   )
   assert_true(
-    e25 <= @markov.slave_adiabatic_bound(st25) + 1.0e-12,
+    e25 <= @optics.slave_adiabatic_bound(st25) + 1.0e-12,
     msg="須滿足絕熱界（α_f 較小）",
   )
   // 誤差 ∝ 1/α_f：比值 ≈ 2（離散修正 (1−α_f dt) 使比值略高於 2）
@@ -61,14 +61,14 @@ test "T-ntf-2ts-2 絕熱消去：誤差 O(α_s/α_f)，α_f 加倍 ⇒ 誤差減
 ///|
 test "T-ntf-2ts-3 Lyapunov 下降：自由能單調不增（離散亦成立）" {
   let a = [3.0, 1.5, 0.75, 0.25, 0.1]
-  let mut st = @markov.slave_seed(@markov.slave_init(a, 3, 20.0, 0.5, 0.02), [
+  let mut st = @optics.slave_seed(@optics.slave_init(a, 3, 20.0, 0.5, 0.02), [
     1.0, -2.0, 0.5, 1.0, -1.0,
   ])
-  let mut prev = @markov.slave_free_energy(st)
+  let mut prev = @optics.slave_free_energy(st)
   for _ in 0..<200 {
-    check_close(@markov.slave_lyapunov_violation(st), 0.0, 0.0)
-    st = @markov.slave_step(st)
-    let cur = @markov.slave_free_energy(st)
+    check_close(@optics.slave_lyapunov_violation(st), 0.0, 0.0)
+    st = @optics.slave_step(st)
+    let cur = @optics.slave_free_energy(st)
     assert_true(cur <= prev + 1.0e-15, msg="F 不得上升")
     prev = cur
   }
@@ -79,15 +79,15 @@ test "T-ntf-2ts-3 Lyapunov 下降：自由能單調不增（離散亦成立）" 
 test "T-ntf-2ts-4 序參數歸屬：被役使模態能量佔比 ≤ δ" {
   let k = @markov.random_kernel(6, 6, 1521)
   for delta in [1.0e-3, 1.0e-2, 0.1] {
-    let sp = @markov.svd_small(k, 64)
-    let sigma = @markov.ntf_spectrum_prime(sp, 0.0, 1.0e-3, -1.0)
-    let r = @markov.bond_choose(sigma, delta)
-    let share = @markov.slaved_energy_share(sigma, r)
+    let sp = @optics.svd_small(k, 64)
+    let sigma = @optics.ntf_spectrum_prime(sp, 0.0, 1.0e-3, -1.0)
+    let r = @optics.bond_choose(sigma, delta)
+    let share = @optics.slaved_energy_share(sigma, r)
     assert_true(share <= delta + 1.0e-12, msg="被役使能量佔比須 ≤ δ")
     assert_true(r >= 1 && r <= 6, msg="序參數個數合法")
   }
   // 單模態譜：r = 1 時佔比為 0
-  assert_eq(@markov.slaved_energy_share([3.0, 0.0, 0.0], 1), 0.0)
+  assert_eq(@optics.slaved_energy_share([3.0, 0.0, 0.0], 1), 0.0)
 }
 
 ///|
@@ -95,8 +95,8 @@ test "T-ntf-2ts-5 吸引流形：準穩態偏離 ≤ O(dt)" {
   let a = [2.0, 1.0, 0.5, 0.25]
   let dt = 0.01
   for af in [50.0, 100.0] {
-    let st = @markov.slave_run(@markov.slave_init(a, 2, af, 0.5, dt), 400)
-    let res = @markov.slave_manifold_residual(st)
+    let st = @optics.slave_run(@optics.slave_init(a, 2, af, 0.5, dt), 400)
+    let res = @optics.slave_manifold_residual(st)
     assert_true(
       res <= 10.0 * dt,
       msg="流形偏離應為步長量級（實測 \{res}）",
@@ -105,13 +105,13 @@ test "T-ntf-2ts-5 吸引流形：準穩態偏離 ≤ O(dt)" {
   // 由融合層啟動：r = 序參數個數。r = n 為退化情形（無役使，佔比 0）；
   // r < n 時其餘模態被役使，佔比 > 0（T-ntf-2ts-4）
   let k = @markov.random_kernel(4, 4, 1522)
-  let layer = @markov.ntf_fuse(k, 0.0, 1.0e-3, -1.0, 1.0e-3)
+  let layer = @optics.ntf_fuse(k, 0.0, 1.0e-3, -1.0, 1.0e-3)
   let n = layer.sigma.length()
-  let (sysn, sharen) = @markov.slave_from_layer(layer, n, 10.0, 0.5, 0.01)
+  let (sysn, sharen) = @optics.slave_from_layer(layer, n, 10.0, 0.5, 0.01)
   assert_eq(sharen, 0.0)
   assert_eq(sysn.r, n)
   if n >= 3 {
-    let (sys, share) = @markov.slave_from_layer(layer, n - 1, 10.0, 0.5, 0.01)
+    let (sys, share) = @optics.slave_from_layer(layer, n - 1, 10.0, 0.5, 0.01)
     assert_eq(sys.r, n - 1)
     assert_true(
       share > 0.0 && share < 1.0,

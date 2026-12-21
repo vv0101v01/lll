@@ -1,4 +1,17 @@
 ///|
+using @markov {
+  type Kernel,
+  at,
+  matmul,
+  max_diff,
+  mk_flat,
+  mk_kernel,
+  orth_factor,
+  subkernel,
+  transpose,
+}
+
+///|
 /// ================================================================
 /// 神經張量融合層（Neural Tensor Fusion Layer, NTF）
 /// ---------------------------------------------------------------

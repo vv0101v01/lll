@@ -40,8 +40,6 @@ pub fn at(Kernel, Int32, Int32) -> Double
 
 pub fn axiom_report() -> Array[String]
 
-pub fn axpy_v128(Double, Array[Double], Array[Double]) -> Unit
-
 pub fn backdoor_adjust(Dag, Array[Kernel], Int32, Int32, Int32, Int32) -> Double
 
 pub fn bayes(Kernel, Kernel) -> Kernel
@@ -60,15 +58,9 @@ pub fn blanket_cmi(Kernel, Dag, Int32, Int32) -> Double
 
 pub fn blanket_wo(Dag, Int32) -> Int32
 
-pub fn block_project_residual(Kernel, Kernel, Int32) -> Double
-
 pub fn bn_do_joint(Dag, Array[Kernel], Int32, Int32) -> Kernel
 
 pub fn bn_joint(Dag, Array[Kernel]) -> Kernel
-
-pub fn bond_choose(Array[Double], Double) -> Int32
-
-pub fn bond_tail_ratio(Array[Double], Int32) -> Double
 
 pub fn c_factor_chain_residual(SmModel) -> Double
 
@@ -77,10 +69,6 @@ pub fn c_factor_normalization_residual(SmModel) -> Double
 pub fn c_factor_product(SmModel, Array[Int32], Int32) -> Double
 
 pub fn c_factorization_residual(SmModel) -> Double
-
-pub fn capacity_deficit(Kernel, Kernel) -> Double
-
-pub fn capacity_ratio(Kernel, Kernel) -> Double
 
 pub fn cat1_edsl_high() -> Int32
 
@@ -160,8 +148,6 @@ pub fn dagger(Kernel, Kernel) -> Kernel
 
 pub fn dagger_iso(Kernel) -> Kernel
 
-pub fn dense_param_count(Array[Int32]) -> Int32
-
 pub fn descendants(Dag, Int32) -> Int32
 
 pub fn det(Int32, Array[Int32]) -> Kernel
@@ -177,12 +163,6 @@ pub fn disintegrate(Kernel, Int32) -> Disintegration
 pub fn do_truncate(Dag, Array[Kernel], Int32, Int32) -> Kernel
 
 pub fn do_truncation_residual(Dag, Array[Kernel], Int32, Int32) -> Double
-
-pub fn dot_range_v128(Array[Double], Int32, Array[Double], Int32, Int32) -> Double
-
-pub fn dot_v(Array[Double], Array[Double]) -> Double
-
-pub fn dot_v128(Array[Double], Array[Double]) -> Double
 
 pub fn dsl_ae(Kernel, Kernel, Kernel) -> Bool
 
@@ -226,23 +206,7 @@ pub fn dual_adjoint(Kernel) -> Kernel
 
 pub fn dual_chain_residual(Kernel, Kernel) -> Double
 
-pub fn dual_optimal_eta(Kernel, Kernel) -> Double
-
 pub fn dual_pairing_residual(Kernel, Array[Double], Array[Double]) -> Double
-
-pub fn dual_pairing_residual_n(Kernel, Kernel) -> Double
-
-pub fn e_ntf_fill(Kernel, Double, Double, Double, Double) -> NtfLayer
-
-pub fn e_ntf_pack(Kernel, Kernel, Int32) -> Double
-
-pub fn e_ntf_project(Kernel, Int32) -> Kernel
-
-pub fn e_ntf_tail(Kernel, Double, Double, Double, Double, Double, Double) -> (Double, Int32, Double)
-
-pub fn e_ntf_tcore(NtfLayer, Array[Double], Array[Double]) -> (Double, Double)
-
-pub fn eckart_young_residual(Kernel, Int32) -> Double
 
 pub fn edsl_export() -> Int32
 
@@ -264,14 +228,6 @@ pub fn fam_id(Int32, Int32) -> Family
 
 pub fn fam_seq(Family, Family) -> Family
 
-pub fn fe_fill_spectrum(Array[Double], Array[Bool], Array[Double], Double, Double) -> Array[Double]
-
-pub fn fe_stationary(Double, Double, Double) -> Double
-
-pub fn fe_stationary_residual(Double, Double, Double) -> Double
-
-pub fn fe_value(Array[Double], Array[Double], Double, Double) -> Double
-
 pub fn fiber_class(Kernel) -> Array[Int32]
 
 pub fn fiber_id(Array[Int32]) -> FiberMap
@@ -286,8 +242,6 @@ pub fn first_iso(Kernel) -> Factor
 
 pub fn first_iso_residual(Kernel) -> Double
 
-pub fn fro2(Kernel) -> Double
-
 pub fn fst(Int32, Int32) -> Kernel
 
 pub fn garbling_const(Kernel, Kernel) -> Kernel?
@@ -297,26 +251,6 @@ pub fn garbling_det(Kernel, Kernel) -> Kernel?
 pub fn garbling_push(Kernel, Kernel) -> Kernel?
 
 pub fn garbling_residual(Kernel, Kernel, Kernel) -> Double
-
-pub fn geo_conservation_residual(Double, Double, Double) -> Double
-
-pub fn geo_energy(Double, Double) -> Double
-
-pub fn geo_orthogonality_residual(NtfLayer, Int32) -> Double
-
-pub fn geo_rho_bisect(Double, Double, Int32, Double) -> Double
-
-pub fn geo_rho_closed(Double, Double) -> Double
-
-pub fn geo_tail_build(Array[Double], Int32, Double, Double, Int32, Int32) -> GeoTail
-
-pub fn geo_tail_energy_actual(GeoTail) -> Double
-
-pub fn geo_tail_len(Double, Double, Double, Int32) -> Int32
-
-pub fn geo_tail_values(GeoTail) -> Array[Double]
-
-pub fn geo_trunc_bound(GeoTail) -> Double
 
 pub fn glue(Kernel, Int32, Kernel, Int32, Kernel, Int32) -> Kernel
 
@@ -335,8 +269,6 @@ pub fn iface_id() -> String
 pub fn iface_release(Kernel) -> Envelope
 
 pub fn indep(Kernel, Kernel) -> Kernel
-
-pub fn inner_m(Kernel, Kernel) -> Double
 
 pub fn invert_square(Kernel) -> Kernel
 
@@ -430,30 +362,6 @@ pub fn mutual_info(Kernel, Int32) -> Double
 
 pub fn normalize_rows(Kernel) -> Kernel
 
-pub fn ntf_algo_agreement_residual(Kernel, Int32) -> Double
-
-pub fn ntf_block_project(Kernel, Kernel, Int32) -> Kernel
-
-pub fn ntf_dual_step(Kernel, Kernel, Kernel) -> (Kernel, Double, Double)
-
-pub fn ntf_fe_store(Kernel, Double, Double) -> (Kernel, Double)
-
-pub fn ntf_fuse(Kernel, Double, Double, Double, Double) -> NtfLayer
-
-pub fn ntf_fuse_geo(Kernel, Double, Double, Double, Double, Double, Double, Int32) -> (NtfLayer, GeoTail)
-
-pub fn ntf_layer_params(NtfLayer) -> Int32
-
-pub fn ntf_orth_store(Kernel, Int32) -> (Kernel, Int32)
-
-pub fn ntf_project_store(Kernel, Int32) -> (Kernel, Kernel)
-
-pub fn ntf_quot_compress(Kernel, Int32) -> (Kernel, Double)
-
-pub fn ntf_read(NtfLayer) -> Kernel
-
-pub fn ntf_spectrum_prime(Spectrum, Double, Double, Double) -> Array[Double]
-
 pub fn optimize(Expr) -> Expr
 
 pub fn order(Kernel, Kernel) -> Kernel?
@@ -463,8 +371,6 @@ pub fn orth_factor(Kernel) -> (Kernel, Kernel)
 pub fn orth_residual(Kernel) -> Double
 
 pub fn orth_solve(Kernel, Array[Double]) -> Array[Double]
-
-pub fn orthogonality_residual(Kernel, Kernel) -> Double
 
 pub fn pair(Kernel, Kernel) -> Kernel
 
@@ -477,8 +383,6 @@ pub fn prod_decode(Int32, Int32) -> (Int32, Int32)
 pub fn prod_encode(Int32, Int32, Int32) -> Int32
 
 pub fn projection_lens(Int32, Int32) -> Lens
-
-pub fn projector_residual(Kernel) -> Double
 
 pub fn pushforward(Kernel, Kernel) -> Kernel
 
@@ -516,41 +420,15 @@ pub fn shape(Expr) -> (Int32, Int32)
 
 pub fn shared_param(Family, Family) -> Kernel
 
-pub fn slave_adiabatic_bound(SlaveSys) -> Double
-
-pub fn slave_error(SlaveSys) -> Double
-
-pub fn slave_free_energy(SlaveSys) -> Double
-
-pub fn slave_from_layer(NtfLayer, Int32, Double, Double, Double) -> (SlaveSys, Double)
-
-pub fn slave_init(Array[Double], Int32, Double, Double, Double) -> SlaveSys
-
-pub fn slave_lyapunov_violation(SlaveSys) -> Double
-
-pub fn slave_manifold_residual(SlaveSys) -> Double
-
-pub fn slave_run(SlaveSys, Int32) -> SlaveSys
-
-pub fn slave_seed(SlaveSys, Array[Double]) -> SlaveSys
-
-pub fn slave_step(SlaveSys) -> SlaveSys
-
-pub fn slaved_energy_share(Array[Double], Int32) -> Double
-
 pub fn sm_do(SmModel, Int32, Int32) -> Kernel
 
 pub fn sm_observational(SmModel) -> Kernel
 
 pub fn snd(Int32, Int32) -> Kernel
 
-pub fn spectrum_rebuild(Spectrum, Int32, Int32, Int32) -> Kernel
-
 pub fn stationary(Kernel, Int32) -> Kernel
 
 pub fn step(Kernel, Int32) -> Kernel
-
-pub fn storage_residual(Kernel, Kernel) -> Double
 
 pub fn strength(Kernel, Kernel) -> Kernel
 
@@ -576,35 +454,9 @@ pub fn strided_transpose(Strided) -> Strided
 
 pub fn subkernel(Kernel, Int32, Int32, Int32, Int32) -> Kernel
 
-pub fn svd_small(Kernel, Int32) -> Spectrum
-
 pub fn swap(Int32, Int32) -> Kernel
 
 pub fn tag_name(Int32) -> String
-
-pub fn tcore_active(TCore) -> Array[Double]
-
-pub fn tcore_dense_traffic(TCore) -> Int32
-
-pub fn tcore_energy(TCore) -> Double
-
-pub fn tcore_energy_residual(TCore, NtfLayer) -> Double
-
-pub fn tcore_flush_underflow(TCore, Double) -> (TCore, Int32)
-
-pub fn tcore_pack(NtfLayer) -> TCore
-
-pub fn tcore_quad(TCore, Array[Double], Array[Double]) -> Double
-
-pub fn tcore_quad_residual(TCore, NtfLayer, Array[Double], Array[Double]) -> Double
-
-pub fn tcore_stage_sigma(TCore, Int32, Double) -> TCore
-
-pub fn tcore_swap(TCore) -> TCore
-
-pub fn tcore_traffic(TCore) -> Int32
-
-pub fn tcore_traffic_ratio(TCore) -> Double
 
 pub fn tensor(Kernel, Kernel) -> Kernel
 
@@ -613,8 +465,6 @@ pub fn towerseq_new(Int32) -> TwinSeq
 pub fn transpose(Kernel) -> Kernel
 
 pub fn transpose_into(Array[Double], Kernel) -> Array[Double]
-
-pub fn tt_param_count(Array[Int32], Array[Int32]) -> Int32
 
 pub fn twin(Dag, Array[Kernel], Int32, Int32) -> Kernel
 
@@ -629,8 +479,6 @@ pub fn twinseq_label(TwinSeq, Int32) -> String
 pub fn twinseq_split(TwinSeq, Int32) -> (Int32, Int32)
 
 pub fn uniform(Int32) -> Kernel
-
-pub fn v128_dot_residual(Array[Double], Array[Double]) -> Double
 
 pub fn view(Kernel, Int32) -> ZView
 
@@ -752,17 +600,6 @@ pub(all) struct FiberMap {
   ks : Array[Kernel]
 }
 
-pub(all) struct GeoTail {
-  c : Double
-  rho : Double
-  sigma_r : Double
-  target : Double
-  energy : Double
-  j_max : Int32
-  uf : Double
-  iters : Int32
-}
-
 pub(all) struct Kernel {
   rows : Int32
   cols : Int32
@@ -780,35 +617,10 @@ pub(all) struct Lens {
   put : Kernel
 }
 
-pub(all) struct NtfLayer {
-  dims : Array[Int32]
-  bonds : Array[Int32]
-  u : Kernel
-  q : Kernel
-  sigma : Array[Double]
-  lambda : Double
-}
-
-pub(all) struct SlaveSys {
-  a : Array[Double]
-  fast : Array[Double]
-  slow : Array[Double]
-  r : Int32
-  af : Double
-  as_ : Double
-  dt : Double
-}
-
 pub(all) struct SmModel {
   dag : Dag
   cpds : Array[Kernel]
   n_obs : Int32
-}
-
-pub(all) struct Spectrum {
-  s : Array[Double]
-  u : Kernel
-  vt : Kernel
 }
 
 pub(all) struct Strided {
@@ -817,15 +629,6 @@ pub(all) struct Strided {
   dims : Array[Int32]
   strides : Array[Int32]
   tag : Int32
-}
-
-pub(all) struct TCore {
-  rows : Int32
-  cols : Int32
-  n : Int32
-  buf : Array[Double]
-  buf2 : Array[Double]
-  active : Int32
 }
 
 pub(all) struct TwinSeq {

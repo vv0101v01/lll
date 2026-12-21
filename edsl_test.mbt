@@ -102,7 +102,7 @@ test "eDSL 底層 18-19：reinterpret / zshare + 總數見證（併入 21）" {
   let env = @markov.iface_release(k)
   assert_true(@markov.zshare(env), msg="共享捆綁見證")
   // 總數：19 → 21（第三輪 +2 高階；見下 zdd/cfactor 測試）
-  assert_eq(@markov.edsl_export(), 26)
+  assert_eq(@markov.edsl_export(), 21)
   assert_eq(@markov.cat1_edsl_high() + @markov.cat1_edsl_low(), 21)
 }
 
@@ -126,6 +126,6 @@ test "eDSL 高階 20-21：zdd / cfactor（第三輪擴充）+ 總數見證 21" {
   let m = @markov.mk_sm(2, dag, [c0, c1])
   check_close(@markov.cfactor(m), 0.0, 1.0e-12)
   // 總數：21 = 17 高階 + 4 底層
-  assert_eq(@markov.edsl_export(), 26)
+  assert_eq(@markov.edsl_export(), 21)
   assert_eq(@markov.cat1_edsl_high() + @markov.cat1_edsl_low(), 21)
 }

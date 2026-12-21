@@ -3,7 +3,7 @@
 ///|
 test "T-ntf-sch-1 分塊＋V128 融合投影 = naive 投影" {
   let k = @markov.random_kernel(5, 6, 931)
-  let (_, q) = @markov.ntf_project_store(k, 3)
+  let (_, q) = @optics.ntf_project_store(k, 3)
   for bs in [1, 2, 3, 7] {
     assert_true(
       @ops.ntf_sched_residual(k, q, bs) < 1.0e-12,
@@ -34,13 +34,13 @@ test "T-ntf-sch-2 V128 lane 覆蓋率與純量尾段" {
   let x = [1.0, 2.0, 3.0, 4.0, 5.0]
   let y = [-1.0, 0.5, 2.0, 0.25, 3.0]
   assert_true(
-    @markov.v128_dot_residual(x, y) < 1.0e-12,
+    @optics.v128_dot_residual(x, y) < 1.0e-12,
     msg="奇數長度等值",
   )
   let x2 = [1.0, 2.0, 3.0, 4.0]
   let y2 = [-1.0, 0.5, 2.0, 0.25]
   assert_true(
-    @markov.v128_dot_residual(x2, y2) < 1.0e-12,
+    @optics.v128_dot_residual(x2, y2) < 1.0e-12,
     msg="偶數長度等值",
   )
 }
@@ -52,7 +52,7 @@ test "T-ntf-sch-3 工作集（Tile）上界" {
   assert_eq(@ops.ntf_sched_working_set(5, 0), 1) // 非法分塊退化為 1
   // eDSL 語法：回報 (等值殘差, lane 覆蓋率)
   let k = @markov.random_kernel(4, 6, 932)
-  let (_, q) = @markov.ntf_project_store(k, 2)
+  let (_, q) = @optics.ntf_project_store(k, 2)
   let (res, cov) = @ops.e_ntf_sched(k, q, 2)
   assert_true(res < 1.0e-12, msg="eDSL 等值殘差為 0")
   assert_eq(cov, 1.0)

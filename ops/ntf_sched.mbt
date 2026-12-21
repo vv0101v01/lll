@@ -19,7 +19,7 @@ pub fn ntf_sched_block(
   q : @markov.Kernel,
   bs : Int32,
 ) -> @markov.Kernel {
-  @markov.ntf_block_project(k, q, bs)
+  @optics.ntf_block_project(k, q, bs)
 }
 
 ///|
@@ -29,7 +29,7 @@ pub fn ntf_sched_residual(
   q : @markov.Kernel,
   bs : Int32,
 ) -> Double {
-  @markov.block_project_residual(k, q, bs)
+  @optics.block_project_residual(k, q, bs)
 }
 
 ///|

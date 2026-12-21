@@ -688,7 +688,7 @@ T-zdd/T-cc/T-cg/T-enc/T-zc-6 → 139 條。
 
 ### 30e.0 定位與動機（不另開範疇）
 
-NTF 屬**範疇1（馬可夫範疇核心張量）**，不新增範疇；它新增的是一條通道：
+NTF 屬**範疇2（參數化態射／雙向光學）**（修訂二版由範疇1 搬入），不新增範疇；它新增的是一條通道：
 
 ```
    觀測張量 K ──(1) 譜分解──► 譜 (σ, u, v)
@@ -812,7 +812,7 @@ X ↠ X/ker 之商映射代表，限制於觀測模態即 T-ntf-sec-1 之左逆�
   get : K ↦ K·Qᵀ、put : C ↦ C·Q；T-ntf-lens-1 put∘get = id（r ≥ rank K）；
   T-ntf-lens-2 自由能收縮律 ρ ≤ 1。
 - **範疇3 `e_ntf_free`**（`fep/ntf_free.mbt`）：對偶空間自由能步（T-ntf-6 之
-  FEP 版本），委派範疇1 之 `ntf_dual_step`（單一真實來源）。
+  FEP 版本），委派範疇2 之 `@optics.ntf_dual_step`（單一真實來源）。
 - **範疇4 `e_ntf_section`**（`sheaf/ntf_section.mbt`）：部分張量是「觀測站點之
   截面」，補全即黏合；**限制必須在融合層座標中定義**（黏合後譜可退化為多個
   等值 σ̄，退化譜之重分解不唯一 ⇒「取首模態」不再是黏合之左逆）；
@@ -833,8 +833,8 @@ native release ≈ 382s）**暫停**：級聯與回饋未改善 held-out NLL（�
 ### 30e.9 內部整頓（去重 · 清死碼 · 除錯）
 
 - **去重**：對偶步（`fep/ntf_free.mbt` → `@markov.ntf_dual_step`）、
-  自由能收縮儲存（`optics/ntf_lens.mbt` → `@markov.ntf_fe_store`）、
-  分塊投影（`ops/ntf_sched.mbt` → `@markov.ntf_block_project`）皆委派範疇1；
+  自由能收縮儲存（`optics/ntf_lens.mbt` → `ntf_fe_store`，同套件）、
+  分塊投影（`ops/ntf_sched.mbt` → `@optics.ntf_block_project`）皆委派範疇2（修訂二版）；
 - **清死碼**：移除 6 個孤兒函式（v4 遺留 `lm_online_context_adapt`、
   `online_new_for_model`；預訓練專用之 `lm5_audit`、`lm5_to_v4_config`；
   `head2_cfg_default`、`head2_seq_nll`）；

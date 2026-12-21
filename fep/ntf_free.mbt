@@ -14,30 +14,30 @@
 
 ///|
 /// 對偶空間自由能步：回傳 (更新後儲存、更新前誤差範數、更新後誤差範數)。
-/// 實作委派範疇1 之 `@markov.ntf_dual_step`（單一真實來源，避免雙份實作漂移）。
+/// 實作委派範疇2（optics）之 `@optics.ntf_dual_step`（單一真實來源，避免雙份實作漂移）。
 pub fn ntf_free_step(
   k : @markov.Kernel,
   t : @markov.Kernel,
   q : @markov.Kernel,
 ) -> (@markov.Kernel, Double, Double) {
-  @markov.ntf_dual_step(k, t, q)
+  @optics.ntf_dual_step(k, t, q)
 }
 
 ///|
 /// T-ntf-free-1 配對恆等式殘差 |⟨PE, E⟩ − ‖PE‖²| / max(1, ‖PE‖²)。
-/// 委派 `@markov.dual_pairing_residual_n`。
+/// 委派 `@optics.dual_pairing_residual_n`。
 pub fn ntf_free_pairing_residual(
   e : @markov.Kernel,
   q : @markov.Kernel,
 ) -> Double {
-  @markov.dual_pairing_residual_n(e, q)
+  @optics.dual_pairing_residual_n(e, q)
 }
 
 ///|
 /// T-ntf-free-3 最優步長 η* = ⟨PE, E⟩/‖PE‖²（‖PE‖ = 0 時取 0）。
-/// 委派 `@markov.dual_optimal_eta`。
+/// 委派 `@optics.dual_optimal_eta`。
 pub fn ntf_free_optimal_eta(e : @markov.Kernel, q : @markov.Kernel) -> Double {
-  @markov.dual_optimal_eta(e, q)
+  @optics.dual_optimal_eta(e, q)
 }
 
 ///|

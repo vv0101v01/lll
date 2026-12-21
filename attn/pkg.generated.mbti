@@ -1,0 +1,56 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "markov/attn"
+
+// Values
+pub fn attend_step(AttnCfg, AttnWeights, KvRing, Array[Double], Int32, Array[Double]?) -> (Array[Double], Bool, Double)
+
+pub fn cell1_qkv(Array[Double], Array[Double], Array[Double], Array[Double], Int32) -> (Array[Double], Array[Double], Array[Double])
+
+pub fn cell2_weights(Array[Double], Array[Int32], Array[Double], Int32) -> Array[Double]
+
+pub fn cell3_window(Array[Double], Int32, Int32) -> Array[Bool]
+
+pub fn cell4_segment(Array[Double], Array[Bool], Int32, Int32) -> Array[Bool]
+
+pub fn cell5_put(Array[Array[Double]], Array[Double], Int32, Array[Double], Array[Double], Int32, Double, Double) -> (Bool, Double)
+
+pub let max_dist : Int32
+
+pub fn ring_new(Int32) -> KvRing
+
+pub fn ring_push(KvRing, Int32, Array[Double], Array[Double]) -> Unit
+
+// Errors
+
+// Types and methods
+pub(all) struct AttnCfg {
+  heads : Int32
+  d : Int32
+  window : Int32
+  seg : Int32
+  gamma : Array[Double]
+  eta : Double
+  tau : Double
+  use_window : Bool
+  use_segment : Bool
+  use_put : Bool
+}
+
+pub(all) struct AttnWeights {
+  wq : Array[Double]
+  wk : Array[Double]
+  wv : Array[Double]
+  bias : Array[Double]
+}
+
+pub(all) struct KvRing {
+  cap : Int32
+  mut len : Int32
+  pos : Array[Int32]
+  keys : Array[Array[Double]]
+  vals : Array[Array[Double]]
+}
+
+// Type aliases
+
+// Traits

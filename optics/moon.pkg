@@ -1,4 +1,9 @@
 import {
   "moonbitlang/core/math",
+  "moonbitlang/core/simd",
   "markov",
 }
+
+options(
+  "allow-experimental-packages": [ "moonbitlang/core/simd" ],
+)

@@ -2779,18 +2779,18 @@ fn main {
     },
     Thm::{
       id: "——",
-      name: "第四輪擴充：神經張量融合層（NTF）· 三空間演算法 · V128 硬體加速",
+      name: "範疇2 · 神經張量融合層（NTF，第四輪引入、第七輪擴充；由範疇1 搬入）· 三空間演算法 · V128 硬體加速",
       ok: true,
     },
     Thm::{
       id: "T-ntf-1",
       name: "自由能譜駐點：閉式解殘差 0、λ=0 無收縮、嚴格單調、湮滅分支",
-      ok: z(@markov.fe_stationary_residual(3.5, 0.05, 1.0e-3)) &&
-      z(@markov.fe_stationary_residual(1.0, 0.0, 1.0e-3)) &&
-      approx(@markov.fe_stationary(3.5, 0.0, 1.0e-3), 3.5) &&
-      @markov.fe_stationary(3.5, 0.02, 1.0e-3) <
-      @markov.fe_stationary(3.5, 0.01, 1.0e-3) &&
-      @markov.fe_stationary(1.0, 1.0, 1.0e-3) == 0.0,
+      ok: z(@optics.fe_stationary_residual(3.5, 0.05, 1.0e-3)) &&
+      z(@optics.fe_stationary_residual(1.0, 0.0, 1.0e-3)) &&
+      approx(@optics.fe_stationary(3.5, 0.0, 1.0e-3), 3.5) &&
+      @optics.fe_stationary(3.5, 0.02, 1.0e-3) <
+      @optics.fe_stationary(3.5, 0.01, 1.0e-3) &&
+      @optics.fe_stationary(1.0, 1.0, 1.0e-3) == 0.0,
     },
     Thm::{
       id: "T-ntf-2",
@@ -2802,10 +2802,10 @@ fn main {
           let vj = if j == 0 { 1.0 } else if j == 1 { 2.0 } else { 0.5 }
           a * ui * vj
         })
-        let l = @markov.ntf_fuse(k, 0.0, 1.0e-3, 1.0e-9, 0.0)
+        let l = @optics.ntf_fuse(k, 0.0, 1.0e-3, 1.0e-9, 0.0)
         l.sigma.length() == 3 &&
         approx(l.sigma[1], 7.875) &&
-        @markov.capacity_ratio(k, @markov.ntf_read(l)) > 2.5
+        @optics.capacity_ratio(k, @optics.ntf_read(l)) > 2.5
       },
     },
     Thm::{
@@ -2813,15 +2813,15 @@ fn main {
       name: "正交投影儲存：P²=P、Pᵀ=P、殘差正交、低秩無損",
       ok: {
         let k = @markov.random_kernel(4, 5, 811)
-        let (_, q) = @markov.ntf_project_store(k, 3)
+        let (_, q) = @optics.ntf_project_store(k, 3)
         let r2 = @markov.mk_kernel(3, 4, fn(i, j) {
           (i + 1).to_double() * (j + 1).to_double() +
           (j.to_double() - 1.0) * i.to_double()
         })
-        let (_, q2) = @markov.ntf_project_store(r2, 2)
-        z(@markov.projector_residual(q)) &&
-        z(@markov.orthogonality_residual(k, q)) &&
-        z(@markov.storage_residual(r2, q2))
+        let (_, q2) = @optics.ntf_project_store(r2, 2)
+        z(@optics.projector_residual(q)) &&
+        z(@optics.orthogonality_residual(k, q)) &&
+        z(@optics.storage_residual(r2, q2))
       },
     },
     Thm::{
@@ -2829,56 +2829,56 @@ fn main {
       name: "容量恢復：自由能階段缺口 > 0，投影儲存後缺口歸零",
       ok: {
         let k = @markov.random_kernel(4, 4, 812)
-        let sp = @markov.svd_small(k, 64)
+        let sp = @optics.svd_small(k, 64)
         let shrunk = @markov.mk_kernel(4, 4, fn(i, j) {
           let mut acc = 0.0
           for t in 0..<4 {
             acc = acc +
-              @markov.fe_stationary(sp.s[t], 0.05, 1.0e-3) *
+              @optics.fe_stationary(sp.s[t], 0.05, 1.0e-3) *
               @markov.at(sp.u, i, t) *
               @markov.at(sp.vt, t, j)
           }
           acc
         })
-        let (store, _) = @markov.ntf_project_store(k, 4)
-        @markov.capacity_deficit(k, shrunk) > 1.0e-4 &&
-        approx(@markov.capacity_ratio(k, store), 1.0) &&
-        z(@markov.capacity_deficit(k, store))
+        let (store, _) = @optics.ntf_project_store(k, 4)
+        @optics.capacity_deficit(k, shrunk) > 1.0e-4 &&
+        approx(@optics.capacity_ratio(k, store), 1.0) &&
+        z(@optics.capacity_deficit(k, store))
       },
     },
     Thm::{
       id: "T-ntf-5",
       name: "張量網絡維度：δ-截斷、展開秩下界、參數嚴格節省",
-      ok: @markov.bond_choose([4.0, 3.0, 0.5, 0.01], 0.0) == 4 &&
-      @markov.bond_choose([4.0, 3.0, 0.5, 0.01], 1.0e-3) == 3 &&
-      @markov.tt_param_count([4, 4, 4], [2, 2]) == 32 &&
-      @markov.dense_param_count([4, 4, 4]) == 64,
+      ok: @optics.bond_choose([4.0, 3.0, 0.5, 0.01], 0.0) == 4 &&
+      @optics.bond_choose([4.0, 3.0, 0.5, 0.01], 1.0e-3) == 3 &&
+      @optics.tt_param_count([4, 4, 4], [2, 2]) == 32 &&
+      @optics.dense_param_count([4, 4, 4]) == 64,
     },
     Thm::{
       id: "T-ntf-6",
       name: "對偶空間：配對恆等式 ⟨PE,E⟩=‖PE‖²、最優步長單調下降/一步歸零",
       ok: {
         let k = @markov.random_kernel(4, 5, 813)
-        let (_, q) = @markov.ntf_project_store(k, 2)
-        let (_, b, a) = @markov.ntf_dual_step(
+        let (_, q) = @optics.ntf_project_store(k, 2)
+        let (_, b, a) = @optics.ntf_dual_step(
           k,
           @markov.mk_kernel(4, 5, fn(_, _) { 0.0 }),
           q,
         )
-        let (_, qf) = @markov.ntf_project_store(k, 4)
-        let (_, _, a2) = @markov.ntf_dual_step(
+        let (_, qf) = @optics.ntf_project_store(k, 4)
+        let (_, _, a2) = @optics.ntf_dual_step(
           k,
           @markov.mk_kernel(4, 5, fn(_, _) { 0.0 }),
           qf,
         )
-        z(@markov.dual_pairing_residual_n(k, q)) && a < b && z(a2)
+        z(@optics.dual_pairing_residual_n(k, q)) && a < b && z(a2)
       },
     },
     Thm::{
       id: "T-ntf-7",
       name: "商空間壓縮：Eckart–Young 精確式 ‖K−K_r‖²=∑_{i>r}σ_i²",
-      ok: z(@markov.eckart_young_residual(@markov.random_kernel(4, 5, 814), 2)) &&
-      z(@markov.eckart_young_residual(@markov.random_kernel(4, 5, 815), 0)),
+      ok: z(@optics.eckart_young_residual(@markov.random_kernel(4, 5, 814), 2)) &&
+      z(@optics.eckart_young_residual(@markov.random_kernel(4, 5, 815), 0)),
     },
     Thm::{
       id: "T-ntf-8",
@@ -2888,7 +2888,7 @@ fn main {
           (i.to_double() + 1.0) * (j.to_double() + 2.0) +
           (1.0 - i.to_double()) * (2.0 - j.to_double())
         })
-        z(@markov.ntf_algo_agreement_residual(r2, 2))
+        z(@optics.ntf_algo_agreement_residual(r2, 2))
       },
     },
     Thm::{
@@ -2896,13 +2896,13 @@ fn main {
       name: "底層等值：V128 f64x2 FMA 內積與 Tile 分塊投影 = 純量/naive",
       ok: {
         let k = @markov.random_kernel(5, 6, 816)
-        let (_, q) = @markov.ntf_project_store(k, 3)
+        let (_, q) = @optics.ntf_project_store(k, 3)
         z(
-          @markov.v128_dot_residual([0.5, -1.25, 3.0, 0.75, 0.5], [
+          @optics.v128_dot_residual([0.5, -1.25, 3.0, 0.75, 0.5], [
             1.0, 0.25, -2.0, 1.5, 0.5,
           ]),
         ) &&
-        z(@markov.block_project_residual(k, q, 2)) &&
+        z(@optics.block_project_residual(k, q, 2)) &&
         approx(@ops.ntf_sched_lane_coverage(6), 1.0)
       },
     },
@@ -2915,15 +2915,15 @@ fn main {
           (2.0 - i.to_double()) * (j.to_double() + 0.5) +
           i.to_double() * i.to_double() * (j.to_double() * j.to_double())
         })
-        let l = @markov.ntf_fuse(k, 0.0, 1.0e-3, -1.0, 1.0e-12)
-        let read = @markov.ntf_read(l)
+        let l = @optics.ntf_fuse(k, 0.0, 1.0e-3, -1.0, 1.0e-12)
+        let read = @optics.ntf_read(l)
         let d = @markov.mk_kernel(8, 8, fn(i, j) {
           @markov.at(k, i, j) - @markov.at(read, i, j)
         })
         l.bonds[0] == 3 &&
-        @markov.fro2(d) <= 1.0e-9 &&
-        @markov.ntf_layer_params(l) == 51 &&
-        @markov.dense_param_count(l.dims) == 64
+        @optics.fro2(d) <= 1.0e-9 &&
+        @optics.ntf_layer_params(l) == 51 &&
+        @optics.dense_param_count(l.dims) == 64
       },
     },
     Thm::{
@@ -2933,7 +2933,7 @@ fn main {
         let k = @markov.mk_kernel(4, 4, fn(i, j) {
           (i + 1).to_double() * (j + 2).to_double()
         })
-        let (_, q) = @markov.ntf_project_store(k, 3)
+        let (_, q) = @optics.ntf_project_store(k, 3)
         z(@optics.ntf_lens_roundtrip_residual(k, q)) &&
         z(@optics.ntf_lens_shrink_residual(k, 0.05, 1.0e-3)) &&
         z(@optics.ntf_lens_shrink_residual(k, 0.0, 1.0e-3))
@@ -2944,7 +2944,7 @@ fn main {
       name: "範疇3 對偶自由能步：配對恆等式、下降比 ≤ 1、最優步長",
       ok: {
         let k = @markov.random_kernel(4, 4, 817)
-        let (_, q) = @markov.ntf_project_store(k, 2)
+        let (_, q) = @optics.ntf_project_store(k, 2)
         z(@fep.ntf_free_pairing_residual(k, q)) &&
         @fep.ntf_free_descent_ratio(
           k,
@@ -2974,7 +2974,7 @@ fn main {
       name: "範疇5 排程與硬體加速：分塊+V128 等值、工作集上界",
       ok: {
         let k = @markov.random_kernel(5, 6, 818)
-        let (_, q) = @markov.ntf_project_store(k, 3)
+        let (_, q) = @optics.ntf_project_store(k, 3)
         z(@ops.ntf_sched_residual(k, q, 2)) &&
         @ops.ntf_sched_working_set(5, 2) == 2 &&
         @ops.ntf_sched_working_set(5, 9) == 5
@@ -2982,13 +2982,15 @@ fn main {
     },
     Thm::{
       id: "T-dsl-4",
-      name: "eDSL 103 種（83 高階 + 20 底層）：五範疇配額 26+18+18+22+19",
-      ok: @markov.edsl_export() == 26 &&
+      name: "eDSL 103 種（83 高階 + 20 底層）：五範疇配額 21+5(範疇2 NTF)+18+18+22+19",
+      ok: @markov.edsl_export() == 21 &&
+      @optics.ntf_edsl_export() == 5 &&
       @fep.edsl3_export() == 18 &&
       @sheaf.edsl4_export() == 22 &&
       @ops.edsl5_export() == 19 &&
       @ops.ll_export() == 18 &&
       @markov.edsl_export() +
+      @optics.ntf_edsl_export() +
       @fep.edsl3_export() +
       @sheaf.edsl4_export() +
       @ops.edsl5_export() ==
@@ -3003,25 +3005,25 @@ fn main {
       id: "T-ntf-tail-1",
       name: "幾何尾巴：E(ρ) 嚴格遞增、二分唯一根、閉式證書一致",
       ok: z(
-        @markov.geo_conservation_residual(
+        @optics.geo_conservation_residual(
           1.5,
-          @markov.geo_rho_bisect(1.5, 2.0, 80, 1.0e-12),
+          @optics.geo_rho_bisect(1.5, 2.0, 80, 1.0e-12),
           2.0,
         ),
       ) &&
       approx(
-        @markov.geo_rho_bisect(1.5, 2.0, 80, 1.0e-12),
-        @markov.geo_rho_closed(1.5, 2.0),
+        @optics.geo_rho_bisect(1.5, 2.0, 80, 1.0e-12),
+        @optics.geo_rho_closed(1.5, 2.0),
       ) &&
-      @markov.geo_energy(1.5, 0.1) > @markov.geo_energy(1.5, 0.05) &&
-      @markov.geo_energy(1.5, 0.0) == 0.0,
+      @optics.geo_energy(1.5, 0.1) > @optics.geo_energy(1.5, 0.05) &&
+      @optics.geo_energy(1.5, 0.0) == 0.0,
     },
     Thm::{
       id: "T-ntf-tail-2",
       name: "守恆殘差隨二分迭代減半（40 次達 1e-10）",
-      ok: @markov.geo_conservation_residual(
+      ok: @optics.geo_conservation_residual(
         2.0,
-        @markov.geo_rho_bisect(2.0, 3.0, 40, 0.0),
+        @optics.geo_rho_bisect(2.0, 3.0, 40, 0.0),
         3.0,
       ) <
       1.0e-10,
@@ -3031,12 +3033,12 @@ fn main {
       name: "下溢截斷：J 單調、σ̂<uf 沖零、餘項受幾何餘項界控",
       ok: {
         let sigma = [4.0, 2.0, 1.0, 0.5, 0.25, 0.125]
-        let t = @markov.geo_tail_build(sigma, 2, 1.0, 1.0e-6, 80, 4)
-        let actual = @markov.geo_tail_energy_actual(t)
+        let t = @optics.geo_tail_build(sigma, 2, 1.0, 1.0e-6, 80, 4)
+        let actual = @optics.geo_tail_energy_actual(t)
         t.j_max <= 4 &&
         actual <= t.target + 1.0e-9 &&
-        t.target - actual <= @markov.geo_trunc_bound(t) + 1.0e-9 &&
-        @markov.geo_tail_build(sigma, 2, 1.0, 10.0, 80, 8).j_max <= t.j_max
+        t.target - actual <= @optics.geo_trunc_bound(t) + 1.0e-9 &&
+        @optics.geo_tail_build(sigma, 2, 1.0, 10.0, 80, 8).j_max <= t.j_max
       },
     },
     Thm::{
@@ -3044,7 +3046,7 @@ fn main {
       name: "層擴展：核心與尾巴方向正交、能量可加",
       ok: {
         let k = @markov.random_kernel(6, 6, 1601)
-        let (layer, tail) = @markov.ntf_fuse_geo(
+        let (layer, tail) = @optics.ntf_fuse_geo(
           k, 0.0, 1.0e-3, -1.0, 1.0e-2, 1.0, 1.0e-6, 80,
         )
         let r_core = layer.sigma.length() - tail.j_max
@@ -3052,35 +3054,35 @@ fn main {
         for v in layer.sigma {
           e = e + v * v
         }
-        z(@markov.geo_orthogonality_residual(layer, r_core)) &&
-        approx(@markov.fro2(@markov.ntf_read(layer)), e)
+        z(@optics.geo_orthogonality_residual(layer, r_core)) &&
+        approx(@optics.fro2(@optics.ntf_read(layer)), e)
       },
     },
     Thm::{
       id: "T-ntf-tcore-1",
       name: "不物化等值：tcore 二次型/能量 = 物化參考（K̂ 從未構造）",
       ok: {
-        let layer = @markov.ntf_fuse(
+        let layer = @optics.ntf_fuse(
           @markov.random_kernel(5, 4, 1602),
           0.0,
           1.0e-3,
           -1.0,
           1.0e-6,
         )
-        let t = @markov.tcore_pack(layer)
+        let t = @optics.tcore_pack(layer)
         z(
-          @markov.tcore_quad_residual(t, layer, [0.5, -1.25, 2.0, 0.75, -0.5], [
+          @optics.tcore_quad_residual(t, layer, [0.5, -1.25, 2.0, 0.75, -0.5], [
             1.0, -0.25, 0.5, 2.0,
           ]),
         ) &&
-        z(@markov.tcore_energy_residual(t, layer))
+        z(@optics.tcore_energy_residual(t, layer))
       },
     },
     Thm::{
       id: "T-ntf-tcore-2",
       name: "雙緩衝：staging 不可見、swap 生效、swap² = id",
       ok: {
-        let layer = @markov.ntf_fuse(
+        let layer = @optics.ntf_fuse(
           @markov.mk_kernel(3, 3, fn(i, j) {
             (i + 1).to_double() * (j + 1).to_double()
           }),
@@ -3089,13 +3091,13 @@ fn main {
           -1.0,
           1.0e-9,
         )
-        let t = @markov.tcore_pack(layer)
-        let e0 = @markov.tcore_energy(t)
-        let staged = @markov.tcore_stage_sigma(t, 0, 99.0)
-        approx(@markov.tcore_energy(staged), e0) &&
-        @markov.tcore_energy(@markov.tcore_swap(staged)) > e0 &&
+        let t = @optics.tcore_pack(layer)
+        let e0 = @optics.tcore_energy(t)
+        let staged = @optics.tcore_stage_sigma(t, 0, 99.0)
+        approx(@optics.tcore_energy(staged), e0) &&
+        @optics.tcore_energy(@optics.tcore_swap(staged)) > e0 &&
         approx(
-          @markov.tcore_energy(@markov.tcore_swap(@markov.tcore_swap(staged))),
+          @optics.tcore_energy(@optics.tcore_swap(@optics.tcore_swap(staged))),
           e0,
         )
       },
@@ -3108,28 +3110,28 @@ fn main {
           (i.to_double() + 1.0) * (j.to_double() - 1.0) +
           (2.0 - i.to_double()) * (j.to_double() + 0.5)
         })
-        let t = @markov.tcore_pack(
-          @markov.ntf_fuse(lowrank, 0.0, 1.0e-3, -1.0, 1.0e-12),
+        let t = @optics.tcore_pack(
+          @optics.ntf_fuse(lowrank, 0.0, 1.0e-3, -1.0, 1.0e-12),
         )
-        @markov.tcore_traffic(t) < @markov.tcore_dense_traffic(t) &&
-        @markov.tcore_traffic_ratio(t) < 1.0
+        @optics.tcore_traffic(t) < @optics.tcore_dense_traffic(t) &&
+        @optics.tcore_traffic_ratio(t) < 1.0
       },
     },
     Thm::{
       id: "T-ntf-tcore-4",
       name: "下溢截斷：沖零計數 ≤ n、能量損失受 uf²·n 界控",
       ok: {
-        let layer = @markov.ntf_fuse(
+        let layer = @optics.ntf_fuse(
           @markov.random_kernel(4, 4, 1603),
           0.0,
           1.0e-3,
           1.0e-9,
           0.0,
         )
-        let t = @markov.tcore_pack(layer)
-        let e0 = @markov.tcore_energy(t)
-        let (t2, cnt) = @markov.tcore_flush_underflow(t, 1.0e-6)
-        let e1 = @markov.tcore_energy(t2)
+        let t = @optics.tcore_pack(layer)
+        let e0 = @optics.tcore_energy(t)
+        let (t2, cnt) = @optics.tcore_flush_underflow(t, 1.0e-6)
+        let e1 = @optics.tcore_energy(t2)
         cnt <= t.n &&
         e1 <= e0 + 1.0e-18 &&
         e0 - e1 <= 1.0e-12 * t.n.to_double() + 1.0e-18
@@ -3139,14 +3141,14 @@ fn main {
       id: "T-ntf-2ts-1",
       name: "快慢奴役：快變量指數收斂（與解析 Euler 核一致）",
       ok: {
-        let st = @markov.slave_seed(
-          @markov.slave_init([2.0, 1.0, 0.5, 0.25], 2, 5.0, 0.0, 0.1),
+        let st = @optics.slave_seed(
+          @optics.slave_init([2.0, 1.0, 0.5, 0.25], 2, 5.0, 0.0, 0.1),
           [1.0, -1.0, 1.0, 1.0],
         )
-        let e0 = @markov.slave_error(st)
-        let e1 = @markov.slave_error(@markov.slave_run(st, 1))
+        let e0 = @optics.slave_error(st)
+        let e1 = @optics.slave_error(@optics.slave_run(st, 1))
         approx(e1, e0 * 0.5) &&
-        @markov.slave_error(@markov.slave_run(st, 20)) < 1.0e-3 * e0
+        @optics.slave_error(@optics.slave_run(st, 20)) < 1.0e-3 * e0
       },
     },
     Thm::{
@@ -3154,16 +3156,16 @@ fn main {
       name: "絕熱消去：誤差 O(α_s/α_f)，α_f 加倍 ⇒ 誤差減半",
       ok: {
         let a = [2.0, 1.0, 0.5, 0.25]
-        let s50 = @markov.slave_run(
-          @markov.slave_init(a, 2, 50.0, 0.5, 1.0e-3),
+        let s50 = @optics.slave_run(
+          @optics.slave_init(a, 2, 50.0, 0.5, 1.0e-3),
           3000,
         )
-        let s25 = @markov.slave_run(
-          @markov.slave_init(a, 2, 25.0, 0.5, 1.0e-3),
+        let s25 = @optics.slave_run(
+          @optics.slave_init(a, 2, 25.0, 0.5, 1.0e-3),
           3000,
         )
-        let ratio = @markov.slave_error(s25) / @markov.slave_error(s50)
-        @markov.slave_error(s50) <= @markov.slave_adiabatic_bound(s50) + 1.0e-12 &&
+        let ratio = @optics.slave_error(s25) / @optics.slave_error(s50)
+        @optics.slave_error(s50) <= @optics.slave_adiabatic_bound(s50) + 1.0e-12 &&
         ratio > 1.8 &&
         ratio < 2.2
       },
@@ -3172,35 +3174,35 @@ fn main {
       id: "T-ntf-2ts-3",
       name: "兩時間尺度 Lyapunov：自由能單調不增（離散亦成立）",
       ok: {
-        let st0 = @markov.slave_seed(
-          @markov.slave_init([3.0, 1.5, 0.75, 0.25, 0.1], 3, 20.0, 0.5, 0.02),
+        let st0 = @optics.slave_seed(
+          @optics.slave_init([3.0, 1.5, 0.75, 0.25, 0.1], 3, 20.0, 0.5, 0.02),
           [1.0, -2.0, 0.5, 1.0, -1.0],
         )
-        z(@markov.slave_lyapunov_violation(st0)) &&
-        @markov.slave_free_energy(@markov.slave_run(st0, 200)) <=
-        @markov.slave_free_energy(st0)
+        z(@optics.slave_lyapunov_violation(st0)) &&
+        @optics.slave_free_energy(@optics.slave_run(st0, 200)) <=
+        @optics.slave_free_energy(st0)
       },
     },
     Thm::{
       id: "T-ntf-2ts-4",
       name: "序參數歸屬：被役使模態能量佔比 ≤ δ（序參數個數 = bond 維度）",
       ok: {
-        let sp = @markov.svd_small(@markov.random_kernel(6, 6, 1604), 64)
-        let sigma = @markov.ntf_spectrum_prime(sp, 0.0, 1.0e-3, -1.0)
-        let r = @markov.bond_choose(sigma, 1.0e-2)
-        @markov.slaved_energy_share(sigma, r) <= 1.0e-2 + 1.0e-12 &&
-        @markov.slaved_energy_share([3.0, 0.0, 0.0], 1) == 0.0
+        let sp = @optics.svd_small(@markov.random_kernel(6, 6, 1604), 64)
+        let sigma = @optics.ntf_spectrum_prime(sp, 0.0, 1.0e-3, -1.0)
+        let r = @optics.bond_choose(sigma, 1.0e-2)
+        @optics.slaved_energy_share(sigma, r) <= 1.0e-2 + 1.0e-12 &&
+        @optics.slaved_energy_share([3.0, 0.0, 0.0], 1) == 0.0
       },
     },
     Thm::{
       id: "T-ntf-2ts-5",
       name: "吸引流形：準穩態偏離 O(dt)，層啟動之被役使佔比 ∈ (0,1)",
       ok: {
-        let st = @markov.slave_run(
-          @markov.slave_init([2.0, 1.0, 0.5, 0.25], 2, 50.0, 0.5, 0.01),
+        let st = @optics.slave_run(
+          @optics.slave_init([2.0, 1.0, 0.5, 0.25], 2, 50.0, 0.5, 0.01),
           400,
         )
-        let layer = @markov.ntf_fuse(
+        let layer = @optics.ntf_fuse(
           @markov.random_kernel(4, 4, 1605),
           0.0,
           1.0e-3,
@@ -3208,15 +3210,15 @@ fn main {
           1.0e-3,
         )
         let n = layer.sigma.length()
-        let (sysn, sharen) = @markov.slave_from_layer(layer, n, 10.0, 0.5, 0.01)
-        let (sys, share) = @markov.slave_from_layer(
+        let (sysn, sharen) = @optics.slave_from_layer(layer, n, 10.0, 0.5, 0.01)
+        let (sys, share) = @optics.slave_from_layer(
           layer,
           n - 1,
           10.0,
           0.5,
           0.01,
         )
-        @markov.slave_manifold_residual(st) <= 0.1 &&
+        @optics.slave_manifold_residual(st) <= 0.1 &&
         sharen == 0.0 &&
         sysn.r == n &&
         share > 0.0 &&
@@ -3226,12 +3228,39 @@ fn main {
     },
     Thm::{
       id: "T-dsl-5",
-      name: "eDSL 103 種（83 高階 + 20 底層）：逐項計數一致",
-      ok: @markov.edsl_export() == 26 &&
+      name: "eDSL 103 種（83 高階 + 20 底層）：逐項計數一致（NTF 5 種計入範疇2）",
+      ok: @markov.edsl_export() == 21 &&
+      @optics.ntf_edsl_export() == 5 &&
       @fep.edsl3_export() == 18 &&
       @sheaf.edsl4_export() == 22 &&
       @ops.edsl5_export() == 19 &&
       @ops.ll_export() == 18,
+    },
+    Thm::{
+      id: "T-layer-1",
+      name: "四十五層垂直堆疊（40 承重 9+7+8+9+7 ＋ 5 注意力）：優先級 3＞1＞2＞4＞5 分段 · 雙向接線 · 環流 5＞4＞2＞1＞3",
+      ok: @pipe.layer_count() == 45 &&
+      @pipe.entries_per_category() == [9, 7, 8, 9, 7] &&
+      @pipe.attention_count() == 5 &&
+      @pipe.priority_blocks_ok() &&
+      @pipe.wiring_ok() &&
+      @pipe.circulation_order() == [5, 4, 2, 1, 3],
+    },
+    Thm::{
+      id: "T-att-1",
+      name: "注意力五格實作（§4）：格3 列生成 top-K ＝ 排序 · 格5 寫入只觸及被定址位置",
+      ok: @attn.cell3_window([0.3, -1.2, 2.5, 0.9, -0.4, 1.7, 0.1, 3.3], 8, 3) ==
+      [false, false, true, false, false, true, false, true] &&
+      @attn.cell5_put(
+        [[0.0, 0.0], [0.0, 0.0]],
+        [0.0, 1.0],
+        2,
+        [1.0, -1.0],
+        [1.0, 1.0],
+        2,
+        0.1,
+        10.0,
+      ).0,
     },
   ]
   let mut pass = 0

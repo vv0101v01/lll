@@ -1,6 +1,10 @@
 // Generated using `moon info`, DON'T EDIT IT
 package "markov/sheaf"
 
+import {
+  "markov/optics",
+}
+
 // Values
 pub fn behaviour_compatible(Array[Double], Array[Double]) -> Bool
 
@@ -280,13 +284,13 @@ pub fn ntf_section_capacity_gain(@markov.Kernel, Double, Double, Double) -> Doub
 
 pub fn ntf_section_glue(@markov.Kernel, Double, Double, Double) -> (@markov.Kernel, Int32)
 
-pub fn ntf_section_glue_layer(@markov.Kernel, Double, Double, Double) -> @markov.NtfLayer
+pub fn ntf_section_glue_layer(@markov.Kernel, Double, Double, Double) -> @optics.NtfLayer
 
 pub fn ntf_section_mask(@markov.Kernel, Array[Bool]) -> @markov.Kernel
 
 pub fn ntf_section_rank(@markov.Kernel, Double) -> Int32
 
-pub fn ntf_section_restrict(@markov.NtfLayer, Int32) -> @markov.Kernel
+pub fn ntf_section_restrict(@optics.NtfLayer, Int32) -> @markov.Kernel
 
 pub fn ntf_section_restrict_residual(@markov.Kernel, Double, Double, Double, Int32) -> Double
 

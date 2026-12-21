@@ -17,56 +17,56 @@ test "T-ntf-1 自由能譜駐點：閉式解殘差 0、λ=0 無收縮、嚴格�
   for a in [0.25, 1.0, 3.5, 7.5] {
     // 駐點方程殘差（含 λ = 0 邊界）
     for lam in [0.0, 1.0e-3, 0.05, 0.25] {
-      check_close(@markov.fe_stationary_residual(a, lam, eps), 0.0, 1.0e-12)
+      check_close(@optics.fe_stationary_residual(a, lam, eps), 0.0, 1.0e-12)
     }
     // λ = 0 ⇒ σ* = a（無收縮）
-    check_close(@markov.fe_stationary(a, 0.0, eps), a, 1.0e-12)
+    check_close(@optics.fe_stationary(a, 0.0, eps), a, 1.0e-12)
     // 嚴格單調 dσ*/dλ < 0
-    let s1 = @markov.fe_stationary(a, 0.01, eps)
-    let s2 = @markov.fe_stationary(a, 0.02, eps)
+    let s1 = @optics.fe_stationary(a, 0.01, eps)
+    let s2 = @optics.fe_stationary(a, 0.02, eps)
     assert_true(s2 < s1, msg="自由能溫度上升必使譜值下降")
     assert_true(s1 <= a, msg="σ* ≤ a（收縮）")
     // 駐點確實是極小：F(σ*) ≤ F(σ* ± δ)
     let obs = [a]
     let star = [s1]
-    let f0 = @markov.fe_value(star, obs, 0.01, eps)
+    let f0 = @optics.fe_value(star, obs, 0.01, eps)
     let up = [s1 + 0.01]
     let dn = [s1 - 0.01]
     assert_true(
-      f0 <= @markov.fe_value(up, obs, 0.01, eps),
+      f0 <= @optics.fe_value(up, obs, 0.01, eps),
       msg="駐點為極小（上側）",
     )
     assert_true(
-      f0 <= @markov.fe_value(dn, obs, 0.01, eps),
+      f0 <= @optics.fe_value(dn, obs, 0.01, eps),
       msg="駐點為極小（下側）",
     )
   }
   // 湮滅：λ > (a + ε)²/4 ⇒ σ* = 0
-  assert_eq(@markov.fe_stationary(1.0, 1.0, eps), 0.0)
-  check_close(@markov.fe_stationary_residual(1.0, 1.0, eps), 0.0, 1.0e-12)
+  assert_eq(@optics.fe_stationary(1.0, 1.0, eps), 0.0)
+  check_close(@optics.fe_stationary_residual(1.0, 1.0, eps), 0.0, 1.0e-12)
 }
 
 ///|
 test "T-ntf-2 奇異值自動補全：零模態補上容量先驗、已觀測分量不擾動" {
   // 秩 1：K = s·u·uᵀ，譜 = [s·‖u‖², 0, 0]；此處 ‖u‖² = 5.25
   let k = rank1(1.0, 2.0, 0.5, 1.5)
-  let sp = @markov.svd_small(k, 64)
+  let sp = @optics.svd_small(k, 64)
   assert_eq(sp.s.length(), 3)
   check_close(sp.s[0], 1.5 * 5.25, 1.0e-10)
   check_close(sp.s[1], 0.0, 1.0e-10)
   // λ = 0、τ 極小：未觀測模態以先驗 σ̄ = 1.5 補上 ⇒ 譜 = [1.5, 1.5, 1.5]
   let seen = [true, false, false]
   let prior = [2.0, 2.0, 2.0]
-  let filled = @markov.fe_fill_spectrum(sp.s, seen, prior, 0.0, 1.0e-3)
+  let filled = @optics.fe_fill_spectrum(sp.s, seen, prior, 0.0, 1.0e-3)
   check_close(filled[1], 2.0, 1.0e-12)
   check_close(filled[2], 2.0, 1.0e-12)
   // 融合層：補全後容量嚴格增加，且前 1 分量仍精確等於 K
-  let layer = @markov.ntf_fuse(k, 0.0, 1.0e-3, 1.0e-9, 0.0)
+  let layer = @optics.ntf_fuse(k, 0.0, 1.0e-3, 1.0e-9, 0.0)
   assert_eq(layer.sigma.length(), 3)
   // 補全之譜值 = 容量先驗 σ̄ = 已觀測譜均值 = 7.875
   check_close(layer.sigma[1], 7.875, 1.0e-9)
   check_close(layer.sigma[2], 7.875, 1.0e-9)
-  let read = @markov.ntf_read(layer)
+  let read = @optics.ntf_read(layer)
   let prefix = @markov.mk_kernel(3, 3, fn(i, j) {
     let mut acc = 0.0
     for t in 0..<1 {
@@ -77,7 +77,7 @@ test "T-ntf-2 奇異值自動補全：零模態補上容量先驗、已觀測分
   })
   check_close(@markov.max_diff(prefix, k), 0.0, 1.0e-10)
   assert_true(
-    @markov.capacity_ratio(k, read) > 2.5,
+    @optics.capacity_ratio(k, read) > 2.5,
     msg="補全後容量比 ≈ 3（三個模態同能量）",
   )
 }
@@ -85,19 +85,19 @@ test "T-ntf-2 奇異值自動補全：零模態補上容量先驗、已觀測分
 ///|
 test "T-ntf-3 正交投影儲存：冪等、對稱、殘差正交、無損" {
   let k = @markov.random_kernel(4, 5, 701)
-  let (_, q) = @markov.ntf_project_store(k, 3)
-  check_close(@markov.projector_residual(q), 0.0, 1.0e-12)
-  check_close(@markov.orthogonality_residual(k, q), 0.0, 1.0e-12)
+  let (_, q) = @optics.ntf_project_store(k, 3)
+  check_close(@optics.projector_residual(q), 0.0, 1.0e-12)
+  check_close(@optics.orthogonality_residual(k, q), 0.0, 1.0e-12)
   // 秩 2 矩陣，r = 2 ⇒ 投影為恆等（無損儲存）
   let r2 = @markov.mk_kernel(3, 4, fn(i, j) {
     (i + 1).to_double() * (j + 1).to_double() +
     (j.to_double() - 1.0) * i.to_double()
   })
-  let (_, q2) = @markov.ntf_project_store(r2, 2)
-  check_close(@markov.storage_residual(r2, q2), 0.0, 1.0e-10)
+  let (_, q2) = @optics.ntf_project_store(r2, 2)
+  check_close(@optics.storage_residual(r2, q2), 0.0, 1.0e-10)
   // 投影子譜形：P² = P 之殘差在低秩與滿秩皆 0
-  let (_, q3) = @markov.ntf_project_store(@markov.random_kernel(3, 3, 702), 3)
-  check_close(@markov.projector_residual(q3), 0.0, 1.0e-12)
+  let (_, q3) = @optics.ntf_project_store(@markov.random_kernel(3, 3, 702), 3)
+  check_close(@optics.projector_residual(q3), 0.0, 1.0e-12)
 }
 
 ///|
@@ -105,37 +105,37 @@ test "T-ntf-4 容量恢復：自由能容量缺口 > 0，投影儲存缺口歸�
   let k = @markov.random_kernel(4, 4, 703)
   let eps = 1.0e-3
   let lam = 0.05
-  let sp = @markov.svd_small(k, 64)
+  let sp = @optics.svd_small(k, 64)
   // 自由能單獨學習（不補全）：譜收縮 ⇒ 容量不足
   let shrunk = @markov.mk_kernel(4, 4, fn(i, j) {
     let mut acc = 0.0
     for t in 0..<4 {
       acc = acc +
-        @markov.fe_stationary(sp.s[t], lam, eps) *
+        @optics.fe_stationary(sp.s[t], lam, eps) *
         @markov.at(sp.u, i, t) *
         @markov.at(sp.vt, t, j)
     }
     acc
   })
-  let deficit_fe = @markov.capacity_deficit(k, shrunk)
+  let deficit_fe = @optics.capacity_deficit(k, shrunk)
   assert_true(
     deficit_fe > 1.0e-4,
     msg="自由能階段容量缺口嚴格為正",
   )
   // 投影儲存（r = 秩）⇒ 容量比 1、缺口 0
-  let (store, _) = @markov.ntf_project_store(k, 4)
-  check_close(@markov.capacity_ratio(k, store), 1.0, 1.0e-10)
-  check_close(@markov.capacity_deficit(k, store), 0.0, 1.0e-12)
+  let (store, _) = @optics.ntf_project_store(k, 4)
+  check_close(@optics.capacity_ratio(k, store), 1.0, 1.0e-10)
+  check_close(@optics.capacity_deficit(k, store), 0.0, 1.0e-12)
 }
 
 ///|
 test "T-ntf-5 張量網絡維度：δ-截斷、秩下界、參數嚴格節省" {
   let sigma = [4.0, 3.0, 0.5, 0.01]
-  assert_eq(@markov.bond_choose(sigma, 0.0), 4) // δ = 0 ⇒ 數值秩
-  assert_eq(@markov.bond_choose(sigma, 1.0e-3), 3) // 尾能量 4e-6 < 1e-3
-  assert_eq(@markov.bond_choose(sigma, 0.05), 2) // 尾能量 ≈ 0.0099 < 0.05
+  assert_eq(@optics.bond_choose(sigma, 0.0), 4) // δ = 0 ⇒ 數值秩
+  assert_eq(@optics.bond_choose(sigma, 1.0e-3), 3) // 尾能量 4e-6 < 1e-3
+  assert_eq(@optics.bond_choose(sigma, 0.05), 2) // 尾能量 ≈ 0.0099 < 0.05
   assert_true(
-    @markov.bond_tail_ratio(sigma, 3) <= 1.0e-3,
+    @optics.bond_tail_ratio(sigma, 3) <= 1.0e-3,
     msg="δ-截斷之尾能量比須 ≤ δ",
   )
   // 展開秩引理：秩 2 矩陣在 r = 2 時尾能量 = 0
@@ -143,21 +143,21 @@ test "T-ntf-5 張量網絡維度：δ-截斷、秩下界、參數嚴格節省" {
     (i + 1).to_double() * (j + 1).to_double() +
     (i.to_double() - 1.0) * j.to_double()
   })
-  let sp = @markov.svd_small(r2, 64)
-  assert_eq(@markov.bond_choose(sp.s, 0.0), 2)
+  let sp = @optics.svd_small(r2, 64)
+  assert_eq(@optics.bond_choose(sp.s, 0.0), 2)
   // TT 參數計數 vs 稠密
-  assert_eq(@markov.tt_param_count([4, 4, 4], [2, 2]), 32)
-  assert_eq(@markov.dense_param_count([4, 4, 4]), 64)
+  assert_eq(@optics.tt_param_count([4, 4, 4], [2, 2]), 32)
+  assert_eq(@optics.dense_param_count([4, 4, 4]), 64)
   // 秩 2 之 6×8 張量：δ-截斷取 r = 2 ⇒ 參數 6·2 + 2·8 = 28 < 48
   let lowrank = @markov.mk_kernel(6, 8, fn(i, j) {
     (i.to_double() + 1.0) * (j.to_double() + 2.0) +
     (2.0 - i.to_double()) * (j.to_double() - 1.0)
   })
   // 停用補全（tau < 0），維度純由 δ-截斷決定
-  let layer = @markov.ntf_fuse(lowrank, 0.0, 1.0e-3, -1.0, 1.0e-3)
+  let layer = @optics.ntf_fuse(lowrank, 0.0, 1.0e-3, -1.0, 1.0e-3)
   assert_eq(layer.bonds[0], 2)
   assert_true(
-    @markov.ntf_layer_params(layer) < @markov.dense_param_count(layer.dims),
+    @optics.ntf_layer_params(layer) < @optics.dense_param_count(layer.dims),
     msg="融合層參數量須嚴格小於稠密張量",
   )
 }
@@ -165,45 +165,45 @@ test "T-ntf-5 張量網絡維度：δ-截斷、秩下界、參數嚴格節省" {
 ///|
 test "T-ntf-6 對偶空間：伴隨配對恆等式與最優步長單調下降" {
   let k = @markov.random_kernel(4, 5, 705)
-  let (_, q) = @markov.ntf_project_store(k, 2)
+  let (_, q) = @optics.ntf_project_store(k, 2)
   // 配對恆等式 ⟨PE, E⟩ = ‖PE‖²
-  check_close(@markov.dual_pairing_residual_n(k, q), 0.0, 1.0e-12)
+  check_close(@optics.dual_pairing_residual_n(k, q), 0.0, 1.0e-12)
   // 由零張量出發：一步最優步長使殘差嚴格下降
-  let (_, before, after) = @markov.ntf_dual_step(
+  let (_, before, after) = @optics.ntf_dual_step(
     k,
     @markov.mk_kernel(4, 5, fn(_, _) { 0.0 }),
     q,
   )
   assert_true(after < before, msg="對偶更新必使殘差嚴格下降")
   // E ∈ range(P)（q 張滿 K 之列空間，r = 秩）⇒ 一步歸零
-  let (_, qf) = @markov.ntf_project_store(k, 4)
-  let (_, b2, a2) = @markov.ntf_dual_step(
+  let (_, qf) = @optics.ntf_project_store(k, 4)
+  let (_, b2, a2) = @optics.ntf_dual_step(
     k,
     @markov.mk_kernel(4, 5, fn(_, _) { 0.0 }),
     qf,
   )
-  check_close(b2, @markov.fro2(k).sqrt(), 1.0e-10)
+  check_close(b2, @optics.fro2(k).sqrt(), 1.0e-10)
   check_close(a2, 0.0, 1.0e-10)
   // 最優步長 = ⟨PE,E⟩/‖PE‖² 且恰為 1（E 已在值域內）
   let e = k
-  check_close(@markov.dual_optimal_eta(e, qf), 1.0, 1.0e-10)
+  check_close(@optics.dual_optimal_eta(e, qf), 1.0, 1.0e-10)
 }
 
 ///|
 test "T-ntf-7 商空間壓縮：Eckart–Young 精確式與秩截斷" {
   let k = @markov.random_kernel(4, 5, 706)
   for r in 0..<4 {
-    check_close(@markov.eckart_young_residual(k, r), 0.0, 1.0e-10)
+    check_close(@optics.eckart_young_residual(k, r), 0.0, 1.0e-10)
   }
   // 精確秩 2：r = 2 時丟棄能量 = 0
   let r2 = @markov.mk_kernel(4, 5, fn(i, j) {
     (i.to_double() + 0.5) * (j.to_double() - 1.0) +
     i.to_double() * 2.0 * j.to_double()
   })
-  let (_, discarded) = @markov.ntf_quot_compress(r2, 2)
+  let (_, discarded) = @optics.ntf_quot_compress(r2, 2)
   check_close(discarded, 0.0, 1.0e-10)
-  check_close(@markov.eckart_young_residual(r2, 2), 0.0, 1.0e-10)
-  check_close(@markov.eckart_young_residual(r2, 3), 0.0, 1.0e-10)
+  check_close(@optics.eckart_young_residual(r2, 2), 0.0, 1.0e-10)
+  check_close(@optics.eckart_young_residual(r2, 3), 0.0, 1.0e-10)
 }
 
 ///|
@@ -212,10 +212,10 @@ test "T-ntf-8 三演算法同構：正交/對偶/商 三路徑重建一致" {
     (i.to_double() + 1.0) * (j.to_double() + 2.0) +
     (1.0 - i.to_double()) * (2.0 - j.to_double())
   })
-  check_close(@markov.ntf_algo_agreement_residual(r2, 2), 0.0, 1.0e-10)
+  check_close(@optics.ntf_algo_agreement_residual(r2, 2), 0.0, 1.0e-10)
   let k = @markov.random_kernel(3, 4, 707)
   // 任一時刻三路徑之差皆有界（一致性，非等值）：上界取尾能量
-  let d = @markov.ntf_algo_agreement_residual(k, 3)
+  let d = @optics.ntf_algo_agreement_residual(k, 3)
   assert_true(d >= 0.0, msg="殘差非負")
 }
 
@@ -223,12 +223,12 @@ test "T-ntf-8 三演算法同構：正交/對偶/商 三路徑重建一致" {
 test "T-ntf-9 底層等值：V128 FMA 內積與分塊融合投影" {
   let x = [0.5, -1.25, 3.0, 0.75, -0.5, 2.0, 1.0]
   let y = [1.0, 0.25, -2.0, 1.5, 0.5, -0.75, 3.0]
-  check_close(@markov.v128_dot_residual(x, y), 0.0, 1.0e-12)
+  check_close(@optics.v128_dot_residual(x, y), 0.0, 1.0e-12)
   // 軸加：V128 版與純量版一致
   let a = Array::makei(7, fn(i) { i.to_double() })
   let b = Array::makei(7, fn(i) { 2.0 * i.to_double() - 1.0 })
   let b2 = Array::makei(7, fn(i) { 2.0 * i.to_double() - 1.0 })
-  @markov.axpy_v128(0.5, a, b)
+  @optics.axpy_v128(0.5, a, b)
   for i in 0..<7 {
     b2[i] = b2[i] + 0.5 * a[i]
   }
@@ -242,9 +242,9 @@ test "T-ntf-9 底層等值：V128 FMA 內積與分塊融合投影" {
   check_close(mx, 0.0, 1.0e-14)
   // 分塊融合投影 = naive 投影
   let k = @markov.random_kernel(5, 6, 708)
-  let (_, q) = @markov.ntf_project_store(k, 3)
-  check_close(@markov.block_project_residual(k, q, 2), 0.0, 1.0e-12)
-  check_close(@markov.block_project_residual(k, q, 1), 0.0, 1.0e-12)
+  let (_, q) = @optics.ntf_project_store(k, 3)
+  check_close(@optics.block_project_residual(k, q, 2), 0.0, 1.0e-12)
+  check_close(@optics.block_project_residual(k, q, 1), 0.0, 1.0e-12)
 }
 
 ///|
@@ -256,24 +256,24 @@ test "T-ntf-10 融合層端到端：學習→投影→讀出之損失有界且�
     i.to_double() * i.to_double() * (j.to_double() * j.to_double())
   })
   // tau < 0：停用補全（純學習模式），使尾能量界可精確核對
-  let layer = @markov.ntf_fuse(k, 0.0, 1.0e-3, -1.0, 1.0e-12)
+  let layer = @optics.ntf_fuse(k, 0.0, 1.0e-3, -1.0, 1.0e-12)
   assert_eq(layer.bonds[0], 3)
-  let read = @markov.ntf_read(layer)
+  let read = @optics.ntf_read(layer)
   // δ-截斷誤差 ≤ δ·‖K‖²（尾能量界）
   let d = @markov.mk_kernel(8, 8, fn(i, j) {
     @markov.at(k, i, j) - @markov.at(read, i, j)
   })
-  let tail = @markov.fro2(d)
+  let tail = @optics.fro2(d)
   assert_true(
-    tail <= 1.0e-12 * @markov.fro2(k) + 1.0e-9,
+    tail <= 1.0e-12 * @optics.fro2(k) + 1.0e-9,
     msg="截斷誤差須受 δ·‖K‖² 界控",
   )
   assert_true(
-    @markov.ntf_layer_params(layer) <= @markov.dense_param_count(layer.dims),
+    @optics.ntf_layer_params(layer) <= @optics.dense_param_count(layer.dims),
     msg="參數量不超過稠密張量",
   )
   // 讀出之譜與層內譜一致（儲存自洽）
-  let sp = @markov.svd_small(read, 64)
+  let sp = @optics.svd_small(read, 64)
   for i in 0..<layer.sigma.length() {
     check_close(sp.s[i], layer.sigma[i], 1.0e-8)
   }

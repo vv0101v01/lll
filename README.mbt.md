@@ -1,4 +1,9 @@
-# markov — 馬可夫範疇 · 26+18+18+22+19 種 eDSL 語法（共 103）· MoonBit
+# markov — 馬可夫範疇 · 21+5+18+18+22+19 種 eDSL 語法（共 103）· MoonBit
+
+> **修訂二版（現況）**：神經張量融合層（NTF）由範疇1 搬至範疇2（`optics/`，eDSL 5 種）；
+> `pipe/layers.mbt` 堆疊為 40 承重層＋5 注意力層＝45 層，次序 3＞1＞2＞4＞5、逐層雙向接線；
+> 注意力五格實作於 `attn/`（格1 QKV、格2 權重、格3 列生成窗口、格4 段落級、格5 反向寫入）。
+> 下文各節中「範疇1 NTF」之舊敘述為歷史記錄，以本段為準。
 
 以專業、簡潔的 MoonBit 實作馬可夫範疇（Markov category）公理基底（範疇1）、
 參數化態射、雙向光學、貝氏透鏡引擎（範疇2）、自由能原理／主動推論（範疇3）
@@ -346,9 +351,9 @@ moon fmt      # 格式化（統一 moonfmt 排版）
 | `standard.mbt` | FinStoch 公理總檢、線路圖求值（確定封閉） |
 | `rewrite.mbt` / `zerocopy.mbt` / `edsl.mbt` | 圖重寫優化、zero-copy 緩衝與結構遷移（zcast/zslide/zwire）、26 語法薄包裝 |
 | `linalg.mbt` | 第一同構定理（RREF 分解）與三特化：正交（Gram–Schmidt）、對偶（伴隨）、商（quot_compress） |
-| `ntf.mbt` | **神經張量融合層**：自由能譜駐點／奇異值自動補全／正交投影儲存／容量、TT bond 選擇、三演算法（A1 正交、A2 對偶、A3 商）、V128 f64x2 FMA 底層（T-ntf-1..10） |
+| `optics/ntf.mbt` | **神經張量融合層**（修訂二版由範疇1 搬至範疇2）：自由能譜駐點／奇異值自動補全／正交投影儲存／容量、TT bond 選擇、三演算法（A1 正交、A2 對偶、A3 商）、V128 f64x2 FMA 底層（T-ntf-1..10） |
 | `optics/ntf_lens.mbt` | 融合層之雙向光學：get（讀出座標）／put（自由能收縮寫回）＋ put-get 律（T-ntf-lens-1..2） |
-| `fep/ntf_free.mbt` | 融合層對偶空間自由能步：E = K−T、PE = P·E、最優步長（T-ntf-free-1..3，委派範疇1） |
+| `fep/ntf_free.mbt` | 融合層對偶空間自由能步：E = K−T、PE = P·E、最優步長（T-ntf-free-1..3，委派範疇2 `optics`） |
 | `sheaf/ntf_section.mbt` | 部分張量截面黏合：遮罩截面、層座標限制、容量單調（T-ntf-sec-1..3） |
 | `ops/ntf_sched.mbt` | 融合投影排程與硬體加速：Tile 分塊 + V128 FMA、lane 覆蓋、工作集（T-ntf-sch-1..3） |
 | `ntf_tail.mbt` | **幾何尾巴**：`GeoTail`、`geo_energy`/`geo_rho_closed`/`geo_rho_bisect`（守恆二分）、下溢截斷 `geo_tail_len`/`geo_tail_values`、幾何餘項界 `geo_trunc_bound`、`ntf_fuse_geo`、`geo_orthogonality_residual`（T-ntf-tail-1..4） |
@@ -621,7 +626,7 @@ flowchart TB
   `fuse_write_traffic`、負見證如非單射/破壞邊證偽），禁止恆等函式
   與由構造永真的比較式；
 - 數值律一律手動 eps 比較（避免 `Double ==` 的 IEEE 語義，NaN ≠ NaN）。
-- **NTF 專屬**：`ntf_test.mbt`（T-ntf-1..10，範疇1）＋ `optics/ntf_lens_test.mbt`、
+- **NTF 專屬**：`optics/ntf_test.mbt`（T-ntf-1..10，範疇2）＋ `optics/ntf_lens_test.mbt`、
   `fep/ntf_free_test.mbt`、`sheaf/ntf_section_test.mbt`、`ops/ntf_sched_test.mbt`
   （各範疇之新語法）＋ `lm/pause_test.mbt`（暫停閘）；共 34 條新測試。
   第七輪再加 `ntf_tail_test.mbt`、`ntf_tcore_test.mbt`、`ntf_slave_test.mbt`
