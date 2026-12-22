@@ -25,6 +25,7 @@ pub fn iface_handshake(peer : String) -> Bool {
 /// 黏合（入向，零拷貝）：Envelope → 截面視圖；marks = [mask, len]。
 /// 回傳 (ZView 截面視圖, mask)——ZView 為共享 (base, off, len) 視圖。
 pub fn iface_glue(env : @markov.Envelope) -> (ZView, Int32) {
+  let env = @markov.envelope_compact(env)
   if env.marks.length() != 2 {
     abort("sheaf.iface_glue: need marks [mask, len]")
   }

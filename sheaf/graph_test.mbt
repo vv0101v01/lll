@@ -120,3 +120,72 @@ test "T4-coh-1..3 餘層黏合：Z 等值、邊緣保真、結合律" {
   let f3 = @sheaf.mk_factor(0b11, [2.0, 1.0, 0.25, 0.75])
   close4(@sheaf.pot_product_assoc_residual(f1, f2, f3), 0.0, 1.0e-12)
 }
+
+///|
+test "T4-jt-1 回歸：所有 5 頂點圖之團樹滿足 running intersection" {
+  for code in 0..<1024 {
+    let edges : Array[(Int32, Int32)] = []
+    let mut k = 0
+    for i in 0..<5 {
+      for j in (i + 1)..<5 {
+        if ((code >> k) & 1) == 1 {
+          edges.push((i, j))
+        }
+        k += 1
+      }
+    }
+    let g = @sheaf.mk_graph(5, edges)
+    let (bags, par) = @sheaf.junction_tree(g)
+    assert_eq(par[0], -1)
+    for i in 1..<bags.length() {
+      assert_true(par[i] >= 0 && par[i] < i, msg="父序 \{code}")
+    }
+    for e in edges {
+      let (u, v) = e
+      let m = (1 << u) | (1 << v)
+      assert_true(
+        bags.iter().any(fn(b) { (b & m) == m }),
+        msg="邊覆蓋 \{code}",
+      )
+    }
+    assert_eq(@sheaf.running_intersection_residual(bags, par, 5), 0.0)
+  }
+}
+
+///|
+test "T4-hg-1 回歸：α-非循環 ⟺ 連結樹（需共形，非僅 primal 弦）" {
+  // 三角環超圖 {AB, BC, CA}：primal = K3 弦，但非共形
+  let tri = @sheaf.mk_hypergraph(3, [0b011, 0b110, 0b101])
+  assert_true(!@sheaf.is_acyclic(tri))
+  assert_true(@sheaf.is_acyclic(@sheaf.mk_hypergraph(3, [0b011, 0b110, 0b111])))
+  // 4 頂點上所有 1..4 超邊之超圖，與 has_join_tree 一致
+  let edges : Array[Int32] = []
+  fn walk(start : Int32, edges : Array[Int32]) -> Unit raise {
+    if edges.length() > 0 {
+      let h = @sheaf.mk_hypergraph(4, edges)
+      assert_eq(
+        @sheaf.is_acyclic(h),
+        @sheaf.has_join_tree(edges),
+        msg="edges \{edges.length()} \{edges[0]} \{edges[edges.length() - 1]}",
+      )
+    }
+    if edges.length() < 4 {
+      for m in start..<16 {
+        edges.push(m)
+        walk(m + 1, edges)
+        ignore(edges.pop())
+      }
+    }
+  }
+
+  walk(1, edges)
+}
+
+///|
+test "T4-coh-1 回歸：未覆蓋頂點之消去法分割函數" {
+  let h = @sheaf.mk_hypergraph(4, [0b0011])
+  let c = @sheaf.mk_cosheaf(h, [@sheaf.mk_factor(0b0011, [1.0, 2.0, 3.0, 4.0])])
+  assert_eq(@sheaf.cosheaf_glue_residual(c), 0.0)
+  assert_eq(@sheaf.partition_elimination(c, [0, 1, 2, 3]), 40.0)
+  assert_eq(@sheaf.partition_elimination(c, [0, 1]), 40.0)
+}

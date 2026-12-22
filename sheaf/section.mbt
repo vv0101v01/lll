@@ -59,7 +59,7 @@ fn mat_max_diff(a : Array[Double], b : Array[Double]) -> Double {
   let mut mx = 0.0
   for i in 0..<a.length() {
     let d = (a[i] - b[i]).abs()
-    if d > mx {
+    if d > mx || d.is_nan() {
       mx = d
     }
   }
@@ -106,7 +106,7 @@ pub fn functorial_residual(f : RestrictionSystem) -> Double {
       }
     })
     let d = mat_max_diff(f.res[i * n + i], id)
-    if d > mx {
+    if d > mx || d.is_nan() {
       mx = d
     }
   }
@@ -119,7 +119,7 @@ pub fn functorial_residual(f : RestrictionSystem) -> Double {
             let lhs = f.res[i * n + k]
             let rhs = mat_mul(f.res[i * n + j], f.res[j * n + k], m)
             let d = mat_max_diff(lhs, rhs)
-            if d > mx {
+            if d > mx || d.is_nan() {
               mx = d
             }
           }
@@ -142,7 +142,7 @@ pub fn fn_restrict(
   if (mask_u | mask_v) != mask_u {
     abort("fn_restrict: need V ⊆ U")
   }
-  if v.length() < 32 && mask_u >= 1 << v.length() {
+  if v.length() < 32 && mask_u >> v.length() != 0 {
     abort("fn_restrict: mask exceeds section length")
   }
   Array::makei(v.length(), fn(x) {
@@ -161,7 +161,7 @@ pub fn fn_eq(a : Array[Double], b : Array[Double]) -> Bool {
     return false
   }
   for i in 0..<a.length() {
-    if (a[i] - b[i]).abs() > 1.0e-12 {
+    if !((a[i] - b[i]).abs() <= 1.0e-12) {
       return false
     }
   }
@@ -172,7 +172,7 @@ pub fn fn_eq(a : Array[Double], b : Array[Double]) -> Bool {
 /// 合法截面判定：洞位（mask 外）必須為 0。
 pub fn fn_valid(v : Array[Double], mask : Int32) -> Bool {
   for x in 0..<v.length() {
-    if ((mask >> x) & 1) == 0 && v[x].abs() > 1.0e-12 {
+    if ((mask >> x) & 1) == 0 && !(v[x].abs() <= 1.0e-12) {
       return false
     }
   }

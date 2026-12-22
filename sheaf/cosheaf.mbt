@@ -56,6 +56,8 @@ pub fn factor_total(f : Factor) -> Double {
 
 ///|
 /// 消去法分割函數：沿 elim_order 依序 Σ_{v}（每次先 join 所有含 v 之因子）。
+/// 不在任何超邊之頂點勢恆為 1、各貢獻因子 2；elim_order 未盡之變數於末尾
+/// 一併求和，故結果與消去序無關。
 pub fn partition_elimination(c : Cosheaf, elim_order : Array[Int32]) -> Double {
   let fs = Array::makei(c.pots.length(), fn(i) { c.pots[i] })
   for v in elim_order {
@@ -84,9 +86,23 @@ pub fn partition_elimination(c : Cosheaf, elim_order : Array[Int32]) -> Double {
       fs.push(f)
     }
   }
+  // 剩餘因子可能共享未消去之變數：先 join 再求和
   let mut z = 1.0
-  for f in fs {
-    z = z * factor_total(f)
+  if fs.length() > 0 {
+    let mut acc = fs[0]
+    for i in 1..<fs.length() {
+      acc = factor_join(acc, fs[i])
+    }
+    z = factor_total(acc)
+  }
+  let mut covered = 0
+  for f in c.pots {
+    covered = covered | f.mask
+  }
+  for v in 0..<c.h.n {
+    if ((covered >> v) & 1) == 0 {
+      z = z * 2.0
+    }
   }
   z
 }
@@ -174,7 +190,7 @@ pub fn cosheaf_edge_residual(c : Cosheaf, k : Int32) -> Double {
   for i in 0..<sz {
     // 兩側皆為緊密 rank 打包（restrict 回傳 2^{|e|} 表）
     let d = (got[i] - @markov.at(marg_direct, 0, i)).abs()
-    if d > mx {
+    if d > mx || d.is_nan() {
       mx = d
     }
   }
@@ -192,7 +208,7 @@ pub fn pot_product_assoc_residual(a : Factor, b : Factor, c : Factor) -> Double 
   let mut mx = 0.0
   for i in 0..<l.tab.length() {
     let d = (l.tab[i] - r.tab[i]).abs()
-    if d > mx {
+    if d > mx || d.is_nan() {
       mx = d
     }
   }

@@ -33,7 +33,7 @@ pub fn germ_restrict_residual(
   for x in 0..<v.length() {
     if ((mask_v >> x) & 1) == 1 {
       let d = (germ_value(w, mask_v, x) - germ_value(v, mask_u, x)).abs()
-      if d > mx {
+      if d > mx || d.is_nan() {
         mx = d
       }
     }
@@ -53,7 +53,8 @@ pub fn germs_determine(
   }
   for x in 0..<v1.length() {
     if ((mask_u >> x) & 1) == 1 {
-      if (germ_value(v1, mask_u, x) - germ_value(v2, mask_u, x)).abs() > 1.0e-12 {
+      if !((germ_value(v1, mask_u, x) - germ_value(v2, mask_u, x)).abs() <=
+        1.0e-12) {
         return false
       }
     }
@@ -71,7 +72,7 @@ pub fn germ_presheaf_failure() -> Bool {
     let m = 1 << v
     let me = @markov.restrict(e, 0b111, m)
     let mo = @markov.restrict(o, 0b111, m)
-    if @markov.max_diff(me, mo) > 1.0e-12 {
+    if !(@markov.max_diff(me, mo) <= 1.0e-12) {
       return false
     }
   }

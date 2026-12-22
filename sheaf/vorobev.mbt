@@ -115,7 +115,7 @@ pub fn marginals_restored(
   }
   for i in 0..<masks.length() {
     let got = @markov.restrict(joint, union, masks[i])
-    if @markov.max_diff(got, margs[i]) > 1.0e-9 {
+    if !(@markov.max_diff(got, margs[i]) <= 1.0e-9) {
       return false
     }
   }

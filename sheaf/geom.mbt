@@ -50,7 +50,7 @@ pub fn pullback_natural_residual(
   let mut mx = 0.0
   for i in 0..<s.length() {
     let d = (left[i] - right[i]).abs()
-    if d > mx {
+    if d > mx || d.is_nan() {
       mx = d
     }
   }
@@ -83,7 +83,7 @@ pub fn unit_natural_residual(
   let mut mx = 0.0
   for i in 0..<s.length() {
     let d = (left[i] - right[i]).abs()
-    if d > mx {
+    if d > mx || d.is_nan() {
       mx = d
     }
   }

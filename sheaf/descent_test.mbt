@@ -63,3 +63,27 @@ test "T4-sheaf-1b 層化 = 函式層：可黏合唯一 + 單位自然" {
   )
   close4(@sheaf.sheafify_unit_natural(2.5, 0b111, 0b011, n), 0.0, 1.0e-12)
 }
+
+///|
+test "回歸：截面比較與殘差遇 NaN 不得視為相等" {
+  let nan = 0.0 / 0.0
+  assert_false(@sheaf.fn_eq([nan], [1.0]))
+  assert_false(@sheaf.fn_valid([1.0, nan], 0b01))
+  assert_true(
+    @sheaf.germ_restrict_residual([nan, 1.0, 2.0], 0b111, 0b011).is_nan(),
+  )
+}
+
+///|
+test "回歸：長度 31 之截面可限制與黏合（1 << 31 溢位）" {
+  let v = Array::makei(31, fn(i) { i.to_double() })
+  let w = @sheaf.fn_restrict(v, 0x7fffffff, 0x40000001)
+  assert_eq(w[0], 0.0)
+  assert_eq(w[30], 30.0)
+  assert_eq(w[1], 0.0)
+  let (g, ok) = @sheaf.fn_glue(w, 0x40000001, w, 0x1)
+  assert_true(ok)
+  assert_eq(g[30], 30.0)
+  let (_, bad) = @sheaf.fn_glue([1.0, 0.0 / 0.0], 0b11, [1.0, 2.0], 0b10)
+  assert_false(bad, msg="NaN 不相容")
+}

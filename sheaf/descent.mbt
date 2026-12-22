@@ -21,15 +21,14 @@ pub fn fn_glue(
   if su.length() != sv.length() {
     abort("fn_glue: section length mismatch")
   }
-  if su.length() < 32 &&
-    (mask_u >= 1 << su.length() || mask_v >= 1 << sv.length()) {
+  if su.length() < 32 && (mask_u | mask_v) >> su.length() != 0 {
     abort("fn_glue: mask exceeds section length")
   }
   // 相容性：交集上一致
   let mut ok = true
   for x in 0..<su.length() {
     if ((mask_u >> x) & 1) == 1 && ((mask_v >> x) & 1) == 1 {
-      if (su[x] - sv[x]).abs() > 1.0e-12 {
+      if !((su[x] - sv[x]).abs() <= 1.0e-12) {
         ok = false
       }
     }
@@ -105,7 +104,7 @@ pub fn parity_witness() -> Bool {
   for m in masks {
     let me = @markov.restrict(e, 0b111, m)
     let mo = @markov.restrict(o, 0b111, m)
-    if @markov.max_diff(me, mo) > 1.0e-12 {
+    if !(@markov.max_diff(me, mo) <= 1.0e-12) {
       return false
     }
   }

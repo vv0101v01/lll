@@ -38,7 +38,7 @@ pub fn behaviour_functorial_residual(n : Int32) -> Double {
   let mut mx = 0.0
   for i in 0..<n {
     let d = (left[i] - right[i]).abs()
-    if d > mx {
+    if d > mx || d.is_nan() {
       mx = d
     }
   }
@@ -46,7 +46,7 @@ pub fn behaviour_functorial_residual(n : Int32) -> Double {
   let idr = fn_restrict(s, m1, m1)
   for i in 0..<n {
     let d = (idr[i] - s[i]).abs()
-    if d > mx {
+    if d > mx || d.is_nan() {
       mx = d
     }
   }

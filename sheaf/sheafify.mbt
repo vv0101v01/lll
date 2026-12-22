@@ -44,10 +44,10 @@ pub fn sheafify_glue_ok(
   let w = mask_u | mask_v
   for x in 0..<n {
     if ((w >> x) & 1) == 1 {
-      if (g[x] - c).abs() > 1.0e-12 {
+      if !((g[x] - c).abs() <= 1.0e-12) {
         return false
       }
-    } else if g[x].abs() > 1.0e-12 {
+    } else if !(g[x].abs() <= 1.0e-12) {
       return false
     }
   }
@@ -69,7 +69,7 @@ pub fn sheafify_unit_natural(
   let mut mx = 0.0
   for i in 0..<n {
     let d = (left[i] - right[i]).abs()
-    if d > mx {
+    if d > mx || d.is_nan() {
       mx = d
     }
   }

@@ -4,8 +4,9 @@
 ///   2-section [H]：兩頂點相鄰 ⟺ 同屬某超邊（圖）。
 ///   primal / dual：H 之對偶 = 邊與頂點互換。
 /// 定理：
-///   T4-hg-1 【α-非循環（弦 primal）】H 之 2-section 弦 ⟺ H 具 join tree
-///           （等價：clique 樹 running intersection）。
+///   T4-hg-1 【α-非循環（弦且共形）】H 具 join tree ⟺ H 之 2-section 弦
+///           且共形（每一極大團含於某超邊）。僅弦不足：三角環
+///           {AB, BC, CA} 之 2-section 為 K3（弦）但無 join tree。
 ///   T4-hg-2 【對偶對合】dual(dual(H)) ≅ H（邊族集合相同）。
 ///   T4-hg-3 【超邊覆蓋】2-section 含所有超邊之完全子圖（邊健全性）。
 ///   T4-hg-4 【超圖黏合最大熵】ζ-性質（chimera）：最大熵聯合分解為
@@ -129,9 +130,19 @@ pub fn clique_coverage_residual(h : Hypergraph) -> Double {
 }
 
 ///|
-/// T4-hg-1 α-非循環判定：primal 弦（等價 join tree 存在）。
+/// T4-hg-1 α-非循環判定：primal 弦且共形（等價 join tree 存在）。
 pub fn is_acyclic(h : Hypergraph) -> Bool {
-  is_chordal(primal_graph(h))
+  let g = primal_graph(h)
+  if !is_chordal(g) {
+    return false
+  }
+  for c in max_cliques(g) {
+    // 單點團無需覆蓋（含不屬任何超邊之孤立頂點）
+    if popc(c) >= 2 && !h.edges.iter().any(fn(e) { (c & e) == c }) {
+      return false
+    }
+  }
+  true
 }
 
 ///|

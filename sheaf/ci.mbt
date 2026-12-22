@@ -84,11 +84,11 @@ pub fn ipfp_marginal_residual(
     let mut d = 0.0
     for i in 0..<got.length() {
       let e = (got[i] - @markov.at(margs[k], 0, i)).abs()
-      if e > d {
+      if e > d || e.is_nan() {
         d = e
       }
     }
-    if d > mx {
+    if d > mx || d.is_nan() {
       mx = d
     }
   }
@@ -108,7 +108,7 @@ pub fn maxent_witness(
     let a = @markov.collect_marg(p_star, masks[k])
     let b = @markov.collect_marg(q, masks[k])
     for i in 0..<a.length() {
-      if (a[i] - b[i]).abs() > 1.0e-9 {
+      if !((a[i] - b[i]).abs() <= 1.0e-9) {
         return false // 邊緣不同：不屬本見證
       }
     }

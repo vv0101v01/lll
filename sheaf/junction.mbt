@@ -1,6 +1,6 @@
 ///|
 /// ---------------- 範疇4：樹分解 / 團樹 + 變數消去 ----------------
-/// 以 MCS 序（PEO）構造弦圖之袋族與團樹（父 = 較早且交集最大之袋）。
+/// 以 MCS 選序（PEO 之逆）構造弦圖之袋族與團樹（父 = 較早且交集最大之袋）。
 /// 因子系統：Factor = (遮罩, 表)，表鍵為遮罩位元之 rank 打包（2^{|mask|} 元）。
 /// 定理：
 ///   T4-jt-1 【running intersection】PEO 袋族與其父鏈滿足：每個節點 x
@@ -16,8 +16,10 @@ fn popc(x : Int32) -> Int32 {
 }
 
 ///|
-/// 團樹：回傳 (袋族, 父陣列)。袋 i = PEO 序第 i 位之封閉後鄰
-/// B_i = {v_i} ∪ N⁺(v_i)；父 i = 較早且交集最大之袋（i = 0 為根，−1）。
+/// 團樹：回傳 (袋族, 父陣列)。袋 i = MCS 選序第 i 位（PEO 序之逆序）頂點之
+/// 封閉後鄰 B_i = {v_i} ∪ N⁺(v_i)；父 i = 較早且交集最大之袋（i = 0 為根，−1）。
+/// 選序使 B_i ∩ (B_0 ∪ … ∪ B_{i−1}) = N⁺(v_i) 含於某一較早袋
+/// （running intersection）；直接按 PEO 序編號則不成立。
 pub fn junction_tree(g : Graph) -> (Array[Int32], Array[Int32]) {
   let tg = triangulate(g)
   let n = tg.n
@@ -28,10 +30,10 @@ pub fn junction_tree(g : Graph) -> (Array[Int32], Array[Int32]) {
   }
   let bags = Array::make(n, 0)
   for i in 0..<n {
-    let v = ord[i]
+    let v = ord[n - 1 - i]
     let mut m = 1 << v
     for u in 0..<n {
-      if tg.adj[v * n + u] && pos[u] > i {
+      if tg.adj[v * n + u] && pos[u] > pos[v] {
         m = m | (1 << u)
       }
     }
@@ -181,7 +183,7 @@ pub fn eliminate_order_residual(f : Factor, a : Int32, b : Int32) -> Double {
   let mut mx = 0.0
   for i in 0..<r1.tab.length() {
     let d = (r1.tab[i] - r2.tab[i]).abs()
-    if d > mx {
+    if d > mx || d.is_nan() {
       mx = d
     }
   }
@@ -204,7 +206,7 @@ pub fn eliminate_marginal_residual(f : Factor, v : Int32) -> Double {
   let mut mx = 0.0
   for i in 0..<sz {
     let d = (e.tab[i] - direct[i]).abs()
-    if d > mx {
+    if d > mx || d.is_nan() {
       mx = d
     }
   }

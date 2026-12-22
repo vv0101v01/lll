@@ -38,3 +38,21 @@ test "T4-lap-1 正半定恆等 + 調和刻畫" {
   let q = x[0] * lx[0] + x[1] * lx[1] + x[2] * lx[2]
   assert_true(q >= -1.0e-12, msg="⟨x,Lx⟩ ≥ 0")
 }
+
+///|
+test "T4-cell-1 回歸：核非平凡時 compatible_gamma 回傳非零核向量" {
+  let vals = [0.0, 1.0, -1.0, 2.0]
+  for code in 0..<4096 {
+    let a = [vals[code % 4], vals[code / 4 % 4], vals[code / 16 % 4]]
+    let b = [vals[code / 64 % 4], vals[code / 256 % 4], vals[code / 1024 % 4]]
+    let g = @sheaf.compatible_gamma(a, b)
+    close4(@sheaf.coboundary_residual(@sheaf.mk_cell(a, b, g)), 0.0, 1.0e-9)
+    let m = [a[0], 0.0, -a[2], b[0], a[1], 0.0, 0.0, b[1], -b[2]]
+    let det = m[0] * (m[4] * m[8] - m[5] * m[7]) -
+      m[1] * (m[3] * m[8] - m[5] * m[6]) +
+      m[2] * (m[3] * m[7] - m[4] * m[6])
+    if det.abs() < 1.0e-9 {
+      assert_true(g.iter().any(fn(x) { x != 0.0 }), msg="code \{code}")
+    }
+  }
+}

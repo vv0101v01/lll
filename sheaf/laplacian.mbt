@@ -105,16 +105,19 @@ pub fn harmonic_residual1(c : CellSheaf, t : Array[Double]) -> Double {
   for i in 0..<3 {
     let a = lt[i].abs()
     let b = dt[i].abs()
-    if a > ltn {
+    if a > ltn || a.is_nan() {
       ltn = a
     }
-    if b > cpn {
+    if b > cpn || b.is_nan() {
       cpn = b
     }
   }
   let c1 = cell_delta1(c, t).abs()
-  if c1 > cpn {
+  if c1 > cpn || c1.is_nan() {
     cpn = c1
+  }
+  if (ltn + cpn).is_nan() {
+    return ltn + cpn
   }
   let lz = ltn <= 1.0e-9
   let cz = cpn <= 1.0e-9

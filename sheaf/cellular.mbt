@@ -49,71 +49,70 @@ pub fn compatible_gamma(
       _ => [0.0, 0.0, 0.0]
     }
   })
-  // 高斯消元求零空間（3×3 小系統）
-  let a = Array::makei(3, fn(i) {
-    Array::makei(4, fn(j) { if j < 3 { m[i][j] } else { 0.0 } })
-  })
-  // 列主元消元
+  // 化為簡約列梯形（主元列號與欄號分開記錄；容差隨係數尺度）
+  let mut scale = 0.0
+  for row in m {
+    for x in row {
+      if x.abs() > scale {
+        scale = x.abs()
+      }
+    }
+  }
+  let tol = 1.0e-12 * scale
+  let piv_col = Array::make(3, -1) // piv_col[r] = 第 r 主元列之欄
+  let mut rank = 0
   for col in 0..<3 {
-    let mut piv = col
-    for r in col..<3 {
-      if a[r][col].abs() > a[piv][col].abs() {
+    if rank >= 3 {
+      break
+    }
+    let mut piv = rank
+    for r in rank..<3 {
+      if m[r][col].abs() > m[piv][col].abs() {
         piv = r
       }
     }
-    if a[piv][col].abs() < 1.0e-12 {
-      continue // 自由變數
+    if m[piv][col].abs() <= tol {
+      continue // 自由欄
     }
-    if piv != col {
-      let tmp = a[col]
-      a[col] = a[piv]
-      a[piv] = tmp
+    let tmp = m[rank]
+    m[rank] = m[piv]
+    m[piv] = tmp
+    let d = m[rank][col]
+    for c in 0..<3 {
+      m[rank][c] = m[rank][c] / d
     }
     for r in 0..<3 {
-      if r != col {
-        let f = a[r][col] / a[col][col]
-        for c in col..<4 {
-          a[r][c] = a[r][c] - f * a[col][c]
+      if r != rank {
+        let f = m[r][col]
+        for c in 0..<3 {
+          m[r][c] = m[r][c] - f * m[rank][c]
         }
       }
     }
+    piv_col[rank] = col
+    rank = rank + 1
   }
-  // 取零空間向量：自由變數設 1（優先），回代
-  let piv_rows = Array::make(3, -1)
-  for col in 0..<3 {
-    for r in 0..<3 {
-      if a[r][col].abs() > 1.0e-12 {
-        piv_rows[col] = r
-        break
-      }
-    }
+  let g = Array::make(3, 0.0)
+  if rank == 3 {
+    // 滿秩：只有零解（δ¹ = 0 平凡複形）
+    return g
   }
-  let mut g = Array::make(3, 0.0)
-  // 找一個自由變數設 1
+  // 取最後一個自由欄設 1，主元分量由 RREF 直接讀出
   let mut free = -1
   for col in 0..<3 {
-    if piv_rows[col] < 0 {
+    let mut is_piv = false
+    for r in 0..<rank {
+      if piv_col[r] == col {
+        is_piv = true
+      }
+    }
+    if !is_piv {
       free = col
     }
   }
-  if free >= 0 {
-    g[free] = 1.0
-    for col in 0..<3 {
-      if piv_rows[col] >= 0 {
-        let r = piv_rows[col]
-        // a[r][free]·g[free] + a[r][col]·g[col] = 0（主元在 col）
-        let mut s = 0.0
-        for k in 0..<3 {
-          if k != col {
-            s = s + a[r][k] * g[k]
-          }
-        }
-        g[col] = -s / a[r][col]
-      }
-    }
-  } else {
-    // 滿秩：只有零解（δ¹ = 0 平凡複形）
-    g = Array::make(3, 0.0)
+  g[free] = 1.0
+  for r in 0..<rank {
+    g[piv_col[r]] = -m[r][free]
   }
   g
 }
@@ -147,7 +146,7 @@ pub fn coboundary_residual(c : CellSheaf) -> Double {
   for k in 0..<3 {
     let e = Array::makei(3, fn(i) { if i == k { 1.0 } else { 0.0 } })
     let d = cell_delta1(c, cell_delta0(c, e)).abs()
-    if d > mx {
+    if d > mx || d.is_nan() {
       mx = d
     }
   }
