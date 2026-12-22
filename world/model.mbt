@@ -67,10 +67,10 @@ fn sigmoid(x : Double) -> Double {
 
 ///|
 fn ln_safe(x : Double) -> Double {
-  if x > 1.0e-300 {
-    @math.ln(x)
-  } else {
+  if x <= 1.0e-300 {
     -690.0
+  } else {
+    @math.ln(x) // NaN → NaN
   }
 }
 
@@ -146,6 +146,24 @@ fn struct_probs(
 }
 
 ///|
+/// S_k 在 tick 內 DAG 的唯一父節點（節點 0=R、u+1=S_u），與 struct_probs 的
+/// 因子分解一致：受害者只以來源為父（給定來源即與 regime 獨立），其餘以 R 為父。
+fn world_parent(esrc : Array[Int32], n : Int32, k : Int32) -> Int32 {
+  let s = esrc[k]
+  if k < n && s >= 0 && s < n {
+    s + 1
+  } else {
+    0
+  }
+}
+
+///|
+/// tick 內 DAG 邊清單（每個感測器一條父邊）。
+fn world_dag_edges(esrc : Array[Int32], n : Int32) -> Array[(Int32, Int32)] {
+  Array::makei(KMAX, fn(k) { (world_parent(esrc, n, k), k + 1) })
+}
+
+///|
 /// tangent 連鎖微商：gtab[y][d] = ∂ log p(y) / ∂θ_d（解析式），以及 py、post1。
 /// 鏈式法則：∂log p/∂θ₀ = post1 − w；自由感測器 ∂log p/∂ logit = (bit − p)。
 fn tangent_table(
@@ -194,11 +212,8 @@ fn tangent_table(
         v1 = v1 * h
       }
     }
-    let p = if (1.0 - w) * v0 + w * v1 > 1.0e-300 {
-      (1.0 - w) * v0 + w * v1
-    } else {
-      1.0e-300
-    }
+    let mix = (1.0 - w) * v0 + w * v1
+    let p = if mix <= 1.0e-300 { 1.0e-300 } else { mix }
     let p1 = w * v1 / p
     py[y] = p
     post1[y] = p1

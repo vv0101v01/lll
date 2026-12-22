@@ -120,16 +120,17 @@ fn interaction_graph(
       let dev2 = (t01 - (1.0 - pi) * pj).abs()
       let dev3 = (t11 - pi * pj).abs()
       let mut dev = dev0
-      if dev1 > dev {
+      if dev1 > dev || dev1.is_nan() {
         dev = dev1
       }
-      if dev2 > dev {
+      if dev2 > dev || dev2.is_nan() {
         dev = dev2
       }
-      if dev3 > dev {
+      if dev3 > dev || dev3.is_nan() {
         dev = dev3
       }
-      if dev > tau_edge {
+      // 無法判定獨立（含 NaN）時保守加邊
+      if !(dev <= tau_edge) {
         edges.push((i, j))
       }
     }

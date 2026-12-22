@@ -80,8 +80,10 @@ fn efe_universe(
             let qo = if qclass[o] > 1.0e-12 { qclass[o] } else { 1.0e-12 }
             risk = risk + qclass[o] * ln_safe(qo / pref[o])
             if qclass[o] > 1.0e-12 {
-              let r1 = min_d(max_d(qreg[o] / qclass[o], 0.0), 1.0)
-              if r1 > 1.0e-12 && r1 < 1.0 - 1.0e-12 {
+              let x = qreg[o] / qclass[o]
+              // NaN 不鉗位、照算（否則模糊度項被靜默丟棄）
+              let r1 = if x.is_nan() { x } else { min_d(max_d(x, 0.0), 1.0) }
+              if !(r1 <= 1.0e-12 || r1 >= 1.0 - 1.0e-12) {
                 amb = amb +
                   qclass[o] *
                   -(r1 * @math.ln(r1) + (1.0 - r1) * @math.ln(1.0 - r1))

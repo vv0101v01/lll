@@ -51,17 +51,6 @@ fn main {
   let mut streak = 0
   let mut cooldown = 0
   let mut active_cols : Array[Int32] = [15]
-  // 世界 DAG（節點 0=R，節點 k+1=S_k）＋結構邊清單（供 reblanket）
-  let mut dag_edges : Array[(Int32, Int32)] = [
-    (0, 1),
-    (0, 2),
-    (0, 3),
-    (0, 4),
-    (0, 5),
-    (0, 6),
-    (0, 7),
-    (0, 8),
-  ]
   // 統計
   let mut n_accept = 0
   let mut n_abstain = 0
@@ -130,7 +119,7 @@ fn main {
     let mut smax = 0.0
     for i in 0..<DIM {
       step[i] = -ETA * d[i]
-      if step[i].abs() > smax {
+      if step[i].abs() > smax || step[i].is_nan() {
         smax = step[i].abs()
       }
     }
@@ -142,7 +131,8 @@ fn main {
     }
     let mut ng_norm = 0.0
     for i in 0..<DIM {
-      if step[i].abs() > ng_norm {
+      // NaN 步長讓 ng_norm 為 NaN，下方歸因閘門不開
+      if step[i].abs() > ng_norm || step[i].is_nan() {
         ng_norm = step[i].abs()
       }
     }
@@ -182,23 +172,17 @@ fn main {
       margin_l = margin
       if mode == 0 {
         if margin > TAU_ATTR_REM {
+          let w = jj + 1
+          let dag_pre = @markov.mk_dag(9, world_dag_edges(esrc, n))
+          let u = world_parent(esrc, n, jj)
           // 移除結構邊（故障結束）
           esrc[jj] = -1
           emode[jj] = 0
           did = 2
           n_accept = n_accept + 1
-          // 更新 DAG 邊清單 ＋ reblanket（刪邊）
-          let u = ii + 1
-          let w = jj + 1
-          let ne : Array[(Int32, Int32)] = []
-          for e in dag_edges {
-            if !(e.0 == u && e.1 == w) {
-              ne.push(e)
-            }
-          }
-          dag_edges = ne
-          let dag_pre = @markov.mk_dag(9, dag_edges)
-          let mb = @markov.reblanket(dag_pre, false, u, w, w)
+          // reblanket：刪來源邊、接回 R→S_jj（受害者回復受 regime 驅動）
+          let cut = @markov.redivide_dag(dag_pre, false, u, w)
+          let mb = @markov.reblanket(cut, true, 0, w, w)
           println(
             "@@EVENT t=\{t} kind=remove src=\{ii} vic=\{jj} mode=0 margin=\{r6(margin)} ace=0 mb=\{mb} rs=\{r6(rs)} n=\{n}",
           )
@@ -229,36 +213,17 @@ fn main {
         let ace = twin_ace(th, ii, jj, mode, uo, vo)
         ace_l = ace
         if margin > TAU_ATTR_ADD && ace.abs() > TAU_ACE {
-          // 覆蓋前先移除 jj 的舊入邊（保持 DAG 無環）
-          let old_src = esrc[jj]
-          if old_src >= 0 && old_src < n {
-            let ne0 : Array[(Int32, Int32)] = []
-            for e in dag_edges {
-              if !(e.1 == jj + 1) {
-                ne0.push(e)
-              }
-            }
-            dag_edges = ne0
-          }
+          let w = jj + 1
+          let dag_pre = @markov.mk_dag(9, world_dag_edges(esrc, n))
+          let old_parent = world_parent(esrc, n, jj) // R 或舊來源
           esrc[jj] = ii
           emode[jj] = mode
           did = 1
           n_accept = n_accept + 1
-          // reblanket（增邊）：對「增邊前」的 DAG 呼叫，內部加邊後重算受害者毯
-          let u = ii + 1
-          let w = jj + 1
-          let dag_pre = @markov.mk_dag(9, dag_edges)
-          let mb = @markov.reblanket(dag_pre, true, u, w, w)
-          let mut dup = false
-          for e in dag_edges {
-            if e.0 == u && e.1 == w {
-              dup = true
-            }
-          }
-          if !dup {
-            dag_edges.push((u, w))
-          }
-          let dag_now = @markov.mk_dag(9, dag_edges)
+          // reblanket：以 S_ii→S_jj 取代舊父邊，重算受害者毯
+          let cut = @markov.redivide_dag(dag_pre, false, old_parent, w)
+          let mb = @markov.reblanket(cut, true, ii + 1, w, w)
+          let dag_now = @markov.mk_dag(9, world_dag_edges(esrc, n))
           // 毯封閉：w ⊥ 其餘非 MB 節點 | MB(w)
           let mut sep_ok = true
           for k in 1..<=8 {
