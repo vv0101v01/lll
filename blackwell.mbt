@@ -4,7 +4,8 @@
 /// 搜尋與證書（嚴格標示完備範圍）：
 ///   S-push  e2 為隨機同構（含單位）時 g := e1 ∘ e2†（構造，完備於此類）；
 ///   S-const e1 各列相同時取常數行 g（構造，完備於此類）；
-///   S-det   確定映射 g 窮舉（|Y1|^{|Y2|} ≤ 10000；對確定 g 完備）；
+///   S-det   確定映射 g 窮舉（|Y1|^{|Y2|} ≤ 10000；對確定 g 完備；
+///           超限時 blackwell_le 不搜，回 None＝未定）；
 ///   R-pin   證偽：e2 確定時逐纖維釘住矛盾（g(y2) 被迫同時等於兩個不同列）；
 ///   R-rows  證偽：e2 各列全同而 e1 有相異列（g∘e2 各列必全同）。
 /// 所有 Some 皆以殘差 ‖g∘e2 − e1‖ ≤ 1e-9 聲明核驗（可靠性）。
@@ -24,20 +25,30 @@ pub fn garbling_residual(e1 : Kernel, e2 : Kernel, g : Kernel) -> Double {
 }
 
 ///|
-/// 確定 garbling 窮舉搜尋（映射 Y2 → Y1）。
+/// |Y1|^{|Y2|}，超過窮舉上限 10000 時回 None。
+/// 先檢查再乘，避免 Int32 溢位繞回後誤過上限檢查。
+fn det_search_space(y1 : Int32, y2 : Int32) -> Int32? {
+  let mut total = 1
+  for _ in 0..<y2 {
+    if total > 10000 / y1 {
+      return None
+    }
+    total = total * y1
+  }
+  Some(total)
+}
+
+///|
+/// 確定 garbling 窮舉搜尋（映射 Y2 → Y1；|Y1|^{|Y2|} > 10000 時中止）。
 pub fn garbling_det(e1 : Kernel, e2 : Kernel) -> Kernel? {
   if e1.rows != e2.rows {
     abort("garbling_det: experiments must share Ω")
   }
   let y1 = e1.cols
   let y2 = e2.cols
-  // 先檢查再乘，避免 Int32 溢位繞回後誤過上限檢查
-  let mut total = 1
-  for _ in 0..<y2 {
-    if total > 10000 / y1 {
-      abort("garbling_det: search space |Y1|^|Y2| exceeds 10000")
-    }
-    total = total * y1
+  let total = match det_search_space(y1, y2) {
+    Some(t) => t
+    None => abort("garbling_det: search space |Y1|^|Y2| exceeds 10000")
   }
   let mut counter = 0
   while counter < total {
@@ -146,7 +157,8 @@ pub fn certify_no_garbling(e1 : Kernel, e2 : Kernel) -> Bool {
 }
 
 ///|
-/// 布萊克威爾序判定（Some 皆經殘差核驗）。
+/// 布萊克威爾序判定（Some 皆經殘差核驗；None＝未找到或超出搜尋範圍，
+/// 否證另用 certify_no_garbling）。
 pub fn blackwell_le(e1 : Kernel, e2 : Kernel) -> Kernel? {
   match garbling_push(e1, e2) {
     Some(g) => return Some(g)
@@ -155,6 +167,10 @@ pub fn blackwell_le(e1 : Kernel, e2 : Kernel) -> Kernel? {
   match garbling_const(e1, e2) {
     Some(g) => return Some(g)
     _ => ()
+  }
+  // 不同 Ω 交給 garbling_det 中止；同 Ω 而超出窮舉上限則回未定
+  if e1.rows == e2.rows && det_search_space(e1.cols, e2.cols) is None {
+    return None
   }
   garbling_det(e1, e2)
 }

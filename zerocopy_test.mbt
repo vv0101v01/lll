@@ -130,3 +130,70 @@ test "T-zc-7 步長（off/rs/cs）核上原地矩陣乘 = compose" {
   check_close(d, 0.0, 1.0e-12)
   assert_eq(cell[0], d)
 }
+
+///|
+test "panic T-zc 回歸：compose_into 的 out 與輸入重疊" {
+  let f = @markov.random_kernel(2, 2, 451)
+  let g = @markov.random_kernel(2, 2, 452)
+  // out 即 f 的緩衝：寫 out[0] 後才讀 f[0,0]，結果必錯
+  let _ = @markov.compose_into(f.buf, g, f)
+}
+
+///|
+test "panic T-zc 回歸：zc_matmul_into 的 out 與輸入重疊" {
+  let f = @markov.random_kernel(2, 2, 453)
+  let g = @markov.random_kernel(2, 2, 454)
+  let _ = @markov.zc_matmul_into(g.buf, g, f)
+}
+
+///|
+test "panic T-zc 回歸：transpose_into 原地轉置方陣" {
+  let f = @markov.random_kernel(2, 2, 455)
+  let _ = @markov.transpose_into(f.buf, f)
+}
+
+///|
+test "panic T-zc 回歸：zc_linc_into 讀取落後於寫入" {
+  let buf = [1.0, 2.0, 3.0, 4.0]
+  // x = buf 的轉置視圖：x[1,0] 讀 buf[1]，但該格已在上一步被覆寫
+  let x = @markov.strided_to_kernel(
+    @markov.strided_transpose(
+      @markov.strided_of_kernel(@markov.mk_flat(2, 2, buf)),
+    ),
+  )
+  let _ = @markov.zc_linc_into(buf, 1.0, x, 0.0, x)
+}
+
+///|
+test "panic T-zc 回歸：zc_pack_into 向後搬移蓋掉尚未讀取的元素" {
+  let buf = [1.0, 2.0, 3.0, 4.0, 0.0]
+  let _ = @markov.zc_pack_into(buf, 1, @markov.mk_view(2, 2, buf, 0))
+}
+
+///|
+test "T-zc 回歸：安全的別名仍可原地運算" {
+  // 同佈局原地更新（world 的 θ ← θ − η·d 用法）
+  let pool = [1.0, 2.0, 3.0, 9.0, 9.0]
+  let theta = @markov.mk_view(1, 3, pool, 0)
+  let step = @markov.mk_flat(1, 3, [0.5, 0.5, 0.5])
+  let _ = @markov.zc_linc_into(pool, 1.0, theta, -1.0, step)
+  assert_eq(pool, [0.5, 1.5, 2.5, 9.0, 9.0])
+  // 向前緊縮：來源在寫入位置之後
+  let buf = [0.0, 1.0, 2.0, 3.0, 4.0]
+  let _ = @markov.zc_pack_into(buf, 0, @markov.mk_view(2, 2, buf, 1))
+  assert_eq(buf, [1.0, 2.0, 3.0, 4.0, 4.0])
+  // 轉置視圖原地「轉置」= 位置不變
+  let sq = [1.0, 2.0, 3.0, 4.0]
+  let tv = @markov.strided_to_kernel(
+    @markov.strided_transpose(
+      @markov.strided_of_kernel(@markov.mk_flat(2, 2, sq)),
+    ),
+  )
+  let _ = @markov.transpose_into(sq, tv)
+  assert_eq(sq, [1.0, 2.0, 3.0, 4.0])
+  // 同一緩衝中不重疊的區段（輸入在寫入區之後）
+  let arena = [0.0, 0.0, 0.0, 0.0, 0.9, 0.1, 0.2, 0.8]
+  let h = @markov.mk_view(2, 2, arena, 4)
+  let r = @markov.zc_matmul_into(arena, h, h)
+  check_kernel(r, @markov.compose(h, h), 1.0e-15)
+}

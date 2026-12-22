@@ -7,6 +7,7 @@
 ///   R4 複製推送   Δ∘(f⊗g) → ⟨f,g⟩（copy-push，馬可夫範疇基本重寫）
 ///   R5 餘單位     (!⊗!)∘Δ → id；(f⊗g)∘! 吸收為 !
 ///   R6 原子折疊   atom∘atom → 單一 atom（矩陣乘法前移，求值節點 -1）
+///   R3–R6 亦套用於右結合鏈頭，即 a;(b;rest) 中相鄰的 a;b。
 /// 定理：
 ///   T-rw-1 保義性：eval(optimize(e)) ≡ eval(e)（隨機表達式性質測試）。
 ///   T-rw-2 單調性：節點數不增；對含單位冗餘/可折疊原子者嚴格下降。
@@ -84,16 +85,15 @@ pub fn expr_size(e : Expr) -> Int32 {
 }
 
 ///|
-/// 重寫至不動點（上限 8 輪；每輪自底向上）。
+/// 重寫至不動點（每輪自底向上）。不設輪數上限：每次改寫都使
+/// (⊗ 節點數, 節點數, Σ 各 EComp 左子樹大小) 字典序嚴格下降，故必終止。
 pub fn optimize(e : Expr) -> Expr {
   let mut cur = e
   let mut changed = true
-  let mut rounds = 0
-  while changed && rounds < 8 {
+  while changed {
     let (nxt, ch) = rewrite_pass(cur)
     cur = nxt
     changed = ch
-    rounds = rounds + 1
   }
   cur
 }
@@ -115,6 +115,41 @@ fn is_idn_of(e : Expr, x : Int32) -> Bool {
 }
 
 ///|
+/// 化簡相鄰兩因子 a;b（R3–R6）；無規則可用回傳 None。
+fn fuse(a : Expr, b : Expr) -> Expr? {
+  match (a, b) {
+    (EAtom(x), EAtom(y)) => Some(EAtom(compose(y, x))) // R6
+    (EPar(a, b), EPar(c, d)) =>
+      // R3 張量融合（逐因子形狀吻合才套用）
+      if shape(a).1 == shape(c).0 && shape(b).1 == shape(d).0 {
+        Some(EPar(EComp(a, c), EComp(b, d)))
+      } else {
+        None
+      }
+    (EPar(p, q), EDisc(_)) =>
+      // R5 餘單位吸收：(p⊗q)∘! = !_{pr·qr}（對列隨機核，每行的列和為 1，
+      // 故合成後為全 1 的 (pr·qr)×1 核；不可只取 p 的行數——q 的維度一併計入）
+      Some(EDisc(shape(p).0 * shape(q).0))
+    (EDup(x), EPar(p, q)) =>
+      // R5 餘單位優先；R4 複製推送（同域 Δ;(f⊗g) = ⟨f,g⟩）
+      if is_disc(p) && is_disc(q) {
+        Some(EDisc(x)) // (!⊗!)∘Δ = !
+      } else if shape(p).0 == x && shape(q).0 == x {
+        if is_idn_of(p, x) && is_disc(q) {
+          Some(EId(x)) // (id⊗!)∘Δ = id
+        } else if is_disc(p) && is_idn_of(q, x) {
+          Some(EId(x)) // (!⊗id)∘Δ = id
+        } else {
+          Some(EFork(p, q)) // R4
+        }
+      } else {
+        None
+      }
+    _ => None
+  }
+}
+
+///|
 fn rewrite_pass(e : Expr) -> (Expr, Bool) {
   match e {
     EComp(f, g) => {
@@ -125,39 +160,14 @@ fn rewrite_pass(e : Expr) -> (Expr, Bool) {
         (EId(_), _) => (g2, true) // R1
         (_, EId(_)) => (f2, true) // R1
         (EComp(a, b), c) => (EComp(a, EComp(b, c)), true) // R2
-        (EAtom(a), EAtom(b)) => (EAtom(compose(b, a)), true) // R6
-        (EPar(a, b), EPar(c, d)) => {
-          // R3 張量融合（逐因子形狀吻合才套用）
-          let ao = shape(a).1
-          let ci2 = shape(c).0
-          let bo = shape(b).1
-          let di = shape(d).0
-          if ao == ci2 && bo == di {
-            (EPar(EComp(a, c), EComp(b, d)), true)
+        _ =>
+          if fuse(f2, g2) is Some(h) {
+            (h, true)
+          } else if g2 is EComp(b, rest) && fuse(f2, b) is Some(h) {
+            (EComp(h, rest), true) // 右結合鏈 a;(b;rest) 的鏈頭
           } else {
             (EComp(f2, g2), sub)
           }
-        }
-        (EPar(p, q), EDisc(_)) =>
-          // R5 餘單位吸收：(p⊗q)∘! = !_{pr·qr}（對列隨機核，每行的列和為 1，
-          // 故合成後為全 1 的 (pr·qr)×1 核；不可只取 p 的行數——q 的維度一併計入）
-          (EDisc(shape(p).0 * shape(q).0), true)
-        (EDup(x), EPar(p, q)) =>
-          // R5 餘單位優先；R4 複製推送（同域 Δ;(f⊗g) = ⟨f,g⟩）
-          if is_disc(p) && is_disc(q) {
-            (EDisc(x), true) // (!⊗!)∘Δ = !
-          } else if shape(p).0 == x && shape(q).0 == x {
-            if is_idn_of(p, x) && is_disc(q) {
-              (EId(x), true) // (id⊗!)∘Δ = id
-            } else if is_disc(p) && is_idn_of(q, x) {
-              (EId(x), true) // (!⊗id)∘Δ = id
-            } else {
-              (EFork(p, q), true) // R4
-            }
-          } else {
-            (EComp(f2, g2), sub)
-          }
-        _ => (EComp(f2, g2), sub)
       }
     }
     EPar(f, g) => {

@@ -94,3 +94,14 @@ test "T-bl-4 非可比對：雙向皆由證書證偽" {
   assert_true(@markov.certify_no_garbling(e1, e2), msg="證書：e1 ⋭ e2")
   assert_true(@markov.certify_no_garbling(e2, e1), msg="證書：e2 ⋭ e1")
 }
+
+///|
+test "T-bl 回歸：確定映射空間超過上限時 blackwell_le 回 None（未定），不中止" {
+  // |Y1| = 4、|Y2| = 7：4^7 = 16384 > 10000
+  let e1 = @markov.mk_det(4, [0, 1, 2, 3, 0, 1, 2])
+  let e2 = @markov.random_kernel(7, 7, 2041) // 嚴格正：非隨機同構
+  assert_true(@markov.blackwell_le(e1, e2) is None)
+  // 超限時構造類仍可用：常數實驗
+  let c = @markov.mk_kernel(7, 4, fn(_, j) { if j == 0 { 1.0 } else { 0.0 } })
+  assert_true(@markov.blackwell_le(c, e2) is Some(_))
+}

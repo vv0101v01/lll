@@ -125,3 +125,95 @@ test "T-rw-5 餘單位吸收：(f⊗g)∘! = !_{dom(f⊗g)}" {
   // 反例：不含 g 維度的舊式實作會產生 !_2（形狀 2→1），max_diff 無法比對
   assert_true(@markov.shape(o).0 == 4, msg="形狀必須為 4→1")
 }
+
+///|
+/// 右結合正規形：任何 EComp 的左子節點都不是 EComp。
+fn is_right_assoc(e : @markov.Expr) -> Bool {
+  match e {
+    @markov.EComp(@markov.EComp(_, _), _) => false
+    @markov.EComp(f, g) | @markov.EPar(f, g) | @markov.EFork(f, g) =>
+      is_right_assoc(f) && is_right_assoc(g)
+    _ => true
+  }
+}
+
+///|
+test "T-rw-3 回歸：長左結合鏈須化到不動點（不受固定輪數限制）" {
+  // 每層是 2→2 的非原子節點 ⟨atom, !⟩，彼此不可融合，只能靠 R2 右結合
+  fn leaf(i : Int32) -> @markov.Expr {
+    @markov.EFork(
+      @markov.EAtom(@markov.random_kernel(2, 2, 400 + i)),
+      @markov.EDisc(2),
+    )
+  }
+
+  let mut e = leaf(0)
+  for i in 1..<21 {
+    e = @markov.EComp(e, leaf(i))
+  }
+  let o = @markov.rewrite(e)
+  assert_true(is_right_assoc(o), msg="須完全右結合")
+  assert_eq(@markov.expr_size(o), @markov.expr_size(e))
+  check_kernel(@markov.eval(o), @markov.eval(e), 1.0e-9)
+}
+
+///|
+test "T-rw-2 回歸：右結合鏈中相鄰的原子亦須折疊" {
+  let a = @markov.EAtom(@markov.random_kernel(3, 2, 431))
+  let b = @markov.EAtom(@markov.random_kernel(2, 2, 432))
+  // a;(b;Δ) → (a;b);Δ
+  let e = @markov.EComp(a, @markov.EComp(b, @markov.EDup(2)))
+  let o = @markov.rewrite(e)
+  assert_eq(@markov.expr_size(o), 3)
+  check_kernel(@markov.eval(o), @markov.eval(e), 1.0e-9)
+}
+
+///|
+test "T-rw-4/5 回歸：右結合鏈中相鄰的 Δ;(f⊗g)、(p⊗q);! 亦須改寫" {
+  let f = @markov.EAtom(@markov.random_kernel(2, 2, 441))
+  let g = @markov.EAtom(@markov.random_kernel(2, 3, 442))
+  let h = @markov.EFork(
+    @markov.EAtom(@markov.random_kernel(6, 2, 443)),
+    @markov.EDisc(6),
+  )
+  // Δ;((f⊗g);h) → ⟨f,g⟩;h
+  let e1 = @markov.EComp(@markov.EDup(2), @markov.EComp(@markov.EPar(f, g), h))
+  let o1 = @markov.rewrite(e1)
+  match o1 {
+    @markov.EComp(@markov.EFork(_, _), _) => ()
+    _ => assert_true(false, msg="鏈頭 Δ;(f⊗g) 應重寫為 ⟨f,g⟩")
+  }
+  check_kernel(@markov.eval(o1), @markov.eval(e1), 1.0e-9)
+  // (f⊗g);(!;a) → !;a
+  let a = @markov.EAtom(@markov.random_kernel(1, 3, 444))
+  let e2 = @markov.EComp(@markov.EPar(f, g), @markov.EComp(@markov.EDisc(6), a))
+  let o2 = @markov.rewrite(e2)
+  match o2 {
+    @markov.EComp(@markov.EDisc(n), _) => assert_eq(n, 4)
+    _ => assert_true(false, msg="鏈頭 (f⊗g);! 應吸收為 !")
+  }
+  check_kernel(@markov.eval(o2), @markov.eval(e2), 1.0e-9)
+}
+
+///|
+test "T-rw-2 回歸：右結合鏈中相鄰的張量亦須融合（R3）" {
+  let a = @markov.EAtom(@markov.random_kernel(2, 3, 451))
+  let b = @markov.EAtom(@markov.random_kernel(2, 2, 452))
+  let c = @markov.EAtom(@markov.random_kernel(3, 2, 453))
+  let d = @markov.EAtom(@markov.random_kernel(2, 2, 454))
+  let tail = @markov.EDup(4)
+  // (a⊗b);((c⊗d);Δ) → ((a;c)⊗(b;d));Δ
+  let e = @markov.EComp(
+    @markov.EPar(a, b),
+    @markov.EComp(@markov.EPar(c, d), tail),
+  )
+  let o = @markov.rewrite(e)
+  match o {
+    @markov.EComp(
+      @markov.EPar(@markov.EAtom(_), @markov.EAtom(_)),
+      @markov.EDup(_),
+    ) => ()
+    _ => assert_true(false, msg="鏈頭兩張量應融合且因子折疊")
+  }
+  check_kernel(@markov.eval(o), @markov.eval(e), 1.0e-9)
+}
