@@ -59,14 +59,18 @@ test "T-lm-head-2 投影擬合忠實度：投影似然接近計數似然" {
 test "T-lm-head-3 對數機率／驚奇度：e_logtab 在誤差界內、surprisal = −ln P" {
   let hd = toy_head()
   let bound = @fep.logtab_error_bound(hd.logtab)
+  assert_true(bound < 1.0e-6, msg="誤差界須有意義：\{bound}")
   for h in 0..<2 {
     for o in 0..<4 {
-      let exact = @lm.head_logprob(hd, h, o)
+      // 查表版算的是投影似然 likes_proj（夾到 1e-6），與同一機率的精確 ln 比
+      let p = @markov.at(hd.likes_proj[h], 0, o)
+      let want = @math.ln(if p > 1.0e-6 { p } else { 1.0e-6 })
       let approx = @lm.head_logprob_tab(hd, h, o)
       assert_true(
-        (exact - approx).abs() <= bound + 1.0e-12,
+        (want - approx).abs() <= bound + 1.0e-12,
         msg="logtab error bound",
       )
+      let exact = @lm.head_logprob(hd, h, o)
       let surp = @lm.head_surprisal(hd, h, o)
       assert_true((surp + exact).abs() < 1.0e-12, msg="surprisal = -ln P")
     }
@@ -85,4 +89,13 @@ test "T-lm-head-3 對數機率／驚奇度：e_logtab 在誤差界內、surprisa
     zp = zp + mixp[o]
   }
   assert_true((zp - 1.0).abs() < 1.0e-12, msg="proj mix sums to 1")
+}
+
+///|
+test "T-lm-head 回歸：似然為 NaN 時對數機率為 NaN（不得夾成有限值）" {
+  let hd = toy_head()
+  hd.likes[0].buf[0] = 0.0 / 0.0
+  hd.likes_proj[0].buf[0] = 0.0 / 0.0
+  assert_true(@lm.head_logprob(hd, 0, 0).is_nan(), msg="ln")
+  assert_true(@lm.head_logprob_tab(hd, 0, 0).is_nan(), msg="tab")
 }

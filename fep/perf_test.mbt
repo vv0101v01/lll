@@ -17,7 +17,7 @@ test "T3-pf-1 axpy 就地 = 參考（含別名 y≡x）" {
 }
 
 ///|
-test "T3-pf-2 對數查表誤差 ≤ h²/(8lo²)" {
+test "T3-pf-2 對數查表誤差 ≤ h²/(8a²)" {
   let t = @fep.mk_logtab(0.5, 4.0, 512)
   let e = @fep.logtab_max_error(t)
   let b = @fep.logtab_error_bound(t)
@@ -112,4 +112,20 @@ test "T3-pf-1 回歸：殘差函式不改寫呼叫端陣列" {
   let x = [1.0, 2.0, 3.0]
   assert_true(@fep.axpy_scratch_residual(2.0, x, x, true) < 1.0e-12)
   assert_eq(x, [1.0, 2.0, 3.0])
+}
+
+///|
+test "T3-pf-2 回歸：寬範圍查表在小端仍準確，誤差界有意義" {
+  let t = @fep.mk_logtab(1.0e-6, 1.0, 4096)
+  for x in [1.0e-6, 2.0e-6, 1.0e-5, 1.0e-4, 3.0e-4, 0.01, 0.3, 0.5, 0.7, 1.0] {
+    assert_true(
+      (@fep.e_logtab(t, x) - @math.ln(x)).abs() < 1.0e-6,
+      msg="x=\{x} got=\{@fep.e_logtab(t, x)}",
+    )
+  }
+  assert_true(@fep.logtab_error_bound(t) < 1.0e-6, msg="界須有意義")
+  assert_true(
+    @fep.logtab_max_error(t) <= @fep.logtab_error_bound(t) + 1.0e-12,
+    msg="實測 ≤ 界",
+  )
 }

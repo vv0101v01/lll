@@ -278,8 +278,9 @@ e_tambara/e_six/e_groth/e_blex/e_bvar/e_popt/e_fb/e_dyn）+ 3 底層（e_cl/e_dm
 
 - **T3-pf-1 scratch**：`axpy_into` 就地預分配（無 per-step 分配），
   與參考版逐元素等值，含別名 y≡x 見證。
-- **T3-pf-2 查表**：`mk_logtab` 預計算 ln 網格 + 線性插值，
-  誤差 ≤ h²/(8·lo²)（二階泰勒界；1000 點採樣實測 ≤ 界）。
+- **T3-pf-2 查表**：`mk_logtab` 預計算 ln 網格 + 線性插值；小端先把 x 乘 2^k 推入
+  `[hi/2, hi]` 再查表、減 k·ln 2（單靠均勻網格，[1e-6, 1] 的表在 1e-5 處錯約 2 nats）。
+  誤差 ≤ h²/(8·a²)，a = max(lo, hi/2 − h)（二階泰勒界；對數均勻 1000 點採樣實測 ≤ 界）。
 - **T3-pf-3 半存儲**：對稱矩陣上三角打包 n(n+1)/2，
   `sypack_matvec` 非對角項散射兩側，與全矩陣 matvec 等值。
 

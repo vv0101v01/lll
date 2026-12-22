@@ -49,7 +49,7 @@ pub fn head_new(
   let d = emb_e.cols
   let log_p1 = Array::make(vsz, 0.0)
   for o in 0..<vsz {
-    let po = if p1[o] > 1.0e-300 { p1[o] } else { 1.0e-300 }
+    let po = if p1[o] <= 1.0e-300 { 1.0e-300 } else { p1[o] }
     log_p1[o] = @math.ln(po)
   }
   // 計數似然（含平滑）
@@ -79,7 +79,7 @@ pub fn head_new(
         // r = ln(likes[h][o]) − ln p1[o]
         let lpr = log_p1[o]
         let lk = @markov.at(likes[h], 0, o)
-        let r = @math.ln(if lk > 1.0e-300 { lk } else { 1.0e-300 }) - lpr
+        let r = @math.ln(if lk <= 1.0e-300 { 1.0e-300 } else { lk }) - lpr
         for a in 0..<d {
           let ea = @markov.at(emb_e, o, a)
           rhs[a] = rhs[a] + wt * ea * r
@@ -134,18 +134,18 @@ pub fn head_new(
 
 ///|
 /// 對數機率 ln P_proj(o | h)，以 `@fep.e_logtab`（查表）評估。
-/// 均勻網格（h ≈ 2.4e-4）於小機率端粗：p ≈ 1e-5 時誤差約 2 nats，
-/// 僅供查表示範／稽核；取樣與驚奇度路徑一律用精確 `@math.ln`。
+/// 誤差 ≤ `@fep.logtab_error_bound`（此表約 3e-8）；機率低於 1e-6 時夾到
+/// 1e-6。取樣與驚奇度路徑仍用精確 `@math.ln`。
 pub fn head_logprob_tab(hd : Head, h : Int32, o : Int32) -> Double {
   let p = @markov.at(hd.likes_proj[h], 0, o)
-  @fep.e_logtab(hd.logtab, if p > 1.0e-6 { p } else { 1.0e-6 })
+  @fep.e_logtab(hd.logtab, if p <= 1.0e-6 { 1.0e-6 } else { p })
 }
 
 ///|
 /// 對數機率 ln P(o | h)（精確 ln，計數似然）。
 pub fn head_logprob(hd : Head, h : Int32, o : Int32) -> Double {
   let p = @markov.at(hd.likes[h], 0, o)
-  @math.ln(if p > 1.0e-300 { p } else { 1.0e-300 })
+  @math.ln(if p <= 1.0e-300 { 1.0e-300 } else { p })
 }
 
 ///|

@@ -13,12 +13,7 @@ pub fn iface_id() -> String {
 ///|
 /// 握手：接受五接口與外部端口。
 pub fn iface_handshake(peer : String) -> Bool {
-  peer == "markov@cat1" ||
-  peer == "optics@cat2" ||
-  peer == "fep@cat3" ||
-  peer == "sheaf@cat4" ||
-  peer == "ops@cat5" ||
-  peer == "external"
+  @markov.iface_handshake(peer)
 }
 
 ///|

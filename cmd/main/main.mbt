@@ -901,7 +901,8 @@ fn tlin_solve() -> Bool {
 }
 
 ///|
-fn tcf_trunc() -> Bool {
+/// Z→X→Y、Z→Y 的二值 BN（tcf_trunc／tcf_twin 共用）。
+fn tcf_bn() -> (@markov.Dag, Array[@markov.Kernel]) {
   let dag = @markov.mk_dag(3, [(0, 2), (0, 1), (1, 2)])
   let pz = @markov.mk_kernel(1, 2, fn(_, v) { if v == 0 { 0.4 } else { 0.6 } })
   let px = @markov.mk_kernel(2, 2, fn(r, v) {
@@ -922,32 +923,19 @@ fn tcf_trunc() -> Bool {
       1.0 - p
     }
   })
-  z(@markov.do_truncation_residual(dag, [pz, px, py], 1, 1))
+  (dag, [pz, px, py])
+}
+
+///|
+fn tcf_trunc() -> Bool {
+  let (dag, cpts) = tcf_bn()
+  z(@markov.do_truncation_residual(dag, cpts, 1, 1))
 }
 
 ///|
 fn tcf_twin() -> Bool {
-  let dag = @markov.mk_dag(3, [(0, 2), (0, 1), (1, 2)])
-  let pz = @markov.mk_kernel(1, 2, fn(_, v) { if v == 0 { 0.4 } else { 0.6 } })
-  let px = @markov.mk_kernel(2, 2, fn(r, v) {
-    let p = if r == 0 { 0.2 } else { 0.8 }
-    if v == 1 {
-      p
-    } else {
-      1.0 - p
-    }
-  })
-  let py = @markov.mk_kernel(4, 2, fn(r, v) {
-    let z = r % 2
-    let x = r / 2
-    let p = 0.1 + 0.5 * x.to_double() + 0.3 * z.to_double()
-    if v == 1 {
-      p
-    } else {
-      1.0 - p
-    }
-  })
-  z(@markov.twin_consistency_residual(dag, [pz, px, py], 1 << 1, 1 << 1))
+  let (dag, cpts) = tcf_bn()
+  z(@markov.twin_consistency_residual(dag, cpts, 1 << 1, 1 << 1))
 }
 
 ///|
@@ -2499,7 +2487,7 @@ fn main {
     },
     Thm::{
       id: "T3-logtab",
-      name: "e_logtab：查表誤差 ≤ h²/(8lo²)",
+      name: "e_logtab：查表誤差 ≤ h²/(8a²)，a = max(lo, hi/2 − h)",
       ok: t3_logtab(),
     },
     Thm::{

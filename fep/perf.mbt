@@ -1,11 +1,12 @@
 ///|
 /// ---------------- 範疇3：效能層語法（3 種底層優化） ----------------
 /// e_scratch — 就地預分配循環（scratch 複用、無 per-step 分配）
-/// e_logtab  — 對數查表（預計算 ln 網格 + 線性插值；誤差 ≤ h²/(8lo²)）
+/// e_logtab  — 對數查表（預計算 ln 網格 + 線性插值；小端二冪約化，
+///             誤差 ≤ h²/(8a²)，a = max(lo, hi/2 − h)）
 /// e_sypack  — 對稱半存儲（packed 上三角）matvec（n(n+1)/2 存儲、O(n²/2) 算）
 /// 定理：
 ///   T3-pf-1 別名安全 axpy 就地版 = 逐元素參考（含別名 a≡y 見證）。
-///   T3-pf-2 查表最大誤差 ≤ h²/(8·lo²)（二階泰勒界）。
+///   T3-pf-2 查表最大誤差 ≤ h²/(8·a²)（二階泰勒界；a 見 logtab_error_bound）。
 ///   T3-pf-3 pack 長度 = n(n+1)/2；半存儲 matvec = 全矩陣 matvec（等值）。
 
 ///|
@@ -83,16 +84,36 @@ pub fn mk_logtab(lo : Double, hi : Double, n : Int32) -> LogTab {
 }
 
 ///|
-/// 查表插值 ln(x)。
+/// 網格右端。
+fn logtab_hi(t : LogTab) -> Double {
+  t.lo + t.h * (t.tab.length() - 1).to_double()
+}
+
+///|
+/// 查表插值 ln(x)。均勻網格在小端相對步長太粗（lo = 1e-6 時單一區段跨兩個
+/// 數量級），故先把 x 乘 2^k 推入 [hi/2, hi] 再查表，回傳前減 k·ln 2。
 pub fn logtab_eval(t : LogTab, x : Double) -> Double {
   if x <= 0.0 {
     abort("logtab_eval: x must be positive")
   }
+  if x <= t.lo {
+    return t.tab[0] // 網格左端及以外：就近端
+  }
+  let half = logtab_hi(t) * 0.5
+  let mut y = x
+  let mut k = 0
+  while y < half {
+    y = y * 2.0
+    k = k + 1
+  }
+  logtab_lerp(t, y) - k.to_double() * 0.6931471805599453
+}
+
+///|
+/// 網格內線性插值（x ≥ lo）。
+fn logtab_lerp(t : LogTab, x : Double) -> Double {
   let n = t.tab.length()
   let fx = (x - t.lo) / t.h
-  if fx < 0.0 {
-    return t.tab[0] // 網格外：就近端
-  }
   let i = fx.to_int()
   if i >= n - 1 {
     return t.tab[n - 1]
@@ -102,19 +123,21 @@ pub fn logtab_eval(t : LogTab, x : Double) -> Double {
 }
 
 ///|
-/// T3-pf-2 查表誤差界：max |logtab − ln| ≤ h²/(8·lo²)（於 [lo,hi] 採樣）。
+/// T3-pf-2 查表誤差界：max |logtab − ln| ≤ h²/(8a²)（於 [lo,hi] 採樣）。
+/// 二冪約化後實際查到的區段左端 ≥ a = max(lo, hi/2 − h)。
 pub fn logtab_error_bound(t : LogTab) -> Double {
-  t.h * t.h / (8.0 * t.lo * t.lo)
+  let left = logtab_hi(t) * 0.5 - t.h
+  let a = if left > t.lo { left } else { t.lo }
+  t.h * t.h / (8.0 * a * a)
 }
 
 ///|
-/// T3-pf-2 實測誤差（採樣 1000 點）。
+/// T3-pf-2 實測誤差（對數均勻採樣 1000 點，小端與大端皆覆蓋）。
 pub fn logtab_max_error(t : LogTab) -> Double {
-  let n = t.tab.length()
-  let hi = t.lo + t.h * (n - 1).to_double()
+  let ratio = @math.ln(logtab_hi(t) / t.lo)
   let mut m = 0.0
   for k in 0..<1000 {
-    let x = t.lo + (hi - t.lo) * (k.to_double() + 0.5) / 1000.0
+    let x = t.lo * @math.exp(ratio * (k.to_double() + 0.5) / 1000.0)
     let e = (logtab_eval(t, x) - @math.ln(x)).abs()
     if e > m || e.is_nan() {
       m = e
