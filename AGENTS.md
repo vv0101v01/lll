@@ -99,8 +99,8 @@ You can browse and install extra skills here:
   `moon run lm/train` prints `@@PAUSED` and exits. Pretraining functions and trained
   states stay frozen, so tests keep running unchanged.
 - Gates used by CI: `moon check --deny-warn`, `moon fmt && git diff --exit-code`,
-  `moon test --target all`, `moon test --target all --release` (currently 460 tests on wasm/native,
-  where native reports the 12 `panic` tests as unsupported; wasm-gc/js 456 since the 3 corpus
+  `moon test --target all`, `moon test --target all --release` (currently 464 tests on wasm/native,
+  where native reports the 12 `panic` tests as unsupported; wasm-gc/js 460 since the 3 corpus
   async-IO tests and 1 corpus whitebox test are wasm+native only).
 - Test IDs are theorem IDs (`T-lm-norm-1`, `T-cg-2`, ...); keep the naming when adding tests.
 - Comments/docs are written in Traditional Chinese; use `///|` block style and run

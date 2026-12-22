@@ -40,8 +40,10 @@
 
 **週期與側流上限**：
 
-- **E = 2 → 4**：只有當 E=4 相對 E=2 的 **val NLL 改善 > 1%** 才升級；
-  否則停在 E=2（防止用重複週期灌 P）。
+- **E = 2 鎖定＋按需增次**：描述量 `14,273,348×2 / 3,349,504 ≈ 8.5
+  tokens/param`（E=2 口徑）；**不預授權 E=4**（E=4 重複週期有過擬合
+  風險），需要更多週期時**逐次增**且每次須過 **val NLL 核准**
+  （防止用重複週期灌 P）。
 - **B ≤ 0.5 × P、C ≤ 0.15 × P**（B/C 為側流呈現量上限；初值，
   P1/P2 實測後鎖定）。
 - **廢除口徑**（舊文件再現即錯）：40M 呈現量、`A24+B12+C4`、
@@ -162,19 +164,26 @@ unigram / 計數似然混合 / 投影似然混合。**這些都不是可微 CE**
 | γ_a + W_QKVO | 128 + 4×(128×128) | 65,664 |
 | γ_s + b_in + a_log + w_surp | 128 + 3×256 | 896 |
 | W_x（每列 16 非零） | 256×128 | 4,096 |
-| M BSR vals（bs=4, 1,248 塊） | 256×256 | 19,968 |
+| M BSR vals（bs=4, 1,216 塊） | 256×256 | 19,456 |
 | W_y（每列 32 非零） | 128×256 | 4,096 |
-| （ssm 小計） | | **29,056** |
+| （ssm 小計） | | **28,544** |
 | SwiGLU Wg,W1,W2,bg,b1,b2,γ_f | 3×(128×816) + 2×816 + 2×128 | 315,232 |
 | （mlp 小計） | | **315,232** |
-| 每塊小計 | | 409,952 |
-| × 8 塊（L=8, d=128, H=256, win=128, 2×64 head, d_ff=816, kx=16, ky=32, M: bs=4/1,248 塊） | | 3,279,616 |
-| **總計 nnz** | | **3,349,760** |
+| 每塊小計 | | 409,440 |
+| × 8 塊（L=8, d=128, H=256, win=128, 2×64 head, d_ff=816, kx=16, ky=32, M: bs=4/1,216 塊） | | 3,275,520 |
+| **總計 nnz** | | **3,349,504** |
 
-**校驗：`nnz = 3,349,760 ≤ 3,350,000`（餘 240）**。
+**校驗：`nnz = 3,349,504 ≤ 3,350,000`（餘 496）**。
+
+**口徑修正記錄（2026-12-22，`ram_ledgers.py` 實測）**：舊報
+`3,349,760` 漏計 E_emb 的 A/B 融合 3,840（E_emb 小計應為
+**41,088**），未修實和 = `3,353,600` **超上限 3,600**；`Nb 1,248→1,216`
+（16 倍數最接近解）後 `nnz = 3,349,504`（餘 496）。精確
+`= 3,350,000` 無全 16 倍數解。
+
 架構超參：`L=8` 同構塊、`d_model=128`、`H_state=256`、`kx=16`
 （`W_x` vals 4,096）、`ky=32`（`W_y` vals 4,096）、
-BSR `bs=4`、`Nb=1,248`（vals 19,968，塊密度 30.5%）、
+BSR `bs=4`、`Nb=1,216`（vals 19,456）、
 `d_ff=816` SwiGLU＋偏置、`window=128`、`n_heads=2`、`d_head=64`。
 精確 `= 3,350,000` 的解存在但強制 `d_ff ≡ 7 (mod 8)`（如 863/799），
 不用；本表取「≤ 上限的最接近整齊解」（全部 16 的倍數）。
@@ -193,7 +202,9 @@ information, answer, think, cite, plan, verify, tool_args, tool_error）
 bos, sep, backtrack, abstain）全態合法（各態合法 10–14 個）。
 plan/verify 只在 think 內、think 與 answer 不並開、cite 只在 answer 內。
 
-**洞（現行 `grammar_mask_logits` 已證）**：
+**洞（**已閉**：2026-12-22——死碼 `grammar_mask_logits` 移除、白名單
+`decoder_enable_whitelist` 於 `lm/train/main.mbt` 啟用，T-lkri-2 以
+真實 decode loop 驗證；下列為原證據）**：
 
 1. **不遮 `<unk>`**（state0 實測 unk 16384 logit 留 0）；
 2. `<|tool_result|>` 開**初始即合法**；
@@ -226,6 +237,12 @@ tool_args/tool_error/backtrack/abstain 及普通 token）。
 推理期引用候選過白名單：非 `W_t` 引用**硬過濾**、過濾後分佈**歸一**
 （T-lkri-2 驗）；白名單缺失時退化為白名單均勻，不得靜默放行外來引用。
 
+**已落地（本輪）**：`decoder_enable_whitelist(dc, bpe)`（`sb0=chars+merges`、
+`unk_id=sb0+specials.length`、靜態閘 6 條、`information/tool_result` 開
+動態 `grammar_step`）掛 `full_mixture_weights` 末端（覆蓋
+generate/think/w0 三處）；`gstate` 隨 `DecSnap` 回溯回滾；
+生產入口 `lm/train/main.mbt` 的 `dc`/`dct` 皆啟用。
+
 ### 6.5 憑證鏈 `trace_verify`【規劃】
 
 工具/注入動作走憑證鏈：每筆 `(step, kind, payload, prev, hash)`，
@@ -233,6 +250,13 @@ tool_args/tool_error/backtrack/abstain 及普通 token）。
 （受閘動作必須緊接核准）。合法鏈 100% 過、四類篡改
 （payload 改動、繞閘刪核准、連結改寫、重排）100% 判偽
 （T-lkri-5 驗，§9）。
+
+**已落地（本輪）**：`lm/trace.mbt`——64-bit **金鑰化**雜湊
+（splitmix 風格 finalizer，key ∈ `ThinkCfg.trace_key` 由 runtime 持有），
+**取代舊 `%9973` 弱雜湊口徑**（1/9973 碰撞、只夠防誤改）；碰撞量級
+2^-64、無鑰者不可產可驗鏈（金鑰洩漏即失效，誠實邊界）。thinker plan
+推事件（accept→kind3+kind2、abstain→kind1、token→kind1），
+plan 尾 `trace_verify` 入 `ThinkResult.trace_ok`。
 
 ---
 
@@ -242,10 +266,12 @@ tool_args/tool_error/backtrack/abstain 及普通 token）。
 |---|---|---|
 | logits | 每步全 vsz 行：tied 讀出 `O(V·d)`（16,385×128 ≈ 2.1M 乘加） | 同量級但 **batch 行化**；`b_vocab` 偏置 `O(V)`；解碼端不再建 `hsz×V` |
 | top-K / window | `attn.cell3_window` **插入排序**選 top-32，實測曾慢約 **2,313×** | **`O(V log K)` min-heap**（K=32/256），單趟掃描＋堆 |
-| G_EFE 選策 | `g_expect` 塌縮成 `H(Q(o\|a))`（不含 pref，黑房 `select_g→a=0` 與 `select_value→a=1` 分歧）；`epistemic_value` 每個 o 重跑 `post_out` 為 `O(S·O²)` | 自寫 `G_EFE(a) = Σ_o Q_a ln(Q_a/pref) + Σ_s μ[s]·H_row[a][s]`，一次 `O(S·O)`；**預存 `H_row` ＋重用 `qbuf`** 實測每 5 動作決策 `Ve+Vp` 0.236 ms → 0.018 ms（**13.11×**）、`g_expect` 0.718 ms → 0.018 ms（**39.89×**）；未預存 fast 路徑 0.176 ms（1.34×/4.08×）。平手取小索引 |
+| G_EFE 選策 | `g_expect` 塌縮成 `H(Q(o\|a))`（不含 pref，黑房 `select_g→a=0` 與 `select_value→a=1` 分歧；**已修**
+——生產統一 `one_scale_pick`：同一 `e_gfe` argmin、平手取小、
+decode 與 thinker 共用一把尺，T-lkri-4）；`epistemic_value` 每個 o 重跑 `post_out` 為 `O(S·O²)` | 自寫 `G_EFE(a) = Σ_o Q_a ln(Q_a/pref) + Σ_s μ[s]·H_row[a][s]`，一次 `O(S·O)`；**預存 `H_row` ＋重用 `qbuf`** 實測每 5 動作決策 `Ve+Vp` 0.236 ms → 0.018 ms（**13.11×**）、`g_expect` 0.718 ms → 0.018 ms（**39.89×**）；未預存 fast 路徑 0.176 ms（1.34×/4.08×）。平手取小索引 |
 | FactorEmb 讀出 | `factor_logits` 每步全 16,385 token 重算（極慢） | `E_cache` 拓撲刷新後每步 `O(V·d)` 積＋`b_vocab`，或解碼端 heap 只對候選算 |
 | BPE | 每檔逐檔 `bpe_tokenize`（101 檔 ≈ 9.42 s，P2 一次性） | 不變；重訓僅 P2 一次性 11.53 s |
-| 文法遮罩 | `grammar_mask_logits` 每步掃全 logits 但漏 unk | ＋ModelActionMask 恒遮表（`O(#masked)` 查表）＋ ZDD `zdd_member` `O(11)` |
+| 文法遮罩 | `grammar_mask_logits` 每步掃全 logits 但漏 unk（**已移除**，由白名單 `whitelist_filter` 取代：`O(V)` 過濾＋歸一） | ＋ModelActionMask 恒遮表（`O(#masked)` 查表）＋ ZDD `zdd_member` `O(11)` |
 
 ---
 
@@ -284,7 +310,8 @@ BSR 索引（`row_ptr`/`col_idx` Int32）、`Array` header 另列不計。
 
 ### 8.2 帳 (b)：Brain-1 `nnz`
 
-見 §5.2：**`nnz = 3,349,760 ≤ 3,350,000`（餘 240）**。
+見 §5.2：**`nnz = 3,349,504 ≤ 3,350,000`（餘 496）**（舊報
+`3,349,760` 已修正，口徑記錄見 §5.2）。
 `E_cache`（2,097,280 Double）與 `V_out×d = 2,097,152` 皆**不入 nnz**
 （前者派生快取、後者根本不存在可學矩陣）。
 
@@ -294,13 +321,13 @@ BSR 索引（`row_ptr`/`col_idx` Int32）、`Array` header 另列不計。
 
 | 項 | Double | MiB |
 |---|---|---|
-| 可學權重 `nnz=3,349,760` | 3,349,760 | 25.56（f32 則 12.78） |
+| 可學權重 `nnz=3,349,504` | 3,349,504 | 25.55（f32 則 12.78） |
 | 派生快取 `E_cache`（16,385×128） | 2,097,280 | 16.00 |
 | `logits` 緩衝（vsz=16,385） | 16,385 | 0.13 |
 | window KV（L=8, win=128, 2×64） | 262,144 | 2.00 |
 | SSM 狀態（8×256） | 2,048 | 0.02 |
 | top-K heap ＋ slice 緩衝（K=256） | 1,024 | 0.01 |
-| **合計** | | **43.71** |
+| **合計** | | **43.70** |
 
 凍結表（另列，非 Double 主帳）：BPE merges 16,097（Int32）、
 special 31、ZDD 表、grammar 13 態 mask（Int32）。
@@ -310,15 +337,17 @@ slice 緩衝＝O(V log K) heap 與活動集行分數，不含 `hsz×V`。
 
 | 項 | Double | MiB |
 |---|---|---|
-| 可學權重 | 3,349,760 | 25.56 |
-| 梯度 `grad` | 3,349,760 | 25.56 |
-| **Adam m,v（2×nnz）** | 6,699,520 | **51.11**（53,596,160 B；nnz 上限 3,350,000 時 51.12） |
+| 可學權重 | 3,349,504 | 25.55 |
+| 梯度 `grad` | 3,349,504 | 25.55 |
+| **Adam m,v（2×nnz）** | 6,699,008 | **51.11**（53,592,064 B；nnz 上限 3,350,000 時 51.12） |
 | `E_cache`（更新後刷新） | 2,097,280 | 16.00 |
 | 批次激活（B=8, Tw=128 粗估） | 18,612,224 | 142.00 |
 | （參考）lm5 路徑 `cnt1/cnt2` 各 `hsz*vsz`——可微路徑不建 | 8,389,120 | 64.00 |
-| **合計（含參考項）** | | **324.23** |
+| **合計（含參考項）** | | **324.22** |
 
 `tokens`（Int32，另列）：`T_train=14,273,348` → 54.44 MiB。
+**未修口徑雙軌對照（僅供核對，禁引用）**：舊 `nnz=3,349,760`
+對應 25.59／51.17／43.74／324.26（已超上限，作廢）。
 暫時計數/批次暫存與常駐權重分列，**不混入 `nnz` 口徑**；
 可微 CE 路徑**不建** `cnt1/cnt2`（那是 `lm5` 非梯度路徑的產物）。
 
@@ -333,6 +362,10 @@ slice 緩衝＝O(V log K) heap 與活動集行分數，不含 `hsz×V`。
 - 新增**只用** `T-hctx-1..10`（10 條）＋ `T-lkri-1..6`（6 條），
   **不要 `T-hctx-0`**；16 條**全進 `cmd/main`（170+16=186）**
   且各有同名 `test "T-..."`（可附中文說明，不帶假 ID 分隔字串）。
+- **【本輪狀態 2026-12-22】** T-lkri-1..5 已**提前落地**：主體寫入
+  生產 `.mbt`、同名測試進真實套件（`lm/online_test`／`decode_test`／
+  `think_test`），**不等 P1**；`cmd/main` 186 仍留 P1（§11）。
+  T-hctx-1..10 與 T-lkri-6 維持原 P1/P2 規劃。
 - **eDSL 維持五範疇共 103**（83 高階 + 20 底層）：
   `edsl_export()=21(17H+4L)`、`ntf_edsl_export()=5(3H+2L)`、
   `edsl2_export()=18(15H+3L)`（**現缺，須在 optics 補**）、
@@ -347,10 +380,11 @@ slice 緩衝＝O(V log K) heap 與活動集行分數，不含 `hsz×V`。
   舊 `T-dsl-5` 錯字口徑作廢。
 - **測試總數**：基線 native 375 / wasm 375 / wasm-gc 372 / js 372
   （`9c0c6a8`，`/var/tmp/rc3_*.log`）→ 遠端 `dd4aa12` 同步後基線
-  460 / 460 / 456 / 456；**N_new = 16**（plan_verify 16 條同名 test，
-  四後端皆可跑）→ **460+16 = 476（native/wasm）、
-  456+16 = 472（wasm-gc/js）**，於 rebase 後樹實測（§10）。
-  P1 落地 16 條進 `cmd/main` 後維持此數。
+  460 / 460 / 456 / 456；plan_verify 16 條曾 +16 → 476/472（§10，
+  **該驗證場已刪、口徑作廢**）。**本輪** T-lkri-1..5 落真實套件 +5、
+  移除 T-lm-gram-3 −1 → **464 / 464 / 460 / 460**（debug+release
+  四後端全綠）。P1 再落 T-hctx-1..10 ＋ T-lkri-6（+11 同名 test、
+  `cmd/main` 186）→ 預期 475 / 475 / 471 / 471。
 
 ### 9.2 16 條定理殘差表（逐條現行公式）
 
@@ -366,18 +400,21 @@ slice 緩衝＝O(V log K) heap 與活動集行分數，不含 `hsz×V`。
 | T-hctx-8 | 整數：`TV(輸出)=切換次數`；`切換 ≤ n_hi+n_lo`（上穿 hi＋下穿 lo）；帶內 `lo≤s<hi` 恆不切 | 精確整數相等 |
 | T-hctx-9 | `fn_restrict` 洞位=0/保留位相等；`fn_glue` 相容 `ok=true` 逐位、不相容 `ok=false`（仍回同長陣列）；僅可逆視圖（2×2 轉置對合）GetPut/PutGet | `<1e-15`（視圖）；`1e-12`（glue） |
 | T-hctx-10 | `\|G_EFE+(V_e+V_p)\|`；argmin 平手取小索引；`VFE(post)−VFE(prior)` | `<1e-8`；`≤1e-9` |
-| T-lkri-1 | 遮罩隔離：`\|loss_all−loss_unmasked\|`、梯度同、遮罩段加權梯度 `=0` 精確；`s_4−s_2>0` | `≤1e-12`；梯度精確 0 |
-| T-lkri-2 | 白名單：非 `W_t` 權重 `=0`、`Σ=1`、`out=0.3/0.4` 精確；退化白名單均勻 | `1e-12` |
+| T-lkri-1 | 遮罩隔離：`\|loss_all−loss_unmasked\|`、梯度同、遮罩段加權梯度 `=0` 精確；遮段數據改動 `dw` **位元恆等**；lm5 全管線 `w≡1≡` 非加權位元恆等；`s_4−s_2>0` | `≤1e-12`；梯度精確 0；位元恆等 |
+| T-lkri-2 | 白名單：非 `W_t` 權重 `=0`、`Σ=1`、`out=0.3/0.4` 精確；退化白名單均勻；**真實 decode loop**：禁區/unk 零取樣、文法重放逐步合法、終態=`gstate` | `1e-12`；確定性布林 |
 | T-lkri-3 | `max_r\|Δ_r−min_{j≤r}V_j\|`；`Δ_{r+1}≤Δ_r`；Stay 等式；原序列存在上升 | `1e-12`；單調非嚴格 |
-| T-lkri-4 | 確定性（同輸入同出）；argmin；平手→最小索引；不可用最低不選；全不可用→Abstain(5)；全等→0 | 精確整數 |
-| T-lkri-5 | 合法 3 鏈 `trace_verify=true`；4 篡改（雜湊/繞閘/連結/重排）`=false` | 100% / 100% |
+| T-lkri-4 | 確定性（同輸入同出）；argmin≡brute；平手→最小索引；不可用最低不選；全不可用→Abstain(5)；全等→0；**同量綱**：`g_decomp_residual<1e-8`（同一期望公式跨狀態/動作） | 精確整數；`<1e-8` |
+| T-lkri-5 | 真實 thinker 鏈 `trace_verify=true`、`kind2` 緊接 `kind3`；4 篡改（payload／持鑰斷鏈／重排／**持鑰繞閘**全鏈重接）`=false`；錯金鑰不可驗 | 100% / 100% |
 | T-lkri-6 | ZDD：13 態、非法 `information` 獨開拒、含 think 合法收；Mask off→非法 idx3 贏、on→idx2；白名單剔 99；`w_loss` 0 / `>0` | 確定性布林 |
 
 ### 9.3 16 個可編譯 MoonBit 區塊
 
-以下區塊即本輪於 `plan_verify`（repo 依賴）與 `mb_rc3_syntax`
+以下區塊即當輪於 `plan_verify`（repo 依賴）與 `mb_rc3_syntax`
 （純核心子集）實際編譯驗證的源碼，每條附
 `pub fn ...check...() -> Bool`。**【實測】**四後端全綠（§10）。
+**【後續】**兩驗證場已移除（不入 commit）；**T-lkri-1..5 區塊已替換
+為生產接線表**（見下），測試落真實套件；T-hctx 區塊保留為歷史源碼
+（落地仍走 P1）。
 
 #### T-hctx-1 退化保險絲
 
@@ -1116,353 +1153,22 @@ pub fn t_hctx_10_check() -> Bool {
 }
 ```
 
-#### T-lkri-1 w_loss 遮罩梯度隔離
+#### T-lkri-1..5【本輪已升級：生產接線＋真實套件測試（取代舊 toy 區塊）】
 
-```moonbit
-pub fn t_lkri_1_check() -> Bool {
-  // toy：狀態 s_{t+1} = s_t + x_t（不受 w 影響）；ℓ_t = (θ·s_t − y_t)²
-  let theta = 1.5
-  let xs = [1.0, 2.0, 3.0, 4.0, 5.0]
-  let ys = [2.0, 3.0, 4.0, 5.0, 6.0]
-  let w = [1.0, 1.0, 0.0, 0.0, 1.0] // 遮罩段 = {2, 3}
-  let s = Array::make(6, 0.0)
-  for t in 0..<5 {
-    s[t + 1] = s[t] + xs[t]
-  }
-  let mut loss_all = 0.0
-  let mut loss_unmasked = 0.0
-  let mut grad_all = 0.0
-  let mut grad_unmasked = 0.0
-  let mut grad_masked_w = 0.0
-  for t in 0..<5 {
-    let r = theta * s[t] - ys[t]
-    let l = r * r
-    let g = 2.0 * r * s[t]
-    loss_all = loss_all + w[t] * l
-    grad_all = grad_all + w[t] * g
-    if w[t] > 0.0 {
-      loss_unmasked = loss_unmasked + l
-      grad_unmasked = grad_unmasked + g
-    } else {
-      grad_masked_w = grad_masked_w + w[t] * g
-    }
-  }
-  // 遮罩段貢獻精確為 0（loss 與梯度）
-  if (loss_all - loss_unmasked).abs() > 1.0e-12 {
-    return false
-  }
-  if (grad_all - grad_unmasked).abs() > 1.0e-12 {
-    return false
-  }
-  if grad_masked_w != 0.0 {
-    return false
-  }
-  // 狀態在遮罩段仍前進（感知更新不受遮）
-  if !(s[4] - s[2] > 0.0) {
-    return false
-  }
-  true
-}
-```
+舊「五格純量 toy／本地 filter 函式／10 行 argmin／`%9973` 弱雜湊」
+fence 已廢。T-lkri-1..5 現為**應用級可實作**——主體寫入生產 `.mbt`、
+測試落真實套件，四後端 debug+release 全綠（本輪 464/464/460/460）：
 
-#### T-lkri-2 引用白名單硬過濾
+| ID | 生產接線（.mbt） | 真實套件測試 | 斷言要點 |
+|---|---|---|---|
+| T-lkri-1 | `lm/online.mbt` `online_nll_w`/`online_adapt_w`（`mass`、`tbar` × w_loss；Fisher 位置無關不動；all-1 委派位元恆等）＋ `lm/pretrain5.mbt` `lm5_online_context_adapt_w` | `lm/online_test.mbt` `T-lkri-1 w_loss 梯度隔離（真實線上 NG 管線）` | loss 可加 `≤1e-12`；全遮 `dw` 精確 0；遮段 mu/targets 塞垃圾 → `dw` **位元恆等**；真實 `state_step` 感知不受遮；lm5 全管線 `w≡1 ≡` 非加權位元恆等、遮罩改梯度 |
+| T-lkri-2 | `lm/decode.mbt` `decoder_enable_whitelist`/`whitelist_filter`/`decoder_observe`（掛 `full_mixture_weights` 末端，覆蓋 generate/think/w0）＋ `lm/train/main.mbt` 生產啟用 | `lm/decode_test.mbt` `T-lkri-2 引用白名單硬過濾（過濾器契約＋真實 decode loop）` | filter 單元契約（非 `W_t` 全 0、歸一 `1e-12`、退化均勻、空→全 0）；lm5 真實解碼器 80 token：禁區/unk **零取樣**、文法重放逐步合法、終態=`gstate`；∅ 態綁定（靜態 ≥6＋動態閘生效） |
+| T-lkri-3 | `lm/think.mbt` `ThinkResult.surps`/`surp_bests`（隨 push/回溯 pop 同步回滾） | `lm/think_test.mbt` `T-lkri-3 推理補償 best-so-far（真實回溯截斷）` | 回溯>0 真實軌跡；逐前綴 `Δ_r=min_{j≤r}surps[j]` 暴力對拍 `1e-12`；Δ 單調非嚴格；原始 NLL **有上升**（單調僅限 Δ） |
+| T-lkri-4 | `lm/decode.mbt` `one_scale_pick`（同一 `e_gfe` argmin、平手取小、全不可用→5）統一 decode 與 thinker 選策（修 §7 塌縮分歧） | `lm/decode_test.mbt` `T-lkri-4 一把尺政策（真實 e_gfe 同泛函＋共享 argmin）` | 4 真實狀態×3 動作：`g_decomp_residual<1e-8`（同一期望公式、同量綱）；生產 argmin≡brute；排除最低→次低；全不可用→5；平手→0 |
+| T-lkri-5 | `lm/trace.mbt` 64-bit **金鑰化**憑證鏈（`key∈ThinkCfg.trace_key`，runtime 持有；取代 `%9973`）＋ `lm/think.mbt` plan 事件與尾部 `trace_verify`→`trace_ok` | `lm/think_test.mbt` `T-lkri-5 憑證鏈守恆（真實 thinker 鏈＋四類篡改＋金鑰）` | 真實鏈可驗、`kind2` 緊接 `kind3`；payload／斷鏈（持鑰自洽）／重排／**持鑰繞閘**（kind3→kind1 全鏈重接）四篡改全攔；錯金鑰不可驗 |
 
-```moonbit
-fn t_lkri_2_filter(w : Array[Double], wl : Array[Bool]) -> Array[Double] {
-  let n = w.length()
-  let kept = Array::make(n, 0.0)
-  let mut z = 0.0
-  for i in 0..<n {
-    if wl[i] {
-      kept[i] = w[i]
-      z = z + w[i]
-    }
-  }
-  if z > 0.0 {
-    for i in 0..<n {
-      kept[i] = kept[i] / z
-    }
-  } else {
-    let mut c = 0
-    for i in 0..<n {
-      if wl[i] {
-        c = c + 1
-      }
-    }
-    if c > 0 {
-      for i in 0..<n {
-        if wl[i] {
-          kept[i] = 1.0 / c.to_double()
-        }
-      }
-    }
-  }
-  kept
-}
-
-pub fn t_lkri_2_check() -> Bool {
-  let w = [0.4, 0.3, 0.2, 0.05, 0.05]
-  let wl = [false, true, false, true, true] // W_t = {1, 3, 4}
-  let out = t_lkri_2_filter(w, wl)
-  let mut z = 0.0
-  for i in 0..<5 {
-    if !wl[i] && out[i] != 0.0 {
-      return false // 非 W_t 全剔除
-    }
-    z = z + out[i]
-  }
-  if (z - 1.0).abs() > 1.0e-12 {
-    return false // 過濾後歸一
-  }
-  if (out[1] - 0.75).abs() > 1.0e-12 {
-    return false // 0.3 / 0.4 精確重歸一
-  }
-  // 支撐與白名單相交但質量可重歸一
-  let wl2 = [false, false, true, false, false]
-  let out2 = t_lkri_2_filter(w, wl2)
-  if (out2[2] - 1.0).abs() > 1.0e-12 {
-    return false
-  }
-  // 退化：白名單上質量全 0 → 白名單均勻
-  let out3 = t_lkri_2_filter([0.4, 0.3, 0.0, 0.0, 0.0], wl2)
-  if (out3[2] - 1.0).abs() > 1.0e-12 {
-    return false
-  }
-  true
-}
-```
-
-#### T-lkri-3 推理補償單調
-
-```moonbit
-pub fn t_lkri_3_check() -> Bool {
-  let v = [5.0, 3.0, 4.0, 2.0, 6.0, 1.0]
-  let n = v.length()
-  // 遞歸 best-so-far
-  let drec = Array::make(n, 0.0)
-  drec[0] = v[0]
-  for r in 1..<n {
-    drec[r] = if v[r] < drec[r - 1] { v[r] } else { drec[r - 1] }
-  }
-  // 與暴力 min_{j≤r} 一致
-  for r in 0..<n {
-    let mut m = v[0]
-    for j in 0..<(r + 1) {
-      if v[j] < m {
-        m = v[j]
-      }
-    }
-    if (drec[r] - m).abs() > 1.0e-12 {
-      return false
-    }
-  }
-  // 單調：Δ_{r+1} ≤ Δ_r
-  for r in 1..<n {
-    if drec[r] > drec[r - 1] + 1.0e-15 {
-      return false
-    }
-  }
-  // Stay 取等：V_r ≥ Δ_{r-1} 時 Δ_r == Δ_{r-1}
-  let mut saw_stay = false
-  for r in 1..<n {
-    if v[r] >= drec[r - 1] {
-      if drec[r] != drec[r - 1] {
-        return false
-      }
-      saw_stay = true
-    }
-  }
-  if !saw_stay {
-    return false
-  }
-  // 原始序列非單調（存在上升）→ 只對 best-so-far 宣稱單調
-  let mut saw_inc = false
-  for r in 1..<n {
-    if v[r] > v[r - 1] {
-      saw_inc = true
-    }
-  }
-  if !saw_inc {
-    return false
-  }
-  true
-}
-```
-
-#### T-lkri-4 一把尺政策
-
-```moonbit
-fn t_lkri_4_pick(g : Array[Double], avail : Array[Bool]) -> Int32 {
-  let mut best = -1
-  let mut bv = 0.0
-  for i in 0..<g.length() {
-    if avail[i] {
-      if best < 0 || g[i] < bv {
-        best = i
-        bv = g[i]
-      }
-    }
-  }
-  if best < 0 {
-    5
-  } else {
-    best
-  }
-}
-
-pub fn t_lkri_4_check() -> Bool {
-  // 6 動作：0 Generate, 1 Search, 2 Tool, 3 MorphDyn, 4 Backtrack, 5 Abstain
-  let g1 = [0.5, 0.3, 0.1, 0.4, 0.6, 0.9]
-  let all = [true, true, true, true, true, true]
-  let a = t_lkri_4_pick(g1, all)
-  let b = t_lkri_4_pick(g1, all)
-  if a != b {
-    return false // 確定性
-  }
-  if a != 2 {
-    return false // argmin
-  }
-  // 平手取小索引
-  let tie = [0.2, 0.2, 0.5, 0.5, 0.5, 0.5]
-  if t_lkri_4_pick(tie, all) != 0 {
-    return false
-  }
-  // 不可用動作即使最低也不選（g1[2]=0.1 為最低，將其設為不可用 → 選次低 idx1）
-  let av2 = [true, true, false, true, true, true]
-  if t_lkri_4_pick(g1, av2) != 1 {
-    return false
-  }
-  // 全不可用 → Abstain
-  let none = [false, false, false, false, false, false]
-  if t_lkri_4_pick(g1, none) != 5 {
-    return false
-  }
-  // 只 Abstain 可用 → Abstain
-  let av3 = [false, false, false, false, false, true]
-  if t_lkri_4_pick(g1, av3) != 5 {
-    return false
-  }
-  // 全等且可用 → 最小索引（Generate）
-  let eq = [0.7, 0.7, 0.7, 0.7, 0.7, 0.7]
-  if t_lkri_4_pick(eq, all) != 0 {
-    return false
-  }
-  true
-}
-```
-
-#### T-lkri-5 憑證鏈守恆
-
-```moonbit
-priv struct Tlkri5Rec {
-  step : Int32
-  kind : Int32 // 1=plain, 2=gated action, 3=approval
-  payload : Int32
-  prev : Int32
-  hash : Int32
-}
-
-fn t_lkri_5_hash(step : Int32, kind : Int32, payload : Int32, prev : Int32) -> Int32 {
-  let a = (step * 131 + kind * 17 + payload) % 9973
-  let h = (a * 31 + prev) % 9973
-  if h < 0 {
-    h + 9973
-  } else {
-    h
-  }
-}
-
-fn t_lkri_5_mk(step : Int32, kind : Int32, payload : Int32, prev : Int32) -> Tlkri5Rec {
-  Tlkri5Rec::{ step, kind, payload, prev, hash: t_lkri_5_hash(step, kind, payload, prev) }
-}
-
-fn t_lkri_5_verify(recs : Array[Tlkri5Rec]) -> Bool {
-  for i in 0..<recs.length() {
-    let r = recs[i]
-    // 1) 雜湊完整性
-    if t_lkri_5_hash(r.step, r.kind, r.payload, r.prev) != r.hash {
-      return false
-    }
-    // 2) 連結完整性
-    if i == 0 {
-      if r.prev != 0 {
-        return false
-      }
-    } else {
-      if r.prev != recs[i - 1].hash {
-        return false
-      }
-    }
-    // 3) 閘規則：受閘動作（kind 2）必須緊接核准（kind 3）
-    if r.kind == 2 {
-      if i == 0 || recs[i - 1].kind != 3 {
-        return false
-      }
-    }
-  }
-  true
-}
-
-pub fn t_lkri_5_check() -> Bool {
-  // 合法鏈 ×3
-  let h1 = t_lkri_5_hash(1, 3, 10, 0)
-  let c1 = [t_lkri_5_mk(1, 3, 10, 0), t_lkri_5_mk(2, 2, 20, h1)]
-  let h2 = t_lkri_5_hash(1, 3, 11, 0)
-  let h3 = t_lkri_5_hash(2, 1, 12, h2)
-  let h4 = t_lkri_5_hash(3, 3, 13, h3)
-  let c2 = [
-    t_lkri_5_mk(1, 3, 11, 0),
-    t_lkri_5_mk(2, 1, 12, h2),
-    t_lkri_5_mk(3, 3, 13, h3),
-    t_lkri_5_mk(4, 2, 21, h4),
-  ]
-  let h5 = t_lkri_5_hash(1, 1, 7, 0)
-  let c3 = [
-    t_lkri_5_mk(1, 1, 7, 0),
-    t_lkri_5_mk(2, 3, 8, h5),
-    t_lkri_5_mk(3, 2, 9, t_lkri_5_hash(2, 3, 8, h5)),
-  ]
-  if !t_lkri_5_verify(c1) {
-    return false
-  }
-  if !t_lkri_5_verify(c2) {
-    return false
-  }
-  if !t_lkri_5_verify(c3) {
-    return false
-  }
-  // 篡改 ×4：100% 判偽
-  // T1：payload 改動、hash 未更新
-  let bad1 = [
-    c1[0],
-    Tlkri5Rec::{ step: 2, kind: 2, payload: 99, prev: c1[0].hash, hash: c1[1].hash },
-  ]
-  if t_lkri_5_verify(bad1) {
-    return false
-  }
-  // T2：繞閘（受閘動作前無核准）
-  let bad2 = [t_lkri_5_mk(1, 2, 20, 0)]
-  if t_lkri_5_verify(bad2) {
-    return false
-  }
-  // T3：prev 連結改寫（雜湊自洽但鏈斷）
-  let bad3 = [
-    t_lkri_5_mk(1, 3, 10, 0),
-    Tlkri5Rec::{
-      step: 2, kind: 2, payload: 20, prev: 12345, hash: t_lkri_5_hash(2, 2, 20, 12345),
-    },
-  ]
-  if t_lkri_5_verify(bad3) {
-    return false
-  }
-  // T4：重排（連結破壞）
-  let bad4 = [c1[1], c1[0]]
-  if t_lkri_5_verify(bad4) {
-    return false
-  }
-  true
-}
-```
+（`one_scale_pick` 生產 avail 全 true——Abstain 生產不觸發、由單測覆蓋
+契約；`select_g` 留 `fep` 測試作基線對照。T-lkri-6 維持 P2。）
 
 #### T-lkri-6 機制消融承重
 
@@ -1577,14 +1283,18 @@ pub fn t_lkri_6_check() -> Bool {
 **456 + N_new(16) = 472**（wasm-gc/js），四後端全綠、
 `check --deny-warn` 0 錯警。
 
-> `plan_verify/` 為驗證腳手架（不入 commit，驗證後移除）；
-> P1 落地時 16 條 `Thm` 與同名 test 進 `cmd/main` 與測試檔，
-> 全倉總數維持 **476/472**。
+> `plan_verify/` 與 `mb_rc3_syntax/` 為驗證腳手架，**已移除**
+> （不入 commit）；基線回 460/456。**本輪（2026-12-22）**：
+> T-lkri-1..5 真實套件測試 **+5**、移除死測試 T-lm-gram-3
+> （`grammar_mask_logits` 死碼連帶）**−1** → 全倉
+> **464/464/460/460**（debug+release 四後端全綠、
+> `check --deny-warn` 0 錯警、`moon fmt` 後 diff 空）。
 
 ### 10.3 三帳腳本
 
 `ram_ledgers.py`（workspace）三帳跑通無語法錯：
-帳 (a) §8.1 表、帳 (b) `nnz=3,349,760`、帳 (c) §8.3 雙帳。
+帳 (a) §8.1 表、帳 (b) `nnz=3,349,504`（本輪修正）、帳 (c) §8.3 雙帳
+（修後 25.55／51.11／43.70／324.22）。
 
 ---
 
@@ -1593,9 +1303,10 @@ pub fn t_lkri_6_check() -> Bool {
 | 階段 | 內容 | 閘門 |
 |---|---|---|
 | **P0（本輪，已完成）** | 授權/切分/token 帳鎖定（§1）；16k BPE 佈局與三帳實測（§3/§8）；16 定理區塊四後端驗證（§9/§10）；本 PLAN 取代舊版 | 本文即交付物；不動任何 `.mbt` |
-| **P1** | 16 條 `Thm` ＋同名 test 進 `cmd/main`（170→186）；`T-dsl-4` 修法落地（§9.1）；`edsl2_export` 補上；`README.mbt.md` 舊數同步（§12）；decode 疊 ModelActionMask；`pause.mbt` 保持 `true` | `check --deny-warn` 0 錯警、四後端 476/472 全綠 |
+| **P1** | 16 條 `Thm` 進 `cmd/main`（170→186；T-lkri-1..5 同名 test 已提前落地）＋ T-hctx-1..10/T-lkri-6 同名 test；`T-dsl-4` 修法落地（§9.1）；`edsl2_export` 補上；decode 疊 ModelActionMask；`pause.mbt` 保持 `true` | `check --deny-warn` 0 錯警、四後端 475/471 全綠 |
 | **P2** | train-only 16k BPE 決定性重訓（11.53 s）＋ `merges` sha256 核對；結構化段落編碼器；`E_cache` ＋有序融合 FactorEmb 接可微 CE；`w_loss`/`inject_segment`/引用白名單/`trace_verify` 單測（合成標籤序列，§12.1）；B/C 上限實測鎖定 | val NLL 可複現、遮罩段梯度=0 單測全綠 |
-| **P3** | **開訓須另過「解暫停審批門」**（`pretrain_paused()` 改 `false` 需獨立審批，不隨 P2 自動放行）；`T_train × E` 呈現量（E=2 起，E=4 需 val NLL 改善 >1%）；**checkpoint 同後端逐位可續**；**消融報告**（去 `w_loss`/去 ZDD/去白名單的對照，對應 T-lkri-6 三開關）；B ≤ 0.5×P、C ≤ 0.15×P 稽核 | 審批門簽核；checkpoint 逐位一致；消融報告入倉 |
+| **P3** | **開訓須另過「解暫停審批門」**（`pretrain_paused()` 改 `false` 需獨立審批，不隨 P2 自動放行）；`T_train × E` 呈現量（**E=2 鎖定**＋按需逐次增次，每次 val NLL
+核准、不預授權 E=4；E=2 ≈ 8.5 tokens/param）；**checkpoint 同後端逐位可續**；**消融報告**（去 `w_loss`/去 ZDD/去白名單的對照，對應 T-lkri-6 三開關）；B ≤ 0.5×P、C ≤ 0.15×P 稽核 | 審批門簽核；checkpoint 逐位一致；消融報告入倉 |
 | **P4** | 三平面閉環（語言/知識/推理）與**工具/環境池另立授權門**（Pool A 無工具/環境標籤，見 §12.1）；`cell3_window` → `O(V log K)` min-heap 全面替換 | 授權門簽核；閉環端到端測試四後端全綠 |
 
 **checkpoint 紀律（P3）**：存檔含 RNG 狀態、optimizer、`E_cache` 版本號；
@@ -1632,8 +1343,10 @@ Pool A 101 檔是純文本語料，**不含工具呼叫、環境回饋標籤**�
   349/374 = 舊測試數；定理非分隔 ID 現為 **170**、eDSL 現為 **103**、
   測試基線隨遠端更新（`dd4aa12` 已把 `README.mbt.md`/`AGENTS.md`/
   `lm/README.md` 同步為 **460/456**、cmd/main 同步為 **170**）；
-- 本文件 P1 落地後再同步為：定理 **186**、測試 **476/476/472/472**、
-  eDSL **103**（不變）；
+- 本文件 P1 落地後再同步為：定理 **186**（`cmd/main`）；
+  測試現值 **464/464/460/460**（本輪 +5 T-lkri −1 T-lm-gram-3；
+  舊 476/472 口徑含已刪 `plan_verify`，**作廢**）；eDSL **103**（不變）；
+  README/AGENTS 已同步 464/460（本輪）；
 - 仍殘留過時數的位置（歷史檔列清單、不改本體）：`THEORY.md`
   的 349/347、`PROPOSAL-上下文機制.md` 的 374/374、
   `AUDIT-P0-P2.md`/`AUDIT-第七輪.md` 的 349/168（審計歷史記錄）；
@@ -1649,6 +1362,9 @@ Pool A 101 檔是純文本語料，**不含工具呼叫、環境回饋標籤**�
 
 ## 附錄 A：16 條定理 → test 對照（P1 落地清單）
 
+> **【本輪狀態】** T-lkri-1..5 已提前落地真實套件（生產接線見 §9.3），
+> `plan_verify` 區塊函式已廢；其餘（T-hctx-1..10、T-lkri-6）仍走 P1。
+
 | Thm ID（進 cmd/main） | 同名 test | 區塊函式 | 驗證場 |
 |---|---|---|---|
 | T-hctx-1 | `test "T-hctx-1 …"` | `t_hctx_1_check` | plan_verify |
@@ -1661,30 +1377,30 @@ Pool A 101 檔是純文本語料，**不含工具呼叫、環境回饋標籤**�
 | T-hctx-8 | `test "T-hctx-8 …"` | `t_hctx_8_check` | plan_verify ＋ mb_rc3_syntax |
 | T-hctx-9 | `test "T-hctx-9 …"` | `t_hctx_9_check` | plan_verify |
 | T-hctx-10 | `test "T-hctx-10 …"` | `t_hctx_10_check` | plan_verify |
-| T-lkri-1 | `test "T-lkri-1 …"` | `t_lkri_1_check` | plan_verify ＋ mb_rc3_syntax |
-| T-lkri-2 | `test "T-lkri-2 …"` | `t_lkri_2_check` | plan_verify ＋ mb_rc3_syntax |
-| T-lkri-3 | `test "T-lkri-3 …"` | `t_lkri_3_check` | plan_verify ＋ mb_rc3_syntax |
-| T-lkri-4 | `test "T-lkri-4 …"` | `t_lkri_4_check` | plan_verify ＋ mb_rc3_syntax |
-| T-lkri-5 | `test "T-lkri-5 …"` | `t_lkri_5_check` | plan_verify ＋ mb_rc3_syntax |
+| T-lkri-1 | `test "T-lkri-1 …"` | —（已入生產＋真實套件） | `lm/online_test.mbt`（真實套件，本輪） |
+| T-lkri-2 | `test "T-lkri-2 …"` | —（已入生產＋真實套件） | `lm/decode_test.mbt`（真實套件，本輪） |
+| T-lkri-3 | `test "T-lkri-3 …"` | —（已入生產＋真實套件） | `lm/think_test.mbt`（真實套件，本輪） |
+| T-lkri-4 | `test "T-lkri-4 …"` | —（已入生產＋真實套件） | `lm/decode_test.mbt`（真實套件，本輪） |
+| T-lkri-5 | `test "T-lkri-5 …"` | —（已入生產＋真實套件） | `lm/think_test.mbt`（真實套件，本輪） |
 | T-lkri-6 | `test "T-lkri-6 …"` | `t_lkri_6_check` | plan_verify |
 
-**落地後合計：`cmd/main` 183 Thm（13 分隔）→ 199 Thm（13 分隔）
-= 170 + 16 = 186 個非分隔唯一 ID；全倉 test 476（native/wasm）、
-472（wasm-gc/js）；eDSL 103 不變。**
+**落地後合計（P1 完成時）**：`cmd/main` 183 Thm（13 分隔）→ 199 Thm
+（13 分隔）= 170 + 16 = 186 個非分隔唯一 ID；eDSL 103 不變。
+**本輪已計**：T-lkri-1..5 真實套件 +5 − T-lm-gram-3 移除 −1 →
+全倉 test **464**（native/wasm）、**460**（wasm-gc/js），debug+release
+四後端全綠（476/472 舊口徑含已刪 plan_verify，作廢）。
 
 ## 附錄 B：驗證命令（可複現）
 
 ```bash
-export MOON_HOME=/var/tmp/moon-nightly
-export PATH="$MOON_HOME/bin:$PATH"
-export XDG_CACHE_HOME=/var/tmp/moon-nightly-cache
+export PATH="$HOME/.moon/bin:$PATH"        # 官方安裝器 moon 0.1.20261215
 cd /var/tmp/sysl-nightly
 moon check --deny-warn                    # 全倉 0 錯警
-moon test  --target native                # 476 全綠（含 plan_verify 16）
-moon test  --target wasm                  # 476
-moon test  --target wasm-gc               # 472
-moon test  --target js                    # 472
-cd /var/tmp/mb_rc3_syntax
-moon check --deny-warn && moon test --target all   # 10/10 純核心
-python3 /home/user/ram_ledgers.py          # 三帳
+moon fmt && git diff --exit-code           # CI fmt 硬閘
+moon test  --target all                   # debug：464/464/460/460 全綠
+moon test  --target all --release         # release：同上
+python3 /home/user/ram_ledgers.py          # 三帳（nnz=3,349,504）
 ```
+
+（`plan_verify`/`mb_rc3_syntax` 驗證場已移除；T-lkri-1..5 測試在
+`lm/online_test.mbt`、`lm/decode_test.mbt`、`lm/think_test.mbt`。）
