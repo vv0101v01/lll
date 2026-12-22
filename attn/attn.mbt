@@ -1,7 +1,7 @@
 // 注意力層（規劃書 §4）：五格各自實作，由 attend_step 串成一步。
 // 格1 查詢／鍵／值   ＝ cat2 並聯透鏡（頭切片）＋ cat1 投影核（matmul）＋ cat5 KV 環（ring）
 // 格2 注意力權重     ＝ cat1 權重核（normalize_rows，即 softmax）＋ 相對位置偏置表
-// 格3 窗口           ＝ cat5 列生成（ops.cg_solve 解 top-K 的 LP）
+// 格3 窗口           ＝ min-heap top-K（O(V log K)；§7）
 // 格4 段落級注意力   ＝ cat4 覆蓋（段落劃分、限制到最佳段）＋ cat5 粗化（ops.push_partition）
 // 格5 反向寫入 put   ＝ cat2 put（精度加權回寫）＋ cat3 精度（fep.e_precision）
 // 計數一律用 Int32（本版 MoonBit 無 Int↔Int32 直接轉換）；索引經陣列 Int32 下標。
@@ -145,9 +145,10 @@ pub fn cell2_weights(
 }
 
 ///|
-/// 格3：窗口 top-K 以列生成解 LP。
-/// max Σ s_j x_j  s.t. Σ x_j + s₀ = K，x_j + s_j = 1，x,s ≥ 0（TU，整數解）。
-/// 回傳長 n 的遮罩（true＝入窗）；k = 0 為空窗口，k < 0 中止。
+/// 格3：窗口 top-K 以 **min-heap** 選取（O(V log K)；§7 目標落地，
+/// 取代舊列生成 LP——LP 於 V=16,385 曾慢約 2,313×）。
+/// 回傳長 n 的遮罩（true＝入窗）；k = 0 為空窗口，k < 0 中止，
+/// k ≥ n 全入；平手取較小索引（確定性）。
 pub fn cell3_window(
   scores : Array[Double],
   n : Int32,
@@ -159,49 +160,80 @@ pub fn cell3_window(
   if n == 0 {
     return []
   }
-  let nv = 2 * n + 1 // 變數：x₀..x_{n-1}、s₀（第 n 欄）、s_j（第 n+1+j 欄）
-  let m = n + 1 // 約束：1 條窗口和 + n 條上界
-  let a : Array[Double] = []
-  for _i in 0..<(m * nv) {
-    a.push(0.0)
+  let mask = Array::make(n, false)
+  let kk = if k > n { n } else { k }
+  if kk == 0 {
+    return mask
   }
-  let b : Array[Double] = []
-  let c : Array[Double] = []
-  for _j in 0..<nv {
-    c.push(0.0)
-  }
-  // 分數平移為正：「≤K」約束下，正分數使最優解恰取 min(K,n) 個，
-  // 且平移只加常數 K·const，不改變排序，故等價於 top-K。
-  let mut mn = scores[0]
-  for j in 0..<n {
-    if scores[j] < mn {
-      mn = scores[j]
+  // min-heap：root = 當前入窗者中「最差」（分數最低；同分取較大索引）。
+  let hs : Array[Double] = []
+  let hi : Array[Int32] = []
+  // x 是否比 y 差（低分優先出根；同分大索引為差）
+  let worse = fn(x_s : Double, x_i : Int32, y_s : Double, y_i : Int32) -> Bool {
+    if x_s != y_s {
+      x_s < y_s
+    } else {
+      x_i > y_i
     }
   }
-  for j in 0..<n {
-    a[j] = 1.0
-    c[j] = -(scores[j] - mn + 1.0)
+  let sift_up = fn(pos : Int32) -> Unit {
+    let mut p = pos
+    while p > 0 {
+      let par = (p - 1) / 2
+      if worse(hs[p], hi[p], hs[par], hi[par]) {
+        let ts = hs[p]
+        let ti = hi[p]
+        hs[p] = hs[par]
+        hi[p] = hi[par]
+        hs[par] = ts
+        hi[par] = ti
+        p = par
+      } else {
+        break
+      }
+    }
   }
-  a[n] = 1.0
-  b.push(k.to_double())
-  for j in 0..<n {
-    let row = (j + 1) * nv
-    a[row + j] = 1.0
-    a[row + n + 1 + j] = 1.0
-    b.push(1.0)
+  let sift_down = fn(pos : Int32) -> Unit {
+    let mut p = pos
+    while true {
+      let l = 2 * p + 1
+      let r = l + 1
+      let mut worst = p
+      if l < hs.length() && worse(hs[l], hi[l], hs[worst], hi[worst]) {
+        worst = l
+      }
+      if r < hs.length() && worse(hs[r], hi[r], hs[worst], hi[worst]) {
+        worst = r
+      }
+      if worst == p {
+        break
+      }
+      let ts = hs[p]
+      let ti = hi[p]
+      hs[p] = hs[worst]
+      hi[p] = hi[worst]
+      hs[worst] = ts
+      hi[worst] = ti
+      p = worst
+    }
   }
-  let basis : Array[Int32] = [n]
-  for j in 0..<n {
-    basis.push(n + 1 + j)
+  let mut i : Int32 = 0
+  while i < n {
+    let sc = scores[i]
+    if hs.length() < kk {
+      hs.push(sc)
+      hi.push(i)
+      sift_up(hs.length() - 1)
+    } else if worse(hs[0], hi[0], sc, i) {
+      // 候選優於根（更高分；同分取更小索引）→ 替換
+      hs[0] = sc
+      hi[0] = i
+      sift_down(0)
+    }
+    i = i + 1
   }
-  let lp = @ops.mk_lp(m, nv, a, b, c)
-  let r = @ops.cg_solve(lp, basis, 100 * nv)
-  if !r.optimal {
-    abort("cell3_window: 列生成未達最優")
-  }
-  let mask : Array[Bool] = []
-  for j in 0..<n {
-    mask.push(r.x[j] > 0.5)
+  for j in 0..<hi.length() {
+    mask[hi[j]] = true
   }
   mask
 }

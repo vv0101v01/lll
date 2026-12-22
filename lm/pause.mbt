@@ -70,3 +70,20 @@ pub fn e_increment_authorized(e : Int32, approvals : Int32) -> Bool {
     false
   }
 }
+
+///|
+/// 工具/環境池授權門（§12.1、§11 P4）：Pool A **無工具/環境標籤**——
+/// `text` 池（Pool A 合成語料）不需本門；`tool`/`env` 真實池訓練數據
+/// **預設拒**，須另立授權（`approval_signed` 由獨立審批流程持有，
+/// 不隨功能提交附帶）。在授權前，工具/環境面只可宣稱「合成標籤單測
+/// ＋ 推理期引擎驗證」（T-lkri-2/6 口徑）。
+pub fn tool_env_pool_authorized(
+  pool_kind : String,
+  approval_signed : Bool,
+) -> Bool {
+  if pool_kind == "tool" || pool_kind == "env" {
+    approval_signed
+  } else {
+    true // text（Pool A）等非工具/環境池不受本門限制
+  }
+}

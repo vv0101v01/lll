@@ -75,7 +75,7 @@ test "A2 格2 權重：softmax 和為 1；等分數＝均勻；偏置偏向近�
 }
 
 ///|
-test "A3 格3 窗口：列生成 LP 解 top-K 與排序一致（整數解）" {
+test "A3 格3 窗口：min-heap top-K 與排序一致（O(V log K)）" {
   let s = [0.3, -1.2, 2.5, 0.9, -0.4, 1.7, 0.1, 3.3]
   let m = @attn.cell3_window(s, 8, 3)
   assert_true(
@@ -91,7 +91,7 @@ test "A3 格3 窗口：列生成 LP 解 top-K 與排序一致（整數解）" {
     @attn.cell3_window(s, 8, 9).all(fn(b) { b }),
     msg="K≥n 應全入",
   )
-  // 偽隨機 30 點、K=5：LP 與排序一致
+  // 偽隨機 30 點、K=5：heap 與排序一致
   let r : Array[Double] = []
   let mut seed : Int64 = 12345
   for _i in 0..<30 {

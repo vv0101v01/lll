@@ -325,6 +325,8 @@ pub fn thinker_plan(Thinker, Int32, Int32) -> ThinkResult
 
 pub fn to_byte_chars(String) -> String
 
+pub fn tool_env_pool_authorized(String, Bool) -> Bool
+
 pub fn trace_append(Array[TraceRec], UInt64, Int32, Int32, Int32) -> Unit
 
 pub fn trace_hash(UInt64, Int32, Int32, Int32, UInt64) -> UInt64

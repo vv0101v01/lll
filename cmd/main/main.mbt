@@ -3237,7 +3237,7 @@ fn main {
     },
     Thm::{
       id: "T-att-1",
-      name: "注意力五格實作（§4）：格3 列生成 top-K ＝ 排序 · 格5 寫入只觸及被定址位置",
+      name: "注意力五格實作（§4）：格3 min-heap top-K ＝ 排序 · 格5 寫入只觸及被定址位置",
       ok: @attn.cell3_window([0.3, -1.2, 2.5, 0.9, -0.4, 1.7, 0.1, 3.3], 8, 3) ==
       [false, false, true, false, false, true, false, true] &&
       @attn.cell5_put(
