@@ -26,7 +26,7 @@ fn p3_bpe() -> @lm.BpeModel {
 }
 
 ///|
-fn p3_run_segment(ts : @lm.CeTrainState, n : Int32, from_step : Int64) -> Unit {
+fn p3_run_segment(ts : @lm.CeTrainState, n : Int32) -> Unit {
   let d = ts.fe.d
   let mut i : Int32 = 0
   while i < n {
@@ -39,7 +39,6 @@ fn p3_run_segment(ts : @lm.CeTrainState, n : Int32, from_step : Int64) -> Unit {
     @lm.ce_train_step(ts, h, target, 1.0)
     i = i + 1
   }
-  let _ = from_step
 }
 
 ///|
@@ -102,10 +101,10 @@ test "P3 checkpoint 同後端逐位可續：RNG/optimizer/E_cache 版本號一�
   let b = p3_bpe()
   // A：全程 6 步
   let ts_a = @lm.ce_train_new(b, 16, 42L, 7UL, 0.05, 0.9)
-  p3_run_segment(ts_a, 6, 0)
+  p3_run_segment(ts_a, 6)
   // B：3 步 → 快照 → 新狀態 → 復原 → 再 3 步
   let ts_b = @lm.ce_train_new(b, 16, 42L, 7UL, 0.05, 0.9)
-  p3_run_segment(ts_b, 3, 0)
+  p3_run_segment(ts_b, 3)
   let cp = @lm.ce_checkpoint_take(ts_b)
   assert_true(cp.steps == 3, msg="快照 steps=3")
   assert_true(cp.ec_version == 3, msg="快照 E_cache 版本=3")
@@ -116,7 +115,7 @@ test "P3 checkpoint 同後端逐位可續：RNG/optimizer/E_cache 版本號一�
     msg="復原後狀態一致",
   )
   assert_true(ts_c.rng.s == cp.rng_s, msg="RNG 鏈復原")
-  p3_run_segment(ts_c, 3, 3)
+  p3_run_segment(ts_c, 3)
   assert_true(
     p3_state_equal(ts_a, ts_c),
     msg="續跑逐位一致（參數/動量/RNG/E_cache）",
@@ -140,7 +139,7 @@ test "P3 checkpoint 同後端逐位可續：RNG/optimizer/E_cache 版本號一�
 test "P3 checkpoint 遮罩段：w=0 步不動參數、不動 version/steps" {
   let b = p3_bpe()
   let ts = @lm.ce_train_new(b, 16, 1L, 2UL, 0.05, 0.9)
-  p3_run_segment(ts, 2, 0)
+  p3_run_segment(ts, 2)
   let cp = @lm.ce_checkpoint_take(ts)
   let h = Array::make(16, 0.01)
   @lm.ce_train_step(ts, h, 3, 0.0)

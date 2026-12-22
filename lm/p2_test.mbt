@@ -112,6 +112,11 @@ test "P2-fusion 順序敏感：A≠B → combine(x,y) ≠ combine(y,x)" {
   // 拓撲凍結：每列恰 nnz_row 個欄位（fusion_col 行內互異）
   let nnz = fe.nnz_row
   assert_true(nnz == 16, msg="d=16 → nnz_row=16")
+  // nnz 口徑（§5.2 帳 b 同式）：leaf 全非零 + A/B 各 d×nnz + γ d
+  assert_true(
+    @lm.fusion_param_count(fe) == fe.nleaf * 16 + 2 * 16 * 16 + 16,
+    msg="fusion nnz 口徑",
+  )
 }
 
 ///|
