@@ -124,3 +124,11 @@ test "T-ntf-tail-5 eDSL 二十五：e_ntf_tail 端到端（守恆＋截斷＋正
   }
   check_close(t.target, lost, 1.0e-12)
 }
+
+///|
+test "T-ntf-tail-1 回歸：下溢門檻 uf 不影響 ρ 之解" {
+  let closed = @optics.geo_rho_closed(1.0, 100.0)
+  for uf in [0.0, 1.0e-12, 0.1, 10.0] {
+    check_close(@optics.geo_rho_bisect(1.0, 100.0, 80, uf), closed, 1.0e-9)
+  }
+}

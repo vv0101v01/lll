@@ -24,6 +24,7 @@ pub fn iface_handshake(peer : String) -> Bool {
 /// 黏合（入向，零拷貝）：Envelope → MonoOptic；marks = [s, a]，get 為共享
 /// 緩衝視圖（mk_view，off 起算行主序）。
 pub fn iface_glue(env : @markov.Envelope) -> MonoOptic {
+  let env = @markov.envelope_compact(env)
   if env.marks.length() != 2 {
     abort("optics.iface_glue: need marks [s, a]")
   }
@@ -37,14 +38,15 @@ pub fn iface_glue(env : @markov.Envelope) -> MonoOptic {
 }
 
 ///|
-/// 黏合（出向，零拷貝）：MonoOptic → Envelope：共享 get.buf（off 隨視圖）。
+/// 黏合（出向）：MonoOptic → Envelope。連續佈局共享 get.buf（零拷貝，off 隨視圖）；
+/// 步長視圖複製為緊湊載荷。
 pub fn iface_release(o : MonoOptic) -> @markov.Envelope {
-  @markov.Envelope::{
-    tag: "optics@cat2",
-    values: o.get.buf,
-    marks: [o.s, o.a],
-    off: o.get.off,
+  let (values, off) = if @markov.is_contiguous(o.get) {
+    (o.get.buf, o.get.off)
+  } else {
+    (@markov.contiguous_buf(o.get), 0)
   }
+  @markov.Envelope::{ tag: "optics@cat2", values, marks: [o.s, o.a], off, }
 }
 
 ///|

@@ -103,7 +103,7 @@ pub fn inner_m(a : Kernel, b : Kernel) -> Double {
 ///|
 /// ---------- 1. 譜分解（對稱 Jacobi 旋轉 + 譜排序） ----------
 /// 對稱矩陣 Jacobi 旋轉特徵分解：回傳（特徵值、V；V 之第 i 欄為第 i 個
-/// 特徵向量）。以相對收斂判據 off ≤ tol·max(1, Σ|a_jj|) 停止。
+/// 特徵向量）。以相對收斂判據 off ≤ tol·Σ|a_jj| 停止（與整體縮放無關）。
 fn jacobi_sym(a0 : Kernel, sweeps : Int32) -> (Array[Double], Kernel) {
   let n = a0.rows
   if a0.cols != n || n < 1 {
@@ -120,8 +120,7 @@ fn jacobi_sym(a0 : Kernel, sweeps : Int32) -> (Array[Double], Kernel) {
         off = off + a[p * n + q] * a[p * n + q]
       }
     }
-    let scale = if diag > 1.0 { diag } else { 1.0 }
-    if off.sqrt() <= 1.0e-15 * scale {
+    if off.sqrt() <= 1.0e-15 * diag {
       break
     }
     for p in 0..<(n - 1) {
@@ -171,7 +170,7 @@ pub(all) struct Spectrum {
 ///|
 /// 小矩陣 SVD（經 K·Kᵀ 之 Jacobi 譜分解；k = min(rows, cols)）。
 /// σ_i = √max(λ_i, 0)，v_i = Kᵀu_i/σ_i。
-/// 零模態（σ_i ≤ tol）之右向量以標準基經 Gram–Schmidt 補全為正交補方向——
+/// 零模態（σ_i ≤ 1e-12·σ_max）之右向量以標準基經 Gram–Schmidt 補全為正交補方向——
 /// 這正是 T-ntf-2「自動補上奇異值」所需之載體：補上的譜值落在 K 之正交
 /// 補空間，故不擾動已觀測分量而只增加儲存容量。
 pub fn svd_small(k : Kernel, sweeps : Int32) -> Spectrum {
@@ -195,7 +194,6 @@ pub fn svd_small(k : Kernel, sweeps : Int32) -> Spectrum {
       order[best] = t
     }
   }
-  let tol = 1.0e-12
   let u = mk_kernel(m, kk, fn(i, j) { at(v0, i, order[j]) })
   // σ_j 直接由 ‖Kᵀu_j‖ 量測（而非 √特徵值）：對近零模態避免 √ 放大捨入誤差
   let s = Array::makei(kk, fn(j) {
@@ -209,19 +207,48 @@ pub fn svd_small(k : Kernel, sweeps : Int32) -> Spectrum {
     }
     acc.sqrt()
   })
-  // 右向量：已觀測模態取 Kᵀu_j/σ_j；零模態先留空，稍後補全
+  // 右向量：已觀測模態取 Kᵀu_j/σ_j 並對前面模態再正交化（相對 σ_max 極小者
+  // 之 Kᵀu_j 多為捨入雜訊，正交化後塌縮即視為零模態）；零模態稍後補全
+  let mut smax = 0.0
+  for x in s {
+    if x > smax || x.is_nan() {
+      smax = x
+    }
+  }
+  let tol = 1.0e-12 * smax
   let vt = Array::make(kk * n, 0.0)
   let live = Array::make(kk, false)
   for j in 0..<kk {
     if s[j] > tol {
-      for c in 0..<n {
+      let v = Array::makei(n, fn(c) {
         let mut acc = 0.0
         for i in 0..<m {
           acc = acc + at(k, i, c) * at(u, i, j)
         }
-        vt[j * n + c] = acc / s[j]
+        acc / s[j]
+      })
+      for t in 0..<j {
+        if live[t] {
+          let mut d = 0.0
+          for c in 0..<n {
+            d = d + v[c] * vt[t * n + c]
+          }
+          for c in 0..<n {
+            v[c] = v[c] - d * vt[t * n + c]
+          }
+        }
       }
-      live[j] = true
+      let mut nrm = 0.0
+      for c in 0..<n {
+        nrm = nrm + v[c] * v[c]
+      }
+      nrm = nrm.sqrt()
+      if nrm > 0.5 || nrm.is_nan() {
+        for c in 0..<n {
+          vt[j * n + c] = v[c] / nrm
+        }
+        live[j] = true
+      }
     }
   }
   // 正交補方向補全（對每個空列，取第一個可正交化之標準基向量）
@@ -233,7 +260,8 @@ pub fn svd_small(k : Kernel, sweeps : Int32) -> Spectrum {
         let v = Array::make(n, 0.0)
         v[cand] = 1.0
         for _pass in 0..<2 {
-          for t in 0..<j {
+          for t in 0..<kk {
+            // 對全部已定向量正交（含後面之已觀測模態）
             let mut d = 0.0
             for c in 0..<n {
               d = d + v[c] * vt[t * n + c]
@@ -415,27 +443,23 @@ pub fn bond_choose(sigma : Array[Double], delta : Double) -> Int32 {
     abort("bond_choose: delta must be >= 0")
   }
   let n = sigma.length()
-  let mut total = 0.0
-  for s in sigma {
-    total = total + s * s
+  // 尾能量以後綴和直接累加：不由總能量逐項扣減，否則消去誤差使零尾不歸零
+  let tail = Array::make(n + 1, 0.0)
+  for i in 0..<n {
+    let j = n - 1 - i
+    tail[j] = tail[j + 1] + sigma[j] * sigma[j]
   }
+  let total = tail[0]
   if total <= 0.0 {
     return 1
   }
-  let mut tail = total
-  let mut r = 0
-  while r < n {
-    tail = tail - sigma[r] * sigma[r]
+  // 相對能量 1e-24（即 σ ≤ 1e-12·σ_max）以下屬捨入雜訊，δ = 0 時仍視為零
+  let bound = (if delta > 1.0e-24 { delta } else { 1.0e-24 }) * total
+  let mut r = 1
+  while r < n && !(tail[r] <= bound) {
     r = r + 1
-    if tail <= delta * total {
-      return r
-    }
   }
-  if r < 1 {
-    1
-  } else {
-    r
-  }
+  r
 }
 
 ///|
@@ -720,15 +744,16 @@ pub fn ntf_algo_agreement_residual(k : Kernel, r : Int32) -> Double {
   let (a1, _) = ntf_orth_store(k, r)
   let zero = mk_kernel(k.rows, k.cols, fn(_, _) { 0.0 })
   let (_, qall) = orth_factor(k)
-  let (a2, _, _) = ntf_dual_step(kr, zero, subkernel(qall, 0, 0, r, k.cols))
+  let rq = if r < qall.rows { r } else { qall.rows } // r 超過秩時取全部行基
+  let (a2, _, _) = ntf_dual_step(kr, zero, subkernel(qall, 0, 0, rq, k.cols))
   let d1 = max_diff(spectrum_rebuild(svd_small(k, 64), r, k.rows, k.cols), kr)
   let d2 = max_diff(a1, a2)
   let d3 = max_diff(a2, kr)
   let mut m = d1
-  if d2 > m {
+  if d2 > m || d2.is_nan() {
     m = d2
   }
-  if d3 > m {
+  if d3 > m || d3.is_nan() {
     m = d3
   }
   m

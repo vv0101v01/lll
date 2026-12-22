@@ -79,3 +79,90 @@ test "T2-dy-3 重新打開：標籤化狀態三律保持" {
   // 對照：原系統律亦為 0
   check_close2(@optics.dyn_law_max(l), 0.0, 1.0e-9)
 }
+
+///|
+test "T2-dy-2 回歸：X′ 小於 X 時不得越界" {
+  let l = dyn_sys(false)
+  let small = @optics.mk_dyn(
+    4,
+    2,
+    2,
+    l.o,
+    l.put,
+    @markov.mk_det(2, [0, 1, 0, 1]),
+  )
+  let p = @optics.dyn_bisim(small, small)
+  assert_eq(p.length(), 16) // X×X
+  for s in 0..<4 {
+    assert_eq(p[s * 4 + s], 1)
+  }
+  check_close2(@optics.dyn_trace_residual(small, small, 3), 0.0, 1.0e-12)
+}
+
+///|
+test "T2-dy-2 回歸：隨機 put 之支撐各後繼皆須雙模擬（不得只看最大者）" {
+  // 狀態 0、1 以 0.6/0.4 到 2、3；2、3 自迴圈；兩系統僅在狀態 3 之觀測不同
+  for w in [0.6, 0.5] {
+    let put = @markov.mk_kernel(8, 4, fn(r, c) {
+      let s = r / 2
+      if s >= 2 {
+        if c == s {
+          1.0
+        } else {
+          0.0
+        }
+      } else if c == 2 {
+        w
+      } else if c == 3 {
+        1.0 - w
+      } else {
+        0.0
+      }
+    })
+    let step = @markov.mk_det(4, [0, 1, 2, 3])
+    let ol = @markov.mk_det(2, [0, 0, 0, 0])
+    let og = @markov.mk_det(2, [0, 0, 0, 1])
+    let l = @optics.mk_dyn(4, 2, 4, ol, put, step)
+    let g = @optics.mk_dyn(4, 2, 4, og, put, step)
+    let p = @optics.dyn_bisim(l, g)
+    assert_eq(p[2 * 4 + 2], 1)
+    assert_eq(p[3 * 4 + 3], 0)
+    assert_eq(p[0], 0) // (0,0) 之後繼含 3
+    let pp = @optics.dyn_bisim(l, l)
+    assert_eq(pp[0], 1)
+    check_close2(@optics.dyn_trace_residual(l, l, 3), 0.0, 1.0e-12)
+  }
+}
+
+///|
+test "T2-dy-3 回歸：隨機 put 之重新打開保留分佈（PutPut 殘差同原系統）" {
+  // obs = 狀態本身；put(s, s) = s，put(s, 1−s) = (w, 1−w)
+  for w in [0.6, 0.5] {
+    let put = @markov.mk_kernel(4, 2, fn(r, c) {
+      let s = r / 2
+      let a = r % 2
+      if s == a {
+        if c == s {
+          1.0
+        } else {
+          0.0
+        }
+      } else if c == 0 {
+        w
+      } else {
+        1.0 - w
+      }
+    })
+    let l = @optics.mk_dyn(
+      2,
+      2,
+      2,
+      @markov.mk_det(2, [0, 1]),
+      put,
+      @markov.mk_det(2, [0, 1]),
+    )
+    let pp = @optics.dyn_law_putput(l)
+    assert_true(pp > 0.1 && pp < 0.5)
+    check_close2(@optics.dyn_reopen_law_max(l), pp, 1.0e-12)
+  }
+}

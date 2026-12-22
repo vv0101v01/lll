@@ -124,3 +124,15 @@ test "T2-sx-1 逐點律：族殘差 = max 纖維殘差；合法族合成合法" 
   let fg = @optics.fiber_lens_comp(fl, gl)
   check_close2(@optics.fiber_lens_residual(fg), 0.0, 1.0e-9)
 }
+
+///|
+test "T2-co-1 回歸：負值不得被當作「未指派」哨兵" {
+  let d = @optics.CoendData::{ n: 1, pts: [2], edges: [(0, 1)], }
+  let cls = @optics.coend_classes(d)
+  assert_true(@optics.coend_factor(d, cls, [-1, 5]) is None)
+  assert_true(@optics.coend_factor(d, cls, [-3, -4]) is None)
+  match @optics.coend_factor(d, cls, [-1, -1]) {
+    Some(h2) => assert_eq(h2, [-1])
+    None => assert_true(false, msg="常數 h 必有因子")
+  }
+}

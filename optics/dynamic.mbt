@@ -1,10 +1,11 @@
 ///|
 /// ---------------- 範疇2：動態透鏡 / 開放系統介面 ----------------
 /// DynLens：obs = o : X→Y（觀測）、put : X×Y → X（以觀測回寫狀態）、step : X→X′。
+/// （step 僅為介面宣告，雙模擬與軌跡不變量依 obs/put。）
 /// 定理：
 ///   T2-dy-1 三律（obs∘put 與 PutGet/GetPut/PutPut）。
-///   T2-dy-2 雙模擬不變量：P = {同觀測} ∧ Q = {put 逐點同} 的最大不動點
-///           （餘歸納：迭代 ≤ x·x′+1 步收斂）；(s,t) ∈ P ⇒ 軌跡不可區分。
+///   T2-dy-2 雙模擬不變量：P = {同觀測} ∧ Q = {put 分佈逐點同且後繼皆雙模擬}
+///           的最大不動點（餘歸納：有限步收斂）；(s,t) ∈ P ⇒ 軌跡不可區分。
 ///   T2-dy-3 重新打開：reopen 將狀態標籤化 (s,a)，律保持（介面封閉）。
 ///   T2-dy-4 深度 k 軌跡可靠：雙模擬對上深度 k 的 obs/next 軌跡一致（有限見證）。
 
@@ -63,94 +64,92 @@ pub fn dyn_law_max(l : DynLens) -> Double {
 }
 
 ///|
-fn dyn_det_unique(k : @markov.Kernel, r : Int32) -> Int32 {
-  // 回傳確定行的唯一支撐（<0 表示非確定）
-  let mut hit = -1
-  for c in 0..<k.cols {
-    if @markov.at(k, r, c) > 0.5 {
-      if hit >= 0 {
-        return -1
-      }
-      hit = c
+/// put 列之支撐檢查：兩列逐點同（同一分佈）時以對角耦合，回傳 false 表不同。
+fn dyn_rows_equal(l : DynLens, r1 : Int32, g : DynLens, r2 : Int32) -> Bool {
+  for c in 0..<l.x {
+    if !((@markov.at(l.put, r1, c) - @markov.at(g.put, r2, c)).abs() <= 1.0e-12) {
+      return false
     }
   }
-  hit
+  true
 }
 
 ///|
-/// 雙模擬最大不動點（餘歸納）：P ⊆ X×X′、Q ⊆ (X×Y)×(X′×Y)。
-/// 迭代 P ← P ∧ Q、Q ← Q ∧ (P ∘ put × put)，至不動；界 ≤ x·x′+1。
-/// 回傳最終 P（Boolean 矩陣以 Int32 0/1 表示，行主序 x*x′）。
+/// 雙模擬最大不動點（餘歸納）：P ⊆ X×X（兩系統共享狀態空間 X）、
+/// Q ⊆ (X×Y)×(X×Y)。Q = put 分佈逐點同，且其支撐上每個後繼 c 皆 (c,c) ∈ P
+/// （同分佈取對角耦合；確定 put 即唯一後繼）。迭代至不動；step 不參與。
+/// 回傳最終 P（Boolean 矩陣以 Int32 0/1 表示，行主序 x*x）。
 pub fn dyn_bisim(l : DynLens, g : DynLens) -> Array[Int32] {
   if l.x != g.x || l.y != g.y || l.xp != g.xp {
     abort("dyn_bisim: systems must share X, Y, X′")
   }
   let n = l.x
-  let m = l.xp
-  let p = Array::make(n * m, 0)
-  let q = Array::make(n * m * l.y * l.y, 0) // ((s,a),(t,b)) 行主序 ((s*y+a)*m*y + t*y+b)
+  let y = l.y
+  let p = Array::make(n * n, 0)
+  let q = Array::make(n * n * y * y, 0) // ((s,a),(t,b)) 行主序 ((s*y+a)*n*y + t*y+b)
   // P₀：同觀測；Q₀：put 同（逐 a）
   for s in 0..<n {
     for t in 0..<n {
       let mut same_obs = 1
-      for a in 0..<l.y {
-        if (@markov.at(l.o, s, a) - @markov.at(g.o, t, a)).abs() > 1.0e-12 {
+      for a in 0..<y {
+        if !((@markov.at(l.o, s, a) - @markov.at(g.o, t, a)).abs() <= 1.0e-12) {
           same_obs = 0
         }
       }
-      p[s * m + t] = same_obs
-      for a in 0..<l.y {
-        for b in 0..<l.y {
-          let mut same = 1
-          for c in 0..<n {
-            if (@markov.at(l.put, s * l.y + a, c) -
-              @markov.at(g.put, t * l.y + b, c)).abs() >
-              1.0e-12 {
-              same = 0
-            }
+      p[s * n + t] = same_obs
+      for a in 0..<y {
+        for b in 0..<y {
+          q[(s * y + a) * (n * y) + t * y + b] = if dyn_rows_equal(
+              l,
+              s * y + a,
+              g,
+              t * y + b,
+            ) {
+            1
+          } else {
+            0
           }
-          q[(s * l.y + a) * (m * l.y) + t * l.y + b] = same
         }
       }
     }
   }
   // 單調下降鏈長 ≤ |P| + |Q|（每輪 changed 至少移除一元）：界須覆蓋全鏈
-  let bound = n * m + q.length() + 1
+  let bound = n * n + q.length() + 1
   let mut it = 0
   while it < bound {
     // P' = P ∧ Q（把 Q 對角化到狀態對：Q[(s,a),(t,a)] ∀a）
-    let p2 = Array::make(n * m, 0)
+    let p2 = Array::make(n * n, 0)
     for s in 0..<n {
       for t in 0..<n {
-        let mut ok = p[s * m + t]
-        for a in 0..<l.y {
-          if q[(s * l.y + a) * (m * l.y) + t * l.y + a] == 0 {
+        let mut ok = p[s * n + t]
+        for a in 0..<y {
+          if q[(s * y + a) * (n * y) + t * y + a] == 0 {
             ok = 0
           }
         }
-        p2[s * m + t] = ok
+        p2[s * n + t] = ok
       }
     }
-    // Q' = Q ∧ ∀a：P[put(s,a), put(t,a)]
+    // Q' = Q ∧ ∀c ∈ supp：P'[c,c]
     let q2 = Array::make(q.length(), 0)
     for s in 0..<n {
       for t in 0..<n {
-        for a in 0..<l.y {
-          for b in 0..<l.y {
-            let sa = dyn_det_unique(l.put, s * l.y + a)
-            let tb = dyn_det_unique(g.put, t * l.y + b)
-            let mut ok = q[(s * l.y + a) * (m * l.y) + t * l.y + b]
-            if sa >= 0 && tb >= 0 && p2[sa * m + tb] == 0 {
-              ok = 0
+        for a in 0..<y {
+          for b in 0..<y {
+            let mut ok = q[(s * y + a) * (n * y) + t * y + b]
+            for c in 0..<n {
+              if @markov.at(l.put, s * y + a, c) > 1.0e-12 && p2[c * n + c] == 0 {
+                ok = 0
+              }
             }
-            q2[(s * l.y + a) * (m * l.y) + t * l.y + b] = ok
+            q2[(s * y + a) * (n * y) + t * y + b] = ok
           }
         }
       }
     }
     // 收斂判定
     let mut changed = false
-    for i in 0..<(n * m) {
+    for i in 0..<(n * n) {
       if p[i] != p2[i] {
         changed = true
       }
@@ -179,7 +178,6 @@ pub fn dyn_trace_residual(l : DynLens, g : DynLens, k : Int32) -> Double {
   }
   let p = dyn_bisim(l, g)
   let n = l.x
-  let m = l.xp
   let mut mismatch = 0.0
   // 枚舉起始對與動作序列（y^k）：上限防溢出
   let mut total = 1
@@ -193,31 +191,39 @@ pub fn dyn_trace_residual(l : DynLens, g : DynLens, k : Int32) -> Double {
   }
   for s in 0..<n {
     for t in 0..<n {
-      if p[s * m + t] == 1 {
+      if p[s * n + t] == 1 {
         for code in 0..<total {
-          // 解碼動作序列
-          let mut ok = 1
-          let mut cs = s
-          let mut ct = t
+          // 解碼動作序列；沿 put 支撐之全部分支前進（起步後皆對角對 (c,c)）
+          let mut ok = true
+          let mut pairs = [(s, t)]
           let mut cc = code
           let mut j = 0
           while j < k {
             let a = cc % l.y
             cc = cc / l.y
-            if (@markov.at(l.o, cs, a) - @markov.at(g.o, ct, a)).abs() > 1.0e-12 {
-              ok = 0
+            let next = Array::make(n, false)
+            for pr in pairs {
+              let (u, v) = pr
+              if !((@markov.at(l.o, u, a) - @markov.at(g.o, v, a)).abs() <=
+                1.0e-12) ||
+                !dyn_rows_equal(l, u * l.y + a, g, v * l.y + a) {
+                ok = false
+              }
+              for c in 0..<n {
+                if @markov.at(l.put, u * l.y + a, c) > 1.0e-12 {
+                  next[c] = true
+                }
+              }
             }
-            let ns = dyn_det_unique(l.put, cs * l.y + a)
-            let nt = dyn_det_unique(g.put, ct * l.y + a)
-            if ns < 0 || nt < 0 {
-              ok = 0
-            } else {
-              cs = ns
-              ct = nt
+            pairs = []
+            for c in 0..<n {
+              if next[c] {
+                pairs.push((c, c))
+              }
             }
             j = j + 1
           }
-          if ok == 0 {
+          if !ok {
             mismatch = mismatch + 1.0
           }
         }
@@ -228,7 +234,7 @@ pub fn dyn_trace_residual(l : DynLens, g : DynLens, k : Int32) -> Double {
 }
 
 ///|
-/// T2-dy-3 重新打開：狀態標籤化 (s,a)，obs = π_A、put 留標籤。
+/// T2-dy-3 重新打開：狀態標籤化 (s,a)，obs = π_A、put 留標籤（put ⊗ id_A）。
 /// PutGet/PutPut 於全空間驗證；GetPut 於一致子空間 {(s, obs(s))} 驗證
 /// （該子空間上的律 ⇔ 原系統律）。
 pub fn dyn_reopen_law_max(l : DynLens) -> Double {
@@ -237,20 +243,13 @@ pub fn dyn_reopen_law_max(l : DynLens) -> Double {
   // 狀態 = x*y：get2 = π_y（末觀測標籤）、put2[(s,a),a'] = (put((s,a),a'), a')
   let get2 = proj_last(x * y, y)
   let put2 = @markov.mk_kernel(x * y * y, x * y, fn(r, c) {
-    // r = st*y + a2：st = (s,a) 標籤狀態
-    let st = r / y
+    // r = st*y + a2：st = (s,a) 標籤狀態；c = ns*y + 標籤
+    let s = r / y / y
     let a2 = r % y
-    let s = st / y
-    let ns = dyn_det_unique(l.put, s * y + a2)
-    if ns < 0 {
-      0.0
+    if c % y == a2 {
+      @markov.at(l.put, s * y + a2, c / y)
     } else {
-      let tgt = ns * y + a2
-      if c == tgt {
-        1.0
-      } else {
-        0.0
-      }
+      0.0
     }
   })
   // GetPut 僅於一致子空間 {(s, obs(s))}：等價於原系統 GetPut

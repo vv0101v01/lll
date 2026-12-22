@@ -154,7 +154,7 @@ pub fn slave_error(st : SlaveSys) -> Double {
   let mut m = 0.0
   for i in 0..<st.r {
     let e = (st.fast[i] - st.slow[i]).abs()
-    if e > m {
+    if e > m || e.is_nan() {
       m = e
     }
   }
@@ -170,7 +170,7 @@ pub fn slave_adiabatic_bound(st : SlaveSys) -> Double {
   let mut m = 0.0
   for i in 0..<st.r {
     let d = (st.slow[i] - st.a[i]).abs()
-    if d > m {
+    if d > m || d.is_nan() {
       m = d
     }
   }
@@ -189,7 +189,7 @@ pub fn slave_manifold_residual(st : SlaveSys) -> Double {
   for i in 0..<st.r {
     let pred = st.slow[i] + eps * (st.slow[i] - st.a[i])
     let d = (st.fast[i] - pred).abs()
-    if d > m {
+    if d > m || d.is_nan() {
       m = d
     }
   }

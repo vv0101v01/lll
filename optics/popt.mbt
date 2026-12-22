@@ -68,7 +68,7 @@ pub fn repar_popt(
   if !@markov.is_stochastic_iso(u) || u.rows != l.p || u.cols != l.p {
     abort("repar_popt: u must be a permutation of P")
   }
-  if @markov.max_diff(@markov.compose(uinv, u), @markov.idn(l.p)) > 1.0e-9 {
+  if !(@markov.max_diff(@markov.compose(uinv, u), @markov.idn(l.p)) <= 1.0e-9) {
     abort("repar_popt: uinv must invert u")
   }
   let pp = l.p

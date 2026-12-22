@@ -35,7 +35,7 @@ pub fn fiber_lens_residual(fl : FiberLens) -> Double {
   let mut m = 0.0
   for l in fl.ls {
     let r = lens_law_max(l)
-    if r > m {
+    if r > m || r.is_nan() {
       m = r
     }
   }

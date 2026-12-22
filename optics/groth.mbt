@@ -74,7 +74,7 @@ pub fn groth_structure_residual(fl : FiberLens) -> Double {
       for c in 0..<a {
         let e = (@markov.at(g.get, prefix[i] + loc, c) -
         @markov.at(fl.ls[i].get, loc, c)).abs()
-        if e > d {
+        if e > d || e.is_nan() {
           d = e
         }
       }

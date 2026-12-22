@@ -130,10 +130,12 @@ pub fn coend_factor(
     abort("coend_factor: shape mismatch")
   }
   let k = n_classes(cls)
-  let h2 = Array::make(k, -1)
+  let h2 = Array::make(k, 0)
+  let seen = Array::make(k, false)
   for i in 0..<total {
     let c = cls[i]
-    if h2[c] < 0 {
+    if !seen[c] {
+      seen[c] = true
       h2[c] = h[i]
     } else if h2[c] != h[i] {
       return None // 非常數於類 → 非雙自然 → 無因子

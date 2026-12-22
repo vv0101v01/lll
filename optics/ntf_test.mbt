@@ -278,3 +278,55 @@ test "T-ntf-10 融合層端到端：學習→投影→讀出之損失有界且�
     check_close(sp.s[i], layer.sigma[i], 1.0e-8)
   }
 }
+
+///|
+test "T-ntf-5 回歸：δ = 0 之零尾不得因消去誤差而算入 bond" {
+  for i in 1..<40 {
+    for j in 1..<40 {
+      let a = 1.0 + i.to_double() / 7.0
+      let b = a * j.to_double() / 41.0
+      assert_eq(@optics.bond_choose([a, b, 0.0, 0.0], 0.0), 2)
+      assert_eq(@optics.bond_choose([a, b, b / 3.0, 0.0, 0.0], 0.0), 3)
+    }
+  }
+}
+
+///|
+test "T-ntf-2 回歸：svd_small 與整體縮放無關（小尺度、大尺度零模態）" {
+  let base = fn(scale : Double) {
+    @markov.mk_kernel(3, 4, fn(i, j) {
+      scale * ((i * 5 + j * 3) % 7 + 1).to_double()
+    })
+  }
+  let s1 = @optics.svd_small(base(1.0), 64).s
+  let rank1 = fn(scale : Double) {
+    @markov.mk_kernel(3, 3, fn(i, j) {
+      scale * (i + 1).to_double() * (j + 1).to_double()
+    })
+  }
+  for scale in [1.0e-9, 1.0e8] {
+    for k in [base(scale), rank1(scale)] {
+      let sp = @optics.svd_small(k, 64)
+      // vt 之列正交歸一
+      let vtv = @markov.matmul(sp.vt, @markov.transpose(sp.vt))
+      let id = @markov.mk_kernel(vtv.rows, vtv.rows, fn(i, j) {
+        if i == j {
+          1.0
+        } else {
+          0.0
+        }
+      })
+      assert_true(@markov.max_diff(vtv, id) < 1.0e-9, msg="vt \{scale}")
+    }
+    let s = @optics.svd_small(base(scale), 64).s
+    for i in 0..<s.length() {
+      check_close(s[i] / scale, s1[i], 1.0e-9)
+    }
+  }
+}
+
+///|
+test "T-ntf-8 回歸：r 超過秩時三演算法仍一致" {
+  let k = rank1(1.0, 2.0, 0.5, 1.5)
+  check_close(@optics.ntf_algo_agreement_residual(k, 2), 0.0, 1.0e-9)
+}

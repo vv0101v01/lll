@@ -64,18 +64,19 @@ pub fn geo_rho_closed(a : Double, target : Double) -> Double {
 ///|
 /// T-ntf-tail-1／2 ρ 二分法：在 [0, 1−δ) 上求 E(ρ) = target 之根。
 /// 不變量：f(lo) ≤ 0 ≤ f(hi)；每次迭代區間減半 ⇒ 收斂率 2^−iters。
+/// 第四個參數（下溢門檻）僅為簽名相容保留，不影響 ρ。
 pub fn geo_rho_bisect(
   a : Double,
   target : Double,
   iters : Int32,
-  uf : Double,
+  _uf : Double,
 ) -> Double {
   if a <= 0.0 || target <= 0.0 {
     return 0.0
   }
-  let eps_room = if uf > 0.0 { uf } else { 1.0e-12 }
   let mut lo = 0.0
-  let mut hi = 1.0 - eps_room
+  // 上界與下溢門檻 uf 無關（uf 只決定尾長；混用會夾住 ρ、破壞守恆）
+  let mut hi = 1.0 - 1.0e-12
   if geo_energy(a, hi) < target {
     // 目標能量超出此區間可表示範圍（a 極小 / target 極大）：夾住上界
     return hi

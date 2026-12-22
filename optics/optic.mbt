@@ -83,12 +83,13 @@ pub fn lens_law_max(l : @markov.Lens) -> Double {
 ///|
 /// 三殘差取最大（包內共用：lens/dyn/popt 三律彙總）。
 fn max3(a : Double, b : Double, c : Double) -> Double {
-  let m = if a > b { a } else { b }
-  if m > c {
-    m
-  } else {
-    c
+  let mut m = a
+  for x in [b, c] {
+    if x > m || x.is_nan() {
+      m = x
+    }
   }
+  m
 }
 
 ///|
