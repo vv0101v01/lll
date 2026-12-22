@@ -103,6 +103,7 @@ async fn main {
     @lm.ssm5_clone(m.ssm_start),
     16,
     256,
+    surp_head=m.head1,
   )
   let (c1, c2, c3, c4) = @lm.decoder_consistency(dc, m.mu0)
   let (sm, tm) = @lm.decoder_slice_mass(dc, m.mu0)
@@ -133,6 +134,7 @@ async fn main {
     @lm.ssm5_clone(m.ssm_start),
     16,
     256,
+    surp_head=m.head1,
   )
   let th = @lm.thinker_new(dct, tcfg)
   let tr = @lm.thinker_plan(th, m.tokens[0], 24)

@@ -357,7 +357,7 @@ pub fn thinker_plan(
       }
       po = w[o]
     }
-    let surp = -@math.ln(if po > 1.0e-300 { po } else { 1.0e-300 })
+    let surp = -@math.ln(if po <= 1.0e-300 { 1.0e-300 } else { po })
     // (e) 矛盾偵測：表面視窗 ＋ 層殘差 ＋ 驚奇度
     let ws = ring_window_residual(t.ring, t.rlen)
     let lr = decoder_layer_residual(t.dc)
@@ -403,8 +403,8 @@ pub fn thinker_plan(
           alt = j
         }
       }
-      let w0o = if w0[o] > 1.0e-300 { w0[o] } else { 1.0e-300 }
-      let margin = @math.ln(if qmax > 1.0e-300 { qmax } else { 1.0e-300 }) -
+      let w0o = if w0[o] <= 1.0e-300 { 1.0e-300 } else { w0[o] }
+      let margin = @math.ln(if qmax <= 1.0e-300 { 1.0e-300 } else { qmax }) -
         @math.ln(w0o)
       if margin > cfg.tau_attr && k >= 1 && k <= len {
         // accept：截斷 k token、還原快照、強制下一步採正確 token

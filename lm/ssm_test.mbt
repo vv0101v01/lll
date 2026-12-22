@@ -215,3 +215,19 @@ test "T-lm-ssm-6 zero-copy 緩衝重用與審計：acc/zbuf 跨步同實體；BS
     assert_eq(a[h], b[h])
   }
 }
+
+///|
+test "T-lm-ssm 回歸：槽數大於狀態數時夾到 hsz（不留空槽）" {
+  // 3 狀態、要求 5 槽
+  let tt = [0.8, 0.1, 0.1, 0.1, 0.8, 0.1, 0.1, 0.1, 0.8]
+  match @lm.slot_bank_from_tt(3, 5, tt, 0.8, 0.25) {
+    Some(sb) => {
+      assert_eq(sb.k, 3)
+      assert_eq(sb.mass.length(), 3)
+      for c in 0..<sb.k {
+        assert_true(sb.inv_sz[c] > 0.0, msg="槽 \{c} 不得為空")
+      }
+    }
+    None => assert_true(false, msg="bank expected")
+  }
+}

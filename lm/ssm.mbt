@@ -68,24 +68,24 @@ pub fn surprise_gate(gc : GateCfg, sbar : Double) -> (Double, Double) {
 }
 
 ///|
-/// 非負化＋歸一（總和 ≤ 0 時退回均勻）。
+/// 非負化＋歸一（總和 ≤ 0 時退回均勻）；含 NaN 時整列 NaN。
 fn norm_mu(v : Array[Double]) -> Array[Double] {
   let n = v.length()
   let out = Array::make(n, 0.0)
   let mut z = 0.0
   for i in 0..<n {
-    let x = if v[i] > 0.0 { v[i] } else { 0.0 }
+    let x = if v[i] <= 0.0 { 0.0 } else { v[i] }
     out[i] = x
     z = z + x
   }
-  if z > 1.0e-300 {
-    for i in 0..<n {
-      out[i] = out[i] / z
-    }
-  } else {
+  if z <= 1.0e-300 {
     let u = 1.0 / n.to_double()
     for i in 0..<n {
       out[i] = u
+    }
+  } else {
+    for i in 0..<n {
+      out[i] = out[i] / z
     }
   }
   out
@@ -349,7 +349,7 @@ pub fn slot_partition_kmeans(
 ///|
 /// 由 Tᵀ（tt）建槽庫：以每狀態的過渡分佈（T 的列，H 維）做 k-means 分 K 槽，
 /// 槽間核 ＝ @ops.coarsen_kernel(T, π)（商核）；缺陷 ＝ @ops.e_coarsen。
-/// tt[j*hsz+i] = T[i][j]（v4 佈局）。
+/// tt[j*hsz+i] = T[i][j]（v4 佈局）。K 大於 hsz 時夾到 hsz（避免空槽分走質量）。
 pub fn slot_bank_from_tt(
   hsz : Int32,
   k : Int32,
@@ -367,9 +367,10 @@ pub fn slot_bank_from_tt(
       cent_flat[i * hsz + j] = tt[j * hsz + i]
     }
   }
-  let class_of = slot_partition_kmeans(cent_flat, hsz, hsz, k)
+  let kk = if k > hsz { hsz } else { k }
+  let class_of = slot_partition_kmeans(cent_flat, hsz, hsz, kk)
   let tk = @markov.mk_flat(hsz, hsz, cent_flat)
-  Some(slot_bank_new(hsz, k, class_of, tk, lam, w_slot))
+  Some(slot_bank_new(hsz, kk, class_of, tk, lam, w_slot))
 }
 
 ///|

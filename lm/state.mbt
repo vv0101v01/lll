@@ -160,44 +160,8 @@ pub fn state_reset(d : StateDyn) -> Unit {
 /// 以串聯系統 S 的稀疏 A 實現：x' = A·x + B·u；
 /// 串聯輸出 y = C·x + D·u = d2s·x₁' + w₂ρ₂·x₂_old。
 pub fn state_step(d : StateDyn, u : Array[Double]) -> Array[Double] {
-  let h = d.hsz
-  if u.length() != h {
-    abort("state_step: input dim mismatch")
-  }
-  // 打包 X = (x₁, x₂)（2H）
-  let x = zeros_v(2 * h)
-  for i in 0..<h {
-    x[i] = d.xf[i]
-    x[h + i] = d.xs[i]
-  }
-  let ax = @sheaf.bsr_matvec(d.ab, x)
-  let c1 = 1.0 - d.rho
-  let b2d1 = (1.0 - d.rho_slow) * c1
-  let out = zeros_v(h)
-  let nx1 = zeros_v(h)
-  let nx2 = zeros_v(h)
-  let mut z = 0.0
-  for i in 0..<h {
-    // 快層新狀態（s1 的輸出 y₁ = C₁x + D₁u）
-    let y1 = ax[i] + c1 * u[i]
-    // 慢層新狀態 x₂' = B₂C₁x + A₂x + B₂D₁u
-    let n2 = ax[h + i] + b2d1 * u[i]
-    // 串聯輸出 y = C·X + D·u = d2s·y₁ + w₂ρ₂·x₂_old
-    let y = d.d2s * y1 + d.w_slow * d.rho_slow * x[h + i]
-    let m = (1.0 - d.mix) * u[i] + d.mix * y
-    out[i] = m
-    z = z + m
-    nx1[i] = y1
-    nx2[i] = n2
-  }
-  if z > 0.0 {
-    for i in 0..<h {
-      out[i] = out[i] / z
-    }
-  }
-  d.xf = nx1
-  d.xs = nx2
-  out
+  // ρ_t = d.rho 時 state_step_rho 即固定 ρ 遞推（修正項 ρ_t−ρ = 0）
+  state_step_rho(d, u, d.rho)
 }
 
 ///|

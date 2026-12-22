@@ -181,3 +181,94 @@ test "T-lm-dec 回歸：n = 0 之生成回傳零均值（非 NaN）" {
   assert_eq(g, 0.0)
   assert_eq(s, 0.0)
 }
+
+///|
+/// 暖啟動的 2 狀態 Ssm5（走 5 步使快慢狀態非零）。
+fn toy_warm_ssm() -> @lm.Ssm5 {
+  let gc = @lm.gate_cfg_default()
+  let s = @lm.ssm5_new(
+    2,
+    2,
+    gc,
+    0.1,
+    0.4,
+    0.2,
+    0.3,
+    [0.7, 0.3, 0.3, 0.7],
+    2,
+    None,
+  )
+  for _ in 0..<5 {
+    let _ = @lm.ssm5_step(s, [0.0, 1.0], 4.0)
+  }
+  s
+}
+
+///|
+/// 由 head 與 μ 算驚奇度後，令 ssm 以 gate(tok) 走一步。
+fn toy_ssm_expect(
+  dc : @lm.Decoder,
+  ssm : @lm.Ssm5,
+  hd : @lm.Head,
+  mu : Array[Double],
+  tok : Int32,
+) -> Array[Double] {
+  let p = mu[0] * @markov.at(hd.likes[0], 0, tok) +
+    mu[1] * @markov.at(hd.likes[1], 0, tok)
+  @lm.ssm5_step(ssm, @lm.decoder_gate_vec(dc, tok), -@math.ln(p))
+}
+
+///|
+test "T-lm-dec 回歸：reset 回到建構時的 SSM 狀態（保留暖啟動）" {
+  let hd = toy_head()
+  let gate = @markov.mk_flat(4, 2, [0.9, 0.1, 0.8, 0.2, 0.2, 0.8, 0.1, 0.9])
+  let warm = toy_warm_ssm()
+  let ref_ssm = @lm.ssm5_clone(warm)
+  let dc = @lm.decoder_new_ssm(hd, gate, [0.5, 0.5], [1.0], 1UL, warm, 0, 0)
+  // 走兩步改變狀態，reset 須回到建構時（而非清零）
+  let _ = @lm.decoder_state_mu(dc, 0)
+  let _ = @lm.decoder_state_mu(dc, 1)
+  @lm.decoder_reset(dc)
+  let got = @lm.decoder_state_mu(dc, 2)
+  let want = toy_ssm_expect(dc, ref_ssm, hd, [0.5, 0.5], 2)
+  for h in 0..<2 {
+    assert_true((got[h] - want[h]).abs() < 1.0e-12, msg="warm state kept")
+  }
+}
+
+///|
+test "T-lm-dec 回歸：門控驚奇度用 surp_head（訓練時的教師頭）" {
+  let hd = toy_head()
+  // 教師頭：計數反向（狀態 0 偏好輸出 3）
+  let teacher = @lm.head_new(
+    [[0.5, 2.0, 5.0, 10.0], [10.0, 5.0, 2.0, 0.5]],
+    [0.4, 0.3, 0.2, 0.1],
+    @markov.mk_flat(4, 2, [1.0, 0.0, 0.8, 0.2, 0.2, 0.8, 0.0, 1.0]),
+    0.5,
+    0.01,
+  )
+  let gate = @markov.mk_flat(4, 2, [0.9, 0.1, 0.8, 0.2, 0.2, 0.8, 0.1, 0.9])
+  let mu0 = [0.9, 0.1]
+  let warm = toy_warm_ssm()
+  let ref_teacher = @lm.ssm5_clone(warm)
+  let ref_self = @lm.ssm5_clone(warm)
+  let dc = @lm.decoder_new_ssm(
+    hd,
+    gate,
+    mu0,
+    [1.0],
+    1UL,
+    warm,
+    0,
+    0,
+    surp_head=teacher,
+  )
+  let got = @lm.decoder_state_mu(dc, 0)
+  let want = toy_ssm_expect(dc, ref_teacher, teacher, mu0, 0)
+  let other = toy_ssm_expect(dc, ref_self, hd, mu0, 0)
+  for h in 0..<2 {
+    assert_true((got[h] - want[h]).abs() < 1.0e-12, msg="teacher surprisal")
+  }
+  // 測試本身須能區分兩種頭
+  assert_true((want[0] - other[0]).abs() > 1.0e-6, msg="heads distinguishable")
+}

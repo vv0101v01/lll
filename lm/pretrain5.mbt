@@ -151,317 +151,25 @@ pub fn lm5_pretrain(
     eprintln("@@P3 encode done tokens=\{nt}")
   }
   let train_n = (nt.to_double() * cfg.train_frac).to_int()
-  // 3) unigram（訓練段）
-  let freq = Array::make(vsz, 0.0)
-  for i in 0..<train_n {
-    freq[toks[i]] = freq[toks[i]] + 1.0
-  }
-  let p1 = Array::make(vsz, 0.0)
-  let mut fsum = 0.0
-  for v in 0..<vsz {
-    fsum = fsum + freq[v]
-  }
-  for v in 0..<vsz {
-    p1[v] = (freq[v] + 0.5) / (fsum + 0.5 * vsz.to_double())
-  }
-  // 4) 上下文列 = 最高頻 csz 個 token
-  let csz = if cfg.n_ctx > vsz { vsz } else { cfg.n_ctx }
-  let order = Array::makei(vsz, fn(v) { v })
-  order.sort_by(fn(a, b) {
-    if freq[a] > freq[b] {
-      -1
-    } else if freq[a] < freq[b] {
-      1
-    } else {
-      a - b
-    }
-  })
-  let ctx_idx : @hashmap.HashMap[Int32, Int32] = @hashmap.HashMap([])
-  for j in 0..<csz {
-    ctx_idx.set(order[j], j)
-  }
-  // 5) 共現 vc[v][j]（train_n 前段）
-  let vc = Array::makei(vsz, fn(_) { Array::make(csz, 0.0) })
-  for i in 0..<(train_n - 1) {
-    match ctx_idx.get(toks[i + 1]) {
-      Some(j) => vc[toks[i]][j] = vc[toks[i]][j] + 1.0
-      None => ()
-    }
-  }
-  let nv = Array::make(vsz, 0.0)
-  let nc = Array::make(csz, 0.0)
-  for v in 0..<vsz {
-    for j in 0..<csz {
-      nv[v] = nv[v] + vc[v][j]
-      nc[j] = nc[j] + vc[v][j]
-    }
-  }
-  // 6) PPMI
-  let ppmi = Array::makei(vsz, fn(_) { Array::make(csz, 0.0) })
-  for v in 0..<vsz {
-    if nv[v] > 0.0 {
-      for j in 0..<csz {
-        if vc[v][j] > 0.0 {
-          let den = if nv[v] * nc[j] > 1.0e-12 {
-            nv[v] * nc[j]
-          } else {
-            1.0e-12
-          }
-          let x = @math.ln(vc[v][j] * train_n.to_double() / den)
-          if x > 0.0 {
-            ppmi[v][j] = x
-          }
-        }
-      }
-    }
-  }
-  // 7) 決定性投影 → 嵌入
-  let d = cfg.d
-  let scl = 1.0 / d.to_double().sqrt()
-  let proj_rng = rng_new(12345UL)
-  let om = Array::makei(csz, fn(_) { Array::make(d, 0.0) })
-  for j in 0..<csz {
-    for k in 0..<d {
-      om[j][k] = (2.0 * rng_u01(proj_rng) - 1.0) * scl
-    }
-  }
-  let raw = Array::makei(vsz, fn(_) { Array::make(d, 0.0) })
-  for v in 0..<vsz {
-    for j in 0..<csz {
-      let p = ppmi[v][j]
-      if p > 0.0 {
-        for k in 0..<d {
-          raw[v][k] = raw[v][k] + p * om[j][k]
-        }
-      }
-    }
-  }
-  let emb = embed_new(arena, vsz, d)
-  for v in 0..<vsz {
-    let mut n2 = 0.0
-    for k in 0..<d {
-      n2 = n2 + raw[v][k] * raw[v][k]
-    }
-    let nn = n2.sqrt()
-    if nn > 1.0e-9 {
-      for k in 0..<d {
-        embed_set(emb, v, k, raw[v][k] / nn)
-      }
-    }
-  }
-  // 8) k-means（H 狀態；最遠點初始化）
-  let hsz = cfg.n_states
-  let cent = Array::makei(hsz, fn(_) { Array::make(d, 0.0) })
-  let row_ok = Array::make(vsz, false)
-  for v in 0..<vsz {
-    let mut n2 = 0.0
-    for k in 0..<d {
-      let x = embed_get(emb, v, k)
-      n2 = n2 + x * x
-    }
-    row_ok[v] = n2 > 1.0e-18
-  }
-  let mut first = -1
-  for t in 0..<vsz {
-    if first < 0 && row_ok[order[t]] {
-      first = order[t]
-    }
-  }
-  if first >= 0 {
-    for k in 0..<d {
-      cent[0][k] = embed_get(emb, first, k)
-    }
-  }
-  let bestsim = Array::make(vsz, -1.0e300)
-  for v in 0..<vsz {
-    let mut ip = 0.0
-    for k in 0..<d {
-      ip = ip + embed_get(emb, v, k) * cent[0][k]
-    }
-    bestsim[v] = ip
-  }
-  for h in 1..<hsz {
-    let mut bestv = -1
-    let mut bests = -1.0e300
-    for v in 0..<vsz {
-      if row_ok[v] {
-        let score = (1.0 - bestsim[v]) * (freq[v] + 1.0).sqrt()
-        if score > bests {
-          bests = score
-          bestv = v
-        }
-      }
-    }
-    if bestv >= 0 {
-      for k in 0..<d {
-        cent[h][k] = embed_get(emb, bestv, k)
-      }
-      for v in 0..<vsz {
-        let mut ip = 0.0
-        for k in 0..<d {
-          ip = ip + embed_get(emb, v, k) * cent[h][k]
-        }
-        if ip > bestsim[v] {
-          bestsim[v] = ip
-        }
-      }
-    }
-  }
-  let assign = Array::make(vsz, 0)
-  for _it in 0..<10 {
-    for v in 0..<vsz {
-      let mut bi = 0
-      let mut bs = -1.0e300
-      for h in 0..<hsz {
-        let mut ip = 0.0
-        for k in 0..<d {
-          ip = ip + embed_get(emb, v, k) * cent[h][k]
-        }
-        let jit = ((v * 131 + h * 17) % 997).to_double() * 1.0e-9
-        let s = ip + jit
-        if s > bs {
-          bs = s
-          bi = h
-        }
-      }
-      assign[v] = bi
-    }
-    for h in 0..<hsz {
-      let acc = Array::make(d, 0.0)
-      let mut cnt_h = 0
-      for v in 0..<vsz {
-        if assign[v] == h {
-          cnt_h = cnt_h + 1
-          for k in 0..<d {
-            acc[k] = acc[k] + embed_get(emb, v, k)
-          }
-        }
-      }
-      if cnt_h > 0 {
-        let mut n2 = 0.0
-        for k in 0..<d {
-          n2 = n2 + acc[k] * acc[k]
-        }
-        let nn = n2.sqrt()
-        if nn > 1.0e-9 {
-          for k in 0..<d {
-            cent[h][k] = acc[k] / nn
-          }
-        }
-      }
-    }
-  }
-  // 9) 軟門控 gate
-  let gate_rows = Array::make(vsz * hsz, 0.0)
-  for v in 0..<vsz {
-    let lg = Array::make(hsz, 0.0)
-    let mut mx = -1.0e300
-    for h in 0..<hsz {
-      let mut ip = 0.0
-      for k in 0..<d {
-        ip = ip + embed_get(emb, v, k) * cent[h][k]
-      }
-      let l = ip / cfg.tau
-      lg[h] = l
-      if l > mx {
-        mx = l
-      }
-    }
-    let mut z = 0.0
-    for h in 0..<hsz {
-      let e = @math.exp(lg[h] - mx)
-      gate_rows[v * hsz + h] = e
-      z = z + e
-    }
-    if z > 0.0 {
-      for h in 0..<hsz {
-        gate_rows[v * hsz + h] = gate_rows[v * hsz + h] / z
-      }
-    }
-  }
-  let gate = @markov.mk_flat(vsz, hsz, gate_rows)
-  // 10) 過渡核 T（v4 配方：leaky xf 支撐累積）
-  let tsup = cfg.t_sup
-  let tsup_sel : Array[Array[Int32]] = Array::makei(vsz, fn(o) {
-    let sel : Array[Int32] = []
-    for h in 0..<hsz {
-      if @markov.at(gate, o, h) > tsup {
-        sel.push(h)
-      }
-    }
-    sel
-  })
-  let tf = Array::make(hsz * hsz, 0.0)
-  let xf = Array::make(hsz, 0.0)
-  for i in 0..<(train_n - 1) {
-    let u = gate_vec(gate, toks[i], hsz)
-    for h in 0..<hsz {
-      xf[h] = cfg.rho * xf[h] + (1.0 - cfg.rho) * u[h]
-    }
-    let sx : Array[Int32] = []
-    for h in 0..<hsz {
-      if xf[h] > tsup {
-        sx.push(h)
-      }
-    }
-    if sx.length() > 0 {
-      let sel = tsup_sel[toks[i + 1]]
-      if sel.length() > 0 {
-        for a in 0..<sx.length() {
-          let ia = sx[a]
-          let xa = xf[ia]
-          for b in 0..<sel.length() {
-            tf[ia * hsz + sel[b]] = tf[ia * hsz + sel[b]] +
-              xa * gate_rows[toks[i + 1] * hsz + sel[b]]
-          }
-        }
-      }
-    }
-  }
-  let tt = Array::make(hsz * hsz, 0.0)
-  let tmp = Array::make(hsz, 0.0)
-  for i in 0..<hsz {
-    let mut rs = 0.0
-    for j in 0..<hsz {
-      rs = rs + tf[i * hsz + j]
-    }
-    let mut rs2 = 0.0
-    for j in 0..<hsz {
-      let v = if rs > 0.0 { tf[i * hsz + j] / rs } else { 0.0 }
-      tmp[j] = if v > cfg.t_thresh { v } else { 0.0 }
-      rs2 = rs2 + tmp[j]
-    }
-    for j in 0..<hsz {
-      tt[j * hsz + i] = if rs2 > 0.0 { tmp[j] / rs2 } else { 0.0 }
-    }
-  }
+  // 3–10) unigram、嵌入、狀態、門控、過渡核（與 lm_pretrain 共用）
+  let base = pretrain_base(
+    toks,
+    train_n,
+    vsz,
+    n_ctx=cfg.n_ctx,
+    d=cfg.d,
+    n_states=cfg.n_states,
+    tau=cfg.tau,
+    rho=cfg.rho,
+    t_sup=cfg.t_sup,
+    t_thresh=cfg.t_thresh,
+    arena~,
+  )
+  let { p1, emb, hsz, gate, tt, .. } = base
   if big {
     eprintln("@@P4 tt done")
   }
-  // 11) 教師（v4 StateDyn）：cnt1 → head1
-  let sdyn = state_dyn_new(
-    hsz,
-    cfg.rho,
-    cfg.rho_slow,
-    cfg.w_slow,
-    cfg.mix,
-    cfg.gamma,
-    tt,
-    cfg.bs_hint,
-  )
-  let (t_blocks, _tv, t_saves) = state_bsr_audit(sdyn)
-  let cnt1 = Array::makei(hsz, fn(_) { Array::make(vsz, 0.0) })
-  for i in 0..<(train_n - 1) {
-    let u = gate_vec(gate, toks[i], hsz)
-    let mu = state_step(sdyn, u)
-    let ov = toks[i + 1]
-    for h in 0..<hsz {
-      let mh = mu[h]
-      if mh > 0.0 {
-        cnt1[h][ov] = cnt1[h][ov] + mh
-      }
-    }
-  }
+  // 11) 教師（v4 StateDyn）→ head1
   let h2cfg = Head2Cfg::{
     topk: cfg.topk,
     ridge_frac: cfg.ridge_frac,
@@ -471,7 +179,20 @@ pub fn lm5_pretrain(
     cal_lr: cfg.cal_lr,
     cal_damp: cfg.cal_damp,
   }
-  let head1 = head_new2(cnt1, p1, emb.tab, cfg.alpha, h2cfg)
+  let (sdyn, t_blocks, t_saves, head1) = pretrain_teacher(
+    base,
+    toks,
+    train_n,
+    vsz,
+    rho=cfg.rho,
+    rho_slow=cfg.rho_slow,
+    w_slow=cfg.w_slow,
+    mix=cfg.mix,
+    gamma=cfg.gamma,
+    bs_hint=cfg.bs_hint,
+    alpha=cfg.alpha,
+    h2cfg~,
+  )
   if big {
     eprintln("@@P5 head1 done")
   }
@@ -517,7 +238,7 @@ pub fn lm5_pretrain(
     for h in 0..<hsz {
       pm = pm + prev_mu[h] * @markov.at(head1.likes[h], 0, o)
     }
-    let pmc = if pm > 1.0e-300 { pm } else { 1.0e-300 }
+    let pmc = if pm <= 1.0e-300 { 1.0e-300 } else { pm }
     one1[0] = if pmc > 1.0 { 1.0 } else { pmc }
     let surp = @fep.e_surprise(@markov.mk_flat(1, 1, one1), 0)
     let u = gate_vec(gate, o, hsz)
@@ -541,7 +262,7 @@ pub fn lm5_pretrain(
     for h in 0..<hsz {
       pm = pm + prev_mu[h] * @markov.at(head1.likes[h], 0, o)
     }
-    let pmc = if pm > 1.0e-300 { pm } else { 1.0e-300 }
+    let pmc = if pm <= 1.0e-300 { 1.0e-300 } else { pm }
     one1[0] = if pmc > 1.0 { 1.0 } else { pmc }
     let surp = @fep.e_surprise(@markov.mk_flat(1, 1, one1), 0)
     let u = gate_vec(gate, o, hsz)
@@ -579,7 +300,10 @@ pub fn lm5_pretrain(
     t_blocks,
     t_saves,
     slot_defect,
-    slot_k: cfg.n_slots,
+    slot_k: match bank {
+      Some(sb) => sb.k
+      None => cfg.n_slots
+    },
     n_layers: cfg.n_layers,
     sdyn,
     ssm_start,
@@ -610,7 +334,7 @@ pub fn lm5_val_states(
     for h in 0..<hsz {
       pm = pm + prev_mu[h] * @markov.at(m.head1.likes[h], 0, o)
     }
-    let pmc = if pm > 1.0e-300 { pm } else { 1.0e-300 }
+    let pmc = if pm <= 1.0e-300 { 1.0e-300 } else { pm }
     one1[0] = if pmc > 1.0 { 1.0 } else { pmc }
     let surp = @fep.e_surprise(@markov.mk_flat(1, 1, one1), 0)
     let u = gate_vec(m.gate, o, hsz)
@@ -643,7 +367,7 @@ pub fn lm5_val_nll(
     while i + 1 < nt {
       let o = m.tokens[i + 1]
       let p = m.p1[o]
-      tot = tot - @math.ln(if p > 1.0e-300 { p } else { 1.0e-300 })
+      tot = tot - @math.ln(if p <= 1.0e-300 { 1.0e-300 } else { p })
       n = n + 1
       i = i + 1
     }
@@ -678,7 +402,7 @@ pub fn lm5_val_nll(
         }
       }
     }
-    tot = tot - @math.ln(if p > 1.0e-300 { p } else { 1.0e-300 })
+    tot = tot - @math.ln(if p <= 1.0e-300 { 1.0e-300 } else { p })
   }
   (tot / n.to_double(), n)
 }

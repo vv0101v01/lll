@@ -8,8 +8,8 @@
 ///   p_h(o) = softmax_o( (W_h + ΔW_h)·e_o + ln p1[o] )      （投影似然）
 ///   上下文序列（自監督）：ctx_i → 目標 ctx_{i+1}；
 ///   每步對質量最大 n_cal 個狀態 h：
-///     g_h  = (1/mass_h)·Σ_i μ_i[h]·Eᵀ(p_{h,i} − onehot(ctx_{i+1}))
-///     p̄_h  = (1/mass_h)·Σ_i μ_i[h]·p_{h,i}
+///     g_h  = (1/mass_h)·Σ_i μ_i[h]·Eᵀ(p_h − onehot(ctx_{i+1}))
+///     p̄_h  = (1/mass_h)·Σ_i μ_i[h]·p_h = p_h（投影分佈只依狀態 h）
 ///     F_h  = Eᵀ diag(p̄_h|top-Kf) E − (Eᵀp̄_h)(Eᵀp̄_h)ᵀ + damp·I
 ///     F_h 打包上三角（@fep.sypack_pack）→ CG（@fep.e_sypack）解 F_h Δ = g_h
 ///     ΔW_h ← ΔW_h − lr·Δ
@@ -102,7 +102,8 @@ pub fn online_row_prob(ol : OnlineNg, hd : Head, h : Int32) -> Array[Double] {
     p[o] = e
     s = s + e
   }
-  if s > 0.0 {
+  if !(s <= 0.0) {
+    // NaN logit → 整列 NaN（不得回傳部分未歸一的值）
     for o in 0..<vs {
       p[o] = p[o] / s
     }
@@ -128,6 +129,8 @@ pub fn online_nll(
   targets : Array[Int32],
 ) -> Double {
   let hs = ol.hsz
+  // p_h 與 i 無關：每個用到的狀態只算一次
+  let rows : Array[Array[Double]?] = Array::make(hs, None)
   let mut tot = 0.0
   for i in 0..<n {
     let o = targets[i]
@@ -135,11 +138,18 @@ pub fn online_nll(
     for h in 0..<hs {
       let mh = mu_seq[i * hs + h]
       if mh > 0.0 {
-        let row = online_row_prob(ol, hd, h)
+        let row = match rows[h] {
+          Some(row) => row
+          None => {
+            let row = online_row_prob(ol, hd, h)
+            rows[h] = Some(row)
+            row
+          }
+        }
         p = p + mh * row[o]
       }
     }
-    tot = tot - @math.ln(if p > 1.0e-300 { p } else { 1.0e-300 })
+    tot = tot - @math.ln(if p <= 1.0e-300 { 1.0e-300 } else { p })
   }
   tot / n.to_double()
 }
@@ -184,22 +194,9 @@ pub fn online_adapt(
       if mass[h] <= 1.0e-12 {
         continue
       }
-      // 累積梯度 g 與混合預測 p̄
+      // 累積梯度 g；p_h 與位置 i 無關，故 p̄_h = Σ_i μ_i[h]·p_h / mass_h = p_h
       let g = Array::make(d, 0.0)
-      let pbar = Array::make(vs, 0.0)
-      let p = online_row_prob(ol, hd, h)
-      for i in 0..<n {
-        let w = mu_seq[i * hs + h]
-        if w <= 0.0 {
-          continue
-        }
-        for o in 0..<vs {
-          pbar[o] = pbar[o] + w * p[o]
-        }
-      }
-      for o in 0..<vs {
-        pbar[o] = pbar[o] / mass[h]
-      }
+      let pbar = online_row_prob(ol, hd, h)
       // 梯度 g = (1/mass_h) Σ_i w_i Eᵀ(p − onehot(t_i))
       //        = Eᵀ(p̄_h − (1/mass_h) Σ_i w_i onehot(t_i))
       let tbar = Array::make(vs, 0.0)

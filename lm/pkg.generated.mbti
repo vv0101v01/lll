@@ -57,7 +57,7 @@ pub fn decoder_new(Head, @markov.Kernel, Array[Double], Array[Double], UInt64) -
 
 pub fn decoder_new_dyn(Head, @markov.Kernel, Array[Double], Array[Double], UInt64, StateDyn, Int32, Int32) -> Decoder
 
-pub fn decoder_new_ssm(Head, @markov.Kernel, Array[Double], Array[Double], UInt64, Ssm5, Int32, Int32) -> Decoder
+pub fn decoder_new_ssm(Head, @markov.Kernel, Array[Double], Array[Double], UInt64, Ssm5, Int32, Int32, surp_head? : Head) -> Decoder
 
 pub fn decoder_reset(Decoder) -> Unit
 
@@ -296,6 +296,8 @@ pub(all) struct Decoder {
   k_tokens : Int32
   mut ssm : Ssm5?
   mut mu_cur : Array[Double]
+  surp_hd : Head
+  ssm0 : Ssm5?
 }
 
 pub(all) struct Embed {

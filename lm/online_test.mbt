@@ -94,3 +94,14 @@ test "T-lm-online-4 上下文編碼：反覆適應 A→B 後 p_online(1|μ) 上�
   let p_reset = @lm.online_likes(ol, hd, 0)[1]
   assert_true((p_reset - p_before).abs() < 1.0e-12, msg="reset = static")
 }
+
+///|
+test "T-lm-online 回歸：logit 含 NaN 時投影分佈整列為 NaN（不得部分未歸一）" {
+  let e2 = [[1.0, 0.0], [0.0 / 0.0, 0.0], [0.2, 0.8], [0.0, 1.0]]
+  let hd = toy_head()
+  let ol = @lm.online_new(2, 2, 4, e2, 4, 0.5, 0.05, 8, 2)
+  let p = @lm.online_row_prob(ol, hd, 0)
+  for x in p {
+    assert_true(x.is_nan(), msg="row must be NaN")
+  }
+}

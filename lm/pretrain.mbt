@@ -118,28 +118,34 @@ fn gate_vec(gate : @markov.Kernel, tok : Int32, hsz : Int32) -> Array[Double] {
 }
 
 ///|
-/// 訓練主流程（Arena 由呼叫端提供，嵌入表配在池頂）。
-pub fn lm_pretrain(
-  corpus : String,
-  cfg : LmConfig,
-  arena : @markov.Arena,
-) -> LmModel {
-  // 1) 正規化 + 預分詞（特殊 token 整體 piece）
-  let (norm, _st) = normalizeText(corpus)
-  let pieces = preTokenize(norm)
-  // 2) BPE 訓練（2048 merges；特殊 token 佔獨立 id，不可切分）
-  let bpe = bpe_train(pieces, cfg.n_merges)
-  let vsz = bpe_vocab(bpe) + 1
-  // 3) 編碼整份語料
-  let toks : Array[Int32] = []
-  for p in pieces {
-    for id in bpe_encode_piece(bpe, p) {
-      toks.push(id)
-    }
-  }
-  let nt = toks.length()
-  let train_n = (nt.to_double() * cfg.train_frac).to_int()
-  // 4) unigram（訓練段）
+/// lm_pretrain／lm5_pretrain 共用前段之結果。
+priv struct PretrainBase {
+  freq : Array[Double] // 訓練段詞頻
+  fsum : Double
+  p1 : Array[Double] // 平滑 unigram
+  emb : Embed // Arena 上的 vsz×d 嵌入
+  hsz : Int32
+  gate : @markov.Kernel // vsz×hsz 軟門控
+  tt : Array[Double] // Tᵀ（hsz×hsz）
+}
+
+///|
+/// 兩輪預訓練的共同前段：unigram → PPMI 投影嵌入（配在 Arena）→ k-means
+/// 狀態 → 軟門控 → 過渡核 Tᵀ。
+fn pretrain_base(
+  toks : Array[Int32],
+  train_n : Int32,
+  vsz : Int32,
+  n_ctx~ : Int32,
+  d~ : Int32,
+  n_states~ : Int32,
+  tau~ : Double,
+  rho~ : Double,
+  t_sup~ : Double,
+  t_thresh~ : Double,
+  arena~ : @markov.Arena,
+) -> PretrainBase {
+  // 1) unigram（訓練段）
   let freq = Array::make(vsz, 0.0)
   for i in 0..<train_n {
     freq[toks[i]] = freq[toks[i]] + 1.0
@@ -152,8 +158,8 @@ pub fn lm_pretrain(
   for v in 0..<vsz {
     p1[v] = (freq[v] + 0.5) / (fsum + 0.5 * vsz.to_double())
   }
-  // 5) 上下文列 = 最高頻 csz 個 token（平手以 id 小者優先）
-  let csz = if cfg.n_ctx > vsz { vsz } else { cfg.n_ctx }
+  // 2) 上下文列 = 最高頻 csz 個 token（平手以 id 小者優先）
+  let csz = if n_ctx > vsz { vsz } else { n_ctx }
   let order = Array::makei(vsz, fn(v) { v })
   order.sort_by(fn(a, b) {
     if freq[a] > freq[b] {
@@ -168,7 +174,7 @@ pub fn lm_pretrain(
   for j in 0..<csz {
     ctx_idx.set(order[j], j)
   }
-  // 6) 共現計數 vc[v][j] = #(v 之後接 topc[j])
+  // 3) 共現計數 vc[v][j] = #(v 之後接 topc[j])
   let vc = Array::makei(vsz, fn(_) { Array::make(csz, 0.0) })
   for i in 0..<(train_n - 1) {
     match ctx_idx.get(toks[i + 1]) {
@@ -184,7 +190,7 @@ pub fn lm_pretrain(
       nc[j] = nc[j] + vc[v][j]
     }
   }
-  // 7) PPMI（右向：tok_i → tok_{i+1}；稀疏）
+  // 4) PPMI（右向：tok_i → tok_{i+1}；稀疏）
   let ppmi = Array::makei(vsz, fn(_) { Array::make(csz, 0.0) })
   for v in 0..<vsz {
     if nv[v] > 0.0 {
@@ -203,8 +209,7 @@ pub fn lm_pretrain(
       }
     }
   }
-  // 8) 決定性隨機投影 Om（csz×d；LCG，均勻 [−1,1]/√d）
-  let d = cfg.d
+  // 5) 決定性隨機投影 Om（csz×d；LCG，均勻 [−1,1]/√d）
   let scl = 1.0 / d.to_double().sqrt()
   let proj_rng = rng_new(12345UL)
   let om = Array::makei(csz, fn(_) { Array::make(d, 0.0) })
@@ -238,9 +243,9 @@ pub fn lm_pretrain(
       }
     }
   }
-  // 9) k-means（hsz 狀態；決定性初始：最高頻非零嵌入 token + 最遠點加權；
+  // 6) k-means（hsz 狀態；決定性初始：最高頻非零嵌入 token + 最遠點加權；
   //    確定性 jitter 平手破除（(v·131+h·17)%997·1e-9）；空叢集保留不前進）
-  let hsz = cfg.n_states
+  let hsz = n_states
   let cent = Array::makei(hsz, fn(_) { Array::make(d, 0.0) })
   let row_ok = Array::make(vsz, false)
   for v in 0..<vsz {
@@ -345,7 +350,7 @@ pub fn lm_pretrain(
       }
     }
   }
-  // 10) 軟門控 gate[v][h] = softmax_h(cos(e_v, c_h)/τ)
+  // 7) 軟門控 gate[v][h] = softmax_h(cos(e_v, c_h)/τ)
   let gate_rows = Array::make(vsz * hsz, 0.0)
   for v in 0..<vsz {
     let lg = Array::make(hsz, 0.0)
@@ -355,7 +360,7 @@ pub fn lm_pretrain(
       for k in 0..<d {
         ip = ip + embed_get(emb, v, k) * cent[h][k]
       }
-      let l = ip / cfg.tau
+      let l = ip / tau
       lg[h] = l
       if l > mx {
         mx = l
@@ -374,9 +379,9 @@ pub fn lm_pretrain(
     }
   }
   let gate = @markov.mk_flat(vsz, hsz, gate_rows)
-  // 11) 過渡核 T（訓練段；以 leaky 快狀態 x 的支撐累積）：
+  // 8) 過渡核 T（訓練段；以 leaky 快狀態 x 的支撐累積）：
   //     T[i][j] = Σ_t x_t[i]·u_{t+1}[j]（i ∈ supp(x_t)、j ∈ supp(u_{t+1})）
-  let tsup = cfg.t_sup
+  let tsup = t_sup
   let tsup_sel : Array[Array[Int32]] = Array::makei(vsz, fn(o) {
     let sel : Array[Int32] = []
     for h in 0..<hsz {
@@ -391,7 +396,7 @@ pub fn lm_pretrain(
   for i in 0..<(train_n - 1) {
     let u = gate_vec(gate, toks[i], hsz)
     for h in 0..<hsz {
-      xf[h] = cfg.rho * xf[h] + (1.0 - cfg.rho) * u[h]
+      xf[h] = rho * xf[h] + (1.0 - rho) * u[h]
     }
     let sx : Array[Int32] = []
     for h in 0..<hsz {
@@ -426,26 +431,38 @@ pub fn lm_pretrain(
     let mut rs2 = 0.0
     for j in 0..<hsz {
       let v = if rs > 0.0 { tf[i * hsz + j] / rs } else { 0.0 }
-      tmp[j] = if v > cfg.t_thresh { v } else { 0.0 }
+      tmp[j] = if v > t_thresh { v } else { 0.0 }
       rs2 = rs2 + tmp[j]
     }
     for j in 0..<hsz {
       tt[j * hsz + i] = if rs2 > 0.0 { tmp[j] / rs2 } else { 0.0 }
     }
   }
-  // 12) 多詞上下文狀態動力學：StateDyn（OpenSys 串聯＋BSR）
-  let sdyn = state_dyn_new(
-    hsz,
-    cfg.rho,
-    cfg.rho_slow,
-    cfg.w_slow,
-    cfg.mix,
-    cfg.gamma,
-    tt,
-    cfg.bs_hint,
-  )
+  PretrainBase::{ freq, fsum, p1, emb, hsz, gate, tt, }
+}
+
+///|
+/// 教師頭：StateDyn（OpenSys 串聯＋BSR）沿訓練段的軟計數 → Head
+/// （lm_pretrain 的 head；lm5_pretrain 的 head1）。
+/// 回傳 (StateDyn, t_blocks, t_saves, head)。
+fn pretrain_teacher(
+  base : PretrainBase,
+  toks : Array[Int32],
+  train_n : Int32,
+  vsz : Int32,
+  rho~ : Double,
+  rho_slow~ : Double,
+  w_slow~ : Double,
+  mix~ : Double,
+  gamma~ : Double,
+  bs_hint~ : Int32,
+  alpha~ : Double,
+  h2cfg~ : Head2Cfg,
+) -> (StateDyn, Int32, Bool, Head) {
+  let { hsz, gate, tt, .. } = base
+  let sdyn = state_dyn_new(hsz, rho, rho_slow, w_slow, mix, gamma, tt, bs_hint)
   let (t_blocks, _t_vals, t_saves) = state_bsr_audit(sdyn)
-  // 13) 狀態序列（訓練段全程；驗證段由訓練末狀態續跑）
+  // 狀態序列（訓練段全程；驗證段由訓練末狀態續跑）
   let cnt = Array::makei(hsz, fn(_) { Array::make(vsz, 0.0) })
   for i in 0..<(train_n - 1) {
     let u = gate_vec(gate, toks[i], hsz)
@@ -458,6 +475,72 @@ pub fn lm_pretrain(
       }
     }
   }
+  // 計數似然與投影頭（截斷嶺迴歸 + NG 校準）
+  let head = head_new2(cnt, base.p1, base.emb.tab, alpha, h2cfg)
+  (sdyn, t_blocks, t_saves, head)
+}
+
+///|
+/// 訓練主流程（Arena 由呼叫端提供，嵌入表配在池頂）。
+pub fn lm_pretrain(
+  corpus : String,
+  cfg : LmConfig,
+  arena : @markov.Arena,
+) -> LmModel {
+  // 1) 正規化 + 預分詞（特殊 token 整體 piece）
+  let (norm, _st) = normalizeText(corpus)
+  let pieces = preTokenize(norm)
+  // 2) BPE 訓練（2048 merges；特殊 token 佔獨立 id，不可切分）
+  let bpe = bpe_train(pieces, cfg.n_merges)
+  let vsz = bpe_vocab(bpe) + 1
+  // 3) 編碼整份語料
+  let toks : Array[Int32] = []
+  for p in pieces {
+    for id in bpe_encode_piece(bpe, p) {
+      toks.push(id)
+    }
+  }
+  let nt = toks.length()
+  let train_n = (nt.to_double() * cfg.train_frac).to_int()
+  // 4–11) unigram、嵌入、狀態、門控、過渡核
+  let base = pretrain_base(
+    toks,
+    train_n,
+    vsz,
+    n_ctx=cfg.n_ctx,
+    d=cfg.d,
+    n_states=cfg.n_states,
+    tau=cfg.tau,
+    rho=cfg.rho,
+    t_sup=cfg.t_sup,
+    t_thresh=cfg.t_thresh,
+    arena~,
+  )
+  let { freq, fsum, p1, emb, hsz, gate, tt, } = base
+  // 12–13) 多詞上下文狀態動力學與投影頭
+  let h2cfg = Head2Cfg::{
+    topk: cfg.topk,
+    ridge_frac: cfg.ridge_frac,
+    n_cal: cfg.n_cal,
+    cal_iters: cfg.cal_iters,
+    cal_kf: cfg.cal_kf,
+    cal_lr: cfg.cal_lr,
+    cal_damp: cfg.cal_damp,
+  }
+  let (sdyn, t_blocks, t_saves, head) = pretrain_teacher(
+    base,
+    toks,
+    train_n,
+    vsz,
+    rho=cfg.rho,
+    rho_slow=cfg.rho_slow,
+    w_slow=cfg.w_slow,
+    mix=cfg.mix,
+    gamma=cfg.gamma,
+    bs_hint=cfg.bs_hint,
+    alpha=cfg.alpha,
+    h2cfg~,
+  )
   // mu0 = 訓練段平均狀態分佈（供解碼器初態/相容）
   let mu0 = Array::make(hsz, 0.0)
   let mut mz = 0.0
@@ -471,17 +554,6 @@ pub fn lm_pretrain(
   for h in 0..<hsz {
     mu0[h] = mu0[h] / mz
   }
-  // 14) 計數似然與投影頭（截斷嶺迴歸 + NG 校準）
-  let h2cfg = Head2Cfg::{
-    topk: cfg.topk,
-    ridge_frac: cfg.ridge_frac,
-    n_cal: cfg.n_cal,
-    cal_iters: cfg.cal_iters,
-    cal_kf: cfg.cal_kf,
-    cal_lr: cfg.cal_lr,
-    cal_damp: cfg.cal_damp,
-  }
-  let head = head_new2(cnt, p1, emb.tab, cfg.alpha, h2cfg)
   LmModel::{
     bpe,
     tokens: toks,
@@ -562,7 +634,7 @@ pub fn lm_val_nll(m : LmModel, mode : Int32, stride : Int32) -> (Double, Int32) 
         }
       }
     }
-    tot = tot - @math.ln(if p > 1.0e-300 { p } else { 1.0e-300 })
+    tot = tot - @math.ln(if p <= 1.0e-300 { 1.0e-300 } else { p })
   }
   (tot / n.to_double(), n)
 }

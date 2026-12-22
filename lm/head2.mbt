@@ -157,7 +157,7 @@ pub fn head_new2(
   // log p1
   let log_p1 = Array::make(vsz, 0.0)
   for o in 0..<vsz {
-    let po = if p1[o] > 1.0e-300 { p1[o] } else { 1.0e-300 }
+    let po = if p1[o] <= 1.0e-300 { 1.0e-300 } else { p1[o] }
     log_p1[o] = @math.ln(po)
   }
   // 計數似然 (H×V)
@@ -207,7 +207,7 @@ pub fn head_new2(
       let wt = wv[o]
       if wt > 0.0 {
         let lk = likes_d[h][o]
-        let r = @math.ln(if lk > 1.0e-300 { lk } else { 1.0e-300 }) - log_p1[o]
+        let r = @math.ln(if lk <= 1.0e-300 { 1.0e-300 } else { lk }) - log_p1[o]
         let eo = e2[o]
         for a in 0..<d {
           let ea = eo[a]

@@ -31,6 +31,7 @@
 ///   T-lm-dec-6 sheaf 視窗：週期序列殘差 1.0／0.5；懲罰降低重複率。
 ///   T-lm-dec-7 leaky 狀態：連續兩 token 的 μ 不同（記憶存在），
 ///               且 state_reset 後重現初態（決定性）。
+///   SSM 路徑：reset 回到建構時的 SSM 狀態；門控驚奇度用 surp_head。
 /// ================================================================
 
 ///|
@@ -51,6 +52,8 @@ pub(all) struct Decoder {
   k_tokens : Int32 // active-set 結果數（0 = 全量）
   mut ssm : Ssm5? // 第五輪：驚奇度門控 SSM（Some 時取代 stdyn 遞推）
   mut mu_cur : Array[Double] // 當前狀態分佈（供驚奇度評估）
+  surp_hd : Head // SSM 門控驚奇度所用的頭（須與訓練時一致；預設 = hd）
+  ssm0 : Ssm5? // 建構時的 SSM 狀態副本（decoder_reset 還原用）
 }
 
 ///|
@@ -119,7 +122,7 @@ pub fn decoder_new_dyn(
       for o in 0..<vs {
         let p = @markov.at(hd.likes[h], 0, o)
         let q = @math.exp(
-          @math.ln(if p > 1.0e-300 { p } else { 1.0e-300 }) / tau,
+          @math.ln(if p <= 1.0e-300 { 1.0e-300 } else { p }) / tau,
         )
         buf[h * vs + o] = q
         z = z + q
@@ -148,6 +151,8 @@ pub fn decoder_new_dyn(
     k_tokens,
     ssm: None,
     mu_cur: Array::makei(hs, fn(i) { mu0[i] }),
+    surp_hd: hd,
+    ssm0: None,
   }
 }
 
@@ -172,7 +177,7 @@ pub fn decoder_gate_vec(dc : Decoder, tok : Int32) -> Array[Double] {
 ///|
 /// 狀態遞推一步：u = gate(tok) → μ（leaky＋級聯＋過渡回饋）。
 /// 第五輪：若 dc.ssm 存在，改以驚奇度門控 SSM（多層堆疊＋槽庫）遞推；
-/// 驚奇度 surp = −ln Σ_h μ_cur[h]·likes[h][tok]（@fep.e_surprise 同式）。
+/// 驚奇度 surp = −ln Σ_h μ_cur[h]·surp_hd.likes[h][tok]（@fep.e_surprise 同式）。
 pub fn decoder_state_mu(dc : Decoder, tok : Int32) -> Array[Double] {
   let u = decoder_gate_vec(dc, tok)
   match dc.ssm {
@@ -182,10 +187,10 @@ pub fn decoder_state_mu(dc : Decoder, tok : Int32) -> Array[Double] {
       for h in 0..<hs {
         let mh = dc.mu_cur[h]
         if mh > 0.0 {
-          p = p + mh * @markov.at(dc.hd.likes[h], 0, tok)
+          p = p + mh * @markov.at(dc.surp_hd.likes[h], 0, tok)
         }
       }
-      let surp = -@math.ln(if p > 1.0e-300 { p } else { 1.0e-300 })
+      let surp = -@math.ln(if p <= 1.0e-300 { 1.0e-300 } else { p })
       let mu = ssm5_step(s, u, surp)
       dc.mu_cur = Array::makei(hs, fn(i) { mu[i] })
       mu
@@ -200,6 +205,9 @@ pub fn decoder_state_mu(dc : Decoder, tok : Int32) -> Array[Double] {
 
 ///|
 /// 以驚奇度門控 SSM 建解碼器（第五輪）：取代固定 leaky 的 stdyn 遞推。
+/// ssm 的現有狀態即初態（可為訓練段末的暖啟動）；decoder_reset 回到此狀態。
+/// surp_head 為門控驚奇度所用的頭：SSM 以哪個頭的驚奇度訓練，就該傳哪個
+/// （lm5_pretrain 用 head1）。
 pub fn decoder_new_ssm(
   hd : Head,
   gate : @markov.Kernel,
@@ -209,11 +217,14 @@ pub fn decoder_new_ssm(
   ssm : Ssm5,
   k_active : Int32,
   k_tokens : Int32,
+  surp_head~ : Head = hd,
 ) -> Decoder {
+  if surp_head.hsz != hd.hsz || surp_head.vocab != hd.vocab {
+    abort("decoder_new_ssm: surp_head shape mismatch")
+  }
   let sd = state_dyn_plain(hd.hsz, 0.1, 0.1)
   let dc = decoder_new_dyn(hd, gate, mu0, temps, seed, sd, k_active, k_tokens)
-  dc.ssm = Some(ssm)
-  dc
+  { ..dc, ssm: Some(ssm), surp_hd: surp_head, ssm0: Some(ssm5_clone(ssm)), }
 }
 
 ///|
@@ -271,11 +282,16 @@ pub fn decoder_layer_residual(dc : Decoder) -> Double {
 
 ///|
 /// 重設解碼器狀態（dyn 狀態、sheaf 視窗與計數）。
+/// SSM 回到建構時的狀態（decoder_new_ssm）；其他情況清零。
 pub fn decoder_reset(dc : Decoder) -> Unit {
   state_reset(dc.stdyn)
-  match dc.ssm {
-    Some(s) => ssm5_reset(s)
-    None => ()
+  match dc.ssm0 {
+    Some(s0) => dc.ssm = Some(ssm5_clone(s0))
+    None =>
+      match dc.ssm {
+        Some(s) => ssm5_reset(s)
+        None => ()
+      }
   }
   for i in 0..<dc.hd.hsz {
     dc.mu_cur[i] = dc.mu0[i]
@@ -400,24 +416,6 @@ fn ring_penalty(ring : Array[Int32], l : Int32, o : Int32) -> Double {
 }
 
 ///|
-/// 以 CDF 逆變換對 1×n 機率核採樣（u ∈ [0,1)）。
-fn kernel_sample_row(row : @markov.Kernel, n : Int32, u : Double) -> Int32 {
-  let mut acc = 0.0
-  let mut last = 0
-  for j in 0..<n {
-    let p = @markov.at(row, 0, j)
-    if p > 0.0 {
-      acc = acc + p
-      last = j
-      if u < acc {
-        return j
-      }
-    }
-  }
-  last
-}
-
-///|
 /// 對扁平陣列前 n 項以 CDF 逆變換採樣。
 fn sample_flat(w : Array[Double], n : Int32, u : Double) -> Int32 {
   let mut acc = 0.0
@@ -512,7 +510,7 @@ fn build_slice_fep(
         let o = tk[j]
         let p = @markov.at(dc.hd.likes[h], 0, o)
         let q = @math.exp(
-          @math.ln(if p > 1.0e-300 { p } else { 1.0e-300 }) / tau,
+          @math.ln(if p <= 1.0e-300 { 1.0e-300 } else { p }) / tau,
         )
         buf[i * kt + j] = q
         z = z + q
@@ -560,7 +558,7 @@ fn full_mixture_weights(
       for o in 0..<vs {
         let p = @markov.at(dc.hd.likes[h], 0, o)
         let q = @math.exp(
-          @math.ln(if p > 1.0e-300 { p } else { 1.0e-300 }) / tau,
+          @math.ln(if p <= 1.0e-300 { 1.0e-300 } else { p }) / tau,
         )
         w[o] = w[o] + mh * q
       }
@@ -638,7 +636,7 @@ pub fn decoder_generate(
         dc.floods = dc.floods + 1
       }
     }
-    surp_sum = surp_sum + -@math.ln(if po > 1.0e-300 { po } else { 1.0e-300 })
+    surp_sum = surp_sum + -@math.ln(if po <= 1.0e-300 { 1.0e-300 } else { po })
     toks.push(o)
     acts.push(a)
     // 狀態遞推（leaky 遺忘＋級聯＋回饋）與 sheaf 視窗
@@ -683,9 +681,9 @@ pub fn decoder_consistency(
     let mut acc = 0.0
     let mut acc2 = 0.0
     for _ in 0..<n_mc {
-      let o = kernel_sample_row(q, vs, rng_u01(mc_rng))
+      let o = sample_flat(@markov.contiguous_buf(q), vs, rng_u01(mc_rng))
       let p = @markov.at(q, 0, o)
-      let s = -@math.ln(if p > 1.0e-300 { p } else { 1.0e-300 })
+      let s = -@math.ln(if p <= 1.0e-300 { 1.0e-300 } else { p })
       acc = acc + s
       acc2 = acc2 + s * s
     }
