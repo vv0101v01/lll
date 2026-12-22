@@ -386,25 +386,39 @@ pub fn lm5_val_nll(
   for k in 0..<n {
     let o = tgts[k]
     let mut p = 0.0
-    if mode == 0 {
-      p = m.p1[o]
-    } else {
-      let use_proj = mode == 2
-      for h in 0..<hsz {
-        let mh = mus[k * hsz + h]
-        if mh > 0.0 {
-          let row = if use_proj {
-            m.head.likes_proj[h]
-          } else {
-            m.head.likes[h]
-          }
-          p = p + mh * @markov.at(row, 0, o)
-        }
+    // mode ≠ 0（0 已於上方早退）：計數／投影似然混合
+    let use_proj = mode == 2
+    for h in 0..<hsz {
+      let mh = mus[k * hsz + h]
+      if mh > 0.0 {
+        let row = if use_proj { m.head.likes_proj[h] } else { m.head.likes[h] }
+        p = p + mh * @markov.at(row, 0, o)
       }
     }
     tot = tot - @math.ln(if p <= 1.0e-300 { 1.0e-300 } else { p })
   }
   (tot / n.to_double(), n)
+}
+
+///|
+/// 感知狀態遞推（不讀 w_loss——感知更新不受遮）：ctx → (mus, tgts, n)。
+fn lm5_online_ctx_states(
+  m : LmModel5,
+  ctx : Array[Int32],
+) -> (Array[Double], Array[Int32], Int32) {
+  let hs = m.head.hsz
+  let n = ctx.length() - 1
+  let sd = state_dyn_clone(m.sdyn)
+  let mus = Array::make(if n > 0 { n * hs } else { 0 }, 0.0)
+  let tgts = Array::make(if n > 0 { n } else { 0 }, 0)
+  for i in 0..<n {
+    let mu = state_step(sd, gate_vec(m.gate, ctx[i], hs))
+    for h in 0..<hs {
+      mus[i * hs + h] = mu[h]
+    }
+    tgts[i] = ctx[i + 1]
+  }
+  (mus, tgts, n)
 }
 
 ///|
@@ -416,22 +430,30 @@ pub fn lm5_online_context_adapt(
   ctx : Array[Int32],
   steps : Int32,
 ) -> (Double, Double, Double) {
-  let hs = m.head.hsz
-  let n = ctx.length() - 1
+  let (mus, tgts, n) = lm5_online_ctx_states(m, ctx)
   if n <= 0 {
     return (0.0, 0.0, 0.0)
   }
-  let sd = state_dyn_clone(m.sdyn)
-  let mus = Array::make(n * hs, 0.0)
-  let tgts = Array::make(n, 0)
-  for i in 0..<n {
-    let mu = state_step(sd, gate_vec(m.gate, ctx[i], hs))
-    for h in 0..<hs {
-      mus[i * hs + h] = mu[h]
-    }
-    tgts[i] = ctx[i + 1]
-  }
   online_adapt(ol, m.head, mus, n, tgts, steps)
+}
+
+///|
+/// 同上，但 loss 層帶 `w_loss`（長度須 ≥ n）：遮罩段（runtime 注入的
+/// 工具/環境整段）w=0 → 不產生 loss/梯度；μ 仍由 `lm5_online_ctx_states`
+/// 逐 token 推進（感知更新不受遮）。生產入口 train/main 走無遮罩版
+/// （內部即 w≡1 的同一條加權路徑）。
+pub fn lm5_online_context_adapt_w(
+  m : LmModel5,
+  ol : OnlineNg,
+  ctx : Array[Int32],
+  steps : Int32,
+  w_loss : Array[Double],
+) -> (Double, Double, Double) {
+  let (mus, tgts, n) = lm5_online_ctx_states(m, ctx)
+  if n <= 0 {
+    return (0.0, 0.0, 0.0)
+  }
+  online_adapt_w(ol, m.head, mus, n, tgts, w_loss, steps)
 }
 
 ///|

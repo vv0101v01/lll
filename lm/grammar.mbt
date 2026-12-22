@@ -128,19 +128,3 @@ pub fn grammar_allowed(
   }
   grammar_step(g, state, b.specials[id - sb0]) >= 0
 }
-
-///|
-/// 硬遮罩：對 logits 就地設定；不允許者設為 -1e300（不可取樣）。
-/// 注意：logits 長度須等於 bpe_vocab(b) + 1（含 <unk>）。
-pub fn grammar_mask_logits(
-  g : Grammar,
-  state : Int32,
-  b : BpeModel,
-  logits : Array[Double],
-) -> Unit {
-  for id in 0..<logits.length() {
-    if !grammar_allowed(g, state, b, id.to_int()) {
-      logits[id] = -1.0e300
-    }
-  }
-}

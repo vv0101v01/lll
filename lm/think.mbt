@@ -41,6 +41,7 @@ pub(all) struct ThinkCfg {
   max_backtracks : Int32 // 回溯上限
   budget : Double // LP 預算 B
   seed : UInt64
+  trace_key : UInt64 // 憑證鏈金鑰（runtime 持有；預設僅供測試，生產應覆寫）
 }
 
 ///|
@@ -55,6 +56,7 @@ pub fn think_cfg_default() -> ThinkCfg {
     max_backtracks: 3,
     budget: 0.5,
     seed: 20261215UL,
+    trace_key: 20261222UL,
   }
 }
 
@@ -71,6 +73,9 @@ pub(all) struct ThinkResult {
   abstain : Int32 // 棄權數
   colgen_cols : Int32 // 列生成新列數
   lp_gap : Double // 最後一次 LP 憑證間隙
+  surps : Array[Double] // 逐步單次採樣 NLL（原始序列，可非單調）
+  surp_bests : Array[Double] // best-so-far Δ_r = min_{j≤r} surps[j]（回溯截斷同步回滾）
+  trace_ok : Bool // 憑證鏈自驗（trace_verify 於 plan 尾執行）
 }
 
 ///|
@@ -90,6 +95,7 @@ pub(all) struct Thinker {
   mut snaps : Array[DecSnap] // 狀態快照堆疊（snaps[j] = j token 後之態）
   mut force : Int32 // 強制下一 token（−1 = 無）
   mut lp_gap : Double
+  mut trace : Array[TraceRec] // 憑證鏈（append-only；plain/approval/gated）
 }
 
 ///|
@@ -109,6 +115,7 @@ pub fn thinker_new(dc : Decoder, cfg : ThinkCfg) -> Thinker {
     snaps: [],
     force: -1,
     lp_gap: 0.0,
+    trace: [],
   }
 }
 
@@ -277,6 +284,7 @@ pub fn thinker_plan(
   t.cg_n = 0
   t.force = -1
   t.snaps = []
+  t.trace = []
   // 層殘差歷史依位置索引：長度須覆蓋本次 n_plan（可大於 cfg.n_plan）
   let hlen = if n_plan > cfg.n_plan { n_plan } else { cfg.n_plan }
   t.r_hist = Array::make(hlen + 8, 0.0)
@@ -284,6 +292,7 @@ pub fn thinker_plan(
   let acts : Array[Int32] = []
   let gs_kept : Array[Double] = [] // 與 toks 同步（回溯時一併截斷）
   let surp_kept : Array[Double] = []
+  let surp_bests : Array[Double] = [] // best-so-far Δ（與 surp_kept 同步截斷）
   let mut res_max = 0.0
   let mut mu = decoder_state_mu(t.dc, start_tok)
   think_ring_push(t, start_tok)
@@ -300,7 +309,9 @@ pub fn thinker_plan(
       gs[a] = @fep.e_gfe(sl.fep, a)
       costs[a] = (t.dc.temps[a] - 1.0).abs() * 10.0
     }
-    let a_sel = @fep.select_g(sl.fep)
+    // 一把尺：同一 e_gfe 泛函打分 → 共享 argmin（修 g_expect 塌縮分歧，§7）
+    let av = Array::make(na, true)
+    let a_sel = one_scale_pick(gs, av)
     // (b) 列生成（RMP → 定價 → 新列 → 憑證）
     let (xw, act_final, added, gap) = think_colgen(a_sel, gs, costs, cfg.budget)
     t.cg_n = t.cg_n + added
@@ -410,11 +421,22 @@ pub fn thinker_plan(
         // accept：截斷 k token、還原快照、強制下一步採正確 token
         t.acc_n = t.acc_n + 1
         t.bt_left = t.bt_left - 1
+        // 憑證鏈：核准（margin > tau_attr；payload = margin µ罩位）→
+        // 受閘回溯（kind 3 緊接 kind 2，閘規則由 trace_verify 驗）
+        trace_append(
+          t.trace,
+          cfg.trace_key,
+          t.trace.length(),
+          3,
+          (margin * 1000000.0).to_int(),
+        )
+        trace_append(t.trace, cfg.trace_key, t.trace.length(), 2, jmax)
         for _ in 0..<k {
           let _ = toks.pop()
           let _ = acts.pop()
           let _ = gs_kept.pop()
           let _ = surp_kept.pop()
+          let _ = surp_bests.pop()
         }
         // 視窗為滑動截斷：由起始 token 與保留序列重建
         think_ring_clear(t)
@@ -434,6 +456,7 @@ pub fn thinker_plan(
       } else {
         t.abs_n = t.abs_n + 1
         t.streak = 0
+        trace_append(t.trace, cfg.trace_key, t.trace.length(), 1, 0)
       }
     }
     // (f) 接受 token
@@ -441,8 +464,17 @@ pub fn thinker_plan(
     acts.push(a)
     gs_kept.push(g)
     surp_kept.push(surp)
+    // best-so-far Δ_r = min_{j≤r} surps[j]（回溯 pop 同步回滾）
+    let prev_b = if surp_bests.length() > 0 {
+      surp_bests[surp_bests.length() - 1]
+    } else {
+      surp
+    }
+    surp_bests.push(if prev_b < surp { prev_b } else { surp })
     t.r_hist[toks.length() - 1] = lr_s
-    // (g) 狀態遞推 → 快照
+    trace_append(t.trace, cfg.trace_key, t.trace.length(), 1, o)
+    // (g) 語法狀態推進 → 狀態遞推 → 快照（快照含 gstate，回溯一併回滾）
+    decoder_observe(t.dc, o)
     mu = decoder_state_mu(t.dc, o)
     think_ring_push(t, o)
     t.snaps.push(decoder_snapshot(t.dc, mu))
@@ -465,6 +497,9 @@ pub fn thinker_plan(
     abstain: t.abs_n,
     colgen_cols: t.cg_n,
     lp_gap: t.lp_gap,
+    surps: surp_kept,
+    surp_bests,
+    trace_ok: trace_verify(t.trace, cfg.trace_key),
   }
 }
 

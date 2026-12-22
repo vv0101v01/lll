@@ -43,6 +43,7 @@ test "T-lm-think-2 矛盾回溯：低溫洪泛觸發矛盾 → accept > 0 且離
     max_backtracks: 3,
     budget: 0.5,
     seed: 7UL,
+    trace_key: 7UL,
   }
   let t = @lm.thinker_new(dc, cfg)
   let r = @lm.thinker_plan(t, 0, 20)
@@ -167,6 +168,7 @@ test "T-lm-think-2 回歸：回溯後快照 = token 序列重放（snaps[j] 為 
     max_backtracks: 3,
     budget: 0.5,
     seed: 7UL,
+    trace_key: 7UL,
   }
   let t = @lm.thinker_new(flood_decoder(), cfg)
   let r = @lm.thinker_plan(t, 0, 20)
@@ -196,4 +198,188 @@ test "T-lm-think-1 回歸：n_plan 超過 cfg.n_plan 不得越界" {
   let t = @lm.thinker_new(flood_decoder(), cfg)
   let r = @lm.thinker_plan(t, 0, 40)
   assert_eq(r.toks.length(), 40)
+}
+
+///|
+/// T-lkri-3（應用級）：推論補償 best-so-far Δ簿記——真實回溯截斷下
+/// 與暴力對拍（逐前綴 min）、Δ 單調非嚴格、Stay 取等由 min 構造式
+/// 自動成立；原始單次採樣 NLL 可非單調（宣稱邊界：單調只限 Δ）。
+test "T-lkri-3 推理補償 best-so-far（真實回溯截斷）" {
+  let cfg = @lm.ThinkCfg::{
+    n_plan: 20,
+    tau_layer: 0.35,
+    tau_attr: 0.05,
+    tau_surf: 0.5,
+    surp_hi: 1.0,
+    persist: 2,
+    max_backtracks: 3,
+    budget: 0.5,
+    seed: 7UL,
+    trace_key: 7UL,
+  }
+  let t = @lm.thinker_new(flood_decoder(), cfg)
+  let r = @lm.thinker_plan(t, 0, 20)
+  assert_true(r.accept > 0, msg="回溯發生（截斷路徑被測）")
+  let len = r.toks.length()
+  assert_true(
+    r.surps.length() == len && r.surp_bests.length() == len,
+    msg="簿記與 toks 同步",
+  )
+  // 逐前綴暴力對拍：Δ_r = min_{j≤r} surps[j]
+  for r0 in 0..<len {
+    let mut mn = r.surps[0]
+    for j in 0..<=r0 {
+      if r.surps[j] < mn {
+        mn = r.surps[j]
+      }
+    }
+    assert_true(
+      (r.surp_bests[r0] - mn).abs() <= 1.0e-12,
+      msg="Δ_r = min_{j≤r}",
+    )
+  }
+  // Δ 單調非嚴格
+  for r0 in 1..<len {
+    assert_true(
+      r.surp_bests[r0] <= r.surp_bests[r0 - 1] + 1.0e-15,
+      msg="Δ 單調非嚴格",
+    )
+  }
+  // 原始序列存在上升（單調僅限 Δ——真實軌跡示範非單調）
+  let mut saw = false
+  for r0 in 1..<len {
+    if r.surps[r0] > r.surps[r0 - 1] {
+      saw = true
+    }
+  }
+  assert_true(saw, msg="原始 NLL 有上升（不宣稱單調）")
+}
+
+///|
+/// 憑證鏈深拷貝（測試用）。
+fn trace_copy(recs : Array[@lm.TraceRec]) -> Array[@lm.TraceRec] {
+  let out : Array[@lm.TraceRec] = []
+  for r in recs {
+    out.push(r)
+  }
+  out
+}
+
+///|
+/// 以給定金鑰全鏈重接（模擬持鑰攻擊者自洽重建）。
+fn trace_rechain(
+  recs : Array[@lm.TraceRec],
+  key : UInt64,
+) -> Array[@lm.TraceRec] {
+  let out : Array[@lm.TraceRec] = []
+  for r in recs {
+    let prev = if out.length() > 0 { out[out.length() - 1].hash } else { 0UL }
+    out.push(@lm.TraceRec::{
+      step: r.step,
+      kind: r.kind,
+      payload: r.payload,
+      prev,
+      hash: @lm.trace_hash(key, r.step, r.kind, r.payload, prev),
+    })
+  }
+  out
+}
+
+///|
+/// T-lkri-5（應用級）：64-bit 金鑰化憑證鏈——真實 thinker 鏈可驗、
+/// 閘規則（kind2 緊接 kind3）、四類篡改全攔（payload／連結／重排／
+/// 持鑰繞閘）、錯金鑰不可驗。
+test "T-lkri-5 憑證鏈守恆（真實 thinker 鏈＋四類篡改＋金鑰）" {
+  let cfg = @lm.ThinkCfg::{
+    n_plan: 20,
+    tau_layer: 0.35,
+    tau_attr: 0.05,
+    tau_surf: 0.5,
+    surp_hi: 1.0,
+    persist: 2,
+    max_backtracks: 3,
+    budget: 0.5,
+    seed: 7UL,
+    trace_key: 7UL,
+  }
+  let t = @lm.thinker_new(flood_decoder(), cfg)
+  let r = @lm.thinker_plan(t, 0, 20)
+  assert_true(r.trace_ok, msg="plan 尾自驗通過")
+  let tr = t.trace
+  assert_true(tr.length() > 0, msg="鏈非空")
+  let mut gate_n = 0
+  for i in 0..<tr.length() {
+    if tr[i].kind == 2 {
+      assert_true(i > 0 && tr[i - 1].kind == 3, msg="kind2 緊接 kind3")
+      gate_n = gate_n + 1
+    }
+  }
+  assert_true(gate_n > 0, msg="有受閘回溯（鏈含 kind2/3）")
+  assert_true(@lm.trace_verify(tr, 7UL), msg="原鏈可驗")
+
+  // 篡改 1：payload 改動（hash 未更）→ 驗不過
+  let b1 = trace_copy(tr)
+  b1[1] = @lm.TraceRec::{
+    step: b1[1].step,
+    kind: b1[1].kind,
+    payload: b1[1].payload + 1,
+    prev: b1[1].prev,
+    hash: b1[1].hash,
+  }
+  assert_true(!@lm.trace_verify(b1, 7UL), msg="T1 payload 篡改攔截")
+
+  // 篡改 2：連結斷鏈（持鑰者改 prev 並自洽重算本筆 hash）→ 鏈失配
+  let b2 = trace_copy(tr)
+  let k2 = tr.length() - 1
+  let old_prev = b2[k2].prev
+  b2[k2] = @lm.TraceRec::{
+    step: b2[k2].step,
+    kind: b2[k2].kind,
+    payload: b2[k2].payload,
+    prev: old_prev ^ 1UL,
+    hash: @lm.trace_hash(
+      7UL,
+      b2[k2].step,
+      b2[k2].kind,
+      b2[k2].payload,
+      old_prev ^ 1UL,
+    ),
+  }
+  assert_true(!@lm.trace_verify(b2, 7UL), msg="T2 斷鏈攔截")
+
+  // 篡改 3：重排（交換前兩筆）→ 鏈失配
+  let b3 = trace_copy(tr)
+  let tmp3 = b3[0]
+  b3[0] = b3[1]
+  b3[1] = tmp3
+  assert_true(!@lm.trace_verify(b3, 7UL), msg="T3 重排攔截")
+
+  // 篡改 4：持鑰繞閘——移除核准（kind3→kind1）並全鏈自洽重接，
+  // 哈希與連結全對，唯閘規則攔（規則不可繞）
+  let mut ai = -1
+  for i in 0..<(tr.length() - 1) {
+    if tr[i].kind == 3 && tr[i + 1].kind == 2 {
+      ai = i
+    }
+  }
+  assert_true(ai >= 0, msg="存在核准→受閘配對")
+  let b4 : Array[@lm.TraceRec] = []
+  for i in 0..<tr.length() {
+    if i == ai {
+      b4.push(@lm.TraceRec::{
+        step: tr[i].step,
+        kind: 1,
+        payload: tr[i].payload,
+        prev: 0UL,
+        hash: 0UL,
+      })
+    } else {
+      b4.push(tr[i])
+    }
+  }
+  let b4r = trace_rechain(b4, 7UL)
+  assert_true(!@lm.trace_verify(b4r, 7UL), msg="T4 持鑰繞閘攔截")
+
+  // 金鑰邊界：錯金鑰不可驗（無鑰者不可產可驗鏈）
+  assert_true(!@lm.trace_verify(tr, 7UL ^ 1UL), msg="錯金鑰攔截")
 }

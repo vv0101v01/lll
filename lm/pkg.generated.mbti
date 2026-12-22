@@ -41,11 +41,15 @@ pub fn brain1_vocab() -> Int32
 
 pub fn brain2_vocab() -> Int32
 
+pub fn build_slice_fep(Decoder, Array[Double], Int32, Int32) -> SliceFep
+
 pub fn byte_alphabet() -> Array[Char]
 
 pub fn decoder_candidate_penalty(Decoder, Int32) -> Double
 
 pub fn decoder_consistency(Decoder, Array[Double]) -> (Bool, Double, Double, Double)
+
+pub fn decoder_enable_whitelist(Decoder, BpeModel) -> Unit
 
 pub fn decoder_gate_vec(Decoder, Int32) -> Array[Double]
 
@@ -58,6 +62,8 @@ pub fn decoder_new(Head, @markov.Kernel, Array[Double], Array[Double], UInt64) -
 pub fn decoder_new_dyn(Head, @markov.Kernel, Array[Double], Array[Double], UInt64, StateDyn, Int32, Int32) -> Decoder
 
 pub fn decoder_new_ssm(Head, @markov.Kernel, Array[Double], Array[Double], UInt64, Ssm5, Int32, Int32, surp_head? : Head) -> Decoder
+
+pub fn decoder_observe(Decoder, Int32) -> Unit
 
 pub fn decoder_reset(Decoder) -> Unit
 
@@ -72,6 +78,8 @@ pub fn decoder_snapshot(Decoder, Array[Double]) -> DecSnap
 pub fn decoder_state_mu(Decoder, Int32) -> Array[Double]
 
 pub fn decoder_text(LmModel, Decoder, Int32, Int32) -> String
+
+pub fn decoder_whitelist(Decoder) -> Array[Bool]
 
 pub fn decoder_window() -> Int32
 
@@ -111,8 +119,6 @@ pub fn grammar_families() -> Int32
 
 pub fn grammar_legal_masks() -> Array[Int32]
 
-pub fn grammar_mask_logits(Grammar, Int32, BpeModel, Array[Double]) -> Unit
-
 pub fn grammar_new() -> Grammar
 
 pub fn grammar_role(String) -> (Int32, Bool)
@@ -147,6 +153,8 @@ pub fn lm5_edsl_witness(LmModel5) -> (Double, Double, Double, Double, Double, Do
 
 pub fn lm5_online_context_adapt(LmModel5, OnlineNg, Array[Int32], Int32) -> (Double, Double, Double)
 
+pub fn lm5_online_context_adapt_w(LmModel5, OnlineNg, Array[Int32], Int32, Array[Double]) -> (Double, Double, Double)
+
 pub fn lm5_pretrain(String, Lm5Config, @markov.Arena) -> LmModel5
 
 pub fn lm5_val_nll(LmModel5, Int32, Int32) -> (Double, Int32)
@@ -154,8 +162,6 @@ pub fn lm5_val_nll(LmModel5, Int32, Int32) -> (Double, Int32)
 pub fn lm5_val_states(LmModel5, Int32) -> (Array[Double], Array[Int32])
 
 pub fn lm_config_default() -> LmConfig
-
-pub fn lm_embed_e2(LmModel) -> Array[Array[Double]]
 
 pub fn lm_embed_e2_5(LmModel5) -> Array[Array[Double]]
 
@@ -171,7 +177,11 @@ pub fn morph_parts(String) -> Array[String]
 
 pub fn normalizeText(String) -> (String, NormStats)
 
+pub fn one_scale_pick(Array[Double], Array[Bool]) -> Int32
+
 pub fn online_adapt(OnlineNg, Head, Array[Double], Int32, Array[Int32], Int32) -> (Double, Double, Double)
+
+pub fn online_adapt_w(OnlineNg, Head, Array[Double], Int32, Array[Int32], Array[Double], Int32) -> (Double, Double, Double)
 
 pub fn online_likes(OnlineNg, Head, Int32) -> Array[Double]
 
@@ -179,7 +189,7 @@ pub fn online_new(Int32, Int32, Int32, Array[Array[Double]], Int32, Double, Doub
 
 pub fn online_new_for_model5(LmModel5) -> OnlineNg
 
-pub fn online_nll(OnlineNg, Head, Array[Double], Int32, Array[Int32]) -> Double
+pub fn online_nll_w(OnlineNg, Head, Array[Double], Int32, Array[Int32], Array[Double]) -> (Double, Double)
 
 pub fn online_reset(OnlineNg) -> Unit
 
@@ -259,6 +269,14 @@ pub fn thinker_plan(Thinker, Int32, Int32) -> ThinkResult
 
 pub fn to_byte_chars(String) -> String
 
+pub fn trace_append(Array[TraceRec], UInt64, Int32, Int32, Int32) -> Unit
+
+pub fn trace_hash(UInt64, Int32, Int32, Int32, UInt64) -> UInt64
+
+pub fn trace_verify(Array[TraceRec], UInt64) -> Bool
+
+pub fn whitelist_filter(Array[Double], Array[Bool]) -> Array[Double]
+
 // Errors
 
 // Types and methods
@@ -278,6 +296,7 @@ pub(all) struct DecSnap {
   ssm : Ssm5?
   ring : Array[Int32]
   ring_len : Int32
+  gstate : Int32
 }
 
 pub(all) struct Decoder {
@@ -298,6 +317,12 @@ pub(all) struct Decoder {
   mut mu_cur : Array[Double]
   surp_hd : Head
   ssm0 : Ssm5?
+  mut wl_on : Bool
+  mut wl_base : Array[Bool]
+  mut wl_g : Grammar?
+  mut wl_spec : Array[String]
+  mut wl_sb0 : Int32
+  mut gstate : Int32
 }
 
 pub(all) struct Embed {
@@ -468,6 +493,12 @@ pub(all) struct Rng {
   mut s : UInt64
 }
 
+pub(all) struct SliceFep {
+  fep : @fep.Fep
+  act : Array[Int32]
+  toks : Array[Int32]
+}
+
 pub(all) struct SlotBank {
   hsz : Int32
   k : Int32
@@ -522,6 +553,7 @@ pub(all) struct ThinkCfg {
   max_backtracks : Int32
   budget : Double
   seed : UInt64
+  trace_key : UInt64
 }
 
 pub(all) struct ThinkResult {
@@ -535,6 +567,9 @@ pub(all) struct ThinkResult {
   abstain : Int32
   colgen_cols : Int32
   lp_gap : Double
+  surps : Array[Double]
+  surp_bests : Array[Double]
+  trace_ok : Bool
 }
 
 pub(all) struct Thinker {
@@ -552,6 +587,15 @@ pub(all) struct Thinker {
   mut snaps : Array[DecSnap]
   mut force : Int32
   mut lp_gap : Double
+  mut trace : Array[TraceRec]
+}
+
+pub(all) struct TraceRec {
+  step : Int32
+  kind : Int32
+  payload : Int32
+  prev : UInt64
+  hash : UInt64
 }
 
 // Type aliases
