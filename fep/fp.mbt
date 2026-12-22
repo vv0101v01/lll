@@ -5,7 +5,9 @@
 ///     平穩 ρ* ∝ exp(−kx²/2D)（解析）。
 ///     定理 T3-fp-1：離散化 ρ* 的流散度（FP 殘差）= O(h²) ≈ 0。
 /// 亥姆霍茲（2D 網格，h=1）：v = ∇φ + w、∇·w = 0（Jacobi 解 ∇²φ = ∇·v，邊界 φ=0）。
-///     定理 T3-fp-2：分解後 div(w) ≈ 0（同一 5 點模板下 Jacobi 固定點精確）、
+///     離散算子取伴隨對：∇ = 前向差分、∇· = 後向差分，故 ∇·∇ 恰為 5 點
+///     Laplacian（中心差分對則為跨步 2 之模板，與 Jacobi 不一致）。
+///     定理 T3-fp-2：分解後內點 div(w) ≈ 0（Jacobi 固定點）、
 ///     ∇φ 離散無旋（浮點級 0）。
 
 ///|
@@ -56,7 +58,7 @@ pub fn fp_stationary_residual(
   for i in 1..<(n - 1) {
     let r = (half(i) - half(i - 1)) / h
     let ar = r.abs()
-    if ar > m {
+    if ar > m || ar.is_nan() {
       m = ar
     }
   }
@@ -75,19 +77,7 @@ pub fn helmholtz_phi(
     abort("helmholtz_phi: need ≥3 square grid")
   }
   let div = Array::makei(n, fn(i) {
-    Array::makei(n, fn(j) {
-      let dx = if i == 0 || i == n - 1 {
-        0.0
-      } else {
-        (vx[i + 1][j] - vx[i - 1][j]) / 2.0
-      }
-      let dy = if j == 0 || j == n - 1 {
-        0.0
-      } else {
-        (vy[i][j + 1] - vy[i][j - 1]) / 2.0
-      }
-      dx + dy
-    })
+    Array::makei(n, fn(j) { backward_div(vx, vy, i, j) })
   })
   let phi = Array::makei(n, fn(_i) { Array::makei(n, fn(_j) { 0.0 }) })
   for _ in 0..<iters {
@@ -108,26 +98,26 @@ pub fn helmholtz_phi(
 }
 
 ///|
-/// ∇φ（中心差分，邊界 0）。
+/// ∇φ（前向差分；末列/末行為 0）。
 pub fn helmholtz_grad(
   phi : Array[Array[Double]],
 ) -> (Array[Array[Double]], Array[Array[Double]]) {
   let n = phi.length()
   let gx = Array::makei(n, fn(i) {
     Array::makei(n, fn(j) {
-      if i == 0 || i == n - 1 {
+      if i == n - 1 {
         0.0
       } else {
-        (phi[i + 1][j] - phi[i - 1][j]) / 2.0
+        phi[i + 1][j] - phi[i][j]
       }
     })
   })
   let gy = Array::makei(n, fn(i) {
     Array::makei(n, fn(j) {
-      if j == 0 || j == n - 1 {
+      if j == n - 1 {
         0.0
       } else {
-        (phi[i][j + 1] - phi[i][j - 1]) / 2.0
+        phi[i][j + 1] - phi[i][j]
       }
     })
   })
@@ -135,45 +125,42 @@ pub fn helmholtz_grad(
 }
 
 ///|
-fn center_div(
+/// 後向差分散度（僅內點有定義，邊界回傳 0）。
+fn backward_div(
   vx : Array[Array[Double]],
   vy : Array[Array[Double]],
   i : Int32,
   j : Int32,
 ) -> Double {
   let n = vx.length()
-  let dx = if i == 0 || i == n - 1 {
+  if i == 0 || i == n - 1 || j == 0 || j == n - 1 {
     0.0
   } else {
-    (vx[i + 1][j] - vx[i - 1][j]) / 2.0
+    vx[i][j] - vx[i - 1][j] + (vy[i][j] - vy[i][j - 1])
   }
-  let dy = if j == 0 || j == n - 1 {
-    0.0
-  } else {
-    (vy[i][j + 1] - vy[i][j - 1]) / 2.0
-  }
-  dx + dy
 }
 
 ///|
-/// 分解殘差：div(w) = div_center(v) − ∇²₅點(φ)（與 Jacobi 同模板；固定點 ≈ 0）。
+/// 分解殘差：內點 max |div(v − ∇φ)|（直接對分解出的 w 取散度）。
 pub fn helmholtz_div_residual(
   vx : Array[Array[Double]],
   vy : Array[Array[Double]],
   iters : Int32,
 ) -> Double {
   let phi = helmholtz_phi(vx, vy, iters)
+  let (gx, gy) = helmholtz_grad(phi)
   let n = vx.length()
+  let wx = Array::makei(n, fn(i) {
+    Array::makei(n, fn(j) { vx[i][j] - gx[i][j] })
+  })
+  let wy = Array::makei(n, fn(i) {
+    Array::makei(n, fn(j) { vy[i][j] - gy[i][j] })
+  })
   let mut m = 0.0
   for i in 1..<(n - 1) {
     for j in 1..<(n - 1) {
-      let lap = phi[i + 1][j] +
-        phi[i - 1][j] +
-        phi[i][j + 1] +
-        phi[i][j - 1] -
-        4.0 * phi[i][j]
-      let r = (center_div(vx, vy, i, j) - lap).abs()
-      if r > m {
+      let r = backward_div(wx, wy, i, j).abs()
+      if r > m || r.is_nan() {
         m = r
       }
     }
@@ -192,13 +179,12 @@ pub fn helmholtz_curl_residual(
   let (gx, gy) = helmholtz_grad(phi)
   let n = vx.length()
   let mut m = 0.0
-  // 中心差分散度：∂gy/∂x − ∂gx/∂y（內點）；對 ∇φ 為望遠鏡恆等 → 浮點級 0
-  for i in 1..<(n - 1) {
-    for j in 1..<(n - 1) {
-      let c = (gy[i + 1][j] - gy[i - 1][j] - (gx[i][j + 1] - gx[i][j - 1])) /
-        2.0
+  // 前向差分旋度：∂gy/∂x − ∂gx/∂y；前向差分可交換 → 浮點級 0
+  for i in 0..<(n - 1) {
+    for j in 0..<(n - 1) {
+      let c = gy[i + 1][j] - gy[i][j] - (gx[i][j + 1] - gx[i][j])
       let ac = c.abs()
-      if ac > m {
+      if ac > m || ac.is_nan() {
         m = ac
       }
     }

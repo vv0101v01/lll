@@ -38,27 +38,27 @@ pub fn mk_bethe(
   }
   // 勢函數須為正（ln 定義域；防止 1e300 靜默路徑）
   for v in u0 {
-    if v <= 0.0 {
+    if !(v > 0.0) {
       abort("mk_bethe: potentials must be positive")
     }
   }
   for v in u1 {
-    if v <= 0.0 {
+    if !(v > 0.0) {
       abort("mk_bethe: potentials must be positive")
     }
   }
   for v in u2 {
-    if v <= 0.0 {
+    if !(v > 0.0) {
       abort("mk_bethe: potentials must be positive")
     }
   }
   for v in p01 {
-    if v <= 0.0 {
+    if !(v > 0.0) {
       abort("mk_bethe: potentials must be positive")
     }
   }
   for v in p12 {
-    if v <= 0.0 {
+    if !(v > 0.0) {
       abort("mk_bethe: potentials must be positive")
     }
   }
@@ -120,7 +120,7 @@ pub fn bethe_beliefs(
   for j in 0..<k {
     z1 = z1 + b1r[j]
   }
-  if z1 <= 0.0 {
+  if !(z1 > 0.0) {
     abort("bethe_beliefs: zero mass")
   }
   let b1 = Array::makei(k, fn(j) { b1r[j] / z1 })
@@ -128,7 +128,7 @@ pub fn bethe_beliefs(
   let b01 = Array::makei(k * k, fn(t) {
     let i = t / k
     let j = t % k
-    if mab[j] <= 0.0 {
+    if !(mab[j] > 0.0) {
       abort("bethe_beliefs: non-positive message")
     }
     b1[j] * c.u0[i] * c.p01[i * k + j] / mab[j]
@@ -144,7 +144,7 @@ pub fn bethe_beliefs(
   let b12 = Array::makei(k * k, fn(t) {
     let j = t / k
     let l = t % k
-    if mcb[j] <= 0.0 {
+    if !(mcb[j] > 0.0) {
       abort("bethe_beliefs: non-positive message")
     }
     b1[j] * c.p12[j * k + l] * c.u2[l] / mcb[j]
@@ -163,7 +163,7 @@ pub fn bethe_beliefs(
 fn ent_terms(b : Array[Double]) -> Double {
   let mut s = 0.0
   for v in b {
-    if v > 0.0 {
+    if v > 0.0 || v.is_nan() {
       s = s + v * @math.ln(v)
     }
   }
@@ -174,7 +174,7 @@ fn ent_terms(b : Array[Double]) -> Double {
 fn cross_terms(b : Array[Double], psi : Array[Double]) -> Double {
   let mut s = 0.0
   for i in 0..<b.length() {
-    if b[i] > 0.0 {
+    if b[i] > 0.0 || b[i].is_nan() {
       if psi[i] <= 0.0 {
         return 1.0e300
       }

@@ -101,3 +101,25 @@ test "T3-prec-2 線性與零點：SWE(cΓ) = c·SWE(Γ)；SWE(Γ,0) = 0" {
   let z = [0.0, 0.0, 0.0]
   close3(@fep.swe(g, z), 0.0, 1.0e-12)
 }
+
+///|
+test "回歸：驚奇度與貝特能量遇 NaN 須傳播" {
+  let nan = 0.0 / 0.0
+  let p = @markov.mk_flat(1, 2, [nan, 0.5])
+  assert_true(@fep.expected_surprisal(p).is_nan(), msg="expected_surprisal")
+  let c = @fep.mk_bethe(
+    2,
+    [1.0, 1.0],
+    [1.0, 1.0],
+    [1.0, 1.0],
+    [1.0, 2.0, 2.0, 1.0],
+    [1.0, 2.0, 2.0, 1.0],
+  )
+  let (mab, mcb) = @fep.bethe_messages(c)
+  let (b0, b1, b2, b01, b12) = @fep.bethe_beliefs(c, mab, mcb)
+  b1[0] = nan
+  assert_true(
+    @fep.bethe_free_energy(c, b0, b1, b2, b01, b12).is_nan(),
+    msg="bethe",
+  )
+}

@@ -25,6 +25,7 @@ pub fn iface_handshake(peer : String) -> Bool {
 /// 黏合（入向，零拷貝）：Envelope → VarFree；
 /// marks = [x, y]，values = mu(1×x) ⧺ o(x×y) 共享緩衝（mk_view 視圖）。
 pub fn iface_glue(env : @markov.Envelope) -> VarFree {
+  let env = @markov.envelope_compact(env)
   if env.marks.length() != 2 {
     abort("fep.iface_glue: need marks [x, y]")
   }

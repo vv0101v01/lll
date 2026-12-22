@@ -58,7 +58,7 @@ pub fn solve_linear(
 }
 
 ///|
-/// 穩態分佈：解 π(P − I) = 0 且 Σπ = 1（末列換成歸一化）。
+/// 穩態分佈：解 π(P − I) = 0，即 (Pᵀ − I)π = 0，且 Σπ = 1（末列換成歸一化）。
 pub fn stationary(p : @markov.Kernel) -> @markov.Kernel {
   let n = p.rows
   if p.cols != n || n < 2 {
@@ -66,7 +66,7 @@ pub fn stationary(p : @markov.Kernel) -> @markov.Kernel {
   }
   let a = Array::makei(n, fn(i) {
     Array::makei(n, fn(j) {
-      @markov.at(p, i, j) - (if i == j { 1.0 } else { 0.0 })
+      @markov.at(p, j, i) - (if i == j { 1.0 } else { 0.0 })
     })
   })
   let b = Array::make(n, 0.0)
@@ -77,7 +77,14 @@ pub fn stationary(p : @markov.Kernel) -> @markov.Kernel {
   b[n - 1] = 1.0
   // 只求解一次（原實作在 mk_dist 閉包內重解 n 次，O(n⁴) 浪費）
   let pi = solve_linear(a, b)
-  @markov.mk_dist(n, fn(i) { pi[i] })
+  // 暫態之零質量可能帶 −1e-17 級捨入誤差
+  @markov.mk_dist(n, fn(i) {
+    if pi[i] < 0.0 && pi[i] > -1.0e-12 {
+      0.0
+    } else {
+      pi[i]
+    }
+  })
 }
 
 ///|
@@ -120,7 +127,7 @@ pub fn reversibility_residual(
     for j in 0..<n {
       let d = (@markov.at(pi, 0, i) * @markov.at(p, i, j) -
       @markov.at(pi, 0, j) * @markov.at(p, j, i)).abs()
-      if d > m {
+      if d > m || d.is_nan() {
         m = d
       }
     }

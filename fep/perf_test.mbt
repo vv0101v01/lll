@@ -106,3 +106,10 @@ test "T3-DSL smoke：18 種 eDSL 全部可調用" {
   let _sp = @fep.e_sypack([1.0, 0.5, 2.0], 2, [1.0, 1.0])
   assert_true(true, msg="16 eDSL 全部可調用")
 }
+
+///|
+test "T3-pf-1 回歸：殘差函式不改寫呼叫端陣列" {
+  let x = [1.0, 2.0, 3.0]
+  assert_true(@fep.axpy_scratch_residual(2.0, x, x, true) < 1.0e-12)
+  assert_eq(x, [1.0, 2.0, 3.0])
+}

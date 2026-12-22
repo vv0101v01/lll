@@ -120,7 +120,7 @@ pub fn pc_free_energy_rise(
     x1 = x1 - rate * g1
     let f = pc_free_energy(p, x0, x1, y)
     let dr = f - fprev
-    if dr > rise {
+    if dr > rise || dr.is_nan() {
       rise = dr
     }
     fprev = f

@@ -42,9 +42,10 @@ pub fn axpy_scratch_residual(
 ) -> Double {
   let expect = axpy_ref(a, x, y)
   let got = if aliased {
-    // 就地版直接寫入 x（y ≡ x）
-    axpy_into(a, x, x)
-    x
+    // 就地版之 x、y 為同一陣列（寫入副本，不改寫呼叫端資料）
+    let xx = Array::makei(x.length(), fn(i) { x[i] })
+    axpy_into(a, xx, xx)
+    xx
   } else {
     let yy = Array::makei(y.length(), fn(i) { y[i] })
     axpy_into(a, x, yy)
@@ -53,7 +54,7 @@ pub fn axpy_scratch_residual(
   let mut m = 0.0
   for i in 0..<expect.length() {
     let d = (expect[i] - got[i]).abs()
-    if d > m {
+    if d > m || d.is_nan() {
       m = d
     }
   }
@@ -115,7 +116,7 @@ pub fn logtab_max_error(t : LogTab) -> Double {
   for k in 0..<1000 {
     let x = t.lo + (hi - t.lo) * (k.to_double() + 0.5) / 1000.0
     let e = (logtab_eval(t, x) - @math.ln(x)).abs()
-    if e > m {
+    if e > m || e.is_nan() {
       m = e
     }
   }
@@ -192,7 +193,7 @@ pub fn sypack_matvec_residual(
   let mut m = 0.0
   for i in 0..<n {
     let d = (a[i] - b[i]).abs()
-    if d > m {
+    if d > m || d.is_nan() {
       m = d
     }
   }

@@ -71,7 +71,7 @@ pub fn sync_residual(
   q : @markov.Kernel,
 ) -> Double {
   let n = p.rows
-  if h.length() != n || q.rows != n {
+  if p.cols != n || h.length() != n || q.rows != n || q.cols != n {
     abort("sync_residual: shape mismatch")
   }
   for i in 0..<n {
@@ -83,7 +83,7 @@ pub fn sync_residual(
   for i in 0..<n {
     for j in 0..<n {
       let d = (@markov.at(p, i, j) - @markov.at(q, h[i], h[j])).abs()
-      if d > m {
+      if d > m || d.is_nan() {
         m = d
       }
     }

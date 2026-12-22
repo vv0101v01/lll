@@ -106,3 +106,36 @@ test "T3-gm-1 冪零 D^n=0、兩算法一致、導數重構 f(t)" {
     )
   }
 }
+
+///|
+test "T3-ness-1 回歸：非雙隨機鏈解 πP = π（非均勻）" {
+  // 兩狀態：π = (b, a)/(a+b)，a = P01 = 0.3、b = P10 = 0.1
+  let p2 = @markov.mk_flat(2, 2, [0.7, 0.3, 0.1, 0.9])
+  let pi2 = @fep.stationary(p2)
+  assert_true((@markov.at(pi2, 0, 0) - 0.25).abs() < 1.0e-12)
+  assert_true((@markov.at(pi2, 0, 1) - 0.75).abs() < 1.0e-12)
+  // 含暫態之鏈：暫態質量為 0
+  let p3 = @markov.mk_flat(3, 3, [0.0, 1.0, 0.0, 0.0, 0.6, 0.4, 0.0, 0.2, 0.8])
+  let pi3 = @fep.stationary(p3)
+  assert_true(@fep.stationary_residual(pi3, p3) < 1.0e-12)
+  assert_true(@markov.at(pi3, 0, 0).abs() < 1.0e-12)
+  for seed in 0..<20 {
+    let p = @markov.random_kernel(5, 5, seed)
+    assert_true(@fep.stationary_residual(@fep.stationary(p), p) < 1.0e-12)
+  }
+}
+
+///|
+test "T3-fp-2 回歸：w = v − ∇φ 之散度（後向差分）確實為零" {
+  let n = 6
+  let (vx, vy) = curl_field(n)
+  let phi = @fep.helmholtz_phi(vx, vy, 5000)
+  let (gx, gy) = @fep.helmholtz_grad(phi)
+  for i in 1..<(n - 1) {
+    for j in 1..<(n - 1) {
+      let dwx = vx[i][j] - gx[i][j] - (vx[i - 1][j] - gx[i - 1][j])
+      let dwy = vy[i][j] - gy[i][j] - (vy[i][j - 1] - gy[i][j - 1])
+      assert_true((dwx + dwy).abs() < 1.0e-9, msg="div w at \{i},\{j}")
+    }
+  }
+}

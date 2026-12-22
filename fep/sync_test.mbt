@@ -61,3 +61,17 @@ test "T3-bf-2 變分性：擾動消息信念 F_Bethe ≥ −ln Z" {
   assert_true(@fep.bethe_variation_witness(c, 0.7), msg="擾動 0.7")
   assert_true(@fep.bethe_variation_witness(c, 1.5), msg="擾動 1.5")
 }
+
+///|
+test "回歸：同步殘差遇 NaN 須傳播" {
+  let p = @markov.mk_flat(2, 2, [0.0 / 0.0, 1.0, 0.0, 1.0])
+  let q = @markov.mk_flat(2, 2, [0.5, 0.5, 0.0, 1.0])
+  assert_true(@fep.sync_residual([0, 1], p, q).is_nan())
+}
+
+///|
+test "panic T3-sync 回歸：sync_residual 拒絕形狀不符之核" {
+  let p = @markov.mk_flat(2, 2, [1.0, 0.0, 0.0, 1.0])
+  let q = @markov.mk_flat(2, 3, [1.0, 0.0, 0.0, 0.0, 1.0, 0.0])
+  ignore(@fep.sync_residual([0, 1], p, q))
+}

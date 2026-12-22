@@ -27,7 +27,7 @@ pub fn expected_surprisal(p : @markov.Kernel) -> Double {
   let mut acc = 0.0
   for i in 0..<p.cols {
     let px = @markov.at(p, 0, i)
-    if px > 0.0 {
+    if px > 0.0 || px.is_nan() {
       acc = acc + px * -@math.ln(px)
     }
   }
