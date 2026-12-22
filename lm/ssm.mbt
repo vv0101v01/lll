@@ -548,7 +548,7 @@ pub fn ssm5_audit(d : Ssm5) -> (Double, Double, Double) {
   let mut bsr_max = 0.0
   for li in 0..<d.l {
     let r = @sheaf.e_bsr(d.layers[li].series.a, n, d.layers[li].ab.bs, x)
-    if r > bsr_max {
+    if r > bsr_max || r.is_nan() {
       bsr_max = r
     }
   }

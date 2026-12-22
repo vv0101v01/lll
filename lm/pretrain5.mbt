@@ -766,7 +766,7 @@ pub fn lm5_edsl_witness(
       acc = acc + full[i * d + j] * probe[j]
     }
     let e = (fx[i] - acc).abs()
-    if e > syp {
+    if e > syp || e.is_nan() {
       syp = e
     }
   }

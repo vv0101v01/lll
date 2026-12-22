@@ -135,50 +135,6 @@ fn think_ring_push(t : Thinker, tok : Int32) -> Unit {
 }
 
 ///|
-fn think_ring_pop(t : Thinker) -> Unit {
-  if t.rlen > 0 {
-    t.rlen = t.rlen - 1
-  }
-}
-
-///|
-/// 表面視窗殘差（同 decode 之式，讀 thinker ring）：週期 1 → 1.0；
-/// 週期 2 → 0.5；否則 0（@sheaf.fn_restrict / fn_eq 判等）。
-fn think_window_residual(t : Thinker) -> Double {
-  let l = t.rlen
-  if l < 3 {
-    return 0.0
-  }
-  let w = decoder_window()
-  let mask_all = (1 << l) - 1
-  let sec = Array::make(w, 0.0)
-  let sh1 = Array::make(w, 0.0)
-  let sh2 = Array::make(w, 0.0)
-  for i in 0..<l {
-    sec[i] = (t.ring[i] + 1).to_double()
-    if i >= 1 {
-      sh1[i] = (t.ring[i - 1] + 1).to_double()
-    }
-    if i >= 2 {
-      sh2[i] = (t.ring[i - 2] + 1).to_double()
-    }
-  }
-  let mask_t1 = mask_all & (mask_all - 1)
-  let r1a = @sheaf.fn_restrict(sec, mask_all, mask_t1)
-  let r1b = @sheaf.fn_restrict(sh1, mask_all, mask_t1)
-  if @sheaf.fn_eq(r1a, r1b) {
-    return 1.0
-  }
-  let mask_t2 = mask_t1 & (mask_t1 - 1)
-  let r2a = @sheaf.fn_restrict(sec, mask_all, mask_t2)
-  let r2b = @sheaf.fn_restrict(sh2, mask_all, mask_t2)
-  if @sheaf.fn_eq(r2a, r2b) {
-    return 0.5
-  }
-  0.0
-}
-
-///|
 /// 建 RMP 的 LP：min Σ G_j x_j；Σ x_j = 1、Σ c_j x_j + s = B。
 fn think_rmp_lp(
   act : Array[Int32],
@@ -205,6 +161,8 @@ fn think_rmp_lp(
 /// 列生成（world colgen 移植）：起始作用集 {a_select}；解 RMP → 對偶 y →
 /// 全動作定價 rc_a = G_a − (y₀ + y₁·c_a)；最負 rc < −eps ⇒ 加列重解；
 /// 最後以 @ops.e_colgen 出憑證。回傳 (LP 權重 x_for_act, act, 新增列數, gap)。
+/// a_select 超出預算時另納入最省動作使起始 RMP 可行；全部超支（LP 不可行）
+/// 時回傳最省動作且 gap = 1.0e300（無憑證）。
 pub fn think_colgen(
   a_select : Int32,
   gs : Array[Double],
@@ -212,11 +170,24 @@ pub fn think_colgen(
   budget : Double,
 ) -> (Array[Double], Array[Int32], Int32, Double) {
   let n_act = gs.length()
+  let mut cheapest = 0
+  for a in 1..<n_act {
+    if costs[a] < costs[cheapest] {
+      cheapest = a
+    }
+  }
+  if !(costs[cheapest] <= budget) {
+    return ([1.0], [cheapest], 0, 1.0e300)
+  }
   let act : Array[Int32] = [a_select]
+  if !(costs[a_select] <= budget) {
+    act.push(cheapest)
+  }
   let mut added = 0
   let mut gap = 0.0
   let mut x_last : Array[Double] = [1.0]
-  for _it in 0..<6 {
+  // 每輪至多加一個新列，n_act 輪內必收斂（末輪不再加列）
+  for _it in 0..<=n_act {
     let lp = think_rmp_lp(act, gs, costs, budget)
     let mut cheap = 0
     for j in 1..<act.length() {
@@ -224,7 +195,7 @@ pub fn think_colgen(
         cheap = j
       }
     }
-    let r = @ops.cg_solve(lp, [cheap, act.length()], 32)
+    let r = @ops.cg_solve(lp, [cheap, act.length()], 32 + 2 * act.length())
     gap = @ops.cg_duality_gap(lp, r)
     let y0 = r.y[0]
     let y1 = r.y[1]
@@ -263,84 +234,27 @@ pub fn think_colgen(
       cheap = j
     }
   }
-  let (_eobj, _eopt, egap) = @ops.e_colgen(lp, [cheap, act.length()], 32)
-  let gap_cert = if egap > gap { egap } else { gap }
+  let (_eobj, _eopt, egap) = @ops.e_colgen(
+    lp,
+    [cheap, act.length()],
+    32 + 2 * act.length(),
+  )
+  let gap_cert = if egap > gap || egap.is_nan() { egap } else { gap }
   (x_last, act, added, gap_cert)
 }
 
 ///|
-/// 候選表面懲罰（同 decode.decoder_candidate_penalty 之式，讀 thinker ring）。
-fn think_cand_penalty(t : Thinker, o : Int32) -> Double {
-  let l = t.rlen
-  if l == 0 {
-    return 1.0
-  }
-  let mut pen = 1.0
-  let last = t.ring[l - 1]
-  if o == last {
-    pen = pen * 0.25
-    if l >= 2 && t.ring[l - 2] == last {
-      pen = pen * 0.1
-    }
-  }
-  if l >= 2 {
-    let mut j = 0
-    while j + 1 < l - 1 {
-      if t.ring[j] == last && t.ring[j + 1] == o {
-        pen = pen * 0.5
-        break
-      }
-      j = j + 1
-    }
-  }
-  if l >= 3 {
-    let mut j = 0
-    while j + 2 < l - 2 {
-      if t.ring[j] == t.ring[l - 2] &&
-        t.ring[j + 1] == t.ring[l - 1] &&
-        t.ring[j + 2] == o {
-        pen = pen * 0.25
-        break
-      }
-      j = j + 1
-    }
-  }
-  pen
-}
-
-///|
-/// 全詞表混合權重（溫度 τ_a ＋ 表面懲罰；@fep.e_logtab 查表對數）。
+/// 全詞表混合權重（溫度 τ_a ＋ thinker 視窗表面懲罰；混合式同 decode）。
 fn think_mix_weights(
   t : Thinker,
   act : Array[Int32],
   mus : Array[Double],
   tau : Double,
 ) -> (Array[Double], Double) {
-  let vs = t.dc.hd.vocab
-  let w = Array::make(vs, 0.0)
-  let ka = act.length()
+  let (w, _) = full_mixture_weights(t.dc, act, mus, tau, false)
   let mut s = 0.0
-  for i in 0..<ka {
-    let h = act[i]
-    let mh = mus[i]
-    if mh > 0.0 {
-      for o in 0..<vs {
-        let p = @markov.at(t.dc.hd.likes[h], 0, o)
-        let lp = @fep.e_logtab(
-          t.dc.hd.logtab,
-          if p > 1.0e-300 {
-            p
-          } else {
-            1.0e-300
-          },
-        )
-        let q = @math.exp(lp / tau)
-        w[o] = w[o] + mh * q
-      }
-    }
-  }
-  for o in 0..<vs {
-    w[o] = w[o] * think_cand_penalty(t, o)
+  for o in 0..<w.length() {
+    w[o] = w[o] * ring_penalty(t.ring, t.rlen, o)
     s = s + w[o]
   }
   (w, s)
@@ -363,15 +277,14 @@ pub fn thinker_plan(
   t.cg_n = 0
   t.force = -1
   t.snaps = []
-  for i in 0..<t.r_hist.length() {
-    t.r_hist[i] = 0.0
-  }
+  // 層殘差歷史依位置索引：長度須覆蓋本次 n_plan（可大於 cfg.n_plan）
+  let hlen = if n_plan > cfg.n_plan { n_plan } else { cfg.n_plan }
+  t.r_hist = Array::make(hlen + 8, 0.0)
   let toks : Array[Int32] = []
   let acts : Array[Int32] = []
-  let mut g_sum = 0.0
+  let gs_kept : Array[Double] = [] // 與 toks 同步（回溯時一併截斷）
+  let surp_kept : Array[Double] = []
   let mut res_max = 0.0
-  let mut surp_sum = 0.0
-  let mut n_acc = 0
   let mut mu = decoder_state_mu(t.dc, start_tok)
   think_ring_push(t, start_tok)
   t.snaps.push(decoder_snapshot(t.dc, mu))
@@ -401,7 +314,6 @@ pub fn thinker_plan(
       }
     }
     let g = gs[a]
-    g_sum = g_sum + g
     // (c) 混合權重：w0 = 無懲罰混合（「正確」參照）；w = w0 × 表面懲罰
     let ka = sl.act.length()
     let mus_raw = Array::make(ka, 0.0)
@@ -418,29 +330,13 @@ pub fn thinker_plan(
     let (w, s) = think_mix_weights(t, sl.act, mus_raw, t.dc.temps[a])
     // 無懲罰混合 w0（以同一 (act, mus, tau) 但不乘 penalty）：供「正確」argmax
     let vs = t.dc.hd.vocab
-    let w0 = Array::make(vs, 0.0)
-    for i in 0..<ka {
-      let h = sl.act[i]
-      let mh = mus_raw[i]
-      if mh > 0.0 {
-        for oo in 0..<vs {
-          let pp = @markov.at(t.dc.hd.likes[h], 0, oo)
-          let lp = @fep.e_logtab(
-            t.dc.hd.logtab,
-            if pp > 1.0e-300 {
-              pp
-            } else {
-              1.0e-300
-            },
-          )
-          w0[oo] = w0[oo] + mh * @math.exp(lp / t.dc.temps[a])
-        }
-      }
-    }
-    let mut z0 = 0.0
-    for oo in 0..<vs {
-      z0 = z0 + w0[oo]
-    }
+    let (w0, z0) = full_mixture_weights(
+      t.dc,
+      sl.act,
+      mus_raw,
+      t.dc.temps[a],
+      false,
+    )
     if z0 > 0.0 {
       for oo in 0..<vs {
         w0[oo] = w0[oo] / z0
@@ -462,9 +358,8 @@ pub fn thinker_plan(
       po = w[o]
     }
     let surp = -@math.ln(if po > 1.0e-300 { po } else { 1.0e-300 })
-    surp_sum = surp_sum + surp
     // (e) 矛盾偵測：表面視窗 ＋ 層殘差 ＋ 驚奇度
-    let ws = think_window_residual(t)
+    let ws = ring_window_residual(t.ring, t.rlen)
     let lr = decoder_layer_residual(t.dc)
     let lr_s = if lr.is_nan() || lr > 1.0 {
       1.0
@@ -473,7 +368,7 @@ pub fn thinker_plan(
     } else {
       lr
     }
-    if lr_s > res_max {
+    if lr_s > res_max || lr_s.is_nan() {
       res_max = lr_s
     }
     let sflag = ws >= cfg.tau_surf || lr_s > cfg.tau_layer || surp > cfg.surp_hi
@@ -518,15 +413,21 @@ pub fn thinker_plan(
         for _ in 0..<k {
           let _ = toks.pop()
           let _ = acts.pop()
-          think_ring_pop(t)
+          let _ = gs_kept.pop()
+          let _ = surp_kept.pop()
         }
+        // 視窗為滑動截斷：由起始 token 與保留序列重建
+        think_ring_clear(t)
+        think_ring_push(t, start_tok)
+        for tk in toks {
+          think_ring_push(t, tk)
+        }
+        // snaps[j] = j 個 token 後之態：保留 0..nl
         let nl = toks.length()
-        if nl < t.snaps.length() {
-          let sn = t.snaps[nl]
-          t.snaps = t.snaps[:nl].to_owned()
-          decoder_restore(t.dc, sn)
-          mu = decoder_snapshot_mu(sn)
-        }
+        let sn = t.snaps[nl]
+        t.snaps = t.snaps[:nl + 1].to_owned()
+        decoder_restore(t.dc, sn)
+        mu = decoder_snapshot_mu(sn)
         t.force = alt
         t.streak = 0
         continue
@@ -538,17 +439,21 @@ pub fn thinker_plan(
     // (f) 接受 token
     toks.push(o)
     acts.push(a)
-    n_acc = n_acc + 1
-    if toks.length() - 1 < t.r_hist.length() {
-      t.r_hist[toks.length() - 1] = lr_s
-    }
+    gs_kept.push(g)
+    surp_kept.push(surp)
+    t.r_hist[toks.length() - 1] = lr_s
     // (g) 狀態遞推 → 快照
     mu = decoder_state_mu(t.dc, o)
     think_ring_push(t, o)
     t.snaps.push(decoder_snapshot(t.dc, mu))
   }
-  let _ = n_acc
   let n = if toks.length() > 0 { toks.length().to_double() } else { 1.0 }
+  let mut g_sum = 0.0
+  let mut surp_sum = 0.0
+  for i in 0..<toks.length() {
+    g_sum = g_sum + gs_kept[i]
+    surp_sum = surp_sum + surp_kept[i]
+  }
   ThinkResult::{
     toks,
     acts,

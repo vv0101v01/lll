@@ -134,6 +134,8 @@ pub fn head_new(
 
 ///|
 /// 對數機率 ln P_proj(o | h)，以 `@fep.e_logtab`（查表）評估。
+/// 均勻網格（h ≈ 2.4e-4）於小機率端粗：p ≈ 1e-5 時誤差約 2 nats，
+/// 僅供查表示範／稽核；取樣與驚奇度路徑一律用精確 `@math.ln`。
 pub fn head_logprob_tab(hd : Head, h : Int32, o : Int32) -> Double {
   let p = @markov.at(hd.likes_proj[h], 0, o)
   @fep.e_logtab(hd.logtab, if p > 1.0e-6 { p } else { 1.0e-6 })

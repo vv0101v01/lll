@@ -311,7 +311,12 @@ pub fn decoder_ring_push(dc : Decoder, tok : Int32) -> Unit {
 ///   fn_eq(rA, rB) ⇒ 週期 1（同 token 洪泛）→ 回傳 1.0；
 ///   再比位置 2..L−1（位移 2）⇒ 週期 2（ABAB）→ 0.5；否則 0。
 pub fn decoder_window_residual(dc : Decoder) -> Double {
-  let l = dc.ring_len
+  ring_window_residual(dc.ring, dc.ring_len)
+}
+
+///|
+/// 視窗殘差本體（ring 前 l 項有效；解碼器與思考段共用）。
+fn ring_window_residual(ring : Array[Int32], l : Int32) -> Double {
   if l < 3 {
     return 0.0
   }
@@ -321,12 +326,12 @@ pub fn decoder_window_residual(dc : Decoder) -> Double {
   let sh1 = Array::make(w, 0.0)
   let sh2 = Array::make(w, 0.0)
   for i in 0..<l {
-    sec[i] = (dc.ring[i] + 1).to_double()
+    sec[i] = (ring[i] + 1).to_double()
     if i >= 1 {
-      sh1[i] = (dc.ring[i - 1] + 1).to_double()
+      sh1[i] = (ring[i - 1] + 1).to_double()
     }
     if i >= 2 {
-      sh2[i] = (dc.ring[i - 2] + 1).to_double()
+      sh2[i] = (ring[i - 2] + 1).to_double()
     }
   }
   let mask_t1 = mask_all & (mask_all - 1)
@@ -349,15 +354,21 @@ pub fn decoder_window_residual(dc : Decoder) -> Double {
 ///   立即重複 o==last → ×0.25；三連相同 → 再 ×0.1；
 ///   視窗內同 bigram 已出現 → ×0.5；同 trigram 已出現 → ×0.25。
 pub fn decoder_candidate_penalty(dc : Decoder, o : Int32) -> Double {
-  let l = dc.ring_len
+  ring_penalty(dc.ring, dc.ring_len, o)
+}
+
+///|
+/// 懲罰本體（ring 前 l 項有效；解碼器與思考段共用）。
+/// bigram／trigram 之「已出現」僅排除以 ring[l−1] 結尾之最近一組。
+fn ring_penalty(ring : Array[Int32], l : Int32, o : Int32) -> Double {
   if l == 0 {
     return 1.0
   }
   let mut pen = 1.0
-  let last = dc.ring[l - 1]
+  let last = ring[l - 1]
   if o == last {
     pen = pen * 0.25
-    if l >= 2 && dc.ring[l - 2] == last {
+    if l >= 2 && ring[l - 2] == last {
       pen = pen * 0.1
     }
   }
@@ -365,7 +376,7 @@ pub fn decoder_candidate_penalty(dc : Decoder, o : Int32) -> Double {
   if l >= 2 {
     let mut j = 0
     while j + 1 < l - 1 {
-      if dc.ring[j] == last && dc.ring[j + 1] == o {
+      if ring[j] == last && ring[j + 1] == o {
         pen = pen * 0.5
         break
       }
@@ -375,10 +386,10 @@ pub fn decoder_candidate_penalty(dc : Decoder, o : Int32) -> Double {
   // trigram (ring[l−2], ring[l−1], o) 是否已出現
   if l >= 3 {
     let mut j = 0
-    while j + 2 < l - 2 {
-      if dc.ring[j] == dc.ring[l - 2] &&
-        dc.ring[j + 1] == dc.ring[l - 1] &&
-        dc.ring[j + 2] == o {
+    while j + 2 < l - 1 {
+      if ring[j] == ring[l - 2] &&
+        ring[j + 1] == ring[l - 1] &&
+        ring[j + 2] == o {
         pen = pen * 0.25
         break
       }
@@ -592,7 +603,7 @@ pub fn decoder_generate(
     let a = @fep.select_g(sl.fep)
     let g = @fep.e_gfe(sl.fep, a)
     let c2 = @fep.g_collapse_residual(sl.fep, a)
-    if c2 > c2_max {
+    if c2 > c2_max || c2.is_nan() {
       c2_max = c2
     }
     g_sum = g_sum + g
@@ -634,7 +645,8 @@ pub fn decoder_generate(
     mu = decoder_state_mu(dc, o)
     decoder_ring_push(dc, o)
   }
-  (toks, acts, g_sum / n.to_double(), c2_max, surp_sum / n.to_double())
+  let den = if toks.length() > 0 { toks.length().to_double() } else { 1.0 }
+  (toks, acts, g_sum / den, c2_max, surp_sum / den)
 }
 
 ///|
@@ -661,11 +673,11 @@ pub fn decoder_consistency(
       c1 = false
     }
     let c2 = @fep.g_collapse_residual(fep, a)
-    if c2 > c2max {
+    if c2 > c2max || c2.is_nan() {
       c2max = c2
     }
     let c3 = @fep.g_decomp_residual(fep, a)
-    if c3 > c3max {
+    if c3 > c3max || c3.is_nan() {
       c3max = c3
     }
     let mut acc = 0.0
@@ -682,7 +694,7 @@ pub fn decoder_consistency(
     let se = (vc.max(0.0) / n_mc.to_double()).sqrt()
     let g = @fep.e_gfe(fep, a)
     let gap = (mean - g).abs() / (se + 1.0e-9)
-    if gap > c4max {
+    if gap > c4max || gap.is_nan() {
       c4max = gap
     }
   }

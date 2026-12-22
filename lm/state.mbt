@@ -243,7 +243,7 @@ pub fn state_series_residual(
     for i in 0..<h {
       let yd = d.d2s * y1[i] + d.w_slow * d.rho_slow * x2[i]
       let e = (ys[i] - yd).abs()
-      if e > mx {
+      if e > mx || e.is_nan() {
         mx = e
       }
     }

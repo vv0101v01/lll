@@ -331,7 +331,7 @@ fn online_cg_resid(
   let mut mx = 0.0
   for i in 0..<n {
     let r = (fx[i] - b[i]).abs()
-    if r > mx {
+    if r > mx || r.is_nan() {
       mx = r
     }
   }

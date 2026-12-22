@@ -225,3 +225,10 @@ test "T-lm-pre-7 狀態動力學審計：leaky 級聯存在、BSR 稀疏有效�
   let (n1, _) = @lm.lm_val_nll(m, 1, 2)
   assert_true(n1 < n0, msg="count beats unigram (leaky states)")
 }
+
+///|
+test "T-lm-pre-1 回歸：n_ctx 超過詞表時夾至詞表大小" {
+  let arena = @markov.arena_new(1 << 16)
+  let m = @lm.lm_pretrain(excerpt(), { ..tiny_cfg(), n_ctx: 1 << 20, }, arena)
+  assert_true(m.vocab < 1 << 20)
+}

@@ -153,7 +153,7 @@ pub fn lm_pretrain(
     p1[v] = (freq[v] + 0.5) / (fsum + 0.5 * vsz.to_double())
   }
   // 5) 上下文列 = 最高頻 csz 個 token（平手以 id 小者優先）
-  let csz = cfg.n_ctx
+  let csz = if cfg.n_ctx > vsz { vsz } else { cfg.n_ctx }
   let order = Array::makei(vsz, fn(v) { v })
   order.sort_by(fn(a, b) {
     if freq[a] > freq[b] {

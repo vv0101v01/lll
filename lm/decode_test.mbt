@@ -163,3 +163,21 @@ test "T-lm-dec-7 leaky 狀態：連續 token 的 μ 不同（有記憶）；rese
     assert_true((m2[h] - m2b[h]).abs() < 1.0e-15, msg="reset m2")
   }
 }
+
+///|
+test "T-lm-dec 回歸：trigram 懲罰含最近一次重疊出現（週期 2）" {
+  let dc = toy_decoder()
+  for t in [0, 1, 0, 1] {
+    @lm.decoder_ring_push(dc, t)
+  }
+  // 候選 0：bigram (1,0) 與 trigram (0,1,0) 皆已出現
+  assert_eq(@lm.decoder_candidate_penalty(dc, 0), 0.5 * 0.25)
+}
+
+///|
+test "T-lm-dec 回歸：n = 0 之生成回傳零均值（非 NaN）" {
+  let (toks, _, g, _, s) = @lm.decoder_generate(toy_decoder(), 0, 0)
+  assert_eq(toks.length(), 0)
+  assert_eq(g, 0.0)
+  assert_eq(s, 0.0)
+}

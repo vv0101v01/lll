@@ -96,3 +96,104 @@ test "T-lm-think-4 列生成：LP 憑證（e_colgen 與 cg_solve 一致，gap �
   let _ = act
   // 驗證透過 thinker 的 colgen_cols 與 lp_gap 已運作（T1 中已驗）
 }
+
+///|
+test "T-lm-think-4 回歸：列生成解須滿足預算（起始欄超支時）" {
+  let gs = [1.0, 1.6, 2.0]
+  let costs = [1.0, 0.5, 0.0]
+  let (xw, act, _added, gap) = @lm.think_colgen(0, gs, costs, 0.5)
+  let mut c = 0.0
+  let mut g = 0.0
+  let mut s = 0.0
+  for j in 0..<xw.length() {
+    assert_true(xw[j] >= -1.0e-9)
+    s = s + xw[j]
+    c = c + xw[j] * costs[act[j]]
+    g = g + xw[j] * gs[act[j]]
+  }
+  assert_true((s - 1.0).abs() < 1.0e-9)
+  assert_true(c <= 0.5 + 1.0e-9, msg="預算")
+  assert_true((g - 1.5).abs() < 1.0e-9, msg="最優 (a0+a2)/2")
+  assert_true(gap < 1.0e-9)
+  // 全部動作超支：LP 不可行，回傳最省動作且憑證間隙為哨兵值
+  let (x2, a2, _, gap2) = @lm.think_colgen(0, [1.0, 2.0], [3.0, 2.0], 0.5)
+  assert_eq(a2, [1])
+  assert_eq(x2, [1.0])
+  assert_true(gap2 > 1.0e200)
+}
+
+///|
+test "T-lm-think-4 回歸：欄數多於迭代數時 x 與作用欄等長且最優" {
+  let n = 400
+  let gs = Array::makei(n, fn(i) {
+    -@math.pow(i.to_double() / n.to_double() * 2.0, 0.05)
+  })
+  let costs = Array::makei(n, fn(i) { i.to_double() / n.to_double() * 2.0 })
+  let budget = 2.0 * 0.0137
+  let (xw, act, _added, _gap) = @lm.think_colgen(0, gs, costs, budget)
+  assert_eq(xw.length(), act.length())
+  let mut g = 0.0
+  for j in 0..<xw.length() {
+    g = g + xw[j] * gs[act[j]]
+  }
+  // 全枚舉：單欄或兩欄混合（LP 兩列，基本解至多兩非零）
+  let mut best = 1.0e300
+  for i in 0..<n {
+    if costs[i] <= budget && gs[i] < best {
+      best = gs[i]
+    }
+    for k in 0..<n {
+      if costs[i] <= budget && costs[k] > budget {
+        let w = (budget - costs[i]) / (costs[k] - costs[i])
+        let v = (1.0 - w) * gs[i] + w * gs[k]
+        if v < best {
+          best = v
+        }
+      }
+    }
+  }
+  assert_true((g - best).abs() < 1.0e-9, msg="obj \{g} vs \{best}")
+}
+
+///|
+test "T-lm-think-2 回歸：回溯後快照 = token 序列重放（snaps[j] 為 j token 後之態）" {
+  let cfg = @lm.ThinkCfg::{
+    n_plan: 20,
+    tau_layer: 0.35,
+    tau_attr: 0.05,
+    tau_surf: 0.5,
+    surp_hi: 1.0,
+    persist: 2,
+    max_backtracks: 3,
+    budget: 0.5,
+    seed: 7UL,
+  }
+  let t = @lm.thinker_new(flood_decoder(), cfg)
+  let r = @lm.thinker_plan(t, 0, 20)
+  assert_true(r.accept > 0)
+  assert_eq(t.snaps.length(), r.toks.length() + 1)
+  let dc = flood_decoder()
+  @lm.decoder_reset(dc)
+  let mut mu = @lm.decoder_state_mu(dc, 0)
+  for j in 0..<t.snaps.length() {
+    for h in 0..<mu.length() {
+      assert_true((t.snaps[j].mu[h] - mu[h]).abs() < 1.0e-12, msg="snap \{j}")
+    }
+    if j < r.toks.length() {
+      mu = @lm.decoder_state_mu(dc, r.toks[j])
+    }
+  }
+}
+
+///|
+test "T-lm-think-1 回歸：n_plan 超過 cfg.n_plan 不得越界" {
+  let cfg = {
+    ..@lm.think_cfg_default(),
+    n_plan: 4,
+    max_backtracks: 1000,
+    surp_hi: 1.0,
+  }
+  let t = @lm.thinker_new(flood_decoder(), cfg)
+  let r = @lm.thinker_plan(t, 0, 40)
+  assert_eq(r.toks.length(), 40)
+}
