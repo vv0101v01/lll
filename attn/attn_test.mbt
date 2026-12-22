@@ -324,3 +324,28 @@ test "A5 回歸：能量為 NaN 時棄權，不得寫入記憶" {
   assert_true(e.is_nan())
   assert_eq(vals[0], [0.0, 0.0])
 }
+
+///|
+test "panic 邊界回歸：K < 0 須中止（不得當成空窗口）" {
+  let _ = @attn.cell3_window([0.3, 1.2, 0.5, 0.9], 4, -1)
+}
+
+///|
+test "panic 邊界回歸：段落大小 seg < 1 須中止" {
+  let _ = @attn.cell4_segment([0.3, 1.2], [true, true], 2, 0)
+}
+
+///|
+test "panic 邊界回歸：時間戳倒退須中止（即使未來位置不在窗口內）" {
+  let cfg = { ..base_cfg(), window: 1, use_segment: false, }
+  let w : @attn.AttnWeights = {
+    wq: identity_w(4),
+    wk: identity_w(4),
+    wv: identity_w(4),
+    bias: zeros_bias(),
+  }
+  let ring = @attn.ring_new(8)
+  let _ = @attn.attend_step(cfg, w, ring, [1.0, 0.0, 0.0, 0.0], 5, None)
+  // t = 3 < 5：窗口 K=1 只取分數最高的目前 token，舊程式照常輸出
+  let _ = @attn.attend_step(cfg, w, ring, [0.0, 3.0, 0.0, 0.0], 3, None)
+}

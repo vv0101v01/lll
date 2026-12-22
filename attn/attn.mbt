@@ -147,12 +147,15 @@ pub fn cell2_weights(
 ///|
 /// 格3：窗口 top-K 以列生成解 LP。
 /// max Σ s_j x_j  s.t. Σ x_j + s₀ = K，x_j + s_j = 1，x,s ≥ 0（TU，整數解）。
-/// 回傳長 n 的遮罩（true＝入窗）。
+/// 回傳長 n 的遮罩（true＝入窗）；k = 0 為空窗口，k < 0 中止。
 pub fn cell3_window(
   scores : Array[Double],
   n : Int32,
   k : Int32,
 ) -> Array[Bool] {
+  if k < 0 {
+    abort("cell3_window: k 須 ≥ 0")
+  }
   if n == 0 {
     return []
   }
@@ -212,6 +215,9 @@ pub fn cell4_segment(
   n : Int32,
   seg : Int32,
 ) -> Array[Bool] {
+  if seg < 1 {
+    abort("cell4_segment: seg 須 ≥ 1")
+  }
   if n == 0 {
     return []
   }
@@ -290,6 +296,7 @@ pub fn cell5_put(
 ///|
 /// 一步注意力：格1 → 格3（窗口）→ 格4（段落）→ 格2（權重）→ 格5（寫入）。
 /// target 為 None 時不寫入（推理模式）。回傳 (輸出 D 維, 是否寫入, 寫入能量)。
+/// t 不得早於環中任何既有位置（偏置表以距離 t − pos ≥ 0 下標），否則中止。
 pub fn attend_step(
   cfg : AttnCfg,
   w : AttnWeights,
@@ -311,6 +318,11 @@ pub fn attend_step(
         abort("attend_step: target 長度須等於 D")
       }
     None => ()
+  }
+  for i in 0..<ring.len {
+    if ring.pos[i] > t {
+      abort("attend_step: t 不得早於環中既有位置")
+    }
   }
   let (q, k, v) = cell1_qkv(x, w.wq, w.wk, w.wv, dim)
   ring_push(ring, t, k, v)
