@@ -29,10 +29,15 @@ pub async fn load_text(path : String) -> String {
 ///|
 /// 讀清單檔：逐行拆解；空行與 `#` 開頭行略過（用於 manifest／split）。
 pub async fn read_list(path : String) -> Array[String] {
-  let s = @utf8.decode_lossy(@fs.read_binary(path))
+  list_lines(@utf8.decode_lossy(@fs.read_binary(path)))
+}
+
+///|
+/// 清單文字 → 行陣列；行尾 `\r`（CRLF 檢出）一併去除。
+fn list_lines(s : String) -> Array[String] {
   let out : Array[String] = []
   for view in s.split("\n") {
-    let line = view.to_owned()
+    let line = view.trim_end(chars="\r").to_owned()
     if line == "" || line.has_prefix("#") {
       continue
     }

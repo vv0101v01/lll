@@ -1,0 +1,4 @@
+# 行尾一律 LF：語料位元組數與清單路徑須跨平台一致。
+# Windows 預設 core.autocrlf=true 會把檢出檔改成 CRLF，令 T-lm-corpus-3 失敗。
+* text=auto eol=lf
+*.gz binary
