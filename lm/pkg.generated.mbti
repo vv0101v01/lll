@@ -47,9 +47,17 @@ pub fn build_slice_fep(Decoder, Array[Double], Int32, Int32) -> SliceFep
 
 pub fn byte_alphabet() -> Array[Char]
 
+pub fn ce_checkpoint_restore(CeCheckpoint, CeTrainState) -> Unit
+
+pub fn ce_checkpoint_take(CeTrainState) -> CeCheckpoint
+
 pub fn ce_forward(ECache, Array[Double], Array[Double], Array[Int32], Array[Double]) -> (Double, Double)
 
 pub fn ce_grad(ECache, Array[Double], Array[Double], Int32, Double) -> Array[Double]
+
+pub fn ce_train_new(BpeModel, Int32, Int64, UInt64, Double, Double) -> CeTrainState
+
+pub fn ce_train_step(CeTrainState, Array[Double], Int32, Double) -> Unit
 
 pub fn decoder_candidate_penalty(Decoder, Int32) -> Double
 
@@ -98,6 +106,8 @@ pub fn e_cache_build(FusionEmb, BpeModel) -> ECache
 pub fn e_cache_logits(ECache, Array[Double], Array[Double]) -> Array[Double]
 
 pub fn e_cache_refresh(ECache, FusionEmb, BpeModel) -> Unit
+
+pub fn e_increment_authorized(Int32, Int32) -> Bool
 
 pub fn embed_aliases_arena(Embed, @markov.Arena) -> Bool
 
@@ -323,6 +333,8 @@ pub fn trace_verify(Array[TraceRec], UInt64) -> Bool
 
 pub fn train_volume(Int64, Int32) -> Int64
 
+pub fn training_gate_open(Bool) -> Bool
+
 pub fn w_loss_zero_range(Array[Double], Int32, Int32) -> Unit
 
 pub fn whitelist_filter(Array[Double], Array[Bool]) -> Array[Double]
@@ -337,6 +349,40 @@ pub(all) struct BpeModel {
   scores : Array[Int32]
   rank_of : @hashmap.HashMap[Int64, Int32]
   specials : Array[String]
+}
+
+pub(all) struct CeCheckpoint {
+  leaf : Array[Double]
+  gamma : Array[Double]
+  a_val : Array[Double]
+  b_val : Array[Double]
+  bias : Array[Double]
+  mom_leaf : Array[Double]
+  mom_gamma : Array[Double]
+  mom_a : Array[Double]
+  mom_b : Array[Double]
+  mom_bias : Array[Double]
+  rng_s : UInt64
+  steps : Int64
+  ec_version : Int32
+  lr : Double
+  beta : Double
+}
+
+pub(all) struct CeTrainState {
+  b : BpeModel
+  fe : FusionEmb
+  ec : ECache
+  bias : Array[Double]
+  mom_leaf : Array[Double]
+  mom_gamma : Array[Double]
+  mom_a : Array[Double]
+  mom_b : Array[Double]
+  mom_bias : Array[Double]
+  mut rng : Rng
+  mut steps : Int64
+  mut lr : Double
+  mut beta : Double
 }
 
 pub(all) struct DecSnap {
