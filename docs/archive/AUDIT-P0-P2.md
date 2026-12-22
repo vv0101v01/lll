@@ -41,7 +41,7 @@
 
 `.gitignore` 僅排 en_k8（保留，防本地檔誤入）；pool_a 不排 → 本輪入庫。
 文檔殘留：README/AGENTS 之 en_k8 引述已改寫（授權段、I/O 段、runner 段）；
-`THEORY.md`/`THEORY-注腳.md` 歷史文檔未動（屬歷史記錄）。
+`docs/theory.md`（原 `THEORY.md`）與 `docs/archive/THEORY-注腳.md` 屬文檔重構後的新路徑（歷史內容未動）。
 
 ## 5. 其他除錯／去重
 

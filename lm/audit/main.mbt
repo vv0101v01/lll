@@ -134,7 +134,7 @@ async fn bpe16k_train_only() -> Unit {
 ///|
 /// P3 消融量測（§11：去 w_loss / 去 ZDD / 去白名單 三開關，對應
 /// T-lkri-6 機制）：`moon run lm/audit --release --target native -- ablation`
-/// 列印各開關 ON/OFF 的實測值；報告彙整入 ABLATION-P3.md。
+/// 列印各開關 ON/OFF 的實測值；報告彙整入 docs/archive/ABLATION-P3.md。
 fn ablation_report() -> Unit {
   // ① 去 w_loss：遮罩段 loss 貢獻與梯度（線上 NG 管線）
   let n = 8

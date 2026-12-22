@@ -69,7 +69,7 @@ async fn main {
     "@@CORPUS files=\{paths.length()}/\{paths_all.length()} chars=\{corpus.char_length()} load_ms=\{t_load1 - t_load0}",
   )
   let arena = @markov.arena_new(1 << 22)
-  // n_tokens=2,000,000：樣本上限（v5 口徑，PRETRAIN-lllsd.md §4）；
+  // n_tokens=2,000,000：樣本上限（v5 口徑，docs/archive/PRETRAIN-lllsd.md §4）；
   // pool_a 全量 ~36.5MB，實測 T 與 E 於 P1/P3 定案後再調。
   let cfg = v5_cfg(2000000, 2, 16, 0.05)
   let t0 = @env.now()

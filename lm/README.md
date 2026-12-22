@@ -69,8 +69,8 @@
 
 ## 六、測試與驗證
 
-- `moon test -p markov/lm`：85/85 通過（含 T-lm-norm-5/6/7）。
-- `moon test --target all` 與 `--release`：wasm 490、wasm-gc 486、js 486 全部通過；native 490 中 478 通過、
+- `moon test -p markov/lm`：107/107 通過（含 T-lm-norm-5/6/7、T-hctx-*）。
+- `moon test --target all` 與 `--release`：wasm 504、wasm-gc 500、js 500 全部通過；native 504 中 492 通過、
   12 個 panic 測試回報 unsupported。
 - `moon check --deny-warn` 通過。
 

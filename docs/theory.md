@@ -1,10 +1,17 @@
 # THEORY — 馬可夫範疇的數學結構與可執行定理
 
+> **文檔定位**：本文是專案的**理論正文**（原根目錄 `THEORY.md`，2026-12-22 隨文檔重構
+> 遷入 `docs/`）。入口見 [README.md](../README.md)；記號與容差約定見
+> [notation.md](notation.md)；eDSL/檔案/定理查表見 [catalog.md](catalog.md)；
+> 版本歷程見 [CHANGELOG.md](../CHANGELOG.md)；配套注腳（輪次記錄）已歸檔至
+> [archive/THEORY-注腳.md](archive/THEORY-注腳.md)。
+> 維護規則見 [AGENTS.md](../AGENTS.md)「文檔架構守則」。
+
 本文對應專案中的每一個模組、每一條定理及其可執行驗證。所有定理 ID 與
 `*_test.mbt`、`cmd/main` 定理報告一一對應；數值殘差統一以 eps = 1e-9 比較。
 
 > **注腳**：§0（公理宣告與 A1–A5）及 §1–§30 各章的「實際意義／工程價值」完整說明
-> 見 [`THEORY-注腳.md`](THEORY-注腳.md)——§29、§30 另各附 12 項子項注腳。
+> 見 [`archive/THEORY-注腳.md`](archive/THEORY-注腳.md)——§29、§30 另各附 12 項子項注腳。
 
 ---
 
