@@ -54,6 +54,14 @@ pub(all) struct Decoder {
   mut mu_cur : Array[Double] // 當前狀態分佈（供驚奇度評估）
   surp_hd : Head // SSM 門控驚奇度所用的頭（須與訓練時一致；預設 = hd）
   ssm0 : Ssm5? // 建構時的 SSM 狀態副本（decoder_reset 還原用）
+  // —— 引用白名單 W_t ＋語法狀態（decoder_enable_whitelist 啟用；預設關）——
+  mut wl_on : Bool // 採樣前硬過濾開關
+  mut wl_base : Array[Bool] // 靜態閘（§6.2：unk/pad/bos/sep/system 與
+  //                          注入專屬 <|information|>/<|tool_result|> 開永 false）
+  mut wl_g : Grammar? // ZDD 語法（13 態合法狀態族）
+  mut wl_spec : Array[String] // special id → 字面（非 special 為佔位 ""）
+  mut wl_sb0 : Int32 // special 起始 id（chars+merges）
+  mut gstate : Int32 // 目前語法狀態（位元遮罩；0 = ∅）
 }
 
 ///|
@@ -65,6 +73,7 @@ pub(all) struct DecSnap {
   ssm : Ssm5?
   ring : Array[Int32]
   ring_len : Int32
+  gstate : Int32 // 語法狀態（回溯一併回滾）
 }
 
 ///|
@@ -153,6 +162,12 @@ pub fn decoder_new_dyn(
     mu_cur: Array::makei(hs, fn(i) { mu0[i] }),
     surp_hd: hd,
     ssm0: None,
+    wl_on: false,
+    wl_base: [],
+    wl_g: None,
+    wl_spec: [],
+    wl_sb0: 0,
+    gstate: 0,
   }
 }
 
@@ -241,6 +256,7 @@ pub fn decoder_snapshot(dc : Decoder, mu : Array[Double]) -> DecSnap {
     },
     ring: Array::makei(dc.ring.length(), fn(i) { dc.ring[i] }),
     ring_len: dc.ring_len,
+    gstate: dc.gstate,
   }
 }
 
@@ -260,6 +276,7 @@ pub fn decoder_restore(dc : Decoder, sn : DecSnap) -> Unit {
   for i in 0..<dc.ring.length() {
     dc.ring[i] = if i < sn.ring.length() { sn.ring[i] } else { 0 }
   }
+  dc.gstate = sn.gstate
   dc.ring_len = sn.ring_len
 }
 
@@ -299,6 +316,7 @@ pub fn decoder_reset(dc : Decoder) -> Unit {
   dc.ring_len = 0
   dc.penalties = 0
   dc.floods = 0
+  dc.gstate = 0 // 語法狀態回 ∅
   for i in 0..<dc.ring.length() {
     dc.ring[i] = 0
   }
@@ -454,14 +472,14 @@ fn topk_indices(v : Array[Double], k : Int32) -> Array[Int32] {
 ///|
 /// active-set 切片 Fep：μ 的 top-k 狀態 × q 的 top-K 結果。
 /// 回傳 (fep, act_states, tok_list, q_slice)。
-priv struct SliceFep {
+pub(all) struct SliceFep {
   fep : @fep.Fep
   act : Array[Int32]
   toks : Array[Int32]
 }
 
 ///|
-fn build_slice_fep(
+pub fn build_slice_fep(
   dc : Decoder,
   mu : Array[Double],
   k_act : Int32,
@@ -537,8 +555,158 @@ fn build_slice_fep(
 }
 
 ///|
+/// 啟用引用白名單 `W_t` ＋語法硬過濾（§6.2/§6.4 生產接線；預設關閉，
+/// 由生產入口 `train/main` 呼叫）。靜態閘：`<unk>`/`<|pad|>`/`<|bos|>`/
+/// `<|sep|>`/`<|system|>` 永遮；`<|information|>`/`<|tool_result|>` 開關
+/// 只准 runtime 注入（模型不得自產）；其餘 special 依 ZDD 13 態文法
+/// 逐狀態判定，普通 token 恆真。
+pub fn decoder_enable_whitelist(dc : Decoder, b : BpeModel) -> Unit {
+  let g = grammar_new()
+  let sb0 = b.chars.length() + b.merges.length()
+  let vs = dc.hd.vocab
+  let base = Array::make(vs, true)
+  let spec : Array[String] = []
+  for s in b.specials {
+    spec.push(s)
+  }
+  let unk_id = sb0 + b.specials.length()
+  if unk_id < vs {
+    base[unk_id] = false // <unk> 不入輸出（§5.1；修洞 1）
+  }
+  for i in 0..<b.specials.length() {
+    let s = b.specials[i]
+    if s == "<|pad|>" ||
+      s == "<|bos|>" ||
+      s == "<|sep|>" ||
+      s == "<|system|>" ||
+      s == "<|information|>" ||
+      s == "<|tool_result|>" {
+      if sb0 + i < vs {
+        base[sb0 + i] = false // 靜態閘＋注入專屬開（修洞 2）
+      }
+    }
+  }
+  dc.wl_on = true
+  dc.wl_base = base
+  dc.wl_g = Some(g)
+  dc.wl_spec = spec
+  dc.wl_sb0 = sb0
+  dc.gstate = 0
+}
+
+///|
+/// 目前狀態的候選白名單 `W_t`：靜態閘 ∧（special 依 `grammar_step`、
+/// 普通 token 恆真）。
+pub fn decoder_whitelist(dc : Decoder) -> Array[Bool] {
+  let vs = dc.hd.vocab
+  let out = Array::make(vs, true)
+  for i in 0..<vs {
+    if !dc.wl_base[i] {
+      out[i] = false
+    }
+  }
+  match dc.wl_g {
+    Some(g) => {
+      let i0 = dc.wl_sb0
+      for i in i0..<(i0 + dc.wl_spec.length()) {
+        if i < vs && out[i] {
+          if grammar_step(g, dc.gstate, dc.wl_spec[i - i0]) < 0 {
+            out[i] = false
+          }
+        }
+      }
+    }
+    None => ()
+  }
+  out
+}
+
+///|
+/// 引用白名單硬過濾（§6.4 生產函式，T-lkri-2 驗）：非 `W_t` 候選置 0、
+/// 過濾後分佈歸一；過濾質量全 0（退化）→ 白名單均勻；白名單為空 →
+/// 全 0（呼叫端防禦，不得靜默放行外來引用）。
+pub fn whitelist_filter(
+  w : Array[Double],
+  allowed : Array[Bool],
+) -> Array[Double] {
+  let n = w.length()
+  let out = Array::make(n, 0.0)
+  let mut z = 0.0
+  for i in 0..<n {
+    if allowed[i] {
+      out[i] = w[i]
+      z = z + w[i]
+    }
+  }
+  if z > 0.0 {
+    for i in 0..<n {
+      out[i] = out[i] / z
+    }
+  } else {
+    let mut c = 0
+    for i in 0..<n {
+      if allowed[i] {
+        c = c + 1
+      }
+    }
+    if c > 0 {
+      let u = 1.0 / c.to_double()
+      for i in 0..<n {
+        if allowed[i] {
+          out[i] = u
+        }
+      }
+    }
+  }
+  out
+}
+
+///|
+/// 採樣後推進語法狀態（僅 special；由白名單保證合法，非法不寫）。
+pub fn decoder_observe(dc : Decoder, tok : Int32) -> Unit {
+  if !dc.wl_on {
+    return
+  }
+  let i0 = dc.wl_sb0
+  if tok >= i0 && tok < i0 + dc.wl_spec.length() {
+    match dc.wl_g {
+      Some(g) => {
+        let ns = grammar_step(g, dc.gstate, dc.wl_spec[tok - i0])
+        if ns >= 0 {
+          dc.gstate = ns
+        }
+      }
+      None => ()
+    }
+  }
+}
+
+///|
+/// 一把尺政策（T-lkri-4 生產函式）：所有候選以**同一 G 泛函**
+/// （`@fep.e_gfe`，Risk+Amb 同量綱）打分後共享 argmin；平手取最小索引；
+/// 不可用動作即使最低也不選；全不可用 → Abstain(5)。
+pub fn one_scale_pick(g : Array[Double], avail : Array[Bool]) -> Int32 {
+  let mut best = -1
+  let mut bv = 0.0
+  for i in 0..<g.length() {
+    if avail[i] {
+      if best < 0 || g[i] < bv {
+        best = i
+        bv = g[i]
+      }
+    }
+  }
+  if best < 0 {
+    5
+  } else {
+    best
+  }
+}
+
+///|
 /// 由切片狀態與動作 a 產生全詞表取樣分佈（未歸一；經 sheaf 懲罰後採樣用）。
 /// w[o] = Σ_{i<ka} mus[i]·exp(ln likes[act_i][o]/τ_a)·penalty(o)。
+/// `wl_on` 時末端接白名單硬過濾（歸一後回傳，元素和=1 或退化均勻）。
 /// 回傳 (weights, 元素和)。
 fn full_mixture_weights(
   dc : Decoder,
@@ -570,17 +738,27 @@ fn full_mixture_weights(
     }
     s = s + w[o]
   }
+  if dc.wl_on {
+    // 採樣前硬過濾：非 W_t 罰0、歸一（退化 → 白名單均勻）
+    let fw = whitelist_filter(w, decoder_whitelist(dc))
+    let mut fs = 0.0
+    for o in 0..<vs {
+      fs = fs + fw[o]
+    }
+    return (fw, fs)
+  }
   (w, s)
 }
 
 ///|
 /// 取樣式生成 n 步：
 ///   每步（a）μ 由 leaky 狀態遞推持有；
-///        （b）active-set Fep → select_g 選溫度動作 a、e_gfe 得 G、
-///             g_collapse_residual 檢查；
-///        （c）全詞表混合 + sheaf 視窗懲罰 → 逆 CDF 採樣 o；
+///        （b）active-set Fep → 同一 e_gfe 打分＋one_scale_pick 選溫度
+///             動作 a（一把尺；修 g_expect 塌縮分歧）、g_collapse_residual 檢查；
+///        （c）全詞表混合 + sheaf 視窗懲罰 →（wl_on 時白名單硬過濾）
+///             → 逆 CDF 採樣 o；
 ///        （d）μ ← state_step(gate(o))（自我一致：生成即再編碼）；
-///        （e）推入 sheaf 視窗。
+///        （e）推入 sheaf 視窗、語法狀態 decoder_observe 推進。
 /// 回傳 (token 序列, 動作序列, 平均 G, 最大塌縮殘差, 平均驚奇度)。
 pub fn decoder_generate(
   dc : Decoder,
@@ -598,8 +776,16 @@ pub fn decoder_generate(
   decoder_ring_push(dc, start_tok)
   for _ in 0..<n {
     let sl = build_slice_fep(dc, mu, dc.k_active, dc.k_tokens)
-    let a = @fep.select_g(sl.fep)
-    let g = @fep.e_gfe(sl.fep, a)
+    // 一把尺：同一 e_gfe 泛函對全部溫度候選打分（修 g_expect 塌縮分歧，
+    // §7）→ 共享 argmin one_scale_pick（平手取小索引）
+    let na = dc.temps.length()
+    let gs = Array::make(na, 0.0)
+    let av = Array::make(na, true)
+    for ai in 0..<na {
+      gs[ai] = @fep.e_gfe(sl.fep, ai)
+    }
+    let a = one_scale_pick(gs, av)
+    let g = gs[a]
     let c2 = @fep.g_collapse_residual(sl.fep, a)
     if c2 > c2_max || c2.is_nan() {
       c2_max = c2
@@ -639,6 +825,7 @@ pub fn decoder_generate(
     surp_sum = surp_sum + -@math.ln(if po <= 1.0e-300 { 1.0e-300 } else { po })
     toks.push(o)
     acts.push(a)
+    decoder_observe(dc, o) // 語法狀態沿合法路徑推進（白名單已保證合法）
     // 狀態遞推（leaky 遺忘＋級聯＋回饋）與 sheaf 視窗
     mu = decoder_state_mu(dc, o)
     decoder_ring_push(dc, o)

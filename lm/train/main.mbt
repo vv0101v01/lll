@@ -105,6 +105,7 @@ async fn main {
     256,
     surp_head=m.head1,
   )
+  @lm.decoder_enable_whitelist(dc, m.bpe) // 生產入口：引用白名單 W_t 硬過濾（§6.4）
   let (c1, c2, c3, c4) = @lm.decoder_consistency(dc, m.mu0)
   let (sm, tm) = @lm.decoder_slice_mass(dc, m.mu0)
   println(
@@ -136,6 +137,7 @@ async fn main {
     256,
     surp_head=m.head1,
   )
+  @lm.decoder_enable_whitelist(dct, m.bpe) // 思考段同白名單（回溯回滾 gstate）
   let th = @lm.thinker_new(dct, tcfg)
   let tr = @lm.thinker_plan(th, m.tokens[0], 24)
   let tsb = StringBuilder()

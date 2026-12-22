@@ -112,27 +112,26 @@ pub fn online_row_prob(ol : OnlineNg, hd : Head, h : Int32) -> Array[Double] {
 }
 
 ///|
-/// 由 LmModel 嵌入表建二維嵌入（拷貝；供 online_new）。
-pub fn lm_embed_e2(m : LmModel) -> Array[Array[Double]] {
-  Array::makei(m.vocab, fn(o) {
-    Array::makei(m.emb.d, fn(k) { embed_get(m.emb, o, k) })
-  })
-}
-
-///|
-/// 混合 NLL：p(o) = Σ_h μ[h]·p_h(o)（線上快權重），對 (mu_seq, targets)。
-pub fn online_nll(
+/// 混合 NLL（loss 層加權版）：p(o) = Σ_h μ[h]·p_h(o)（線上快權重），
+/// 回傳 (Σ_i w_loss[i]·nll_i, Σ_i w_loss[i])。
+/// **`w_loss` 只進 loss 層**：`mu_seq` 由感知狀態遞推（真實 `state_step`）
+/// 獨立建成，本函式與 `online_adapt_w` 皆不回寫 `mu_seq`——
+/// 「遮罩段不產生 loss/梯度、感知更新不受遮」是兩條獨立資料流的結構保證。
+pub fn online_nll_w(
   ol : OnlineNg,
   hd : Head,
   mu_seq : Array[Double],
   n : Int32,
   targets : Array[Int32],
-) -> Double {
+  w_loss : Array[Double],
+) -> (Double, Double) {
   let hs = ol.hsz
   // p_h 與 i 無關：每個用到的狀態只算一次
   let rows : Array[Array[Double]?] = Array::make(hs, None)
   let mut tot = 0.0
+  let mut wt = 0.0
   for i in 0..<n {
+    let wi = w_loss[i]
     let o = targets[i]
     let mut p = 0.0
     for h in 0..<hs {
@@ -149,33 +148,44 @@ pub fn online_nll(
         p = p + mh * row[o]
       }
     }
-    tot = tot - @math.ln(if p <= 1.0e-300 { 1.0e-300 } else { p })
+    let nll = -@math.ln(if p <= 1.0e-300 { 1.0e-300 } else { p })
+    tot = tot + wi * nll
+    wt = wt + wi
   }
-  tot / n.to_double()
+  (tot, wt)
 }
 
 ///|
-/// 線上自然梯度適應：對 (mu_seq, targets) 執行 `steps`（1–3）步。
-/// 回傳 (loss_before, loss_after, cg_resid)。
-pub fn online_adapt(
+/// 線上自然梯度適應（loss 層加權版）：對 (mu_seq, targets, w_loss) 執行
+/// `steps`（1–3）步。回傳 (loss_before, loss_after, cg_resid)，loss 為
+/// 加權平均 Σw·nll/Σw（Σw=0 回 0）。
+///
+/// **梯度隔離（結構保證）**：質量 `mass_h = Σ_i w_i·μ_i[h]` 與目標質量
+/// `tbar` 皆乘 `w_loss[i]`——遮罩位置（w=0）對質量與梯度的貢獻**精確為 0**
+/// （0.0 加總不改值），其 μ/target 可任意改動（有限值）都不改變 ΔW 一位；
+/// 而 `mu_seq` 不被本函式讀寫為可變輸入（感知更新不受遮）。
+pub fn online_adapt_w(
   ol : OnlineNg,
   hd : Head,
   mu_seq : Array[Double],
   n : Int32,
   targets : Array[Int32],
+  w_loss : Array[Double],
   steps : Int32,
 ) -> (Double, Double, Double) {
-  let loss0 = online_nll(ol, hd, mu_seq, n, targets)
+  let (s0, wt0) = online_nll_w(ol, hd, mu_seq, n, targets, w_loss)
+  let loss0 = if wt0 > 0.0 { s0 / wt0 } else { 0.0 }
   let hs = ol.hsz
   let d = ol.d
   let vs = ol.vocab
   let mut cg_res = 0.0
   for _st in 0..<steps {
-    // 狀態質量 mass[h] = Σ_i μ_i[h]（取 top n_cal）
+    // 狀態質量 mass[h] = Σ_i w_i·μ_i[h]（取 top n_cal；w=0 位置精確不計）
     let mass = Array::make(hs, 0.0)
     for i in 0..<n {
+      let wi = w_loss[i]
       for h in 0..<hs {
-        mass[h] = mass[h] + mu_seq[i * hs + h]
+        mass[h] = mass[h] + wi * mu_seq[i * hs + h]
       }
     }
     let order = Array::makei(hs, fn(h) { h })
@@ -194,14 +204,14 @@ pub fn online_adapt(
       if mass[h] <= 1.0e-12 {
         continue
       }
-      // 累積梯度 g；p_h 與位置 i 無關，故 p̄_h = Σ_i μ_i[h]·p_h / mass_h = p_h
+      // 累積梯度 g；p_h 與位置 i 無關，故 p̄_h = Σ_i w_i μ_i[h]·p_h / mass_h = p_h
       let g = Array::make(d, 0.0)
       let pbar = online_row_prob(ol, hd, h)
-      // 梯度 g = (1/mass_h) Σ_i w_i Eᵀ(p − onehot(t_i))
-      //        = Eᵀ(p̄_h − (1/mass_h) Σ_i w_i onehot(t_i))
+      // 梯度 g = (1/mass_h) Σ_i w_loss_i·μ_i[h]·Eᵀ(p − onehot(t_i))
+      //        = Eᵀ(p̄_h − (1/mass_h) Σ_i w_loss_i·μ_i[h]·onehot(t_i))
       let tbar = Array::make(vs, 0.0)
       for i in 0..<n {
-        let w = mu_seq[i * hs + h]
+        let w = w_loss[i] * mu_seq[i * hs + h]
         if w > 0.0 {
           tbar[targets[i]] = tbar[targets[i]] + w
         }
@@ -259,8 +269,24 @@ pub fn online_adapt(
     ol.steps_done = ol.steps_done + 1
   }
   ol.last_resid = cg_res
-  let loss1 = online_nll(ol, hd, mu_seq, n, targets)
+  let (s1, wt1) = online_nll_w(ol, hd, mu_seq, n, targets, w_loss)
+  let loss1 = if wt1 > 0.0 { s1 / wt1 } else { 0.0 }
   (loss0, loss1, cg_res)
+}
+
+///|
+/// 線上自然梯度適應（無遮罩；與加權版同一路徑，w≡1）：
+/// 對 (mu_seq, targets) 執行 `steps`（1–3）步。回傳 (loss_before, loss_after, cg_resid)。
+pub fn online_adapt(
+  ol : OnlineNg,
+  hd : Head,
+  mu_seq : Array[Double],
+  n : Int32,
+  targets : Array[Int32],
+  steps : Int32,
+) -> (Double, Double, Double) {
+  let w_loss = Array::make(n, 1.0)
+  online_adapt_w(ol, hd, mu_seq, n, targets, w_loss, steps)
 }
 
 ///|
