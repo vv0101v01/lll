@@ -92,7 +92,57 @@ fn audit_bpe(
 }
 
 ///|
+/// P2「train-only 16k BPE 決定性重訓 ＋ merges sha256 核對」：
+/// `moon run lm/audit --release --target native -- bpe16k`
+/// 讀 train split 93 檔 → 詞頻 → bpe_train_freq(16,097) → 佈局列印
+/// 與入倉指紋（lm/data/bpe16k_train.sha256）核對。
+async fn bpe16k_train_only() -> Unit {
+  let t0 = @env.now()
+  let paths_all = @corpus.read_list("lm/data/pool_a_manifest.txt")
+  let splits = @corpus.read_list("lm/data/pool_a_split.txt")
+  let paths = @corpus.filter_split(paths_all, splits, "train")
+  let corpus = @corpus.load_texts("lm/data/pool_a", paths)
+  println(
+    "@@bpe16k split=train files=\{paths.length()}/\{paths_all.length()} chars=\{corpus.length()} load_ms=\{@env.now() - t0}",
+  )
+  let (wf, total) = @lm.bpe_word_freq(corpus)
+  println("@@bpe16k freq total=\{total} distinct=\{wf.length()}")
+  let n_merges = @lm.merges_for_vocab(@lm.brain1_vocab())
+  let t1 = @env.now()
+  let bpe = @lm.bpe_train_freq(wf, n_merges)
+  let train_ms = @env.now() - t1
+  let vocab = @lm.bpe_vocab(bpe)
+  let unk = @lm.bpe_unk(bpe)
+  let sb0 = bpe.chars.length() + bpe.merges.length()
+  println(
+    "@@bpe16k layout chars=\{bpe.chars.length()} merges=\{bpe.merges.length()} specials=\{bpe.specials.length()} vocab=\{vocab} unk=\{unk} sb0=\{sb0} train_ms=\{train_ms}",
+  )
+  let fp = @lm.bpe_merges_fingerprint(bpe)
+  println("@@bpe16k fingerprint_sha256=\{fp}")
+  // 核對入倉記錄（決定性：重訓 → 同指紋）
+  let rec = @corpus.read_list("lm/data/bpe16k_train.sha256")
+  if rec.length() == 1 {
+    let verdict = if rec[0] == fp { "MATCH" } else { "MISMATCH" }
+    println("@@bpe16k verify=\{verdict} recorded=\{rec[0]}")
+  } else {
+    println(
+      "@@bpe16k verify=NO_RECORD (執行一次後將指紋寫入 lm/data/bpe16k_train.sha256)",
+    )
+  }
+}
+
+///|
 async fn main {
+  let mut bpe16k_only = false
+  for a in @env.args() {
+    if a == "bpe16k" {
+      bpe16k_only = true
+    }
+  }
+  if bpe16k_only {
+    bpe16k_train_only()
+    return
+  }
   let t0 = @env.now()
   // 第六輪（2026-12-21）：pool_a 101 檔全量（manifest 序=檔名序，確定性）。
   let paths = @corpus.read_list("lm/data/pool_a_manifest.txt")

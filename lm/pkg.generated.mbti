@@ -17,6 +17,8 @@ pub fn bpe_encode_piece(BpeModel, String) -> Array[Int32]
 
 pub fn bpe_encode_prefix(String, BpeModel, Int32) -> (Array[Int32], Int32)
 
+pub fn bpe_merges_fingerprint(BpeModel) -> String
+
 pub fn bpe_score_table(BpeModel, Int32) -> Array[(Int32, Int32, Int32, Int32)]
 
 pub fn bpe_special_base(BpeModel) -> Int32
@@ -44,6 +46,10 @@ pub fn brain2_vocab() -> Int32
 pub fn build_slice_fep(Decoder, Array[Double], Int32, Int32) -> SliceFep
 
 pub fn byte_alphabet() -> Array[Char]
+
+pub fn ce_forward(ECache, Array[Double], Array[Double], Array[Int32], Array[Double]) -> (Double, Double)
+
+pub fn ce_grad(ECache, Array[Double], Array[Double], Int32, Double) -> Array[Double]
 
 pub fn decoder_candidate_penalty(Decoder, Int32) -> Double
 
@@ -87,6 +93,12 @@ pub fn decoder_window() -> Int32
 
 pub fn decoder_window_residual(Decoder) -> Double
 
+pub fn e_cache_build(FusionEmb, BpeModel) -> ECache
+
+pub fn e_cache_logits(ECache, Array[Double], Array[Double]) -> Array[Double]
+
+pub fn e_cache_refresh(ECache, FusionEmb, BpeModel) -> Unit
+
 pub fn embed_aliases_arena(Embed, @markov.Arena) -> Bool
 
 pub fn embed_elems(Embed) -> Int32
@@ -103,6 +115,8 @@ pub fn embed_set_row(Embed, Int32, Array[Double]) -> Unit
 
 pub fn embed_zview(Embed, Int32) -> @markov.ZView
 
+pub fn encode_paragraph(BpeModel, String, String) -> Array[Int32]
+
 pub fn factor_emb_new(BpeModel, Int32, Int64) -> FactorEmb
 
 pub fn factor_logits(FactorEmb, Array[Double], Array[Double]) -> Array[Double]
@@ -112,6 +126,14 @@ pub fn factor_param_count(FactorEmb) -> Int32
 pub fn factor_token_vec(FactorEmb, Int32) -> Array[Double]
 
 pub fn from_byte_chars(String) -> String
+
+pub fn fusion_combine(FusionEmb, Array[Double], Array[Double]) -> Array[Double]
+
+pub fn fusion_emb_new(BpeModel, Int32, Int64) -> FusionEmb
+
+pub fn fusion_param_count(FusionEmb) -> Int32
+
+pub fn fusion_token_vec(FusionEmb, BpeModel, Int32) -> Array[Double]
 
 pub fn gate_cfg_default() -> GateCfg
 
@@ -142,6 +164,8 @@ pub fn head_new2(Array[Array[Double]], Array[Double], @markov.Kernel, Double, He
 pub fn head_proj_fidelity(Head) -> Double
 
 pub fn head_surprisal(Head, Int32, Int32) -> Double
+
+pub fn inject_segment(BpeModel, String, Array[Int32]) -> Array[Int32]
 
 pub fn is_special_piece(String) -> Bool
 
@@ -217,6 +241,16 @@ pub fn rng_u01(Rng) -> Double
 
 pub fn sample_text(Int32) -> String
 
+pub fn seg_pair(String) -> (String, String)?
+
+pub fn sha256_hex(Array[Int32]) -> String
+
+pub fn side_stream_audit(Int64, Int64, Int64) -> Bool
+
+pub fn side_stream_caps(Int64) -> (Int64, Int64)
+
+pub fn side_stream_lock_e2() -> (Int64, Int64, (Int64, Int64))
+
 pub fn slot_bank_from_tt(Int32, Int32, Array[Double], Double, Double) -> SlotBank?
 
 pub fn slot_bank_new(Int32, Int32, Array[Int32], @markov.Kernel, Double, Double) -> SlotBank
@@ -230,6 +264,8 @@ pub fn slot_bank_step_edsl(SlotBank, Array[Double]) -> Array[Double]
 pub fn slot_partition_kmeans(Array[Double], Int32, Int32, Int32) -> Array[Int32]
 
 pub fn slot_push(SlotBank, Array[Double]) -> Array[Double]
+
+pub fn special_id(BpeModel, String) -> Int32
 
 pub fn special_tokens() -> Array[String]
 
@@ -267,6 +303,8 @@ pub fn t_hctx_8_check() -> Bool
 
 pub fn t_lkri_6_check() -> Bool
 
+pub fn t_train_lock_e2() -> Int64
+
 pub fn think_cfg_default() -> ThinkCfg
 
 pub fn think_colgen(Int32, Array[Double], Array[Double], Double) -> (Array[Double], Array[Int32], Int32, Double)
@@ -282,6 +320,10 @@ pub fn trace_append(Array[TraceRec], UInt64, Int32, Int32, Int32) -> Unit
 pub fn trace_hash(UInt64, Int32, Int32, Int32, UInt64) -> UInt64
 
 pub fn trace_verify(Array[TraceRec], UInt64) -> Bool
+
+pub fn train_volume(Int64, Int32) -> Int64
+
+pub fn w_loss_zero_range(Array[Double], Int32, Int32) -> Unit
 
 pub fn whitelist_filter(Array[Double], Array[Bool]) -> Array[Double]
 
@@ -334,6 +376,13 @@ pub(all) struct Decoder {
   mut gstate : Int32
 }
 
+pub(all) struct ECache {
+  d : Int32
+  vsz : Int32
+  tab : Array[Double]
+  mut version : Int32
+}
+
 pub(all) struct Embed {
   tab : @markov.Kernel
   vocab : Int32
@@ -345,6 +394,16 @@ pub(all) struct FactorEmb {
   nleaf : Int32
   leaf : Array[Double]
   leaves_of : Array[Array[Int32]]
+}
+
+pub(all) struct FusionEmb {
+  d : Int32
+  nleaf : Int32
+  leaf : Array[Double]
+  gamma : Array[Double]
+  nnz_row : Int32
+  a_val : Array[Double]
+  b_val : Array[Double]
 }
 
 pub(all) struct GateCfg {

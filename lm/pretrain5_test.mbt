@@ -242,3 +242,15 @@ test "T-lm-p5-3 詞表與 token：vocab = bpe_vocab + 1；n_tokens 截斷生效"
   }
   assert_true((mz - 1.0).abs() < 1.0e-9, msg="mu0 sums to 1")
 }
+
+///|
+test "P2 val NLL 可複現：同輸入兩次 lm5_pretrain → val NLL/count 位元一致" {
+  let arena1 = @markov.arena_new(1 << 16)
+  let arena2 = @markov.arena_new(1 << 16)
+  let m1 = @lm.lm5_pretrain(excerpt5(), tiny5_cfg(), arena1)
+  let m2 = @lm.lm5_pretrain(excerpt5(), tiny5_cfg(), arena2)
+  let (v1, c1) = @lm.lm5_val_nll(m1, 1, 4)
+  let (v2, c2) = @lm.lm5_val_nll(m2, 1, 4)
+  assert_true(v1 == v2 && c1 == c2, msg="val NLL 位元可複現")
+  assert_true(c1 > 0, msg="val 段非空")
+}
