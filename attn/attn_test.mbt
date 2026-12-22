@@ -306,3 +306,21 @@ test "邊界：K=0（窗口全空）不崩潰，輸出為零、不寫入" {
   }
   assert_true(!wrote, msg="窗口為空時不應寫入")
 }
+
+///|
+test "A5 回歸：能量為 NaN 時棄權，不得寫入記憶" {
+  let vals = [[0.0, 0.0]]
+  let (wrote, e) = @attn.cell5_put(
+    vals,
+    [1.0],
+    1,
+    [0.0 / 0.0, 1.0],
+    [1.0, 1.0],
+    2,
+    0.1,
+    10.0,
+  )
+  assert_false(wrote)
+  assert_true(e.is_nan())
+  assert_eq(vals[0], [0.0, 0.0])
+}

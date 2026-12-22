@@ -162,3 +162,23 @@ test "P6 五範疇接口零拷貝：release → glue 共享物理緩衝（T-zc-5
   assert_true(physical_equal(op2.m.buf, e5.values), msg="ops glue 共享")
   close_pipe(@ops.op_max_diff(op, op2), 0.0, 1.0e-15)
 }
+
+///|
+test "回歸：optics／ops 出向接口於轉置視圖保值" {
+  let k = @markov.mk_flat(2, 3, [1.0, 2.0, 3.0, 4.0, 5.0, 6.0])
+  let t = @markov.strided_to_kernel(
+    @markov.strided_transpose(@markov.strided_of_kernel(k)),
+  )
+  let mono = @optics.iface_glue(@optics.iface_release(@optics.mk_mono(3, 2, t)))
+  assert_true(@markov.max_diff(mono.get, t) == 0.0, msg="optics")
+  let op = @ops.iface_glue(@ops.iface_release(@ops.mk_op_view(2, 3, t)))
+  assert_true(@markov.max_diff(op.m, t) == 0.0, msg="ops")
+  // markov 步長封包跨接口：與緊湊核經同一路徑結果一致
+  let tight = @markov.mk_flat(3, 2, @markov.contiguous_buf(t))
+  for target in ["optics@cat2", "ops@cat5"] {
+    let a = @pipe.push(@markov.iface_release(t), target)
+    let b = @pipe.push(@markov.iface_release(tight), target)
+    assert_eq(a.values, b.values)
+    assert_eq(a.marks, b.marks)
+  }
+}

@@ -271,8 +271,8 @@ pub fn cell5_put(
   tau : Double,
 ) -> (Bool, Double) {
   let e = @fep.e_precision(gamma, delta)
-  if e > tau {
-    return (false, e)
+  if !(e <= tau) {
+    return (false, e) // 含 NaN 能量：一律棄權
   }
   let mut touched = false
   for i in 0..<n {
