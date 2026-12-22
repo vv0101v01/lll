@@ -1362,6 +1362,9 @@ Pool A 101 檔是純文本語料，**不含工具呼叫、環境回饋標籤**�
   測試現值 **490/490/486/486**（P1 +11、P2 +10、P3 +4、P4 +1；
   舊 476/472 口徑含已刪 `plan_verify`，**作廢**）；eDSL **103**（不變）；
   README/AGENTS/lm-README 已同步 490/486 與 186；
+- **三空間特化批次（§13）落地後再同步**：定理 **228**（186+42，228/228 全綠）、
+  測試 **504/504/500/500**（14 族合併測試 +14）；eDSL **103**（不變）；
+  README/AGENTS 已同步 504/500 與 228；
 - 仍殘留過時數的位置（歷史檔列清單、不改本體）：`THEORY.md`
   的 349/347、`PROPOSAL-上下文機制.md` 的 374/374、
   `AUDIT-P0-P2.md`/`AUDIT-第七輪.md` 的 349/168（審計歷史記錄）；
@@ -1372,6 +1375,51 @@ Pool A 101 檔是純文本語料，**不含工具呼叫、環境回饋標籤**�
 - **`T-hctx-0`**：作廢；退化保險絲職能由 **`T-hctx-1`** 吸收（§9.2）。
 - **`T-dsl-5`**：錯字口徑作廢；eDSL 計數以 **`T-dsl-4` 修法**
   （§9.1：分斷言 21,5,18,18,22,19，總和 103）為準。
+
+---
+
+## 13. 三空間特化批次：14 族 × 3（2026-12-21，`three-space-thms`）
+
+- **指令**：「定理 → 三空間 → 三演算法（沿用 `linalg.mbt` 第一同構定理之三特化），
+  推廣並實踐到下列定理，把定理投映到正交空間、對偶空間、商空間中進行特化」，
+  14 族 ≈41 id；其後「除錯去重、減債清死碼，進行記錄及更新文書」。
+- **粒度裁定（ask_user）**：每族三條獨立 Thm（cmd +42，186→228）；
+  **只本地 commit＋文件，不推送 GitHub、不開 PR**。
+- **落地形態**：每族＝模組內 3 個 `pub fn` 殘差（Double≈0 或 Bool）＋
+  檔頭「三空間特化」段＋族測試 1 個合併測試（命名「T-x-y/z/w 三空間特化：…」，
+  沿 `ccfactor_test.mbt:124` 先例）＋cmd 3 條 Thm（新分隔節，分隔 13→14）。
+- **id 對照**（接續既有編號）：
+  | 族 | 模組 | 新 id | 合併測試落點 |
+  |---|---|---|---|
+  | T4-jt | `sheaf/junction.mbt` | 5/6/7 | `sheaf/graph_test.mbt` |
+  | T4-hg | `sheaf/hypergraph.mbt` | 5/6/7 | `sheaf/graph_test.mbt` |
+  | T3-bf | `fep/bethe.mbt` | 3/4/5 | `fep/sync_test.mbt` |
+  | T3-fp | `fep/fp.mbt` | 3/4/5 | `fep/ness_test.mbt` |
+  | T3-fig | `fep/fisher.mbt` | 2/3/4 | `fep/policy_test.mbt` |
+  | T2-fb | `optics/fb.mbt` | 4/5/6 | `optics/fb_test.mbt` |
+  | T2-vb | `optics/bvar.mbt` | 3/4/5 | `optics/bvar_test.mbt` |
+  | T2-co | `optics/coend.mbt` | 3/4/5 | `optics/coend_test.mbt` |
+  | T-pf | `presheaf.mbt` | 6/7/8 | `presheaf_test.mbt` |
+  | T-bl | `blackwell.mbt` | 5/6/7 | `blackwell_test.mbt` |
+  | T-kp | `kproduct.mbt` | 6/7/8 | `kproduct_test.mbt` |
+  | T-bayes | `bayes.mbt` | 5/6/7 | `bayes_test.mbt` |
+  | T5-qc | `ops/coarsen.mbt` | 5/6/7 | `ops/coarsen_test.mbt` |
+  | T4-lap | `sheaf/laplacian.mbt` | 2/3/4 | `sheaf/cell_test.mbt` |
+- **T3-bf 設計改定（原消息擾動作廢，Python 雙重驗證）**：Bethe F 對消息尺度
+  扰動非駐點（中心差分 0.0999）、反向 gap(−0.7)=−0.031<0 ⇒ 改走一致流形
+  （固定點消息為橋、b1=(x,1−x) 參數化一致族）：FD≈−1.1e-11、掃描 gap≥+1.56e-5、
+  F″≈4.0；商面＝相容纖維（固定點 <1e-12 vs 擾動 >1e-6）。
+- **作廢口徑記錄**：`lumping_projection`／`coarse_decomp` 不存在（舊 grep 記憶過時），
+  T5-qc 改錨既有 API（`push_partition`/`coarsen_kernel`/`bounded_loss_l1`/
+  `homomorphism_residual`）；`mask_size = 2^{|m|}`（非 popcount，舊 `1 << mask_size` 全錯）；
+  仿射投影無對稱性 ⇒ 正交面改「冪等＋可行＋纖維差變分正交」；
+  `cond_mi(x,y,z) = I(x;y|z)` 變元序；奇偶黏合需雙向保邊緣（夾具改一致均勻）。
+- **全閘結果**：`moon check --deny-warn` 0 錯警；`moon fmt` 冪等（二次 fmt 無 diff）；
+  `moon test --target all` **504/504/500/500**（native 492+12unsup+0fail）；
+  `moon run cmd/main` 與 `--release --target native` 皆 **228/228**；
+  死碼掃描＝deny-warn 綠（無未用符號）＋任務相關死碼 0。
+- **文件同步**：README（計數 504/500/228＋14 族批次段＋4 單模組列）、
+  AGENTS（228 entries）、本檔 §12.3/附錄 A/B、THEORY-注腳 注腳 33。
 
 ---
 
@@ -1406,6 +1454,12 @@ T-lm-gram-3 移除 −1 ＋ T-hctx-1..10/T-lkri-6 +11（P1）＋ P2 +10 ＋
 P3 +4 ＋ P4 +1 → 全倉 test **490**（native/wasm）、**486**（wasm-gc/js），
 debug+release 四後端全綠、`cmd/main` 186/186（476/472 舊口徑含已刪
 plan_verify，作廢）。
+**三空間特化批次終態（2026-12-21，§13）**：14 族 ×3 Thm
+（T4-jt-5/6/7、T4-hg-5/6/7、T3-bf-3/4/5、T3-fp-3/4/5、T3-fig-2/3/4、
+T2-fb-4/5/6、T2-vb-3/4/5、T2-co-3/4/5、T-pf-6/7/8、T-bl-5/6/7、
+T-kp-6/7/8、T-bayes-5/6/7、T5-qc-5/6/7、T4-lap-2/3/4）→
+全倉 test **504**（native/wasm）、**500**（wasm-gc/js）、
+`cmd/main` **228/228**（186+42；13 分隔 +1 新分隔 = 14）。
 
 ## 附錄 B：驗證命令（可複現）
 
@@ -1414,7 +1468,7 @@ export PATH="$HOME/.moon/bin:$PATH"        # 官方安裝器 moon 0.1.20261215
 cd /var/tmp/sysl-nightly
 moon check --deny-warn                    # 全倉 0 錯警
 moon fmt && git diff --exit-code           # CI fmt 硬閘
-moon test  --target all                   # debug：490/490/486/486 全綠
+moon test  --target all                   # debug：504/504/500/500 全綠
 moon test  --target all --release         # release：同上
 python3 /home/user/ram_ledgers.py          # 三帳（nnz=3,349,504）
 ```

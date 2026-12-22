@@ -13,8 +13,8 @@ DMA、雙緩衝；範疇3：15 高階 + 3 底層——scratch、查表、半存�
 範疇4：19 高階 + 3 底層——BSR、髒標記局部影響域擴散、zero-copy 視圖；
 範疇5：14 高階 + 5 底層——SRAM 暫存器駐留、算子融合、Tile、PIM、V128 排程），
 並從可執行計算中推論出定理與算法——所有定理皆有測試與定理報告支撐
-（`moon check --deny-warn` 0 警告、`moon test --target all` wasm/native 490、wasm-gc/js 486 全過
-（debug+release；native 之 12 個 panic 測試回報 unsupported）、`moon run cmd/main` 186/186 全綠）。
+（`moon check --deny-warn` 0 警告、`moon test --target all` wasm/native 504、wasm-gc/js 500 全過
+（debug+release；native 之 12 個 panic 測試回報 unsupported）、`moon run cmd/main` 228/228 全綠）。
 
 第二輪擴充（eDSL +8 高階 + 2 底層，分配至既有範疇、不另開範疇）：
 - 高階 8：`reblanket`（馬可夫毯動態重劃分）、`migrate`（零成本結構遷移態射）、
@@ -132,6 +132,30 @@ DMA、雙緩衝；範疇3：15 高階 + 3 底層——scratch、查表、半存�
   - **商空間 → A3** `ntf_quot_compress`：rank-r 譜截斷 = 商映射 K ↠ K_r，
     丟棄能量 ‖K−K_r‖² = Σ_{i>r}σ_i²（Eckart–Young 精確式）——T-ntf-7；
   - 三者對同一 rank-r 目標重建一致（T-ntf-8）。
+- **14 族三空間特化批次（cmd 186 → 228，+42 條 Thm；沿 `linalg.mbt` 模板推廣）**：
+  每族＝模組內 3 個 `pub fn` 殘差（Double≈0／Bool）＋族測試 1 個合併測試＋cmd 3 條：
+  - `sheaf/junction.mbt` **T4-jt-5/6/7**（Π_B 冪等固定點／邊緣雙徑反序配對／團樹重建商）；
+  - `sheaf/hypergraph.mbt` **T4-hg-5/6/7**（IPFP 共同不動點＋變分正交／關聯配對對合／
+    GYO 空化 ⇔ `is_acyclic` 商判，n=3 全 128 族掃描）；
+  - `fep/bethe.mbt` **T3-bf-3/4/5**（一致流形上 F 二階抬升、FD<1e-6＋掃描間隙／
+    Fenchel 強 0 弱 ≥−1e-9／相容纖維分離 1e-12 vs 1e-6；原消息擾動設計作廢）；
+  - `fep/fp.mbt` **T3-fp-3/4/5**（Galerkin 極小＋平移抬升／伴隨配對零外散度／v+Gψ 同補）；
+  - `fep/fisher.mbt` **T3-fig-2/3/4**（F_φ=J⁻ᵀF_θJ⁻¹ 對稱正定＋自然步不變／
+    餘變-向量雙路徑同值＋普通梯度失配見證／L̂=L∘h⁻¹ 規範商不變）；
+  - `optics/fb.mbt` **T2-fb-4/5/6**、`optics/bvar.mbt` **T2-vb-3/4/5**、
+    `optics/coend.mbt` **T2-co-3/4/5**（邊緣投影／Fenchel-ELBO 配對／support 與類商）；
+  - `presheaf.mbt` **T-pf-6/7/8**（邊緣仿射投影冪等可行＋纖維差正交／限制-擴張配對鏈／
+    黏合良定於邊緣商＋奇偶非單點纖維）；
+  - `blackwell.mbt` **T-bl-5/6/7**（拉回投影序嵌入／決策價值配對＋g-中介同值／
+    纖維商第一同構交換方形）；
+  - `kproduct.mbt` **T-kp-6/7/8**（I-投影分解 KL=I+KL_X+KL_Y／雙鏈望遠鏡＋
+    I(B;C|A)=E_A KL 配對／邊緣化 DPI）；
+  - `bayes.mbt` **T-bayes-5/6/7**（置換 ⟺ FᵀF=I／核配對＋轉置合成反序／
+    退化商 FᵀF 正規化冪等＋MAP 觀測等價）；
+  - `ops/coarsen.mbt` **T5-qc-5/6/7**（類均勻抬升正交投影／交換圖配對＋嚴格見證／
+    商同態分割尊重條件）；
+  - `sheaf/laplacian.mbt` **T4-lap-2/3/4**（im⊥ker＋rank-nullity 於非平凡核夾具／
+    δ⁰/L⁰/L¹ 三配對恆等／ker 零集一致＋商良定）。
 - **eDSL +7（總 93 → 100，五範疇配額 24+18+17+22+19）**：
   - NTF 專屬（範疇1 核心張量）：`e_ntf_fill`（高階：自由能奇異值補全＋融合）、
     `e_ntf_project`（高階：正交投影儲存）、`e_ntf_pack`（底層：Tile 分塊＋V128 打包）；
@@ -177,8 +201,8 @@ DMA、雙緩衝；範疇3：15 高階 + 3 底層——scratch、查表、半存�
 
 ```bash
 moon check --deny-warn   # 靜態檢查（0 errors / 0 warnings）
-moon test --target all   # 490 項測試（黑盒 + 白盒 × 4 目標，debug + release；wasm-gc/js 486）
-moon run cmd/main   # 定理報告：186 項可執行定理逐條 PASS/FAIL
+moon test --target all   # 504 項測試（黑盒 + 白盒 × 4 目標，debug + release；wasm-gc/js 500）
+moon run cmd/main   # 定理報告：228 項可執行定理逐條 PASS/FAIL
 moon run lm/audit --release --target native -- bpe16k   # P2：train-only 16k BPE 決定性重訓＋merges sha256 核對
 moon run lm/audit --release --target native -- ablation  # P3：去 w_loss / 去 ZDD / 去白名單 三開關消融量測
 moon run lm/train   # 預訓練已暫停 → 印出 @@PAUSED 與替代入口後退出
@@ -344,16 +368,16 @@ moon fmt      # 格式化（統一 moonfmt 排版）
 | `markov.mbt` | 公理層：Kernel/Dist、張量/交換/重括號、copy/discard、全套 `law_*`、`preserves_copy` |
 | `det.mbt` | 確定性態射：封閉性、特徵定理（保 copy ⟺ 確定） |
 | `conditional.mbt` / `bayes.mbt` / `ae.mbt` | 解體重建與後驗、貝氏恆等式與匕首、a.e. 相等 |
-| `kproduct.mbt` | 乘積/邊緣/KL/互信息/條件互信息（緊密 rank 打包） |
+| `kproduct.mbt` | 乘積/邊緣/KL/互信息/條件互信息（緊密 rank 打包）＋三空間特化 |
 | `encoding.mbt` | 編碼系統：編碼標籤、多維步長 Strided、CSR 競技場 Arena、雙生序列節點序 TwinSeq、零拷貝編碼重讀 |
 | `zdd.mbt` | 零抑制二元決策圖：正準形式、計數/加權計數、union/inter/diff、正交/對偶/商三空間特化 |
 | `ccfactor.mbt` | c-component 分解：Tian–Pearl c-factorization、分量分割、三空間特化 |
 | `ops/colgen.mbt` | 列生成：revised simplex + 定價 + 對偶憑證 + 正交/對偶/商特化 + 機率極射線 |
-| `blackwell.mbt` | 布萊克威爾序：garbling 搜尋（push/const/det）+ 證偽證書（R-pin/R-rows） |
+| `blackwell.mbt` | 布萊克威爾序：garbling 搜尋（push/const/det）+ 證偽證書（R-pin/R-rows）＋三空間特化 |
 | `param.mbt` | 參數族 Family、Kleisli 單位律、強制子、共享參數定理 |
 | `indexed.mbt` | 狀態索引範疇（FiberMap 函子性）與貝氏透鏡三律 |
 | `coalgebra.mbt` | 隨機餘代數：行為=路徑和、冪迭代平穩、多項式動力系統與熵率 |
-| `presheaf.mbt` | 邊緣預層：限制、CI 黏合、不相容證書 |
+| `presheaf.mbt` | 邊緣預層：限制、CI 點黏合、不相容證書＋三空間特化 |
 | `blanket.mbt` | 因果馬可夫毯、d-分離（Bayes-ball）、BN 聯合 |
 | `standard.mbt` | FinStoch 公理總檢、線路圖求值（確定封閉） |
 | `rewrite.mbt` / `zerocopy.mbt` / `edsl.mbt` | 圖重寫優化、zero-copy 緩衝與結構遷移（zcast/zslide/zwire）、26 語法薄包裝 |
@@ -388,9 +412,9 @@ moon fmt      # 格式化（統一 moonfmt 排版）
 | `ops/poly.mbt` / `dynorg.mbt` / `odsys.mbt` | 多項式函子、動態組織、開放動力系統（介面餘代數） |
 | `ops/tangent.mbt` / `dyncat.mbt` / `bisim.mbt` | 切叢與廣義座標流、動力系統雙範疇、互模擬與半共軛 |
 | `ops/sds.mbt` / `behavior.mbt` | 隨機動力系統（CK/遍歷）、行為函子 |
-| `ops/coarsen.mbt` | 有界損失商圖壓縮（粗粒化缺陷、同態精確、函子性界） |
+| `ops/coarsen.mbt` | 有界損失商圖壓縮（粗粒化缺陷、同態精確、函子性界）＋三空間特化 |
 | `ops/perf5.mbt` / `edsl5.mbt` / `ntf_sched.mbt` | SRAM/融合/Tile/PIM/V128 排程五底層 + 19 語法薄包裝 |
-| `cmd/main/main.mbt` | **定理報告**（186 項，與測試 ID 一一對應） |
+| `cmd/main/main.mbt` | **定理報告**（228 項，與測試 ID 一一對應） |
 | `iface.mbt` + `optics|fep|sheaf|ops/…/iface.mbt` | 五範疇接口：握手/黏合（`iface_glue`↔`iface_release`）+ eDSL 高階轉發 + 產生器 + 主序乘積編碼 |
 | `ops/lowlevel.mbt` | 底層五引擎整合（重寫/零拷貝/稀疏增量/數值加速/快取PIM/V128）+ `ll_*`×18 歸一 |
 | `pipe/pipeline.mbt` | 雙向管線：push/pull/circulate/roundtrip、external_in/out、mesh_handshake |

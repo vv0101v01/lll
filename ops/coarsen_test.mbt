@@ -93,3 +93,10 @@ test "T5-qc-4 函子性有界：複合鏈之粗粒化誤差 ≤ r₁ + r₂" {
   let rb = @ops.coarsening_residual(b, part)
   assert_true(l1b <= ra + rb + 1.0e-9, msg="一般情形界成立")
 }
+
+///|
+test "T5-qc-5/6/7 三空間特化：類均勻投影、交換圖配對、商同態分割條件" {
+  assert_true(@ops.qc_orth_check(), msg="qc_orth 正交")
+  assert_true(@ops.qc_dual_check(), msg="qc_dual 對偶")
+  assert_true(@ops.qc_quot_check(), msg="qc_quot 商")
+}

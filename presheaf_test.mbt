@@ -151,3 +151,10 @@ test "panic T-pf-3 回歸：ci_glue 拒絕行寬不符之核" {
   let kc = @markov.mk_flat(2, 2, [0.5, 0.5, 0.5, 0.5])
   let _ = @markov.ci_glue(mu_a, 1, kb, 2, kc, 4)
 }
+
+///|
+test "T-pf-6/7/8 三空間特化：邊緣投影對稱、限制擴張配對、黏合良定" {
+  assert_true(@markov.pf_orth_check(), msg="pf_orth 正交")
+  assert_true(@markov.pf_dual_check(), msg="pf_dual 對偶")
+  assert_true(@markov.pf_quot_check(), msg="pf_quot 商")
+}

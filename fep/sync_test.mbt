@@ -75,3 +75,10 @@ test "panic T3-sync 回歸：sync_residual 拒絕形狀不符之核" {
   let q = @markov.mk_flat(2, 3, [1.0, 0.0, 0.0, 0.0, 1.0, 0.0])
   ignore(@fep.sync_residual([0, 1], p, q))
 }
+
+///|
+test "T3-bf-3/4/5 三空間特化：一致流形二階抬升、Fenchel 強間隙、相容纖維" {
+  assert_true(@fep.bf_orth_check(), msg="bf_orth 正交")
+  assert_true(@fep.bf_dual_check(), msg="bf_dual 對偶")
+  assert_true(@fep.bf_quot_check(), msg="bf_quot 商")
+}

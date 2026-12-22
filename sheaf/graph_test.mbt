@@ -205,3 +205,17 @@ test "T4-jt-3 不連續遮罩：每個位元位置的消去皆等於直接邊緣
   assert_eq(e.tab[0], f.tab[0] + f.tab[2])
   assert_eq(e.tab[3], f.tab[5] + f.tab[7])
 }
+
+///|
+test "T4-jt-5/6/7 三空間特化：投影固定點、反序配對、商重建" {
+  assert_true(@sheaf.jt_orth_check(), msg="jt_orth 正交")
+  assert_true(@sheaf.jt_dual_check(), msg="jt_dual 對偶")
+  assert_true(@sheaf.jt_quot_check(), msg="jt_quot 商")
+}
+
+///|
+test "T4-hg-5/6/7 三空間特化：IPFP 共同不動點、關聯配對、GYO 商判" {
+  assert_true(@sheaf.hg_orth_check(), msg="hg_orth 正交")
+  assert_true(@sheaf.hg_dual_check(), msg="hg_dual 對偶")
+  assert_true(@sheaf.hg_quot_check(), msg="hg_quot 商")
+}

@@ -81,3 +81,10 @@ test "T-kp-5 條件互信息：CI 黏合為 0、相依為正" {
     msg="B,C 給定 A 相依（C=B 共變）",
   )
 }
+
+///|
+test "T-kp-6/7/8 三空間特化：I-投影分解、雙鏈望遠鏡、DPI 縮性" {
+  assert_true(@markov.kp_orth_check(), msg="kp_orth 正交")
+  assert_true(@markov.kp_dual_check(), msg="kp_dual 對偶")
+  assert_true(@markov.kp_quot_check(), msg="kp_quot 商")
+}

@@ -232,3 +232,190 @@ pub fn coarsen_functor_l1(
   }
   mx
 }
+
+///|
+/// ===== 三空間特化（普適定理置換：T5-qc-1..4 → 正交／對偶／商） =====
+///（夾具：強可集中 4 態鏈——與 coarsen_test 之 lumpable_chain 同構；
+///  lib 模組不可引用測試檔，故此處私有複製）
+
+///|
+/// 私有夾具：對稱可集中鏈 + 2 類分割。
+fn qc_fixture() -> (@markov.Kernel, Partition) {
+  let k = @markov.mk_kernel(4, 4, fn(i, j) {
+    let ri = if i < 2 { 0 } else { 1 }
+    let cj = if j < 2 { 0 } else { 1 }
+    let rj = j % 2
+    if ri == 0 {
+      if cj == 0 {
+        if rj == 0 {
+          0.6
+        } else {
+          0.2
+        }
+      } else {
+        0.1
+      }
+    } else if cj == 0 {
+      0.15
+    } else if rj == 0 {
+      0.4
+    } else {
+      0.3
+    }
+  })
+  let part = mk_partition(4, 2, [0, 0, 1, 1])
+  (k, part)
+}
+
+///   [正交空間] T5-qc-5 `qc_orth_check`：類均勻抬升 U 與 π_* 之複合
+///     Π = U∘π_* 為可集中測度子空間上的正交投影（對稱、冪等；
+///     可集中 μ 為不動點）。
+///   [對偶空間] T5-qc-6 `qc_dual_check`：配對 ⟨π_*μ, w⟩ = ⟨μ, w∘class⟩；
+///     可集中鏈之交換圖精確（L¹ = 0、同態殘差 = 0）；一般鏈之
+///     嚴格見證（L¹ > 0 且 ≤ r）。
+///   [商空間]   T5-qc-7 `qc_quot_check`：商映射為良定同態 iff 鏈尊重
+///     分割——可集中鏈對全體 μ 精確（L¹ = 0）；一般鏈存在 μ 使
+///     L¹ > 1e-6（交換方形失效見證）。
+
+///|
+/// 類均勻抬升：類質量 → 類內均勻測度。
+fn class_lift(part : Partition, pi : Array[Double]) -> Array[Double] {
+  Array::makei(part.n, fn(x) {
+    let c = part.class_of[x]
+    pi[c] / class_size(part, c).to_double()
+  })
+}
+
+///|
+/// T5-qc-5 正交特化：Π = U∘π_* 正交投影。
+pub fn qc_orth_check() -> Bool {
+  let (k, part) = qc_fixture()
+  let mut ok = true
+  // 夾具：可集中測度與一般測度
+  let mu_lump = @markov.mk_dist(4, fn(x) { [0.3, 0.3, 0.2, 0.2][x] })
+  let mu_gen = @markov.mk_dist(4, fn(x) { [0.1, 0.35, 0.45, 0.1][x] })
+  let nu = @markov.mk_dist(4, fn(x) { [0.2, 0.2, 0.3, 0.3][x] })
+  let _ = k
+  for mu in [mu_lump, mu_gen] {
+    // Π μ = U(π_* μ)
+    let pi = push_partition(mu, part)
+    let pi_vec = Array::makei(part.n_classes, fn(c) { @markov.at(pi, 0, c) })
+    let upi = class_lift(part, pi_vec)
+    // 冪等：Π(Πμ) = Πμ
+    let pi2 = @markov.mk_dist(part.n, fn(x) { upi[x] })
+    let pi2v = push_partition(pi2, part)
+    let pi2v_arr = Array::makei(part.n_classes, fn(c) { @markov.at(pi2v, 0, c) })
+    let upi2 = class_lift(part, pi2v_arr)
+    for x in 0..<part.n {
+      if (upi2[x] - upi[x]).abs() > 1.0e-12 {
+        ok = false
+      }
+    }
+    // 對稱：⟨Πμ, ν⟩ = ⟨μ, Πν⟩
+    let pnu = push_partition(nu, part)
+    let pnu_arr = Array::makei(part.n_classes, fn(c) { @markov.at(pnu, 0, c) })
+    let upn = class_lift(part, pnu_arr)
+    let mut lhs = 0.0
+    let mut rhs = 0.0
+    for x in 0..<part.n {
+      lhs = lhs + upi[x] * @markov.at(nu, 0, x)
+      rhs = rhs + @markov.at(mu, 0, x) * upn[x]
+    }
+    if (lhs - rhs).abs() > 1.0e-12 {
+      ok = false
+    }
+  }
+  // 可集中 μ 為不動點：Πμ = μ
+  let pi_l = push_partition(mu_lump, part)
+  let pi_l_arr = Array::makei(part.n_classes, fn(c) { @markov.at(pi_l, 0, c) })
+  let fixed = class_lift(part, pi_l_arr)
+  for x in 0..<part.n {
+    if (fixed[x] - @markov.at(mu_lump, 0, x)).abs() > 1.0e-12 {
+      ok = false
+    }
+  }
+  ok
+}
+
+///|
+/// T5-qc-6 對偶特化：配對 + 交換圖精確 + 嚴格見證。
+pub fn qc_dual_check() -> Bool {
+  let (k, part) = qc_fixture()
+  let mu = @markov.mk_dist(4, fn(x) { [0.1, 0.2, 0.3, 0.4][x] })
+  let w = [0.5, -1.5, 2.0, 0.25]
+  let mut ok = true
+  // 配對：⟨π_*μ, w∘class⟩ = ⟨μ, w∘class⟩（π_* 共變配對）
+  let pi = push_partition(mu, part)
+  let mut lhs = 0.0
+  for c in 0..<part.n_classes {
+    lhs = lhs + @markov.at(pi, 0, c) * w[c]
+  }
+  let mut rhs = 0.0
+  for x in 0..<part.n {
+    rhs = rhs + @markov.at(mu, 0, x) * w[part.class_of[x]]
+  }
+  if (lhs - rhs).abs() > 1.0e-12 {
+    ok = false
+  }
+  // 可集中鏈：交換圖精確（對任意 μ：L¹ = 0；t = 1,2 同態殘差 = 0）
+  if bounded_loss_l1(k, part, mu) > 1.0e-12 {
+    ok = false
+  }
+  if homomorphism_residual(k, part, 1) > 1.0e-12 {
+    ok = false
+  }
+  if homomorphism_residual(k, part, 2) > 1.0e-12 {
+    ok = false
+  }
+  // 一般鏈：嚴格失效見證（L¹ > 0 且仍 ≤ r）
+  let rk = @markov.random_kernel(4, 4, 91)
+  let l1 = bounded_loss_l1(rk, part, mu)
+  let r = coarsening_residual(rk, part)
+  if l1 <= 1.0e-6 {
+    ok = false
+  }
+  if l1 > r + 1.0e-9 {
+    ok = false
+  }
+  ok
+}
+
+///|
+/// T5-qc-7 商特化：商映射同態之分割尊重條件。
+pub fn qc_quot_check() -> Bool {
+  let (k, part) = qc_fixture()
+  let mus = [
+    @markov.mk_dist(4, fn(x) { [0.1, 0.2, 0.3, 0.4][x] }),
+    @markov.mk_dist(4, fn(x) { [0.3, 0.3, 0.2, 0.2][x] }),
+    @markov.mk_dist(4, fn(x) { [0.25, 0.25, 0.25, 0.25][x] }),
+  ]
+  let mut ok = true
+  // 可集中鏈：商映射對全體 μ 為精確同態（L¹ = 0）
+  for mu in mus {
+    if bounded_loss_l1(k, part, mu) > 1.0e-12 {
+      ok = false
+    }
+  }
+  // 一般鏈：存在 μ 使交換方形失效（L¹ > 1e-6）
+  let rk = @markov.random_kernel(4, 4, 91)
+  let mut witness = false
+  for mu in mus {
+    if bounded_loss_l1(rk, part, mu) > 1.0e-6 {
+      witness = true
+    }
+  }
+  if !witness {
+    ok = false
+  }
+  // 商空間自身：π_* 後質量守恆（Σ π_*μ = 1，商測度合法）
+  let mu0 = mus[0]
+  let pi0 = push_partition(mu0, part)
+  let mut s = 0.0
+  for c in 0..<part.n_classes {
+    s = s + @markov.at(pi0, 0, c)
+  }
+  if (s - 1.0).abs() > 1.0e-12 {
+    ok = false
+  }
+  ok
+}

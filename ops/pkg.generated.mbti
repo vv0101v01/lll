@@ -400,6 +400,12 @@ pub fn poly_unit() -> Poly
 
 pub fn push_partition(@markov.Kernel, Partition) -> @markov.Kernel
 
+pub fn qc_dual_check() -> Bool
+
+pub fn qc_orth_check() -> Bool
+
+pub fn qc_quot_check() -> Bool
+
 pub fn quad_sin(Array[Double]) -> Array[Double]
 
 pub fn quad_sin_jacobi(Array[Double]) -> Array[Double]

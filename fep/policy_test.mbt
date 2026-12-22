@@ -68,3 +68,10 @@ test "T3-fig-1 自然梯度重參數化不變性；普通梯度坐標依賴見�
   )
   assert_true(@fep.plain_gradient_coord_witness(g), msg="普通梯度非不變")
 }
+
+///|
+test "T3-fig-2/3/4 三空間特化：費雪合同正定、雙路徑同值、能量規範不變" {
+  assert_true(@fep.fig_orth_check(), msg="fig_orth 正交")
+  assert_true(@fep.fig_dual_check(), msg="fig_dual 對偶")
+  assert_true(@fep.fig_quot_check(), msg="fig_quot 商")
+}

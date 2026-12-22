@@ -168,3 +168,246 @@ pub fn hypergraph_glue_residual(
 ) -> Double {
   ipfp_marginal_residual(joint, margs, h.edges)
 }
+
+///|
+/// ===== 三空間特化（普適定理置換：T4-hg-1..4 → 正交／對偶／商） =====
+///   [正交空間] T4-hg-5 `hg_orth_check`：邊緣約束之仿射投影
+///     Π_e(j) = j + (m_e − marg_e j)/|纖維| 為正交投影（對稱冪等），
+///     IPFP 最大熵聯合為兩約束投影的共同不動點。
+///   [對偶空間] T4-hg-6 `hg_dual_check`：關聯配對 ⟨C u, f⟩ = ⟨u, Cᵀ f⟩
+///     （超邊–頂點關聯矩陣為對偶態射）＋ 對偶對合 Cᵀᵀ = C（dual∘dual ≅ id）。
+///   [商空間]   T4-hg-7 `hg_quot_check`：α-非循環的 GYO 商化約——
+///     反複商去（孤立頂點／被包含超邊／耳頂點）後清空 ⟺ is_acyclic
+///     （弦且共形），於 n=3 全體128 超圖族窮舉核驗。
+
+///|
+/// GYO 化約（獨立判準）：反複 (a) 刪不在任何超邊之頂點、(b) 刪被包含超邊、
+/// (c) 刪只屬一條超邊之頂點（耳）；全部清空 ⟺ α-非循環。
+fn gyo_empties(h : Hypergraph) -> Bool {
+  let n = h.n
+  let mut edges : Array[Int32] = []
+  for e in h.edges {
+    edges.push(e)
+  }
+  let mut changed = true
+  while changed {
+    changed = false
+    // (a) 只保留在存活頂點上的部分；(b) 刪被包含超邊
+    let mut used = 0
+    for e in edges {
+      used = used | e
+    }
+    let kept : Array[Int32] = []
+    for i0 in 0..<edges.length() {
+      let e = edges[i0]
+      let ee = e & used
+      if ee == 0 {
+        changed = true
+      } else {
+        let mut dominated = false
+        for fi in 0..<edges.length() {
+          if fi != i0 && (ee & edges[fi]) == ee {
+            dominated = true
+          }
+        }
+        if dominated {
+          changed = true
+        } else {
+          kept.push(ee)
+        }
+      }
+    }
+    edges = kept
+    // (c) 耳頂點：只屬於一條超邊 → 從該邊移除
+    for v in 0..<n {
+      let mut cnt = 0
+      let mut which = -1
+      for e in edges {
+        if ((e >> v) & 1) == 1 {
+          cnt = cnt + 1
+          which = e
+        }
+      }
+      if cnt == 1 && which >= 0 {
+        let mut i = 0
+        while i < edges.length() {
+          if edges[i] == which {
+            edges[i] = edges[i] ^ (1 << v)
+            changed = true
+          }
+          i = i + 1
+        }
+      } else if cnt == 0 {
+        // 孤立頂點：無事可做（used已排除）
+      }
+    }
+  }
+  edges.length() == 0
+}
+
+///|
+/// 邊緣約束之仿射投影 Π_e（全體 2^n 聯合表上；m_e 為給定邊緣、遮罩 rank 編碼）。
+fn marg_project(
+  j : Array[Double],
+  e_mask : Int32,
+  n : Int32,
+  m_e : Array[Double],
+) -> Array[Double] {
+  let total = 1 << n
+  let esz = @markov.mask_size(e_mask)
+  let marg = Array::make(esz, 0.0)
+  for t in 0..<total {
+    let ke = @markov.rank_of(t & e_mask, e_mask)
+    marg[ke] = marg[ke] + j[t]
+  }
+  let fiber = total / esz
+  Array::makei(total, fn(t) {
+    let ke = @markov.rank_of(t & e_mask, e_mask)
+    j[t] + (m_e[ke] - marg[ke]) / fiber.to_double()
+  })
+}
+
+///|
+/// T4-hg-5 正交特化：投影對稱冪等 + IPFP 聯合為共同不動點。
+pub fn hg_orth_check() -> Bool {
+  let h = mk_hypergraph(3, [0b011, 0b110])
+  let mu01 = @markov.mk_kernel(1, 4, fn(_, col) { [0.3, 0.1, 0.2, 0.4][col] })
+  let mu12 = @markov.mk_kernel(1, 4, fn(_, col) {
+    let b = col % 2
+    let c = col / 2
+    if b == c {
+      if b == 0 {
+        0.4
+      } else {
+        0.6
+      }
+    } else {
+      0.0
+    }
+  })
+  // (1)(2) 隨機表上的對稱冪等
+  let a = Array::makei(8, fn(t) { (t * 5 % 7).to_double() * 0.3 - 0.9 })
+  let mut ok = true
+  for ei in 0..<2 {
+    let em = if ei == 0 { 0b011 } else { 0b110 }
+    let m_e = if ei == 0 {
+      Array::makei(4, fn(k) { @markov.at(mu01, 0, k) })
+    } else {
+      Array::makei(4, fn(k) { @markov.at(mu12, 0, k) })
+    }
+    let pa = marg_project(a, em, 3, m_e)
+    let ppa = marg_project(pa, em, 3, m_e)
+    for t in 0..<8 {
+      if (pa[t] - ppa[t]).abs() > 1.0e-12 || pa[t].is_nan() {
+        ok = false
+      }
+    }
+    // 可行性：Πa 之邊緣 = target
+    let esz = @markov.mask_size(em)
+    let marg = Array::make(esz, 0.0)
+    for t in 0..<8 {
+      let k = @markov.rank_of(t & em, em)
+      marg[k] = marg[k] + pa[t]
+    }
+    for k in 0..<esz {
+      if (marg[k] - m_e[k]).abs() > 1.0e-12 {
+        ok = false
+      }
+    }
+    // 變分正交：殘差在纖維差方向為零（⊥ 切空間）
+    let outside = 0b111 ^ em
+    for t in 0..<8 {
+      let r0 = a[t] - pa[t]
+      let r1 = a[t ^ outside] - pa[t ^ outside]
+      if (r0 - r1).abs() > 1.0e-10 {
+        ok = false
+      }
+    }
+  }
+  // (3) IPFP 聯合為兩約束之共同不動點
+  let j = hypergraph_glue(h, [mu01, mu12], 80)
+  let jt = Array::makei(8, fn(t) { @markov.at(j, 0, t) })
+  for ei in 0..<2 {
+    let em = if ei == 0 { 0b011 } else { 0b110 }
+    let m_e = if ei == 0 {
+      Array::makei(4, fn(k) { @markov.at(mu01, 0, k) })
+    } else {
+      Array::makei(4, fn(k) { @markov.at(mu12, 0, k) })
+    }
+    let pj = marg_project(jt, em, 3, m_e)
+    for t in 0..<8 {
+      if (pj[t] - jt[t]).abs() > 1.0e-5 {
+        ok = false
+      }
+    }
+  }
+  ok
+}
+
+///|
+/// T4-hg-6 對偶特化：關聯配對恆等式 + 對偶對合。
+pub fn hg_dual_check() -> Bool {
+  let mut ok = true
+  for code in 0..<2 {
+    let edges = if code == 0 {
+      [0b011, 0b110]
+    } else {
+      [0b001, 0b010, 0b100, 0b011]
+    }
+    let n = 3
+    let h = mk_hypergraph(n, edges)
+    let m = h.edges.length()
+    let u = Array::makei(n, fn(i) { (i * 7 % 5).to_double() * 0.5 - 1.0 })
+    let f = Array::makei(m, fn(i) { (i * 3 % 4).to_double() * 0.7 - 0.9 })
+    // C u（超邊側）與 Cᵀ f（頂點側）
+    let mut lhs = 0.0
+    let mut rhs = 0.0
+    for e in 0..<m {
+      let mut s = 0.0
+      for v in 0..<n {
+        if ((h.edges[e] >> v) & 1) == 1 {
+          s = s + u[v]
+        }
+      }
+      lhs = lhs + s * f[e]
+    }
+    for v in 0..<n {
+      let mut s = 0.0
+      for e in 0..<m {
+        if ((h.edges[e] >> v) & 1) == 1 {
+          s = s + f[e]
+        }
+      }
+      rhs = rhs + u[v] * s
+    }
+    if (lhs - rhs).abs() > 1.0e-12 {
+      ok = false
+    }
+    if !dual_involution_witness(h) {
+      ok = false
+    }
+  }
+  ok
+}
+
+///|
+/// T4-hg-7 商特化：GYO 商化約 ⟺ α-非循環（n=3 全體128 族窮舉）。
+pub fn hg_quot_check() -> Bool {
+  let subsets = [1, 2, 4, 3, 5, 6, 7] // {0},{1},{2},{0,1},{0,2},{1,2},{0,1,2}
+  let mut ok = true
+  for code in 0..<128 {
+    let edges : Array[Int32] = []
+    for i in 0..<7 {
+      if ((code >> i) & 1) == 1 {
+        edges.push(subsets[i])
+      }
+    }
+    let h = mk_hypergraph(3, edges)
+    let a = is_acyclic(h)
+    let b = gyo_empties(h)
+    if a != b {
+      ok = false
+    }
+  }
+  ok
+}

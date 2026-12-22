@@ -22,6 +22,12 @@ pub fn bethe_variation_witness(BetheChain, Double) -> Bool
 
 pub fn bethe_z(BetheChain) -> Double
 
+pub fn bf_dual_check() -> Bool
+
+pub fn bf_orth_check() -> Bool
+
+pub fn bf_quot_check() -> Bool
+
 pub fn complexity(VarFree, @markov.Kernel) -> Double
 
 pub fn conditional_surprisal(@markov.Kernel, Int32, Int32) -> Double
@@ -116,9 +122,21 @@ pub fn expected_surprisal(@markov.Kernel) -> Double
 
 pub fn fact(Int32) -> Int64
 
+pub fn fig_dual_check() -> Bool
+
+pub fn fig_orth_check() -> Bool
+
+pub fn fig_quot_check() -> Bool
+
 pub fn find_sync(@markov.Kernel, @markov.Kernel) -> Array[Int32]?
 
 pub fn fisher_gaussian(Double) -> Array[Double]
+
+pub fn fp_dual_check() -> Bool
+
+pub fn fp_orth_check() -> Bool
+
+pub fn fp_quot_check() -> Bool
 
 pub fn fp_stationary_residual(Array[Double], Double, Double, Double) -> Double
 

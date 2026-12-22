@@ -105,3 +105,10 @@ test "T-bl 回歸：確定映射空間超過上限時 blackwell_le 回 None（�
   let c = @markov.mk_kernel(7, 4, fn(_, j) { if j == 0 { 1.0 } else { 0.0 } })
   assert_true(@markov.blackwell_le(c, e2) is Some(_))
 }
+
+///|
+test "T-bl-5/6/7 三空間特化：拉回投影序嵌入、決策價值配對、纖維商同構" {
+  assert_true(@markov.bl_orth_check(), msg="bl_orth 正交")
+  assert_true(@markov.bl_dual_check(), msg="bl_dual 對偶")
+  assert_true(@markov.bl_quot_check(), msg="bl_quot 商")
+}
