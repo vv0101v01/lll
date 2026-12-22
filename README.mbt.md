@@ -160,7 +160,7 @@ native 之 2 個 panic 測試回報 unsupported）、`moon run cmd/main` 170/170
 - **tcore 打包 · 雙緩衝 · 不物化**（`ntf_tcore.mbt`，範疇1 底層 #26 `e_ntf_tcore`）：
   TT 佈局 `[σ:n][u:n×rows][q:n×cols]` 打包成單一緩衝，二次型／Frobenius 能量全程
   **只讀因式緩衝**（`K̂` 從未物化），運算落在 **V128 `f64x2.relaxed_madd` FMA**；
-  `tcore_stage_sigma` 只寫非作用中緩衝、`tcore_swap` 為對合（雙緩衝），
+  `tcore_stage_sigma` 只寫非作用中緩衝（多次寫入累積）、`tcore_swap` 一次發布且為對合（雙緩衝），
   搬運流量 `n(1+rows+cols)` 對比稠密 `rows·cols`（T-ntf-tcore-1..4）。
 - **快慢奴役學習**（`ntf_slave.mbt`，範疇3 高階 #18 `e_ntf_slave`）：模態分解後
   「自由能最小化」為快變量 `f`（速率 α_f）、「張量網絡儲存」為慢變量 `s`（速率 α_s，僅序參數），

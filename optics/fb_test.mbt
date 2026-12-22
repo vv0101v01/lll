@@ -35,3 +35,13 @@ test "T2-fb-3 τ↑1 拉回誤差 → 0（橋接收斂精確後驗）" {
   assert_true(e9 < e0 && e99 < e9, msg="τ↑1 誤差單調下降")
   assert_true(e99 < 1.0e-2, msg="τ 逼近 1 收斂")
 }
+
+///|
+test "T2-fb 回歸：似然含 NaN 時橋恆等兩側皆為 NaN（不得略過該項）" {
+  let mu = @markov.mk_flat(1, 2, [0.5, 0.5])
+  let o = @markov.mk_flat(2, 2, [0.0 / 0.0, 1.0, 0.5, 0.5])
+  let q = @markov.mk_flat(1, 2, [0.5, 0.5])
+  let l = @optics.mk_feedback(@optics.mk_exact(mu, o), q)
+  assert_true(@optics.fb_bridge_lhs(l).is_nan(), msg="lhs")
+  assert_true(@optics.fb_bridge_rhs(l).is_nan(), msg="rhs")
+}

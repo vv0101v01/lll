@@ -31,8 +31,8 @@ pub fn fb_post_tau(l : FeedbackLoop, tau : Double, y : Int32) -> @markov.Kernel 
   for x in 0..<l.d.x {
     let px = @markov.at(p, 0, x)
     let qx = @markov.at(l.q, 0, x)
-    let lw = tau * @math.ln(if px > eps { px } else { eps }) +
-      (1.0 - tau) * @math.ln(if qx > eps { qx } else { eps })
+    let lw = tau * @math.ln(if px <= eps { eps } else { px }) +
+      (1.0 - tau) * @math.ln(if qx <= eps { eps } else { qx })
     raw[x] = lw
     if lw > m {
       m = lw
@@ -61,7 +61,7 @@ pub fn fb_bridge_rhs(l : FeedbackLoop) -> Double {
   for x in 0..<l.d.x {
     for y in 0..<l.d.y {
       let w = @markov.at(l.d.mu, 0, x) * @markov.at(o, x, y)
-      if w > 1.0e-300 {
+      if w > 1.0e-300 || w.is_nan() {
         hxy = hxy -
           w *
           @math.ln(
@@ -75,7 +75,7 @@ pub fn fb_bridge_rhs(l : FeedbackLoop) -> Double {
   let mut hmu = 0.0
   for x in 0..<l.d.x {
     let mx = @markov.at(l.d.mu, 0, x)
-    if mx > 1.0e-300 {
+    if mx > 1.0e-300 || mx.is_nan() {
       hmu = hmu - mx * @math.ln(mx)
     }
   }
@@ -89,6 +89,9 @@ pub fn fb_bridge_lhs(l : FeedbackLoop) -> Double {
   let mut acc = 0.0
   for y in 0..<l.d.y {
     let w = @markov.at(nu, 0, y)
+    if w.is_nan() {
+      return w // ex_post 無法在 NaN 質量上建分佈
+    }
     if w > 1.0e-300 {
       acc = acc + w * @markov.kl(ex_post(l.d, y), l.q)
     }

@@ -1,6 +1,10 @@
 // Generated using `moon info`, DON'T EDIT IT
 package "markov/optics"
 
+import {
+  "moonbitlang/core/ref",
+}
+
 // Values
 pub fn action_hom_residual(@markov.Kernel, @markov.Kernel, @markov.Kernel) -> Double
 
@@ -500,6 +504,7 @@ pub(all) struct TCore {
   buf : Array[Double]
   buf2 : Array[Double]
   active : Int32
+  pending : @ref.Ref[Int32]
 }
 
 // Type aliases

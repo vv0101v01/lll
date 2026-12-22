@@ -17,7 +17,7 @@
 ///   T-ntf-tcore-1【不物化等值】tcore_quad(t, x, y) = ⟨x, K̂ y⟩（殘差 < 1e-12），
 ///     其中 K̂ = Σ_t σ_t u_t q_tᵀ 從未被物化。
 ///   T-ntf-tcore-2【雙緩衝一致】staged 寫入未 swap 前不影響作用中緩衝之量測；
-///     swap 後量測反映新值；swap 兩次回到原狀態（對合）。
+///     多次寫入累積、swap 後量測反映全部新值；swap 兩次回到原狀態（對合）。
 ///   T-ntf-tcore-3【搬運節省】打包長度 n(1 + rows + cols) < rows·cols
 ///     （當 n 小於調和量級時嚴格節省），且不物化路徑之寫入流量 = 0。
 ///   T-ntf-tcore-4【下溢截斷】打包譜中 σ < uf 之項沖為 0，能量變化 ≤ uf²·n。
@@ -32,6 +32,7 @@ pub(all) struct TCore {
   buf : Array[Double] // 作用中緩衝（佈局見檔頭）
   buf2 : Array[Double] // 備用緩衝（乒乓）
   active : Int32 // 0 = buf，1 = buf2
+  pending : Ref[Int32] // 持有暫存寫入的緩衝（0/1；-1 = 尚無），各視圖共享
 }
 
 ///|
@@ -57,7 +58,7 @@ pub fn tcore_pack(layer : NtfLayer) -> TCore {
   for k in 0..<len {
     buf2[k] = buf[k]
   }
-  TCore::{ rows, cols, n, buf, buf2, active: 0, }
+  TCore::{ rows, cols, n, buf, buf2, active: 0, pending: Ref(-1), }
 }
 
 ///|
@@ -71,22 +72,18 @@ pub fn tcore_active(t : TCore) -> Array[Double] {
 }
 
 ///|
-/// 非作用中緩衝（staging 用）。
-fn tcore_inactive(t : TCore) -> Array[Double] {
-  if t.active == 0 {
-    t.buf2
-  } else {
-    t.buf
-  }
-}
-
-///|
-/// 把作用中緩衝整塊複製到非作用中（staging 前必經；單一實作）。
-fn tcore_stage_copy(t : TCore) -> Array[Double] {
-  let src = tcore_active(t)
-  let dst = tcore_inactive(t)
-  for k in 0..<dst.length() {
-    dst[k] = src[k]
+/// 本視圖的暫存緩衝（非作用中；staging 前必經，單一實作）。
+/// 僅在該緩衝尚未持有暫存寫入時整塊複製作用中內容；否則直接累積，
+/// 以免重抄抹掉先前的寫入。
+fn tcore_staging(t : TCore) -> Array[Double] {
+  let target = 1 - t.active
+  let dst = if target == 0 { t.buf } else { t.buf2 }
+  if t.pending.val != target {
+    let src = tcore_active(t)
+    for k in 0..<dst.length() {
+      dst[k] = src[k]
+    }
+    t.pending.val = target
   }
   dst
 }
@@ -105,17 +102,20 @@ pub fn tcore_swap(t : TCore) -> TCore {
     } else {
       0
     },
+    pending: t.pending,
   }
 }
 
 ///|
 /// 暫存寫入（寫非作用中緩衝；須 swap 才生效——半寫入不可見）。
+/// 同一輪的多次寫入會累積，一次 swap 全部發布。
+/// 發布後請在 tcore_swap 回傳的視圖上繼續暫存；舊視圖的非作用中緩衝
+/// 就是已發布的那一塊，寫它會立即可見。
 pub fn tcore_stage_sigma(t : TCore, i : Int32, v : Double) -> TCore {
   if i < 0 || i >= t.n {
     abort("tcore_stage_sigma: index out of range")
   }
-  // 先複製作用中內容，再改一點（staging 語意）
-  let dst = tcore_stage_copy(t)
+  let dst = tcore_staging(t)
   dst[i] = v
   t
 }
@@ -263,10 +263,10 @@ pub fn tcore_traffic_ratio(t : TCore) -> Double {
 }
 
 ///|
-/// T-ntf-tcore-4 下溢截斷：σ < uf 之項沖為 0（非作用中緩衝先複製再沖）。
-/// 回傳 (新核心、被沖項數)。
+/// T-ntf-tcore-4 下溢截斷：σ < uf 之項沖為 0（在暫存緩衝上沖，再發布；
+/// 尚未發布的 staging 寫入一併發布，不丟棄）。回傳 (新核心、被沖項數)。
 pub fn tcore_flush_underflow(t : TCore, uf : Double) -> (TCore, Int32) {
-  let dst = tcore_stage_copy(t)
+  let dst = tcore_staging(t)
   let mut cnt = 0
   for i in 0..<t.n {
     if dst[i].abs() < uf {

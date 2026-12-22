@@ -132,3 +132,53 @@ test "T-ntf-tcore-5 eDSL 二十六：e_ntf_tcore 端到端（不物化等值＋�
   let t = @optics.tcore_pack(layer)
   check_close(@optics.tcore_energy_residual(t, layer), 0.0, 1.0e-12)
 }
+
+///|
+test "T-ntf-tcore-2 回歸：連續 staging 累積，swap 一次全部發布" {
+  let layer = @optics.ntf_fuse(
+    @markov.random_kernel(4, 4, 1511),
+    0.0,
+    1.0e-3,
+    -1.0,
+    0.0,
+  )
+  let t = @optics.tcore_pack(layer)
+  assert_true(t.n >= 2, msg="需至少兩個模態")
+  let s0 = @optics.tcore_active(t)[0]
+  let s1 = @optics.tcore_active(t)[1]
+  let a = @optics.tcore_stage_sigma(t, 0, 99.0)
+  let b = @optics.tcore_stage_sigma(a, 1, 88.0)
+  // 發布前：作用中緩衝不變
+  assert_eq(@optics.tcore_active(b)[0], s0)
+  assert_eq(@optics.tcore_active(b)[1], s1)
+  // swap 後兩筆寫入都須可見
+  let sw = @optics.tcore_swap(b)
+  assert_eq(@optics.tcore_active(sw)[0], 99.0)
+  assert_eq(@optics.tcore_active(sw)[1], 88.0)
+  // 下一輪 staging 以新的作用中內容為底
+  let sw2 = @optics.tcore_swap(@optics.tcore_stage_sigma(sw, 0, 7.0))
+  assert_eq(@optics.tcore_active(sw2)[0], 7.0)
+  assert_eq(@optics.tcore_active(sw2)[1], 88.0)
+  // 第三輪：不得沿用兩輪前殘留在非作用中緩衝的內容
+  let sw3 = @optics.tcore_swap(@optics.tcore_stage_sigma(sw2, 1, 5.0))
+  assert_eq(@optics.tcore_active(sw3)[0], 7.0)
+  assert_eq(@optics.tcore_active(sw3)[1], 5.0)
+}
+
+///|
+test "T-ntf-tcore-4 回歸：flush_underflow 不得丟棄未發布的暫存寫入" {
+  let layer = @optics.ntf_fuse(
+    @markov.random_kernel(4, 4, 1511),
+    0.0,
+    1.0e-3,
+    -1.0,
+    0.0,
+  )
+  let t = @optics.tcore_pack(layer)
+  let a = @optics.tcore_stage_sigma(t, 0, 99.0)
+  let b = @optics.tcore_stage_sigma(a, 1, 1.0e-9)
+  let (f, cnt) = @optics.tcore_flush_underflow(b, 1.0e-6)
+  assert_eq(cnt, 1)
+  assert_eq(@optics.tcore_active(f)[0], 99.0)
+  assert_eq(@optics.tcore_active(f)[1], 0.0)
+}

@@ -926,7 +926,7 @@ J = min( cap, ⌊ ln(uf/a) / ln ρ ⌋ )
 ### 30f.2 tcore：打包、雙緩衝、不物化 FMA（T-ntf-tcore-1..4）
 
 **佈局**。把 TT 因式打包為單一連續緩衝 `buf = [σ:n][u:n×rows][q:n×cols]`（行主序），
-雙緩衝即 `TCore{buf, buf2, active}`。
+雙緩衝即 `TCore{buf, buf2, active, pending}`（`pending` 記錄哪塊緩衝持有未發布的暫存寫入）。
 
 **T-ntf-tcore-1（不物化等值）**。二次型有兩種計算圖：
 
@@ -940,8 +940,10 @@ J = min( cap, ⌊ ln(uf/a) / ln ρ ⌋ )
 全程 `rows×cols` 的張量從未配置——**省下的是搬運，不只是乘法**。
 
 **T-ntf-tcore-2（雙緩衝對合）**。`tcore_stage_sigma` 只寫**非作用中**緩衝，
-故 staging 對所有讀取不可見（能量不變）；`tcore_swap` 交換 active 指標，
+故 staging 對所有讀取不可見（能量不變）；同一輪的多次寫入累積在同一塊緩衝
+（僅首次整塊複製作用中內容），`tcore_swap` 交換 active 指標時一次發布，
 `swap∘swap = id`（對合）。寫入路徑因此不需要鎖，也不需要就地改寫作用中資料。
+發布後須在 `tcore_swap` 回傳的視圖上繼續暫存：舊視圖的非作用中緩衝就是已發布的那一塊。
 
 **T-ntf-tcore-3（搬運節省）**。打包長度 `n(1 + rows + cols)` vs 稠密 `rows·cols`；
 低秩 `n ≪ min(rows,cols)` 時比值 < 1（8×8 低秩實測 < 0.5）。這是 T-ntf-5
