@@ -128,22 +128,7 @@ pub fn cmap_max_diff(
   a : Array[Array[Double]],
   b : Array[Array[Double]],
 ) -> Double {
-  if a.length() != b.length() {
-    return 1.0e300
-  }
-  let mut mx = 0.0
-  for e in 0..<a.length() {
-    if a[e].length() != b[e].length() {
-      return 1.0e300
-    }
-    for i in 0..<a[e].length() {
-      let d = (a[e][i] - b[e][i]).abs()
-      if d > mx || d.is_nan() {
-        mx = d
-      }
-    }
-  }
-  mx
+  stream_max_diff(a, b)
 }
 
 ///|

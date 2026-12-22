@@ -31,27 +31,29 @@ pub fn is_markov_op(f : TypedOp) -> Bool {
 
 ///|
 /// 馬可夫算子生成器（列隨機，由非負權重正規化）。
+/// 負值、NaN、或列和非正／非有限即中止（否則產生非馬可夫算子）。
 pub fn markov_op(weights : Array[Double], n : Int32) -> TypedOp {
   if weights.length() != n * n {
     abort("markov_op: shape mismatch")
   }
-  mk_op(
-    n,
-    n,
-    Array::makei(n * n, fn(t) {
-      let i = t / n
-      let j = t % n
-      let mut s = 0.0
-      for k in 0..<n {
-        s = s + weights[i * n + k]
+  let m = Array::make(n * n, 0.0)
+  for i in 0..<n {
+    let mut s = 0.0
+    for j in 0..<n {
+      let w = weights[i * n + j]
+      if !(w >= 0.0) {
+        abort("markov_op: weights must be non-negative")
       }
-      if s <= 0.0 {
-        0.0
-      } else {
-        weights[i * n + j] / s
-      }
-    }),
-  )
+      s = s + w
+    }
+    if !(s > 0.0) || s.is_inf() {
+      abort("markov_op: each row needs a positive finite weight sum")
+    }
+    for j in 0..<n {
+      m[i * n + j] = weights[i * n + j] / s
+    }
+  }
+  mk_op(n, n, m)
 }
 
 ///|

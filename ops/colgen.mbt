@@ -13,7 +13,7 @@
 ///   [對偶空間] cg_dual_witness：y 為對偶可行（y·Aⱼ ≤ c_j）且
 ///              b·y = c·x（強對偶間隙 = 0）；
 ///   [商空間]   cg_quotient_opt：零值欄（非基）為冗餘方向，商去後
-///              在「作用欄」上重解同值（商母問題）。
+///              在「作用欄」上重解同值（商母問題；退化、非基本解亦可）。
 /// 定理：
 ///   T-cg-1 【最優性憑證】cg_duality_gap = 0 且 dual_feasible 且 primal_feasible；
 ///   T-cg-2 【與枚舉一致】最優值 = 全基枚舉最優（小例子）；
@@ -443,35 +443,174 @@ pub fn cg_dual_witness(lp : Lp, r : CgResult) -> Bool {
 }
 
 ///|
-/// T-cg-3(c) 商空間特化：把零值欄（非作用）商去，在作用欄（x_j > 0 之欄
-/// ∪ 原基欄）上重解；比較目標值（商母問題與原問題同最優）。
+/// A 取列 rows、欄 cols 之子核（兩者皆非空）。
+fn cg_sub(lp : Lp, rows : Array[Int32], cols : Array[Int32]) -> @markov.Kernel {
+  @markov.mk_kernel(rows.length(), cols.length(), fn(i, j) {
+    cg_at(lp, rows[i], cols[j])
+  })
+}
+
+///|
+/// 自 cand 依序貪婪補入 picked（限列 rows），保持欄線性獨立，至多 |rows| 欄。
+fn cg_add_independent(
+  lp : Lp,
+  rows : Array[Int32],
+  picked : Array[Int32],
+  cand : Array[Int32],
+) -> Array[Int32] {
+  let out = picked.copy()
+  for j in cand {
+    if out.length() == rows.length() {
+      break
+    }
+    if out.contains(j) {
+      continue
+    }
+    out.push(j)
+    if @markov.rank_k(cg_sub(lp, rows, out)) < out.length() {
+      let _ = out.pop()
+    }
+  }
+  out
+}
+
+///|
+/// A 限於欄 cols 的一組獨立列。
+fn cg_independent_rows(lp : Lp, cols : Array[Int32]) -> Array[Int32] {
+  let rows : Array[Int32] = []
+  for i in 0..<lp.m {
+    rows.push(i)
+    if @markov.rank_k(cg_sub(lp, rows, cols)) < rows.length() {
+      let _ = rows.pop()
+    }
+  }
+  rows
+}
+
+///|
+/// T-cg-3(c) 商空間特化：把零值欄（非作用）商去，只在作用欄（x_j > 0）上重解，
+/// 回傳商母問題最優值（應與原問題同最優）。r.x 須原始可行。
+///   1. 只留作用欄的獨立列（其餘列由這些列推得）；
+///   2. 作用欄相依（x 非基本解）時沿零空間方向化成基本可行解（成本不增）；
+///   3. 以其支撐欄、再用作用欄補滿成可行基，交給 cg_solve。
+/// 無界回 −∞；迭代上限內未收斂或作用欄成本含 NaN 回 NaN。
 pub fn cg_quotient_opt(lp : Lp, r : CgResult) -> Double {
-  // 作用欄集合
-  let active = Array::make(0, 0)
+  let active : Array[Int32] = []
   for j in 0..<lp.n {
     if r.x[j] > 1.0e-12 {
       active.push(j)
     }
   }
-  if active.length() < lp.m {
-    // 退化情形：補上任意基（用非零 rc 小欄補足——此處直接回傳原 obj 之差）
-    return r.obj
+  if active.is_empty() {
+    return 0.0 // x = 0（b = 0）
   }
-  // 商 LP：僅 active 欄
-  let k = active.length()
-  let a2 = Array::make(lp.m * k, 0.0)
-  let c2 = Array::make(k, 0.0)
-  for j in 0..<k {
-    for i in 0..<lp.m {
-      a2[i * k + j] = cg_at(lp, i, active[j])
+  for j in active {
+    if lp.c[j].is_nan() {
+      return 0.0 / 0.0 // 成本含 NaN
     }
-    c2[j] = lp.c[active[j]]
   }
-  let lp2 = Lp::{ m: lp.m, n: k, a: a2, b: lp.b, c: c2, }
-  // 初始基：active 之前 m 欄（作用支撐由最優基保證可解）
-  let basis2 = Array::makei(lp.m, fn(i) { i })
-  let r2 = cg_solve(lp2, basis2, 50)
-  r2.obj
+  let rows = cg_independent_rows(lp, active)
+  if rows.is_empty() {
+    // 作用欄全為零欄：b = 0，有負成本即無界
+    for j in active {
+      if lp.c[j] < 0.0 {
+        return -1.0 / 0.0
+      }
+    }
+    return 0.0
+  }
+  // 化為基本可行解：支撐欄相依時移動到某分量歸零
+  let v = Array::makei(lp.n, fn(j) {
+    if r.x[j] > 1.0e-12 {
+      r.x[j]
+    } else {
+      0.0
+    }
+  })
+  let mut supp = active.copy()
+  while true {
+    let ind = cg_add_independent(lp, rows, [], supp)
+    if ind.length() == supp.length() {
+      break
+    }
+    let mut f = -1
+    for j in supp {
+      if f < 0 && !ind.contains(j) {
+        f = j
+      }
+    }
+    // A_f = Σ z_t·A_ind[t]：取 A_ind 的獨立列解係數
+    let ri = cg_independent_rows(lp, ind)
+    let inv = @markov.invert_square(cg_sub(lp, ri, ind))
+    let dir = Array::makei(ind.length(), fn(t) {
+      let mut z = 0.0
+      for k in 0..<ri.length() {
+        z = z + @markov.at(inv, t, k) * cg_at(lp, ri[k], f)
+      }
+      -z
+    })
+    let cols = ind.copy()
+    cols.push(f)
+    dir.push(1.0)
+    let mut cd = 0.0
+    for t in 0..<cols.length() {
+      cd = cd + lp.c[cols[t]] * dir[t]
+    }
+    let mut has_neg = false
+    for d in dir {
+      if d < -1.0e-12 {
+        has_neg = true
+      }
+    }
+    if cd > 0.0 || (cd == 0.0 && !has_neg) {
+      for t in 0..<dir.length() {
+        dir[t] = -dir[t]
+      }
+    } else if !has_neg {
+      return -1.0 / 0.0 // 成本嚴格下降且無分量受限
+    }
+    let mut theta = 1.0e300
+    let mut hit = -1
+    for t in 0..<cols.length() {
+      if dir[t] < -1.0e-12 && v[cols[t]] / -dir[t] < theta {
+        theta = v[cols[t]] / -dir[t]
+        hit = cols[t]
+      }
+    }
+    for t in 0..<cols.length() {
+      v[cols[t]] = v[cols[t]] + theta * dir[t]
+    }
+    v[hit] = 0.0
+    supp = supp.filter(fn(j) { v[j] > 1.0e-12 })
+  }
+  let basis = cg_add_independent(lp, rows, supp, active)
+  // 商 LP：僅作用欄、獨立列
+  let k = active.length()
+  let m2 = rows.length()
+  let lp2 = Lp::{
+    m: m2,
+    n: k,
+    a: Array::makei(m2 * k, fn(t) { cg_at(lp, rows[t / k], active[t % k]) }),
+    b: Array::makei(m2, fn(i) { lp.b[rows[i]] }),
+    c: Array::makei(k, fn(t) { lp.c[active[t]] }),
+  }
+  let basis2 = Array::makei(m2, fn(i) {
+    let mut pos = 0
+    for t in 0..<k {
+      if active[t] == basis[i] {
+        pos = t
+      }
+    }
+    pos
+  })
+  let r2 = cg_solve(lp2, basis2, 10 * (k + m2) + 50)
+  if r2.unbounded {
+    -1.0 / 0.0
+  } else if !r2.optimal {
+    0.0 / 0.0
+  } else {
+    r2.obj
+  }
 }
 
 ///|

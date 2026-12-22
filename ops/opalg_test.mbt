@@ -65,3 +65,13 @@ test "T5-trace-4 延遲保護：|b|<1 收斂；b=1 線性發散見證" {
   // 無守衛（b=1）：y_n = n·a → y_n/(n·|a|) = 1（無有限不動點）
   close5(@ops.unguarded_growth_ratio(1.0, 100), 1.0, 1.0e-12)
 }
+
+///|
+test "panic T5-opalg 回歸：markov_op 拒絕負權重" {
+  let _ = @ops.markov_op([1.5, -0.5, 0.5, 0.5], 2)
+}
+
+///|
+test "panic T5-opalg 回歸：markov_op 拒絕全零列（否則非馬可夫算子）" {
+  let _ = @ops.markov_op([1.0, 0.0, 0.0, 0.0], 2)
+}

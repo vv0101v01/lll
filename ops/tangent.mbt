@@ -124,7 +124,7 @@ pub fn tangent_functorial_residual(
   q : Array[Double],
 ) -> Double {
   // J(f) = L；J(g) 在 f(q)
-  let fq = mat_vec(l, q, 2)
+  let fq = @fep.mv_row(l, q, 2)
   let jg = quad_sin_jacobi(fq)
   let jf = linear_jacobi(l)
   // 鏈式：J(g)·J(f)（2×2 矩陣乘）
@@ -160,19 +160,7 @@ pub fn tangent_lift(
   q : Array[Double],
   v : Array[Double],
 ) -> Array[Double] {
-  let fq = mat_vec(f, q, 2)
-  let jv = mat_vec(jq, v, 2)
+  let fq = @fep.mv_row(f, q, 2)
+  let jv = @fep.mv_row(jq, v, 2)
   [fq[0], fq[1], jv[0], jv[1]]
-}
-
-///|
-/// 2×2 矩陣 × 長2向量。
-fn mat_vec(m : Array[Double], v : Array[Double], n : Int32) -> Array[Double] {
-  Array::makei(n, fn(i) {
-    let mut s = 0.0
-    for j in 0..<n {
-      s = s + m[i * n + j] * v[j]
-    }
-    s
-  })
 }

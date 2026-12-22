@@ -66,11 +66,9 @@ pub fn stream_max_diff(
     if a[t].length() != b[t].length() {
       return 1.0e300
     }
-    for i in 0..<a[t].length() {
-      let d = (a[t][i] - b[t][i]).abs()
-      if d > mx || d.is_nan() {
-        mx = d
-      }
+    let d = dist_max_diff(a[t], b[t])
+    if d > mx || d.is_nan() {
+      mx = d
     }
   }
   mx

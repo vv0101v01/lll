@@ -163,3 +163,56 @@ test "T-cg-1 回歸：達迭代上限時 x、y 仍為末基之基本解" {
   assert_true(best.optimal)
   close5(best.obj, @ops.cg_brute_opt2(lp), 1.0e-9)
 }
+
+///|
+/// 手構結果（CgResult 為 pub(all)）：只有 x 有意義，obj 故意填錯值。
+fn hand_result(x : Array[Double]) -> @ops.CgResult {
+  @ops.CgResult::{
+    x,
+    y: [0.0, 0.0],
+    obj: 99.0,
+    iters: 0,
+    optimal: true,
+    unbounded: false,
+    added: [],
+  }
+}
+
+///|
+test "T-cg-3 回歸：退化解（作用欄少於 m）仍須實解商母問題" {
+  // 欄 (1,0)、(0,1)、(1,1)；b = (1,1) ⇒ x₃ = 1 單獨支撐
+  let lp = @ops.mk_lp(2, 3, [1.0, 0.0, 1.0, 0.0, 1.0, 1.0], [1.0, 1.0], [
+    1.0, 1.0, 1.0,
+  ])
+  close5(@ops.cg_quotient_opt(lp, hand_result([0.0, 0.0, 1.0])), 1.0, 1.0e-9)
+}
+
+///|
+test "T-cg-3 回歸：作用欄前 m 欄相依（起始基奇異）" {
+  // 欄 (1,1)、(2,2)、(1,0)；商母問題最優 = 3
+  let lp = @ops.mk_lp(2, 3, [1.0, 2.0, 1.0, 1.0, 2.0, 0.0], [3.0, 2.0], [
+    1.0, 3.0, 1.0,
+  ])
+  close5(@ops.cg_quotient_opt(lp, hand_result([1.0, 0.5, 1.0])), 3.0, 1.0e-9)
+}
+
+///|
+test "T-cg-3 回歸：作用欄前 m 欄給出不可行起始基" {
+  // 欄 (1,0)、(1,1)、(0,1)；b = (1,3) ⇒ 前兩欄為基時 x₁ = −2；最優 = 3
+  let lp = @ops.mk_lp(2, 3, [1.0, 1.0, 0.0, 0.0, 1.0, 1.0], [1.0, 3.0], [
+    1.0, 1.0, 1.0,
+  ])
+  close5(@ops.cg_quotient_opt(lp, hand_result([0.5, 0.5, 2.5])), 3.0, 1.0e-9)
+}
+
+///|
+test "T-cg-3 回歸：作用欄成本含 NaN ⇒ NaN（不得誤報無界或 0）" {
+  // x₁ − x₂ = 0：零空間方向 (1,1) 全非負
+  let lp = @ops.mk_lp(1, 2, [1.0, -1.0], [0.0], [0.0 / 0.0, 0.0])
+  let v = @ops.cg_quotient_opt(lp, hand_result([1.0, 1.0]))
+  assert_true(v.is_nan(), msg="got \{v}")
+  // 零欄帶 NaN 成本
+  let lp2 = @ops.mk_lp(1, 1, [0.0], [0.0], [0.0 / 0.0])
+  let v2 = @ops.cg_quotient_opt(lp2, hand_result([1.0]))
+  assert_true(v2.is_nan(), msg="got \{v2}")
+}
