@@ -370,6 +370,26 @@ test "T-lkri-2 引用白名單硬過濾（過濾器契約＋真實 decode loop�
     }
   }
   assert_true(st == dc.gstate, msg="重放終態 = 解碼器 gstate")
+
+  // ModelActionMask 疊層（§6.2）：與 W_t 分層、可獨立生效（mask-only）
+  dc.wl_on = false
+  dc.mask_on = true
+  let wl_m = @lm.decoder_whitelist(dc)
+  assert_true(!wl_m[unk], msg="mask 層排除 unk")
+  assert_true(!wl_m[sb0 + 0], msg="mask 層排除靜態閘（system）")
+  let (toks2, _a2, _g2, _c3, _s2) = @lm.decoder_generate(dc, m.tokens[0], 40)
+  for t in toks2 {
+    if t >= sb0 && t < sb0 + spec.length() {
+      assert_true(!banned[t - sb0], msg="mask 層禁區零取樣")
+    } else if t == unk {
+      assert_true(false, msg="mask 層 unk 零取樣")
+    }
+  }
+  // 生產態：雙層疊加（mask ∧ W_t）仍過濾
+  dc.wl_on = true
+  dc.mask_on = true
+  let wl_both = @lm.decoder_whitelist(dc)
+  assert_true(!wl_both[unk], msg="雙層疊加仍排除 unk")
 }
 
 ///|

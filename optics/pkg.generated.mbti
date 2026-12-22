@@ -156,6 +156,8 @@ pub fn e_tambara(Int32, Int32, @markov.Kernel) -> Double
 
 pub fn eckart_young_residual(@markov.Kernel, Int32) -> Double
 
+pub fn edsl2_export() -> Int32
+
 pub fn elbo(@markov.Kernel, @markov.Kernel, Int32, @markov.Kernel) -> Double
 
 pub fn elbo_gap(@markov.Kernel, @markov.Kernel, Int32, @markov.Kernel) -> Double
@@ -353,6 +355,8 @@ pub fn storage_residual(@markov.Kernel, @markov.Kernel) -> Double
 pub fn svd_small(@markov.Kernel, Int32) -> Spectrum
 
 pub fn swap_buf(DblBuf) -> Unit
+
+pub fn t_hctx_4_check() -> Bool
 
 pub fn tambara_inv(Int32, Int32, Int32) -> @markov.Kernel
 

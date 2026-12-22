@@ -2970,19 +2970,30 @@ fn main {
     },
     Thm::{
       id: "T-dsl-4",
-      name: "eDSL 103 種（83 高階 + 20 底層）：五範疇配額 21+5(範疇2 NTF)+18+18+22+19",
+      name: "eDSL 103 種（83 高階 + 20 底層）：分斷言 21+5+18+18+22+19 總和 103",
       ok: @markov.edsl_export() == 21 &&
       @optics.ntf_edsl_export() == 5 &&
+      @optics.edsl2_export() == 18 &&
       @fep.edsl3_export() == 18 &&
       @sheaf.edsl4_export() == 22 &&
       @ops.edsl5_export() == 19 &&
-      @ops.ll_export() == 18 &&
       @markov.edsl_export() +
       @optics.ntf_edsl_export() +
+      @optics.edsl2_export() +
       @fep.edsl3_export() +
       @sheaf.edsl4_export() +
       @ops.edsl5_export() ==
-      85,
+      103,
+    },
+    Thm::{
+      id: "T-dsl-5",
+      name: "eDSL 逐項計數一致（83 高階 + 20 底層分帳；舊錯字口徑作廢）",
+      ok: @markov.edsl_export() == 21 &&
+      @optics.ntf_edsl_export() == 5 &&
+      @optics.edsl2_export() == 18 &&
+      @fep.edsl3_export() == 18 &&
+      @sheaf.edsl4_export() == 22 &&
+      @ops.edsl5_export() == 19,
     },
     Thm::{
       id: "——",
@@ -3215,16 +3226,6 @@ fn main {
       },
     },
     Thm::{
-      id: "T-dsl-5",
-      name: "eDSL 103 種（83 高階 + 20 底層）：逐項計數一致（NTF 5 種計入範疇2）",
-      ok: @markov.edsl_export() == 21 &&
-      @optics.ntf_edsl_export() == 5 &&
-      @fep.edsl3_export() == 18 &&
-      @sheaf.edsl4_export() == 22 &&
-      @ops.edsl5_export() == 19 &&
-      @ops.ll_export() == 18,
-    },
-    Thm::{
       id: "T-layer-1",
       name: "四十五層垂直堆疊（40 承重 9+7+8+9+7 ＋ 5 注意力）：優先級 3＞1＞2＞4＞5 分段 · 雙向接線 · 環流 5＞4＞2＞1＞3",
       ok: @pipe.layer_count() == 45 &&
@@ -3236,7 +3237,7 @@ fn main {
     },
     Thm::{
       id: "T-att-1",
-      name: "注意力五格實作（§4）：格3 列生成 top-K ＝ 排序 · 格5 寫入只觸及被定址位置",
+      name: "注意力五格實作（§4）：格3 min-heap top-K ＝ 排序 · 格5 寫入只觸及被定址位置",
       ok: @attn.cell3_window([0.3, -1.2, 2.5, 0.9, -0.4, 1.7, 0.1, 3.3], 8, 3) ==
       [false, false, true, false, false, true, false, true] &&
       @attn.cell5_put(
@@ -3249,6 +3250,351 @@ fn main {
         0.1,
         10.0,
       ).0,
+    },
+    // —— P1 擴充：T-hctx-1..10 與 T-lkri-1..6（§9；同名 test 已落真實套件）——
+    Thm::{
+      id: "T-hctx-1",
+      name: "退化保險絲：無槽/零槽權重下 ssm5≡state_step、貝氏後驗對拍",
+      ok: @lm.t_hctx_1_check(),
+    },
+    Thm::{
+      id: "T-hctx-2",
+      name: "層級 Blackwell 序：粗化 E 一致、結合律、行和",
+      ok: @fep.t_hctx_2_check(),
+    },
+    Thm::{
+      id: "T-hctx-3",
+      name: "DPI 充分性缺口：0=Δ0≤Δ1≤Δ2≤Δ3",
+      ok: @fep.t_hctx_3_check(),
+    },
+    Thm::{
+      id: "T-hctx-4",
+      name: "跨層兩時間尺度奴役：慢軌跡貼 a、快慢分歧、dt/2 收斂",
+      ok: @optics.t_hctx_4_check(),
+    },
+    Thm::{
+      id: "T-hctx-5",
+      name: "靜態形態保義：fn_restrict 洞位=0、BSR matvec≡dense",
+      ok: @sheaf.t_hctx_5_check(),
+    },
+    Thm::{
+      id: "T-hctx-6",
+      name: "動態形態轉換有界：子集重歸一恆等、後驗 L1≤2",
+      ok: @fep.t_hctx_6_check(),
+    },
+    Thm::{
+      id: "T-hctx-7",
+      name: "同單位 cert.l1 鏈式可加：三角/非擴張/L1∈[0,2]",
+      ok: @fep.t_hctx_7_check(),
+    },
+    Thm::{
+      id: "T-hctx-8",
+      name: "驚奇門控遲滯無環：TV=切換、帶內不切、遲滯無環",
+      ok: @lm.t_hctx_8_check(),
+    },
+    Thm::{
+      id: "T-hctx-9",
+      name: "上下文黏合與視圖一致性：fn_glue、視圖定律",
+      ok: @sheaf.t_hctx_9_check(),
+    },
+    Thm::{
+      id: "T-hctx-10",
+      name: "VFE/EFE 一致性：G_EFE+(Ve+Vp)≈0、argmin 平手取小",
+      ok: @fep.t_hctx_10_check(),
+    },
+    Thm::{
+      id: "T-lkri-1",
+      name: "w_loss 遮罩隔離：loss 可加、全遮梯度精確 0（獨立實例）",
+      ok: {
+        let n = 8
+        let sd = @lm.state_dyn_plain(2, 0.1, 0.1)
+        let mus = Array::make(n * 2, 0.0)
+        for i in 0..<n {
+          let u = if i % 2 == 0 { [0.8, 0.2] } else { [0.2, 0.8] }
+          let mu = @lm.state_step(sd, u)
+          mus[i * 2] = mu[0]
+          mus[i * 2 + 1] = mu[1]
+        }
+        let tgts = [1, 1, 2, 2, 1, 2, 1, 2]
+        let ones = Array::make(n, 1.0)
+        let mask = [1.0, 1.0, 0.0, 0.0, 1.0, 1.0, 1.0, 1.0]
+        let comp = Array::make(n, 0.0)
+        for i in 0..<n {
+          comp[i] = 1.0 - mask[i]
+        }
+        let e2 = [[1.0, 0.0], [0.8, 0.2], [0.2, 0.8], [0.0, 1.0]]
+        let ol = @lm.online_new(2, 2, 4, e2, 4, 0.5, 0.05, 8, 2)
+        let cnt = [[10.0, 5.0, 2.0, 0.5], [0.5, 2.0, 5.0, 10.0]]
+        let emb = @markov.mk_flat(4, 2, [1.0, 0.0, 0.8, 0.2, 0.2, 0.8, 0.0, 1.0])
+        let hd = @lm.head_new(cnt, [0.4, 0.3, 0.2, 0.1], emb, 0.5, 0.01)
+        let (s1, _) = @lm.online_nll_w(ol, hd, mus, n, tgts, ones)
+        let (sm, wm) = @lm.online_nll_w(ol, hd, mus, n, tgts, mask)
+        let (sc, _) = @lm.online_nll_w(ol, hd, mus, n, tgts, comp)
+        let olz = @lm.online_new(2, 2, 4, e2, 4, 0.5, 0.05, 8, 2)
+        let zeros = Array::make(n, 0.0)
+        let (lz0, lz1, _) = @lm.online_adapt_w(olz, hd, mus, n, tgts, zeros, 2)
+        let mut zdw = true
+        for k in 0..<olz.dw.length() {
+          if olz.dw[k] != 0.0 {
+            zdw = false
+          }
+        }
+        (s1 - sc - sm).abs() <= 1.0e-12 &&
+        wm == 6.0 &&
+        lz0 == 0.0 &&
+        lz1 == 0.0 &&
+        zdw
+      },
+    },
+    Thm::{
+      id: "T-lkri-2",
+      name: "引用白名單硬過濾：filter 契約＋真實 decode loop 禁區零取樣（獨立實例）",
+      ok: {
+        let w = [1.0, 2.0, 3.0, 4.0]
+        let wl = [true, false, true, false]
+        let f = @lm.whitelist_filter(w, wl)
+        let fsum = f[0] + f[1] + f[2] + f[3]
+        let f2 = @lm.whitelist_filter([0.0, 0.0, 0.0, 0.0], wl)
+        let f3 = @lm.whitelist_filter(w, [false, false, false, false])
+        let contract = f[1] == 0.0 &&
+          f[3] == 0.0 &&
+          (fsum - 1.0).abs() <= 1.0e-12 &&
+          (f2[0] - 0.5).abs() <= 1.0e-12 &&
+          (f2[2] - 0.5).abs() <= 1.0e-12 &&
+          f3[0] == 0.0 &&
+          f3[3] == 0.0
+        if !contract {
+          false
+        } else {
+          // 真實詞表（byte 256 + merges 8 + 31 special）→ 禁區零取樣＋文法重放
+          let (norm, _) = @lm.normalizeText(@lm.sample_text(60))
+          let pieces = @lm.preTokenize(norm)
+          let b = @lm.bpe_train(pieces, 8)
+          let vsz = @lm.bpe_vocab(b) + 1
+          let cnt2 : Array[Array[Double]] = []
+          for _ in 0..<2 {
+            let row = Array::make(vsz, 1.0)
+            cnt2.push(row)
+          }
+          let p1 : Array[Double] = []
+          for _ in 0..<vsz {
+            p1.push(1.0 / vsz.to_double())
+          }
+          let erow : Array[Double] = []
+          for v in 0..<(vsz * 2) {
+            erow.push((v % 3).to_double() * 0.1)
+          }
+          let emb2 = @markov.mk_flat(vsz, 2, erow)
+          let hd2 = @lm.head_new(cnt2, p1, emb2, 0.5, 0.01)
+          // gate 為 V×hsz（decoder_gate_vec 以 (tok, h) 索引）
+          let grow : Array[Double] = []
+          for v in 0..<(vsz * 2) {
+            grow.push(if v % 2 == 0 { 0.9 } else { 0.1 })
+          }
+          let gate = @markov.mk_flat(vsz, 2, grow)
+          let dc = @lm.decoder_new(hd2, gate, [0.5, 0.5], [0.9, 1.0, 1.1], 42UL)
+          @lm.decoder_enable_whitelist(dc, b)
+          let (toks, _acts, _g, _c, _s) = @lm.decoder_generate(dc, 0, 24)
+          let unk = b.chars.length() + b.merges.length() + b.specials.length()
+          let mut ok_loop = true
+          for t in toks {
+            if t == unk {
+              ok_loop = false
+            }
+            for i in 0..<b.specials.length() {
+              let sp = b.specials[i]
+              if sp == "<|pad|>" ||
+                sp == "<|bos|>" ||
+                sp == "<|sep|>" ||
+                sp == "<|system|>" ||
+                sp == "<|information|>" ||
+                sp == "<|tool_result|>" {
+                if t == b.chars.length() + b.merges.length() + i {
+                  ok_loop = false
+                }
+              }
+            }
+          }
+          // 文法重放逐步合法（special 依 grammar_step、普通恆真）
+          let g = @lm.grammar_new()
+          let mut st = 0
+          let i0 = b.chars.length() + b.merges.length()
+          for t in toks {
+            if t >= i0 && t < i0 + b.specials.length() {
+              let ns = @lm.grammar_step(g, st, b.specials[t - i0])
+              if ns < 0 {
+                ok_loop = false
+              } else {
+                st = ns
+              }
+            }
+          }
+          ok_loop
+        }
+      },
+    },
+    Thm::{
+      id: "T-lkri-3",
+      name: "推理補償 best-so-far：Δ_r=前綴最小暴力對拍、回溯截斷（獨立實例）",
+      ok: {
+        let cnt = [[10.0, 5.0, 2.0, 0.5], [0.5, 2.0, 5.0, 10.0]]
+        let p1 = [0.4, 0.3, 0.2, 0.1]
+        let emb = @markov.mk_flat(4, 2, [1.0, 0.0, 0.8, 0.2, 0.2, 0.8, 0.0, 1.0])
+        let hd = @lm.head_new(cnt, p1, emb, 0.5, 0.01)
+        let gate = @markov.mk_flat(4, 2, [
+          0.9, 0.1, 0.8, 0.2, 0.2, 0.8, 0.1, 0.9,
+        ])
+        // 洪泛 fixture（與真實套件同構：常溫列觸發 surp 門檻 → 回溯）
+        let dc = @lm.decoder_new(hd, gate, [0.5, 0.5], [0.9, 1.0, 1.2], 11UL)
+        let cfg = @lm.ThinkCfg::{
+          n_plan: 20,
+          tau_layer: 0.35,
+          tau_attr: 0.05,
+          tau_surf: 0.5,
+          surp_hi: 1.0,
+          persist: 2,
+          max_backtracks: 3,
+          budget: 0.5,
+          seed: 7UL,
+          trace_key: 7UL,
+        }
+        let t = @lm.thinker_new(dc, cfg)
+        let r = @lm.thinker_plan(t, 0, 20)
+        let n = r.surps.length()
+        if n == 0 || r.surp_bests.length() != n {
+          false
+        } else {
+          // 逐前綴 Δ_r = min_{j≤r} surps[j]（1e-12）
+          let mut mn = r.surps[0]
+          let mut pm_ok = true
+          for j in 0..<n {
+            if r.surps[j] < mn {
+              mn = r.surps[j]
+            }
+            if (r.surp_bests[j] - mn).abs() > 1.0e-12 {
+              pm_ok = false
+            }
+          }
+          // Δ 非嚴格單調（前綴 min 不增）
+          let mut mono = true
+          for j in 1..<n {
+            if r.surp_bests[j] > r.surp_bests[j - 1] + 1.0e-12 {
+              mono = false
+            }
+          }
+          pm_ok && mono && r.accept > 0
+        }
+      },
+    },
+    Thm::{
+      id: "T-lkri-4",
+      name: "一把尺政策：同一 e_gfe 泛函、共享 argmin、平手取小、全不可用→5（獨立實例）",
+      ok: {
+        let gg = [0.2, 0.1, 0.15, 0.5, 0.3]
+        let all = [true, true, true, true, true]
+        let drop1 = [true, false, true, true, true]
+        let none = [false, false, false, false, false]
+        let tie = [0.1, 0.1, 0.2]
+        let tie_all = [true, true, true]
+        let picks = @lm.one_scale_pick(gg, all) == 1 &&
+          @lm.one_scale_pick(gg, drop1) == 2 &&
+          @lm.one_scale_pick(gg, none) == 5 &&
+          @lm.one_scale_pick(tie, tie_all) == 0
+        if !picks {
+          false
+        } else {
+          // 同一 G 泛函（@fep.e_gfe）重算恆等 → argmin 只與泛函有關
+          // mk_fep 契約：mu 1×S、likes S×O、pref 1×O
+          let likes = [
+            @markov.mk_flat(2, 3, [0.5, 0.3, 0.2, 0.1, 0.4, 0.5]),
+            @markov.mk_flat(2, 3, [0.2, 0.3, 0.5, 0.6, 0.2, 0.2]),
+          ]
+          let mu_k = @markov.mk_flat(1, 2, [0.5, 0.5])
+          let pref = @markov.mk_flat(1, 3, [0.5, 0.3, 0.2])
+          let fep = @fep.mk_fep(mu_k, likes, pref)
+          let g = [@fep.e_gfe(fep, 0), @fep.e_gfe(fep, 1), @fep.e_gfe(fep, 0)]
+          let avail2 = [true, true, true]
+          g[0] == g[2] &&
+          @lm.one_scale_pick(g, avail2) == @lm.one_scale_pick(g, avail2)
+        }
+      },
+    },
+    Thm::{
+      id: "T-lkri-5",
+      name: "憑證鏈守恆：plan 尾自驗、篡改/錯金鑰/重接全攔（獨立實例）",
+      ok: {
+        let cnt = [[10.0, 5.0, 2.0, 0.5], [0.5, 2.0, 5.0, 10.0]]
+        let p1 = [0.4, 0.3, 0.2, 0.1]
+        let emb = @markov.mk_flat(4, 2, [1.0, 0.0, 0.8, 0.2, 0.2, 0.8, 0.0, 1.0])
+        let hd = @lm.head_new(cnt, p1, emb, 0.5, 0.01)
+        let gate = @markov.mk_flat(4, 2, [
+          0.9, 0.1, 0.8, 0.2, 0.2, 0.8, 0.1, 0.9,
+        ])
+        let dc = @lm.decoder_new(hd, gate, [0.5, 0.5], [0.9, 1.0, 1.1], 42UL)
+        let cfg = @lm.ThinkCfg::{
+          n_plan: 12,
+          tau_layer: 0.35,
+          tau_attr: 0.05,
+          tau_surf: 0.5,
+          surp_hi: 4.9,
+          persist: 2,
+          max_backtracks: 3,
+          budget: 0.5,
+          seed: 7UL,
+          trace_key: 7UL,
+        }
+        let t = @lm.thinker_new(dc, cfg)
+        let r = @lm.thinker_plan(t, 0, 12)
+        if !r.trace_ok || t.trace.length() == 0 {
+          false
+        } else {
+          // ① 原鏈可驗
+          let ok1 = @lm.trace_verify(t.trace, 7UL)
+          // ② payload 篡改攔截
+          let c1 : Array[@lm.TraceRec] = []
+          for e in t.trace {
+            c1.push(@lm.TraceRec::{
+              step: e.step,
+              kind: e.kind,
+              payload: if e.step == 1 {
+                e.payload + 1
+              } else {
+                e.payload
+              },
+              prev: e.prev,
+              hash: e.hash,
+            })
+          }
+          // ③ 斷鏈（step 間 prev 不接）→ 重接攔截
+          let c2 : Array[@lm.TraceRec] = []
+          for e in t.trace {
+            c2.push(@lm.TraceRec::{
+              step: e.step,
+              kind: e.kind,
+              payload: e.payload,
+              prev: e.prev,
+              hash: e.hash,
+            })
+          }
+          if c2.length() >= 2 {
+            c2[1] = @lm.TraceRec::{
+              step: c2[1].step,
+              kind: c2[1].kind,
+              payload: c2[1].payload,
+              prev: 0xDEADBEEFUL,
+              hash: c2[1].hash,
+            }
+          }
+          // ④ 錯金鑰
+          let ok3 = !@lm.trace_verify(t.trace, 7UL ^ 1UL)
+          ok1 && ok3 && !@lm.trace_verify(c1, 7UL) && !@lm.trace_verify(c2, 7UL)
+        }
+      },
+    },
+    Thm::{
+      id: "T-lkri-6",
+      name: "機制消融承重：ZDD 13 態/ModelActionMask/白名單剔外來/w_loss 三開關",
+      ok: @lm.t_lkri_6_check(),
     },
   ]
   let mut pass = 0

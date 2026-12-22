@@ -294,8 +294,6 @@ pub fn ll_dirty(Array[Array[Int32]], Array[Array[Double]], Array[Double], Array[
 
 pub fn ll_dma(Array[Double], Int32, Int32, Array[Double], Int32) -> Array[Double]
 
-pub fn ll_export() -> Int32
-
 pub fn ll_fuse((Double) -> Double, (Double) -> Double, Array[Double]) -> Double
 
 pub fn ll_logtab(@fep.LogTab, Double) -> Double

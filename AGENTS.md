@@ -55,7 +55,7 @@ You can browse and install extra skills here:
 ## This repository (`markov`)
 
 - Packages: root (`markov`: Markov category axioms + eDSL), `optics/` (範疇2，含神經張量融合層 `optics/ntf*.mbt`，由範疇1 搬入), `fep/`, `sheaf/`, `ops/`, `pipe/` (40 承重層＋5 注意力層堆疊), `attn/` (注意力五格), `cmd/main/`
-  (theorem report, 170 entries), plus three auxiliary packages:
+  (theorem report, 186 entries), plus three auxiliary packages:
   - `world/` — executable: 460-tick "model world × four mechanisms" simulation
     (`moon run world`; deterministic, seed 42; expected `@@SUMMARY ticks=460 accept=6 abstain=13 colgen_ticks=9 colgen_cols=11 pipe_ok=460`).
   - `probe/` — executable: diagnostic that replays the world RNG stream per phase.
@@ -99,8 +99,8 @@ You can browse and install extra skills here:
   `moon run lm/train` prints `@@PAUSED` and exits. Pretraining functions and trained
   states stay frozen, so tests keep running unchanged.
 - Gates used by CI: `moon check --deny-warn`, `moon fmt && git diff --exit-code`,
-  `moon test --target all`, `moon test --target all --release` (currently 464 tests on wasm/native,
-  where native reports the 12 `panic` tests as unsupported; wasm-gc/js 460 since the 3 corpus
+  `moon test --target all`, `moon test --target all --release` (currently 490 tests on wasm/native,
+  where native reports the 12 `panic` tests as unsupported; wasm-gc/js 486 since the 3 corpus
   async-IO tests and 1 corpus whitebox test are wasm+native only).
 - Test IDs are theorem IDs (`T-lm-norm-1`, `T-cg-2`, ...); keep the naming when adding tests.
 - Comments/docs are written in Traditional Chinese; use `///|` block style and run

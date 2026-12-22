@@ -154,5 +154,4 @@ test "L6 ll_* 底層語法封裝（15 項）" {
   let b = Array::makei(4, fn(t) { ((t + 1) % 2).to_double() })
   close_l(@ops.ll_tile(a, b, 2, 2), 0.0, 1.0e-12)
   close_l(@ops.ll_pim([1.0, 2.0, 3.0, 4.0], 2), 0.0, 1.0e-12)
-  assert_true(@ops.ll_export() == 18, msg="底層語法總數須為 18")
 }

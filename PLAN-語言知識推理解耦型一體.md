@@ -55,7 +55,7 @@
 
 | 類別 | 內容 |
 |---|---|
-| **① 已實測在倉** | rc3 基線（`9c0c6a8`，`/var/tmp/rc3_*.log`）：`check --deny-warn` 0 錯警、native 375 / wasm 375 / wasm-gc 372 / js 372；遠端 `dd4aa12` 同步後基線 460/460/456/456，本文件 rebase 至該樹後四後端重驗 **476/476/472/472**（§10）；`cmd/main` 183 個 `Thm` 含 13 個 `id:"——"` 分隔 → **170 個非分隔唯一 ID**；eDSL **103 = 21+5+18+18+22+19**（83 高階 + 20 底層）；Pool A 101 檔授權/切分/token 帳（§1）；16k BPE 佈局（§3）；`grammar_legal_masks().length()=13`、`special_tokens().length()=31`、`legacy_special_alias()` 3 條；`g_expect(a) ≡ H(Q(o\|a))`（殘差 0 / 2.22e-16）、`-(Ve+Vp)` 與 `Risk+Amb` 差 `efe_neg_gap=0`、黑房 `select_g→a=0` 而 `select_value→a=1`（G=[0.2321658, 0.6128695]，Risk+Amb=[2.9182736, 0.6251895]）；`cell3_window` 插入排序曾慢約 2,313×；三帳腳本 `ram_ledgers.py`（§8） |
+| **① 已實測在倉** | rc3 基線（`9c0c6a8`，`/var/tmp/rc3_*.log`）：`check --deny-warn` 0 錯警、native 375 / wasm 375 / wasm-gc 372 / js 372；遠端 `dd4aa12` 同步後基線 460/460/456/456，本文件 rebase 至該樹後四後端重驗 **476/476/472/472**（§10）；`cmd/main` 183 個 `Thm` 含 13 個 `id:"——"` 分隔 → **170 個非分隔唯一 ID**；eDSL **103 = 21+5+18+18+22+19**（83 高階 + 20 底層）；Pool A 101 檔授權/切分/token 帳（§1）；16k BPE 佈局（§3）；`grammar_legal_masks().length()=13`、`special_tokens().length()=31`、`legacy_special_alias()` 3 條；`g_expect(a) ≡ H(Q(o\|a))`（殘差 0 / 2.22e-16）、`-(Ve+Vp)` 與 `Risk+Amb` 差 `efe_neg_gap=0`、黑房 `select_g→a=0` 而 `select_value→a=1`（G=[0.2321658, 0.6128695]，Risk+Amb=[2.9182736, 0.6251895]）；`cell3_window` 插入排序曾慢約 2,313×（後歷 LP，2026-12-22 已換 min-heap）；三帳腳本 `ram_ledgers.py`（§8）。**P1–P4 落地後現值見 §11.1** |
 | **② 在倉未接線** | `FactorEmb`（287 葉、順序盲、`<unk>→[]`、`lm5_pretrain` 完全未接、`factor_logits` 每步全 16,385 重算極慢）；`grammar_mask_logits` 不遮 `<unk>`、`<\|tool_result\|>` 開初始即合法、`<\|information\|>` 開只在 `<\|search\|>` 已開的 1 態合法（decode 採樣前未疊 ModelActionMask）；`SliceFep` 是 `priv struct`（`decode.mbt:448`）、`build_slice_fep`/`full_mixture_weights` 皆 private；`lm5_val_nll` 只從 `m.tokens[m.train_n..]` 續跑，`lm/train/main.mbt` 現只載 train 93 再按 `train_frac` 切 80/20 當 val；`pause.mbt` `pretrain_paused() = true`（`moon run lm/train` 印 `@@PAUSED` 即退） |
 | **③ 僅提案或 PLAN 舊口號** | 舊版 PLAN 的 `T-hctx-0`、`T-dsl-5`；`PRETRAIN-lllsd.md` 的「BPE 全量重訓」「`T = 15,408,447` 鎖定」「57× 節省」「`lm5` 直接跑 val」；`README.mbt.md` 的 168/349/374 舊數；一切未附殘差公式的「提升 N 倍」宣稱 |
 | **④ 新設計（本 PLAN）** | Brain-1 可微主幹（§5，nnz 形狀表、無稠密 V×d / hsz×V）；`E_cache` merge-DAG 拓撲序刷新；有序融合 FactorEmb ＋ `<unk>` 非零獨立葉；可微 CE（`w_loss` 於 loss 層、感知更新不受遮）；ZDD 13 態 + ModelActionMask 採樣前硬遮罩 ＋ `inject_segment` runtime 注入；16 條定理 `T-hctx-1..10` / `T-lkri-1..6`（§9）；P0–P4 路線圖（§11） |
@@ -265,7 +265,7 @@ plan 尾 `trace_verify` 入 `ThinkResult.trace_ok`。
 | 項 | 現況【實測/在倉】 | 目標【規劃】 |
 |---|---|---|
 | logits | 每步全 vsz 行：tied 讀出 `O(V·d)`（16,385×128 ≈ 2.1M 乘加） | 同量級但 **batch 行化**；`b_vocab` 偏置 `O(V)`；解碼端不再建 `hsz×V` |
-| top-K / window | `attn.cell3_window` **插入排序**選 top-32，實測曾慢約 **2,313×** | **`O(V log K)` min-heap**（K=32/256），單趟掃描＋堆 |
+| top-K / window | `attn.cell3_window` 前身**插入排序**（曾慢約 **2,313×**）、中間版列生成 LP → **2026-12-22 已替換 `O(V log K)` min-heap**（平手取小索引；A3/T-att-1 斷言不變） | ✅ 已達成（單趟掃描＋堆） |
 | G_EFE 選策 | `g_expect` 塌縮成 `H(Q(o\|a))`（不含 pref，黑房 `select_g→a=0` 與 `select_value→a=1` 分歧；**已修**
 ——生產統一 `one_scale_pick`：同一 `e_gfe` argmin、平手取小、
 decode 與 thinker 共用一把尺，T-lkri-4）；`epistemic_value` 每個 o 重跑 `post_out` 為 `O(S·O²)` | 自寫 `G_EFE(a) = Σ_o Q_a ln(Q_a/pref) + Σ_s μ[s]·H_row[a][s]`，一次 `O(S·O)`；**預存 `H_row` ＋重用 `qbuf`** 實測每 5 動作決策 `Ve+Vp` 0.236 ms → 0.018 ms（**13.11×**）、`g_expect` 0.718 ms → 0.018 ms（**39.89×**）；未預存 fast 路徑 0.176 ms（1.34×/4.08×）。平手取小索引 |
@@ -384,7 +384,8 @@ slice 緩衝＝O(V log K) heap 與活動集行分數，不含 `hsz×V`。
   **該驗證場已刪、口徑作廢**）。**本輪** T-lkri-1..5 落真實套件 +5、
   移除 T-lm-gram-3 −1 → **464 / 464 / 460 / 460**（debug+release
   四後端全綠）。P1 再落 T-hctx-1..10 ＋ T-lkri-6（+11 同名 test、
-  `cmd/main` 186）→ 預期 475 / 475 / 471 / 471。
+  `cmd/main` 186）→ **已落地：475 / 475 / 471 / 471（P1）**；P2 +10、P3 +4、P4 +1
+  → **終態 490 / 490 / 486 / 486（debug+release）**。
 
 ### 9.2 16 條定理殘差表（逐條現行公式）
 
@@ -1312,6 +1313,18 @@ pub fn t_lkri_6_check() -> Bool {
 **checkpoint 紀律（P3）**：存檔含 RNG 狀態、optimizer、`E_cache` 版本號；
 **同後端逐位可續**（跨後端浮點不承諾逐位，只承諾容差）。
 
+### 11.1 P1–P4 落地狀態【2026-12-22，全部完成】
+
+| 階段 | 狀態 | 落地記錄 |
+|---|---|---|
+| P1 | ✅ | 16 條 `Thm` 進 `cmd/main`（**170→186**，186/186 全綠）；+11 同名 test（T-hctx-1..10/T-lkri-6 落 `lm`/`fep`/`optics`/`sheaf`）→ 475；`T-dsl-4` 分斷言 21+5+18+18+22+19 總和 103＋`optics.edsl2_export()` 補上、`ll_export` 移除（`lowlevel_test`/`cmd` 引用同步）、`T-dsl-5` 誠實逐項化（舊錯字口徑作廢）；decode 疊 **ModelActionMask**（`decoder_enable_action_mask`，`mask_on` 與 `wl_on` 分層、生產 `train/main` 雙層疊加、T-lkri-2 測試內含 mask-only 斷言）；`pretrain_paused()` 保持 `true` |
+| P2 | ✅ | train-only 16k BPE 重訓（93 檔、`train_ms≈10.7 s`）指紋 **MATCH**（`lm/data/bpe16k_train.sha256`＝`ebb1587…9269f`；佈局 chars 256 / merges **16,097** / specials 31 → vocab **16,384**、unk **16,384**、sb0 **16,353**）；§3.2 結構化段落編碼器 `encode_paragraph`/`inject_segment`/`w_loss_zero_range`（合成標籤序列測試）；`lm/ecache.mbt`＝有序融合 `FusionEmb`（A≠B 順序敏感、`<unk>` 葉非零）＋`E_cache`（拓撲序構建/刷新、`version` 遞增）＋可微 CE（`ce_forward`/`ce_grad`，w_loss 可加、遮罩段梯度精確 0）；val NLL 可複現（同輸入兩跑位元一致）；B/C 上限鎖定 `side_stream_lock_e2`（P=28,546,696、B_cap=14,273,348、C_cap=4,282,004） |
+| P3 | ✅ | 審批門 `training_gate_open`（`pretrain_paused()=true` → 恆關，**簽核亦不放行**，改 false 需獨立審批）；E 政策 `e_increment_authorized`（E=2 鎖定、**E=4 不預授權**需 approvals≥2）；checkpoint `ce_checkpoint_take/restore`（RNG/動量 SGD/E_cache 版本號）＋同後端**逐位續跑一致**測試；消融報告 **`ABLATION-P3.md` 入倉**（`moon run lm/audit -- ablation` 量測：w_loss ON/OFF loss 8.039/10.829、ZDD OFF/ON argmax 3/2、白名單 ON/OFF p(外來) 0.75/0.3）；B ≤ 0.5×P、C ≤ 0.15×P 整數稽核測試 |
+| P4 | ✅ | 三平面閉環 e2e（`lm/p4_test.mbt`：語言段落編碼→知識 mask/W_t 過濾→推理注入＋憑證鏈→**組合重放全合法**，四後端綠）；工具/環境池授權門 `tool_env_pool_authorized`（`tool`/`env` 預設拒、`text` 不受限，簽核位元獨立持有）；`cell3_window` → **O(V log K) min-heap 全面替換**（列生成 LP 移除、A3/T-att-1 斷言不變） |
+
+測試數終態（P1 475 ＋ P2 10 ＋ P3 4 ＋ P4 1）：**wasm/native 490、wasm-gc/js 486**
+（debug+release），`cmd/main` **186/186**。
+
 ---
 
 ## 12. 誠實聲明與文件同步清單
@@ -1326,7 +1339,9 @@ Pool A 101 檔是純文本語料，**不含工具呼叫、環境回饋標籤**�
   （人造 `<|tool_call|>`/`<|tool_result|>` 序列驗文法、白名單、
   `w_loss` 遮罩、`trace_verify`），以及**推理期引擎驗證**
   （runtime `inject_segment` 注入真實工具結果、走 13 態合法路徑）；
-- 真實工具/環境池的訓練數據須 P4 **另立授權門**（§11）。
+- 真實工具/環境池的訓練數據須 P4 **另立授權門**（§11）
+  —— **已立**：`tool_env_pool_authorized(pool_kind, approval_signed)`
+  （`lm/pause.mbt`；`tool`/`env` 預設拒、簽核位元獨立持有）。
 
 ### 12.2 `PRETRAIN-lllsd.md` 錯誤前提糾正
 
@@ -1343,10 +1358,10 @@ Pool A 101 檔是純文本語料，**不含工具呼叫、環境回饋標籤**�
   349/374 = 舊測試數；定理非分隔 ID 現為 **170**、eDSL 現為 **103**、
   測試基線隨遠端更新（`dd4aa12` 已把 `README.mbt.md`/`AGENTS.md`/
   `lm/README.md` 同步為 **460/456**、cmd/main 同步為 **170**）；
-- 本文件 P1 落地後再同步為：定理 **186**（`cmd/main`）；
-  測試現值 **464/464/460/460**（本輪 +5 T-lkri −1 T-lm-gram-3；
+- P1–P4 落地後已同步為：定理 **186**（`cmd/main`，186/186 全綠）；
+  測試現值 **490/490/486/486**（P1 +11、P2 +10、P3 +4、P4 +1；
   舊 476/472 口徑含已刪 `plan_verify`，**作廢**）；eDSL **103**（不變）；
-  README/AGENTS 已同步 464/460（本輪）；
+  README/AGENTS/lm-README 已同步 490/486 與 186；
 - 仍殘留過時數的位置（歷史檔列清單、不改本體）：`THEORY.md`
   的 349/347、`PROPOSAL-上下文機制.md` 的 374/374、
   `AUDIT-P0-P2.md`/`AUDIT-第七輪.md` 的 349/168（審計歷史記錄）；
@@ -1386,9 +1401,11 @@ Pool A 101 檔是純文本語料，**不含工具呼叫、環境回饋標籤**�
 
 **落地後合計（P1 完成時）**：`cmd/main` 183 Thm（13 分隔）→ 199 Thm
 （13 分隔）= 170 + 16 = 186 個非分隔唯一 ID；eDSL 103 不變。
-**本輪已計**：T-lkri-1..5 真實套件 +5 − T-lm-gram-3 移除 −1 →
-全倉 test **464**（native/wasm）、**460**（wasm-gc/js），debug+release
-四後端全綠（476/472 舊口徑含已刪 plan_verify，作廢）。
+**P1–P4 終態（2026-12-22，§11.1）**：T-lkri-1..5 真實套件 +5 −
+T-lm-gram-3 移除 −1 ＋ T-hctx-1..10/T-lkri-6 +11（P1）＋ P2 +10 ＋
+P3 +4 ＋ P4 +1 → 全倉 test **490**（native/wasm）、**486**（wasm-gc/js），
+debug+release 四後端全綠、`cmd/main` 186/186（476/472 舊口徑含已刪
+plan_verify，作廢）。
 
 ## 附錄 B：驗證命令（可複現）
 
@@ -1397,7 +1414,7 @@ export PATH="$HOME/.moon/bin:$PATH"        # 官方安裝器 moon 0.1.20261215
 cd /var/tmp/sysl-nightly
 moon check --deny-warn                    # 全倉 0 錯警
 moon fmt && git diff --exit-code           # CI fmt 硬閘
-moon test  --target all                   # debug：464/464/460/460 全綠
+moon test  --target all                   # debug：490/490/486/486 全綠
 moon test  --target all --release         # release：同上
 python3 /home/user/ram_ledgers.py          # 三帳（nnz=3,349,504）
 ```

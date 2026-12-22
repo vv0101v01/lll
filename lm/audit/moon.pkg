@@ -3,6 +3,7 @@ supported_targets = "wasm+native"
 import {
   "moonbitlang/core/env",
   "moonbitlang/core/hashmap",
+  "markov",
   "markov/lm",
   "markov/lm/corpus",
 }

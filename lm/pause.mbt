@@ -47,3 +47,43 @@ pub fn pretrain_alternative_entry() -> String {
   "moon run cmd/main            # 定理報告（154 項，含 T-ntf-*）\n" +
   "moon run lm/demo5 --release  # 已凍結狀態之解碼示範"
 }
+
+///|
+/// 解暫停審批門（§11 P3）：開訓 = 未暫停 ∧ 獨立審批簽核。
+/// `pretrain_paused()` 保持 `true`（P2/P3 代碼變更不自動放行）→
+/// 本門恆關；把 paused 改 `false` 必須另走獨立審批（簽核位元
+/// `approval_signed` 由審計入口持有，不隨功能提交附帶）。
+pub fn training_gate_open(approval_signed : Bool) -> Bool {
+  !pretrain_paused() && approval_signed
+}
+
+///|
+/// E 增次政策（§11 P3）：E=2 鎖定（`t_train_lock_e2` 口徑）；E>2
+/// 逐次增次須逐筆審批（`approvals` = 已核可增次數），**不預授權 E=4**
+/// （E=4 需 approvals ≥ 2）。E<2 非法（不允許縮次）。
+pub fn e_increment_authorized(e : Int32, approvals : Int32) -> Bool {
+  if e == 2 {
+    true
+  } else if e > 2 {
+    approvals >= e - 2
+  } else {
+    false
+  }
+}
+
+///|
+/// 工具/環境池授權門（§12.1、§11 P4）：Pool A **無工具/環境標籤**——
+/// `text` 池（Pool A 合成語料）不需本門；`tool`/`env` 真實池訓練數據
+/// **預設拒**，須另立授權（`approval_signed` 由獨立審批流程持有，
+/// 不隨功能提交附帶）。在授權前，工具/環境面只可宣稱「合成標籤單測
+/// ＋ 推理期引擎驗證」（T-lkri-2/6 口徑）。
+pub fn tool_env_pool_authorized(
+  pool_kind : String,
+  approval_signed : Bool,
+) -> Bool {
+  if pool_kind == "tool" || pool_kind == "env" {
+    approval_signed
+  } else {
+    true // text（Pool A）等非工具/環境池不受本門限制
+  }
+}
