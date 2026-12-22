@@ -41,7 +41,7 @@ pub fn factor_join(a : Factor, b : Factor) -> Factor {
   let sz = 1 << popc(m)
   let out = Array::make(sz, 0.0)
   for t in 0..<sz {
-    let key = expand_key(t, m)
+    let key = @markov.expand_key(t, m)
     out[t] = a.tab[@markov.rank_of(key & a.mask, a.mask)] *
       b.tab[@markov.rank_of(key & b.mask, b.mask)]
   }
@@ -180,7 +180,7 @@ pub fn cosheaf_edge_residual(c : Cosheaf, k : Int32) -> Double {
   let sz = 1 << popc(e)
   let got = Array::make(sz, 0.0)
   for t in 0..<(1 << popc(acc.mask)) {
-    let key = expand_key(t, acc.mask)
+    let key = @markov.expand_key(t, acc.mask)
     if (key & acc.mask) == key {
       got[@markov.rank_of(key & e, e)] = got[@markov.rank_of(key & e, e)] +
         acc.tab[t] / z

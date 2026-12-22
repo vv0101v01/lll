@@ -136,22 +136,6 @@ pub fn mk_factor(mask : Int32, tab : Array[Double]) -> Factor {
 }
 
 ///|
-/// 打包索引 → 全域 key（rank_of 之逆）。
-fn expand_key(t : Int32, mask : Int32) -> Int32 {
-  let mut key = 0
-  let mut r = 0
-  for b in 0..<32 {
-    if ((mask >> b) & 1) == 1 {
-      if ((t >> r) & 1) == 1 {
-        key = key | (1 << b)
-      }
-      r = r + 1
-    }
-  }
-  key
-}
-
-///|
 /// 變數消去：Σ_v f（f.mask 須含 v）。
 pub fn eliminate(f : Factor, v : Int32) -> Factor {
   if ((f.mask >> v) & 1) == 0 {
@@ -162,7 +146,7 @@ pub fn eliminate(f : Factor, v : Int32) -> Factor {
   let out = Array::make(sz, 0.0)
   let full = 1 << popc(f.mask)
   for t in 0..<full {
-    let key = expand_key(t, f.mask)
+    let key = @markov.expand_key(t, f.mask)
     let k2 = @markov.rank_of(key & nm, nm)
     out[k2] = out[k2] + f.tab[t]
   }
@@ -192,20 +176,17 @@ pub fn eliminate_order_residual(f : Factor, a : Int32, b : Int32) -> Double {
 
 ///|
 /// T4-jt-3 消去 = 邊緣化：eliminate(f, v) 與直接對 v 求和之最大差。
+/// 直接法與 eliminate 的 key 對映無共用：v 在打包索引中是第 p 位（p = 遮罩中
+/// 低於 v 的位元數），插入 0／1 即得兩個切片，逐項相加。
 pub fn eliminate_marginal_residual(f : Factor, v : Int32) -> Double {
   let e = eliminate(f, v)
-  let nm = f.mask ^ (1 << v)
-  let sz = 1 << popc(nm)
-  let direct = Array::make(sz, 0.0)
-  let full = 1 << popc(f.mask)
-  for t in 0..<full {
-    let key = expand_key(t, f.mask)
-    let k2 = @markov.rank_of(key & nm, nm)
-    direct[k2] = direct[k2] + f.tab[t]
-  }
+  let p = popc(f.mask & ((1 << v) - 1))
+  let low = (1 << p) - 1
+  let sz = 1 << popc(f.mask ^ (1 << v))
   let mut mx = 0.0
-  for i in 0..<sz {
-    let d = (e.tab[i] - direct[i]).abs()
+  for k in 0..<sz {
+    let i0 = (k >> p << (p + 1)) | (k & low)
+    let d = (e.tab[k] - (f.tab[i0] + f.tab[i0 | (1 << p)])).abs()
     if d > mx || d.is_nan() {
       mx = d
     }

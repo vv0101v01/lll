@@ -55,18 +55,6 @@ fn mat_mul(a : Array[Double], b : Array[Double], m : Int32) -> Array[Double] {
 }
 
 ///|
-fn mat_max_diff(a : Array[Double], b : Array[Double]) -> Double {
-  let mut mx = 0.0
-  for i in 0..<a.length() {
-    let d = (a[i] - b[i]).abs()
-    if d > mx || d.is_nan() {
-      mx = d
-    }
-  }
-  mx
-}
-
-///|
 /// 施加限制 M_{ij}·s（要求 i ≤ j；j 的截面降到 i）。
 pub fn restrict_sec(
   f : RestrictionSystem,
@@ -105,7 +93,10 @@ pub fn functorial_residual(f : RestrictionSystem) -> Double {
         0.0
       }
     })
-    let d = mat_max_diff(f.res[i * n + i], id)
+    let d = @markov.max_diff(
+      @markov.mk_flat(m, m, f.res[i * n + i]),
+      @markov.mk_flat(m, m, id),
+    )
     if d > mx || d.is_nan() {
       mx = d
     }
@@ -118,7 +109,10 @@ pub fn functorial_residual(f : RestrictionSystem) -> Double {
             // M_{ik} vs M_{ij}∘M_{jk}
             let lhs = f.res[i * n + k]
             let rhs = mat_mul(f.res[i * n + j], f.res[j * n + k], m)
-            let d = mat_max_diff(lhs, rhs)
+            let d = @markov.max_diff(
+              @markov.mk_flat(m, m, lhs),
+              @markov.mk_flat(m, m, rhs),
+            )
             if d > mx || d.is_nan() {
               mx = d
             }

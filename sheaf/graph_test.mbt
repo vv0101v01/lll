@@ -189,3 +189,19 @@ test "T4-coh-1 回歸：未覆蓋頂點之消去法分割函數" {
   assert_eq(@sheaf.partition_elimination(c, [0, 1, 2, 3]), 40.0)
   assert_eq(@sheaf.partition_elimination(c, [0, 1]), 40.0)
 }
+
+///|
+test "T4-jt-3 不連續遮罩：每個位元位置的消去皆等於直接邊緣化" {
+  // 變數 {0,2,3,5}；表值兩兩相異，切片取錯即非零
+  let f = @sheaf.mk_factor(
+    0b101101,
+    Array::makei(16, fn(t) { (t * t + 1).to_double() }),
+  )
+  for v in [0, 2, 3, 5] {
+    assert_eq(@sheaf.eliminate_marginal_residual(f, v), 0.0)
+  }
+  // 手算一例：消去 v=2（打包索引第 1 位）
+  let e = @sheaf.eliminate(f, 2)
+  assert_eq(e.tab[0], f.tab[0] + f.tab[2])
+  assert_eq(e.tab[3], f.tab[5] + f.tab[7])
+}
