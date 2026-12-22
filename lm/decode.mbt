@@ -55,7 +55,8 @@ pub(all) struct Decoder {
   surp_hd : Head // SSM 門控驚奇度所用的頭（須與訓練時一致；預設 = hd）
   ssm0 : Ssm5? // 建構時的 SSM 狀態副本（decoder_reset 還原用）
   // —— 引用白名單 W_t ＋語法狀態（decoder_enable_whitelist 啟用；預設關）——
-  mut wl_on : Bool // 採樣前硬過濾開關
+  mut wl_on : Bool // 採樣前硬過濾開關（W_t 引用白名單層，§6.4）
+  mut mask_on : Bool // ModelActionMask 疊層（§6.2 結構閘＋文法第二道閘，預設關）
   mut wl_base : Array[Bool] // 靜態閘（§6.2：unk/pad/bos/sep/system 與
   //                          注入專屬 <|information|>/<|tool_result|> 開永 false）
   mut wl_g : Grammar? // ZDD 語法（13 態合法狀態族）
@@ -163,6 +164,7 @@ pub fn decoder_new_dyn(
     surp_hd: hd,
     ssm0: None,
     wl_on: false,
+    mask_on: false,
     wl_base: [],
     wl_g: None,
     wl_spec: [],
@@ -560,7 +562,7 @@ pub fn build_slice_fep(
 /// `<|sep|>`/`<|system|>` 永遮；`<|information|>`/`<|tool_result|>` 開關
 /// 只准 runtime 注入（模型不得自產）；其餘 special 依 ZDD 13 態文法
 /// 逐狀態判定，普通 token 恆真。
-pub fn decoder_enable_whitelist(dc : Decoder, b : BpeModel) -> Unit {
+fn build_action_legality(dc : Decoder, b : BpeModel) -> Unit {
   let g = grammar_new()
   let sb0 = b.chars.length() + b.merges.length()
   let vs = dc.hd.vocab
@@ -586,12 +588,30 @@ pub fn decoder_enable_whitelist(dc : Decoder, b : BpeModel) -> Unit {
       }
     }
   }
-  dc.wl_on = true
   dc.wl_base = base
   dc.wl_g = Some(g)
   dc.wl_spec = spec
   dc.wl_sb0 = sb0
   dc.gstate = 0
+}
+
+///|
+/// 啟用引用白名單 `W_t` 層（§6.4；預設關，生產入口呼叫）：無引用 KB 時
+/// `W_t` 退化為合法集（不放行外來引用），過濾掛 `full_mixture_weights` 末端。
+pub fn decoder_enable_whitelist(dc : Decoder, b : BpeModel) -> Unit {
+  build_action_legality(dc, b)
+  dc.wl_on = true
+}
+
+///|
+/// 啟用 ModelActionMask 疊層（§6.2；與 `W_t` 分層、生產恆開）：靜態結構閘
+/// （`<unk>`/`<|pad|>`/`<|bos|>`/`<|sep|>`/`<|system|>` 永遮；`<|information|>`/
+/// `<|tool_result|>` 開關只准 runtime 注入）＋ ZDD 13 態文法第二道閘，
+/// 於採樣前硬過濾（`full_mixture_weights`）與語法推進（`decoder_observe`）
+/// 生效。兩層共用合法集儲存，可獨立開關供消融（T-lkri-6 機制開關）。
+pub fn decoder_enable_action_mask(dc : Decoder, b : BpeModel) -> Unit {
+  build_action_legality(dc, b)
+  dc.mask_on = true
 }
 
 ///|
@@ -664,7 +684,7 @@ pub fn whitelist_filter(
 ///|
 /// 採樣後推進語法狀態（僅 special；由白名單保證合法，非法不寫）。
 pub fn decoder_observe(dc : Decoder, tok : Int32) -> Unit {
-  if !dc.wl_on {
+  if !dc.wl_on && !dc.mask_on {
     return
   }
   let i0 = dc.wl_sb0
@@ -738,8 +758,8 @@ fn full_mixture_weights(
     }
     s = s + w[o]
   }
-  if dc.wl_on {
-    // 採樣前硬過濾：非 W_t 罰0、歸一（退化 → 白名單均勻）
+  if dc.wl_on || dc.mask_on {
+    // 採樣前硬過濾：ModelActionMask 疊層 ∧ W_t 白名單層（§6.2/§6.4）
     let fw = whitelist_filter(w, decoder_whitelist(dc))
     let mut fs = 0.0
     for o in 0..<vs {

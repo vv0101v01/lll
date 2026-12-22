@@ -31,6 +31,12 @@
 /// 低層詞條回報可觀測的效能語意（統計、搬運結果、緩衝句柄）。
 
 ///|
+/// 範疇2 eDSL 語法配額：18（15 高階 + 3 底層；T-dsl-4 分斷言用）。
+pub fn edsl2_export() -> Int32 {
+  18
+}
+
+///|
 /// 語法一：作用範疇等變檢驗 —— max ‖f∘σ − τ∘f‖（T2-ac-1）。
 pub fn e_action(
   sigma : @markov.Kernel,

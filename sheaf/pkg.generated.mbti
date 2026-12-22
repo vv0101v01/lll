@@ -332,6 +332,10 @@ pub fn subset_coverage(Int32) -> Site
 
 pub fn subset_poset(Int32) -> Poset
 
+pub fn t_hctx_5_check() -> Bool
+
+pub fn t_hctx_9_check() -> Bool
+
 pub fn triangle_contextuality() -> (Bool, Bool)
 
 pub fn triangulate(Graph) -> Graph

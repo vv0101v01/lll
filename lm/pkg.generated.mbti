@@ -49,6 +49,8 @@ pub fn decoder_candidate_penalty(Decoder, Int32) -> Double
 
 pub fn decoder_consistency(Decoder, Array[Double]) -> (Bool, Double, Double, Double)
 
+pub fn decoder_enable_action_mask(Decoder, BpeModel) -> Unit
+
 pub fn decoder_enable_whitelist(Decoder, BpeModel) -> Unit
 
 pub fn decoder_gate_vec(Decoder, Int32) -> Array[Double]
@@ -259,6 +261,12 @@ pub fn state_step_rho(StateDyn, Array[Double], Double) -> Array[Double]
 
 pub fn surprise_gate(GateCfg, Double) -> (Double, Double)
 
+pub fn t_hctx_1_check() -> Bool
+
+pub fn t_hctx_8_check() -> Bool
+
+pub fn t_lkri_6_check() -> Bool
+
 pub fn think_cfg_default() -> ThinkCfg
 
 pub fn think_colgen(Int32, Array[Double], Array[Double], Double) -> (Array[Double], Array[Int32], Int32, Double)
@@ -318,6 +326,7 @@ pub(all) struct Decoder {
   surp_hd : Head
   ssm0 : Ssm5?
   mut wl_on : Bool
+  mut mask_on : Bool
   mut wl_base : Array[Bool]
   mut wl_g : Grammar?
   mut wl_spec : Array[String]
