@@ -81,3 +81,41 @@ test "建構不變量：random_kernel/mk_dist 皆列隨機" {
     1.0e-12,
   )
 }
+
+///|
+test "回歸：殘差度量遇 NaN 須傳播（不得回報 0）" {
+  let a = @markov.mk_flat(1, 2, [0.0 / 0.0, 0.5])
+  let b = @markov.mk_flat(1, 2, [0.5, 0.5])
+  let mu = @markov.mk_flat(1, 1, [1.0])
+  assert_true(@markov.max_diff(a, b).is_nan(), msg="max_diff")
+  assert_true(@markov.max_diff(b, a).is_nan(), msg="max_diff 對稱")
+  assert_true(@markov.ae_gap(a, b, mu).is_nan(), msg="ae_gap")
+  assert_true(@markov.zc_max_abs(a).is_nan(), msg="zc_max_abs")
+  let cell = [0.0]
+  assert_true(
+    @markov.zc_max_diff_into(cell, a, b).is_nan(),
+    msg="zc_max_diff_into",
+  )
+}
+
+///|
+test "回歸：任意種子之 random_kernel 皆為列隨機" {
+  for seed in -200..<0 {
+    assert_true(@markov.is_stochastic(@markov.random_kernel(3, 4, seed)))
+  }
+  assert_true(@markov.is_stochastic(@markov.random_kernel(3, 4, 2000000000)))
+}
+
+///|
+test "回歸：資訊量遇 NaN 須傳播（不得當作 0 質量略過）" {
+  let nan = 0.0 / 0.0
+  let p = @markov.mk_flat(1, 2, [nan, 0.5])
+  let q = @markov.mk_flat(1, 2, [0.5, 0.5])
+  assert_true(@markov.kl(p, q).is_nan(), msg="kl p")
+  assert_true(@markov.kl(q, p).is_nan(), msg="kl q")
+  assert_true(@markov.entropy(p).is_nan(), msg="entropy")
+  let j = @markov.mk_flat(1, 4, [nan, 0.25, 0.25, 0.25])
+  assert_true(@markov.cond_mi(j, 1, 2, 0).is_nan(), msg="cond_mi")
+  let k = @markov.mk_flat(2, 2, [nan, 0.5, 0.5, 0.5])
+  assert_true(@markov.entropy_rate(k, q).is_nan(), msg="entropy_rate")
+}

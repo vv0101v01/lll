@@ -80,17 +80,11 @@ pub fn ci_glue(
   if mu_a.rows != 1 || mask_size(mask_a) != mu_a.cols {
     abort("ci_glue: mu_a must be a rank-packed Dist over mask_a")
   }
-  let mut rows_a = 1
-  let mut cnt_a = 0
-  let mut t = 0
-  while t < 32 {
-    if ((mask_a >> t) & 1) == 1 {
-      cnt_a = cnt_a + 1
-    }
-    t = t + 1
-  }
-  rows_a = 1 << cnt_a
-  if kb.rows != rows_a || kc.rows != rows_a {
+  let rows_a = mask_size(mask_a)
+  if kb.rows != rows_a ||
+    kc.rows != rows_a ||
+    kb.cols != mask_size(mask_b) ||
+    kc.cols != mask_size(mask_c) {
     abort("ci_glue: kernels must be rank-encoded A→B and A→C")
   }
   if (mask_a & mask_b) != 0 || (mask_a & mask_c) != 0 || (mask_b & mask_c) != 0 {
@@ -111,6 +105,7 @@ pub fn ci_glue(
 /// 不相容證書（音訊：true ⟹ 不存在同時具此三邊緣的聯合）。
 /// 前提（函式關聯）：μ_AB、μ_AC 於各自的 A 邊緣上為確定映射
 /// （每個 a 單一像）；矛盾源於 μ_BC 與 (g,h)_*μ_A 之支援不交。
+/// 比較在 S = mask_bc ∩ (A∪B∪C) 上進行：mask_bc 之其餘變數先邊緣化。
 pub fn certify_inconsistent(
   mu_ab : Kernel,
   mask_ab : Int32,
@@ -125,9 +120,6 @@ pub fn certify_inconsistent(
     mask_size(mask_bc) != mu_bc.cols {
     return false // 邊緣未緊密打包於其遮罩：不屬本證書範圍
   }
-  if (mask_ab | mask_a) != mask_ab || (mask_ac | mask_a) != mask_ac {
-    return false // A 不是共同邊緣：不屬本證書範圍
-  }
   let a1 = restrict(mu_ab, mask_ab, mask_a)
   let a2 = restrict(mu_ac, mask_ac, mask_a)
   if max_diff(a1, a2) > 1.0e-9 {
@@ -138,8 +130,9 @@ pub fn certify_inconsistent(
   let size_a = mask_size(mask_a)
   let size_b = mask_size(mask_b)
   let size_c = mask_size(mask_c)
-  // 找 g(a)、h(a)（函式性），並構造 (g,h)_*μ_A
-  let implied = Array::make(mask_size(mask_bc), 0.0)
+  // 找 g(a)、h(a)（函式性），並構造 (g,h)_*μ_A 於 S 上之邊緣
+  let mask_s = mask_bc & (mask_ab | mask_ac)
+  let implied = Array::make(mask_size(mask_s), 0.0)
   for ka in 0..<size_a {
     let pa = at(a1, 0, ka)
     if pa > 1.0e-12 {
@@ -167,13 +160,13 @@ pub fn certify_inconsistent(
       if gb < 0 || hc < 0 {
         return false
       }
-      let bck = gb | hc
-      let bi = rank_of(bck, mask_bc)
-      implied[bi] = implied[bi] + pa
+      let si = rank_of((ga | gb | hc) & mask_s, mask_s)
+      implied[si] = implied[si] + pa
     }
   }
+  let have = restrict(mu_bc, mask_bc, mask_s)
   for k in 0..<implied.length() {
-    if implied[k] > 1.0e-12 && at(mu_bc, 0, k) <= 1.0e-12 {
+    if implied[k] > 1.0e-12 && at(have, 0, k) <= 1.0e-12 {
       return true // 推出的 BC 支援未被 μ_BC 覆蓋：矛盾
     }
   }

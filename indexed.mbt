@@ -47,7 +47,7 @@ pub fn fiber_max_diff(a : FiberMap, b : FiberMap) -> Double {
   let mut d = 0.0
   for i in 0..<a.ks.length() {
     let e = max_diff(a.ks[i], b.ks[i])
-    if e > d {
+    if e > d || e.is_nan() {
       d = e
     }
   }

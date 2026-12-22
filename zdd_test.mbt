@@ -204,3 +204,45 @@ test "T-zdd-8 商特化：纖維界、投影性質、截面恆等" {
   assert_true(@markov.zdd_quotient_witness(z, r, 3), msg="v=3 截面")
   assert_eq(@markov.zdd_quotient(z, r, 3), r)
 }
+
+///|
+/// 族（位元向量：第 m 位 = 遮罩 m ∈ F）→ 升冪遮罩陣列。
+fn family_masks(bits : Int32) -> Array[Int32] {
+  let out : Array[Int32] = []
+  for m in 0..<8 {
+    if ((bits >> m) & 1) == 1 {
+      out.push(m)
+    }
+  }
+  out
+}
+
+///|
+test "T-zdd-4 窮舉回歸：n=3 全部族對之 ∪ ∩ \\ 與顯式集合運算一致" {
+  let z = @markov.zdd_new(3)
+  let ids = Array::makei(256, fn(f) { @markov.zdd_of_masks(z, family_masks(f)) })
+  for f in 0..<256 {
+    for g in 0..<256 {
+      assert_eq(@markov.zdd_union(z, ids[f], ids[g]), ids[f | g])
+      assert_eq(@markov.zdd_inter(z, ids[f], ids[g]), ids[f & g])
+      assert_eq(@markov.zdd_diff(z, ids[f], ids[g]), ids[f & (255 ^ g)])
+    }
+  }
+}
+
+///|
+test "T-zdd-4 回歸：宇宙外位元必不屬於任何成員" {
+  let z = @markov.zdd_new(3)
+  let r = @markov.zdd_of_masks(z, [0b100, 0b111])
+  assert_true(@markov.zdd_member(z, r, 0b100))
+  assert_false(@markov.zdd_member(z, r, 0b1100))
+  assert_false(@markov.zdd_member(z, r, 0b1111))
+  assert_false(@markov.zdd_member(z, r, -1))
+}
+
+///|
+test "T-zdd-2 回歸：zdd_to_masks 升冪" {
+  let z = @markov.zdd_new(3)
+  let r = @markov.zdd_of_masks(z, [0b100, 0b001, 0b111, 0b010, 0])
+  assert_eq(@markov.zdd_to_masks(z, r), [0, 1, 2, 4, 7])
+}

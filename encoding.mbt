@@ -364,8 +364,11 @@ pub fn kernel_has_tag(k : Kernel, tag : Int32) -> Bool {
     let n = k.rows * k.cols
     n > 0 && (n & (n - 1)) == 0
   } else if tag == TAG_STRIDED {
-    // 步長視圖：任何合法 (off, rs, cs) 皆可
-    k.rs >= k.cols && k.cs >= 1 && k.off >= 0
+    // 步長視圖：任何合法 (off, rs, cs) 皆可（含轉置 rs < cols）；末元素須在緩衝內
+    k.off >= 0 &&
+    k.rs >= 1 &&
+    k.cs >= 1 &&
+    k.off + (k.rows - 1) * k.rs + (k.cols - 1) * k.cs < k.buf.length()
   } else if tag == TAG_TWIN {
     // 雙生序：cols = 2^{2n}（偶次冪）
     let c = k.cols

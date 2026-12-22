@@ -160,3 +160,15 @@ test "T-enc-5 雙生序列節點序：twinseq_col/split 與 twin_joint 位元序
     check_close(s, @markov.at(bj, 0, col), 1.0e-12)
   }
 }
+
+///|
+test "回歸：轉置步長視圖仍屬 STRIDED 佈局；越界佈局不屬" {
+  let k = @markov.mk_flat(2, 3, [1.0, 2.0, 3.0, 4.0, 5.0, 6.0])
+  let t = @markov.strided_to_kernel(
+    @markov.strided_transpose(@markov.strided_of_kernel(k)),
+  )
+  assert_eq(@markov.at(t, 2, 1), 6.0)
+  assert_true(@markov.kernel_has_tag(t, @markov.TAG_STRIDED))
+  let oob = @markov.Kernel::{ ..t, off: 1, }
+  assert_false(@markov.kernel_has_tag(oob, @markov.TAG_STRIDED))
+}

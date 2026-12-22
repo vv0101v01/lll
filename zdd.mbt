@@ -87,6 +87,9 @@ pub fn zdd_of_masks(z : Zdd, masks : Array[Int32]) -> Int32 {
 /// 成員判定：mask ∈ F（ZDD 中變數由小到大遞增；跳過的變數視為
 /// 「全族皆不含」——若 mask 於該變數有位元則必不屬於）。
 pub fn zdd_member(z : Zdd, root : Int32, mask : Int32) -> Bool {
+  if mask >> z.n != 0 {
+    return false // 含宇宙外元素（含負遮罩）者必不屬於任何成員
+  }
   let mut cur = root
   let mut v = 0
   while v < z.n {
@@ -117,6 +120,7 @@ pub fn zdd_to_masks(z : Zdd, root : Int32) -> Array[Int32] {
   let out = Array::make(0, 0)
   let buf = Array::make(0, 0)
   zdd_enum(z, root, buf, out)
+  out.sort()
   out
 }
 
@@ -131,11 +135,7 @@ fn zdd_enum(
     return
   }
   if cur == 1 {
-    let m = Array::make(0, 0)
-    for x in buf {
-      m.push(x)
-    }
-    out.push(m.fold(init=0, fn(acc, v) { acc | (1 << v) }))
+    out.push(buf.fold(init=0, fn(acc, v) { acc | (1 << v) }))
     return
   }
   let v = z.nvar[cur]
@@ -250,11 +250,7 @@ pub fn zdd_inter(z : Zdd, a : Int32, b : Int32) -> Int32 {
   if a == 1 || b == 1 {
     // {∅} ∩ 任意：∅ ∈ G 才是 {∅}
     let other = if a == 1 { b } else { a }
-    let mut cur = other
-    while cur >= 2 {
-      cur = z.lo[cur]
-    }
-    return if cur == 1 { 1 } else { 0 }
+    return if zdd_has_empty(z, other) { 1 } else { 0 }
   }
   let va = z.nvar[a]
   let vb = z.nvar[b]
@@ -286,19 +282,11 @@ pub fn zdd_diff(z : Zdd, a : Int32, b : Int32) -> Int32 {
     return a
   }
   if b == 1 {
-    // 去掉 ∅：∅ 在 F 中⟺沿 lo 鏈到底為 1
-    let mut cur = a
-    while cur >= 2 {
-      cur = z.lo[cur]
-    }
-    if cur == 1 {
-      return zdd_remove_empty(z, a)
-    } else {
-      return a
-    }
+    return zdd_remove_empty(z, a)
   }
   if a == 1 {
-    return 0 // {∅} \ G：G 非空且 b≠1 ⟹ ∅ ∉ G；保留 {∅}
+    // {∅} \ G：僅當 ∅ ∉ G 時保留
+    return if zdd_has_empty(z, b) { 0 } else { 1 }
   }
   let va = z.nvar[a]
   let vb = nvar_or(z, b)
@@ -318,6 +306,16 @@ pub fn zdd_diff(z : Zdd, a : Int32, b : Int32) -> Int32 {
   let lo = zdd_diff(z, a_lo, b_lo)
   let hi = zdd_diff(z, a_hi, b_hi)
   zdd_node(z, v, lo, hi)
+}
+
+///|
+/// ∅ ∈ F ⟺ 沿 lo 鏈落到單位族。
+fn zdd_has_empty(z : Zdd, f : Int32) -> Bool {
+  let mut cur = f
+  while cur >= 2 {
+    cur = z.lo[cur]
+  }
+  cur == 1
 }
 
 ///|
@@ -504,8 +502,11 @@ pub fn zdd_quotient_witness(z : Zdd, root : Int32, v : Int32) -> Bool {
   if free {
     return q == root
   }
-  // 一般情形：F ⊆ 提昇(F/v)（F 每一成員都由 F/v 之成員提昇而得）
-  let lifted = zdd_of_masks(z, masks)
-  let _ = lifted
+  // 反向：商族每一成員皆有原像（t ∈ F 或 t∪{v} ∈ F）
+  for t in zdd_to_masks(z, q) {
+    if !zdd_member(z, root, t) && !zdd_member(z, root, t | (1 << v)) {
+      return false
+    }
+  }
   true
 }

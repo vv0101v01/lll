@@ -169,6 +169,8 @@ R4 `Δ;(f⊗g) → ⟨f,g⟩`、R5 `(!⊗!)∘Δ → !`、R6 原子折疊）：
 - **T-zc-5**：接口全線零拷貝：五範疇 `iface_release`↔`iface_glue` 以
   `mk_view`/共享緩衝交換載荷，Envelope 攜 `off`；`zshare` 以 physical_equal
   見證 release→glue 全程同一 Array；管線 push/pull/circulate_full 全程不複製。
+  （僅限緊湊載荷：切片／轉置等步長視圖於 cat1 往返以 4 元 marks 保持零拷貝，
+  跨範疇時由 `envelope_compact` 複製壓緊。）
 
 ## 12. eDSL 19 種語法（`edsl.mbt`）
 
@@ -299,8 +301,8 @@ e_tambara/e_six/e_groth/e_blex/e_bvar/e_popt/e_fb/e_dyn）+ 3 底層（e_cl/e_dm
 8. **非平衡穩態**（`ness.mbt`）：**T3-ness-1** 高斯消元穩態 πP=π；可逆 ⇔ EPR = 0、
    循環鏈 EPR > 1e-6（兩向見證）。
 9. **Fokker–Planck 與亥姆霍茲**（`fp.mbt`）：**T3-fp-1** OU 平穩 ρ*（k=D=1, L=4, n=401）
-   半點流散度 < 1e-3；**T3-fp-2** Hodge 分解 v=∇φ+w：div(w) ≈ 0（同一 5 點模板）、
-   ∇φ 離散無旋。
+   半點流散度 < 1e-3；**T3-fp-2** Hodge 分解 v=∇φ+w：div(w) ≈ 0（∇ 前向差分、∇· 後向差分之伴隨對，
+   ∇·∇ = 5 點 Laplacian）、∇φ 離散無旋。
 10. **廣義運動座標**（`motion.mbt`）：**T3-gm-1** 移位 D 冪零（D^n=0、D^{n−1}≠0），
     exp(tD) 級數與矩陣兩路徑一致，導數樣本重構首分量 = f(t)。
 11. **同步映射**（`sync.mbt`）：**T3-sync-1** 置換共軛 h∘P=Q∘h 窮舉判定（Lehmer 碼 n≤6），
@@ -467,7 +469,7 @@ e = V⁻¹[:, :r]、m = R[:r, :] 皆零複製子核切片）。
   非弦 C4/C5 的 PEO 判準給出反例；極大團 = PEO 袋之極大。
 - **T4-jt-1..4**（`junction.mbt`）：團樹 running-intersection 殘差 0；
   變數消去合流（Σ_aΣ_b f = Σ_bΣ_a f）；消去 = 邊緣化；三角化等價。
-- **T4-hg-1..4**（`hypergraph.mbt`）：α-非循環 = primal 弦；對偶對合；
+- **T4-hg-1..4**（`hypergraph.mbt`）：α-非循環 = primal 弦且共形；對偶對合；
   超邊覆蓋（primal 含超邊完全子圖）；超圖最大熵黏合 IPFP 邊際復原。
 - **T4-coh-1..3**（`cosheaf.mbt`）：餘層黏合 Z 消去法 = 直接法；
   邊緣保真（rank/全域編碼正確對齊）；因子乘積結合律。

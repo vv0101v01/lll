@@ -13,7 +13,7 @@
 ///|
 pub(all) struct Dag {
   n : Int32
-  par : Array[Array[Int32]] // par[v] = parents（可重複無序，查詢線性）
+  par : Array[Array[Int32]] // par[v] = 父節點（升序、無重複；CPD 列編碼依此序）
 }
 
 ///|
@@ -60,6 +60,9 @@ pub fn mk_dag(n : Int32, edges : Array[(Int32, Int32)]) -> Dag {
   }
   if remaining > 0 {
     abort("mk_dag: graph must be acyclic")
+  }
+  for ps in par {
+    ps.sort() // bn_joint／twin_joint 之 CPD 列以父節點升序打包
   }
   Dag::{ n, par, }
 }
@@ -272,7 +275,7 @@ pub fn bn_joint(dag : Dag, cpds : Array[Kernel]) -> Kernel {
 ///|
 /// 毯遮罩（去掉 v 自身）。
 pub fn blanket_wo(dag : Dag, v : Int32) -> Int32 {
-  blanket(dag, v) & (blanket(dag, v) ^ (1 << v))
+  blanket(dag, v) & (-1 - (1 << v))
 }
 
 ///|
@@ -305,7 +308,8 @@ pub fn redivide_blankets(
 }
 
 ///|
-/// 局部馬可夫性：I(v ; rest−MB−{v} | MB)（逐餘節點取最大 CMI，數值守衛）。
+/// 局部馬可夫性：I(v ; rest−MB−{v} | MB)（聯合 CMI；逐一節點各自為 0 並不蘊含聯合為 0）。
+/// 捨入造成的微負值歸 0；NaN／∞ 原樣傳出（不得當作成立）。
 pub fn blanket_cmi(j : Kernel, dag : Dag, v : Int32, s_mask : Int32) -> Double {
   let nb = dag.n
   let full = (1 << nb) - 1
@@ -313,15 +317,10 @@ pub fn blanket_cmi(j : Kernel, dag : Dag, v : Int32, s_mask : Int32) -> Double {
   if rest == 0 {
     return 0.0
   }
-  let mut mx = 0.0
-  for b in 0..<nb {
-    if ((rest >> b) & 1) == 1 {
-      let d = cond_mi(j, 1 << v, 1 << b, s_mask)
-      let dd = if d.is_nan() || d < 0.0 || d > 1.0e6 { 0.0 } else { d }
-      if dd > mx {
-        mx = dd
-      }
-    }
+  let d = cond_mi(j, 1 << v, rest, s_mask)
+  if d < 0.0 {
+    0.0
+  } else {
+    d
   }
-  mx
 }

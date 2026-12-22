@@ -32,7 +32,7 @@ pub fn is_deterministic(f : Kernel) -> Bool {
       let x = at(f, i, j)
       if (x - 1.0).abs() <= 1.0e-9 {
         ones = ones + 1
-      } else if x.abs() > 1.0e-9 {
+      } else if !(x.abs() <= 1.0e-9) {
         return false
       }
     }

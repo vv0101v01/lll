@@ -41,3 +41,9 @@ test "T-det-3 特徵定理：保 copy ⟺ 確定（樣本族雙向驗證）" {
     )
   }
 }
+
+///|
+test "T-det-3 回歸：含 NaN 之行不得判為確定" {
+  let f = @markov.mk_flat(1, 2, [1.0, 0.0 / 0.0])
+  assert_false(@markov.is_deterministic(f))
+}

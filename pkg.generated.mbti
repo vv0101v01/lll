@@ -214,6 +214,8 @@ pub fn entropy(Kernel) -> Double
 
 pub fn entropy_rate(Kernel, Kernel) -> Double
 
+pub fn envelope_compact(Envelope) -> Envelope
+
 pub fn eval(Expr) -> Kernel
 
 pub fn eval_wiring(Wiring) -> Kernel

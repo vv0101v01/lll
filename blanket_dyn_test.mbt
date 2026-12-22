@@ -96,3 +96,23 @@ test "T-ca-6 重劃分可逆：增邊後刪除同邊，毯集合復原" {
   let arr = @markov.redivide_blankets(dag, true, 2, 3)
   assert_true(((arr[2] >> 3) & 1) == 1, msg="重劃分陣列反映新毯")
 }
+
+///|
+test "T-ca-2 回歸：局部馬可夫性以聯合 CMI 判定（XOR 不得漏判）" {
+  // v = X ⊕ Y（X、Y 均勻獨立）：逐一條件互信息皆 0，聯合則為 ln 2
+  let j = @markov.mk_kernel(1, 8, fn(_, col) {
+    let v = col & 1
+    let x = (col >> 1) & 1
+    let y = (col >> 2) & 1
+    if v == (x ^ y) {
+      0.25
+    } else {
+      0.0
+    }
+  })
+  let dag = @markov.mk_dag(3, [(1, 0), (2, 0)])
+  check_close(@markov.blanket_cmi(j, dag, 0, 0), @math.ln(2.0), 1.0e-12)
+  check_close(@markov.blanket_cmi(j, dag, 0, 0b110), 0.0, 1.0e-12)
+  let bad = @markov.mk_flat(1, 8, Array::make(8, 0.0 / 0.0))
+  assert_true(@markov.blanket_cmi(bad, dag, 0, 0b010).is_nan())
+}

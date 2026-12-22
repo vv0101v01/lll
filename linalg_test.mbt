@@ -116,3 +116,33 @@ test "T-lin-5 正交解：相容系統極小範數解" {
   check_close(u[0], 0.3, 1.0e-9)
   check_close(u[1], 0.7, 1.0e-9)
 }
+
+///|
+test "T-lin-2 回歸：零算子之正交分解殘差為 0" {
+  let z = @markov.mk_kernel(3, 2, fn(_, _) { 0.0 })
+  assert_eq(@markov.rank_k(z), 0)
+  check_close(@markov.orth_residual(z), 0.0, 1.0e-15)
+}
+
+///|
+test "T-lin-1 回歸：秩判定與分解不隨整體縮放改變" {
+  let base = [1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 5.0, 7.0, 9.0] // 秩 2
+  for s in [1.0e-13, 1.0, 1.0e13] {
+    let f = @markov.mk_kernel(3, 3, fn(i, j) { s * base[i * 3 + j] })
+    assert_eq(@markov.rank_k(f), 2)
+    let (c, q) = @markov.orth_factor(f)
+    assert_eq(q.rows, 2)
+    check_close(@markov.max_diff(@markov.matmul(c, q), f), 0.0, s * 1.0e-9)
+    assert_eq(@markov.first_iso(f).rank, 2)
+    check_close(@markov.first_iso_residual(f), 0.0, s * 1.0e-9)
+    check_close(@markov.quot_residual(f), 0.0, (s + 1.0) * 1.0e-9)
+  }
+}
+
+///|
+test "T-lin-5 回歸：小尺度滿秩算子之正交解不得誤判奇異" {
+  let f = @markov.mk_kernel(2, 2, fn(i, j) { if i == j { 1.0e-7 } else { 0.0 } })
+  let u = @markov.orth_solve(f, [1.0e-7, 2.0e-7])
+  check_close(u[0], 1.0, 1.0e-9)
+  check_close(u[1], 2.0, 1.0e-9)
+}

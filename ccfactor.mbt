@@ -163,7 +163,7 @@ pub fn c_factorization_residual(m : SmModel) -> Double {
   for v in 0..<(1 << m.n_obs) {
     let got = c_factor_product(m, masks, v)
     let e = (got - at(p, 0, rank_of(v & obs_mask, obs_mask))).abs()
-    if e > d {
+    if e > d || e.is_nan() {
       d = e
     }
   }
@@ -203,7 +203,7 @@ pub fn c_factor_chain_residual(m : SmModel) -> Double {
   for v in 0..<(1 << m.n_obs) {
     let got = c_factor_product(m, masks, v)
     let e = (got - at(j, 0, rank_of(v, (1 << m.n_obs) - 1))).abs()
-    if e > d {
+    if e > d || e.is_nan() {
       d = e
     }
   }
@@ -322,7 +322,7 @@ pub fn cc_orth_marginal_residual(m : SmModel) -> Double {
     let pm = restrict(p, obs_mask, s_mask)
     for t in 0..<sz {
       let e = (got[t] - at(pm, 0, t)).abs()
-      if e > d {
+      if e > d || e.is_nan() {
         d = e
       }
     }
@@ -378,7 +378,7 @@ pub fn cc_quotient_factor_witness(m : SmModel) -> Bool {
         let v = rkey | expand_key(si, s_mask)
         z = z + cc_factor_at(m, s_mask, v)
       }
-      if (z - 1.0).abs() > 1.0e-12 {
+      if !((z - 1.0).abs() <= 1.0e-12) {
         return false
       }
     }

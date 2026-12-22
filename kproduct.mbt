@@ -62,7 +62,7 @@ pub fn kl(p : Kernel, q : Kernel) -> Double {
   for i in 0..<p.cols {
     let pi = at(p, 0, i)
     let qi = at(q, 0, i)
-    if pi > 0.0 {
+    if pi > 0.0 || pi.is_nan() {
       if qi <= 0.0 {
         return @double.infinity
       }
@@ -81,7 +81,7 @@ pub fn entropy(p : Kernel) -> Double {
   let mut acc = 0.0
   for i in 0..<p.cols {
     let pi = at(p, 0, i)
-    if pi > 0.0 {
+    if pi > 0.0 || pi.is_nan() {
       acc = acc - pi * @math.ln(pi)
     }
   }
@@ -206,7 +206,7 @@ pub fn cond_mi(
   let mut acc = 0.0
   for idx in 0..<abc.length() {
     let pabc = abc[idx]
-    if pabc > 0.0 {
+    if pabc > 0.0 || pabc.is_nan() {
       let key = expand_key(idx, union)
       let pac = tab_at(ac, rank_of(key & m_ac, m_ac))
       let pbc = tab_at(bc, rank_of(key & m_bc, m_bc))

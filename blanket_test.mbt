@@ -178,3 +178,19 @@ test "T-ca-3b 端點 conditioning ⇒ d-分離（端點為非撞點）" {
     msg="給定中間節點即分離",
   )
 }
+
+///|
+test "回歸：CPD 列依父節點升序解讀，與加邊次序無關" {
+  let a = @markov.mk_flat(1, 2, [0.7, 0.3])
+  let b = @markov.mk_flat(1, 2, [0.4, 0.6])
+  // 列 = a_0 + 2·a_1
+  let c = @markov.mk_flat(4, 2, [0.9, 0.1, 0.2, 0.8, 0.5, 0.5, 0.3, 0.7])
+  let asc = @markov.mk_dag(3, [(0, 2), (1, 2)])
+  let desc = @markov.mk_dag(3, [(1, 2), (0, 2)])
+  let j1 = @markov.bn_joint(asc, [a, b, c])
+  let j2 = @markov.bn_joint(desc, [a, b, c])
+  check_close(@markov.max_diff(j1, j2), 0.0, 1.0e-15)
+  let t1 = @markov.twin_joint(asc, [a, b, c], 0b001, 0b001)
+  let t2 = @markov.twin_joint(desc, [a, b, c], 0b001, 0b001)
+  check_close(@markov.max_diff(t1, t2), 0.0, 1.0e-15)
+}

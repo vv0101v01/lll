@@ -134,7 +134,7 @@ pub fn entropy_rate(p : Kernel, pi : Dist) -> Double {
     let px = at(pi, 0, x)
     for xp in 0..<p.cols {
       let q = at(p, x, xp)
-      if q > 0.0 {
+      if q > 0.0 || q.is_nan() {
         acc = acc - px * q * @math.ln(q)
       }
     }

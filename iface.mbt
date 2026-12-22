@@ -5,6 +5,8 @@
 
 ///|
 /// 雙向管線中立載荷：values 為共享緩衝視圖（off 起算，不複製）+ marks 元資料。
+/// markov@cat1 之 marks = [rows, cols]（行主序緊湊）或 [rows, cols, rs, cs]（步長視圖，
+/// 如切片／轉置）；其他接口先以 envelope_compact 壓成緊湊行主序再解讀。
 /// 零拷貝契約：iface_release 直接共享源物件緩衝；iface_glue 直接取視圖
 /// （mk_flat／mk_view），五範疇全程無資料搬移。
 pub(all) struct Envelope {
@@ -33,8 +35,31 @@ pub fn iface_handshake(peer : String) -> Bool {
 
 ///|
 /// 黏合（入向，零拷貝）：Envelope → Kernel，直接取共享緩衝視圖（mk_view）。
-/// marks = [rows, cols]，載荷自 off 起算行主序。
+/// marks = [rows, cols]（載荷自 off 起算行主序）或 [rows, cols, rs, cs]（步長視圖）。
 pub fn iface_glue(env : Envelope) -> Kernel {
+  if env.marks.length() == 4 {
+    let rows = env.marks[0]
+    let cols = env.marks[1]
+    let rs = env.marks[2]
+    let cs = env.marks[3]
+    if rows < 1 ||
+      cols < 1 ||
+      rs < 1 ||
+      cs < 1 ||
+      env.off < 0 ||
+      env.off + (rows - 1) * rs + (cols - 1) * cs >= env.values.length() {
+      abort("markov.iface_glue: strided view out of range")
+    }
+    return Kernel::{
+      rows,
+      cols,
+      buf: env.values,
+      off: env.off,
+      rs,
+      cs,
+      tag: 0,
+    }
+  }
   if env.marks.length() != 2 {
     abort("markov.iface_glue: need marks [rows, cols]")
   }
@@ -47,13 +72,29 @@ pub fn iface_glue(env : Envelope) -> Kernel {
 }
 
 ///|
-/// 黏合（出向，零拷貝）：Kernel → Envelope：共享源緩衝（off 隨視圖）。
+/// 黏合（出向，零拷貝）：Kernel → Envelope：共享源緩衝（off 隨視圖）；
+/// 步長視圖（切片／轉置）於 marks 附帶 [rs, cs]，元素位置不失真。
 pub fn iface_release(k : Kernel) -> Envelope {
+  let marks = if is_contiguous(k) {
+    [k.rows, k.cols]
+  } else {
+    [k.rows, k.cols, k.rs, k.cs]
+  }
+  Envelope::{ tag: "markov@cat1", values: k.buf, marks, off: k.off, }
+}
+
+///|
+/// 步長視圖封包 → 緊湊行主序封包（marks = [rows, cols]，需複製）；其他原樣回傳。
+pub fn envelope_compact(env : Envelope) -> Envelope {
+  if env.marks.length() != 4 {
+    return env
+  }
+  let k = iface_glue(env)
   Envelope::{
-    tag: "markov@cat1",
-    values: k.buf,
+    tag: env.tag,
+    values: contiguous_buf(k),
     marks: [k.rows, k.cols],
-    off: k.off,
+    off: 0,
   }
 }
 
@@ -213,7 +254,7 @@ pub fn core_mask_bits(m : Int32) -> Array[Int32] {
 /// 檢驗整條接口鏈的零拷貝契約：release → glue 全程共享同一 Array
 /// 物理對象（physical_equal）、數值恆等（off 位移正確則 max_diff = 0）。
 pub fn zshare_witness(env : Envelope) -> Bool {
-  if env.marks.length() != 2 {
+  if env.marks.length() != 2 && env.marks.length() != 4 {
     return false
   }
   let k = iface_glue(env)

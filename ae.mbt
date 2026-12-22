@@ -18,7 +18,7 @@ pub fn ae_gap(f : Kernel, g : Kernel, mu : Kernel) -> Double {
     if at(mu, 0, i) > 1.0e-12 {
       for j in 0..<f.cols {
         let e = (at(f, i, j) - at(g, i, j)).abs()
-        if e > d {
+        if e > d || e.is_nan() {
           d = e
         }
       }

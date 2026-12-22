@@ -160,7 +160,7 @@ pub fn max_diff(a : Kernel, b : Kernel) -> Double {
   for i in 0..<a.rows {
     for j in 0..<a.cols {
       let e = (at(a, i, j) - at(b, i, j)).abs()
-      if e > d {
+      if e > d || e.is_nan() {
         d = e
       }
     }
@@ -420,7 +420,10 @@ pub fn law_discard_unique(f : Kernel) -> Double {
 /// 確定性擬隨機核：由下標算術公式生成後逐列歸一（可重現、無外部狀態）。
 pub fn random_kernel(rows : Int32, cols : Int32, seed : Int32) -> Kernel {
   let raw = mk_kernel(rows, cols, fn(i, j) {
-    ((i * 73 + j * 137 + seed * 199 + (i + 1) * (j + 1) * (seed + 3)) % 97 + 1).to_double()
+    // 取非負剩餘（MoonBit 之 % 保留被除數符號；負種子或溢位否則產生非正項）
+    let r = (i * 73 + j * 137 + seed * 199 + (i + 1) * (j + 1) * (seed + 3)) %
+      97
+    ((if r < 0 { r + 97 } else { r }) + 1).to_double()
   })
   normalize_rows(raw)
 }

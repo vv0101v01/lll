@@ -25,12 +25,21 @@
 ///   T-lin-5 正交解：相容系統 uF = v 之 orth_solve 殘差 0 且為極小範數。
 
 ///|
-/// 行化簡於工作緩衝上的主元消去（Gauss–Jordan）：回傳 (rank, rref, V)，
+/// 行化簡於工作緩衝上的主元消去（Gauss–Jordan）：回傳 (rank, rref, V, 主元行)，
 /// 其中 rref = V·f（V 為 X×X 可逆左變換）。f 不被修改。
-fn rref_core(f : Kernel) -> (Int32, Kernel, Kernel) {
+/// 主元門檻相對於 max|f|，秩判定不隨整體縮放改變。
+fn rref_core(f : Kernel) -> (Int32, Kernel, Kernel, Array[Int32]) {
   let x = f.rows
   let y = f.cols
   let r0 = Array::makei(x * y, fn(t) { at(f, t / y, t % y) })
+  let mut amax = 0.0
+  for a in r0 {
+    if a.abs() > amax {
+      amax = a.abs()
+    }
+  }
+  let tol = 1.0e-12 * amax
+  let piv : Array[Int32] = []
   let v0 = Array::makei(x * x, fn(t) { if t / x == t % x { 1.0 } else { 0.0 } })
   let mut rk = 0
   for c in 0..<y {
@@ -38,7 +47,7 @@ fn rref_core(f : Kernel) -> (Int32, Kernel, Kernel) {
       break
     }
     let mut pi = -1
-    let mut best = 1.0e-12
+    let mut best = tol
     for i in rk..<x {
       let a = r0[i * y + c].abs()
       if a > best {
@@ -81,15 +90,16 @@ fn rref_core(f : Kernel) -> (Int32, Kernel, Kernel) {
         }
       }
     }
+    piv.push(c)
     rk = rk + 1
   }
-  (rk, mk_flat(x, y, r0), mk_flat(x, x, v0))
+  (rk, mk_flat(x, y, r0), mk_flat(x, x, v0), piv)
 }
 
 ///|
 /// 矩陣秩（RREF 主元計數）。
 pub fn rank_k(f : Kernel) -> Int32 {
-  let (r, _, _) = rref_core(f)
+  let (r, _, _, _) = rref_core(f)
   r
 }
 
@@ -112,12 +122,22 @@ pub fn invert_square(a : Kernel) -> Kernel {
     }
   })
   let w = 2 * n
+  // 奇異判定相對於各列原尺度（整體或逐列縮放不改變結論）
+  let scale = Array::makei(n, fn(i) {
+    let mut s = 0.0
+    for j in 0..<n {
+      if at(a, i, j).abs() > s {
+        s = at(a, i, j).abs()
+      }
+    }
+    s
+  })
   for c in 0..<n {
     let mut pi = -1
-    let mut best = 1.0e-12
+    let mut best = 0.0
     for i in c..<n {
       let v = m[i * w + c].abs()
-      if v > best {
+      if v > best && v > 1.0e-12 * scale[i] {
         best = v
         pi = i
       }
@@ -131,6 +151,9 @@ pub fn invert_square(a : Kernel) -> Kernel {
         m[c * w + j] = m[pi * w + j]
         m[pi * w + j] = t
       }
+      let t = scale[c]
+      scale[c] = scale[pi]
+      scale[pi] = t
     }
     let d = m[c * w + c]
     for j in 0..<w {
@@ -178,9 +201,13 @@ pub(all) struct Factor {
 /// 第一同構定理（RREF 構造）：V·f = [R₁; 0] ⟹ f = V⁻¹[:, :r]·R₁ = epi·mono。
 /// epi、mono 為 V⁻¹、R 緩衝上的零複製子核切片（subkernel）。
 pub fn first_iso(f : Kernel) -> Factor {
-  let (r, rr, v) = rref_core(f)
-  let v_inv = invert_square(v)
-  let epi = subkernel(v_inv, 0, 0, f.rows, if r == 0 { 1 } else { r })
+  let (r, rr, _, piv) = rref_core(f)
+  // f = V⁻¹·R 且 R 之主元行為單位行 ⟹ V⁻¹ 之前 r 行 = f 之主元行（免求逆）
+  let epi = if r == 0 {
+    mk_kernel(f.rows, 1, fn(i, _) { if i == 0 { 1.0 } else { 0.0 } })
+  } else {
+    mk_kernel(f.rows, r, fn(i, k) { at(f, i, piv[k]) })
+  }
   let mono = subkernel(rr, 0, 0, if r == 0 { 1 } else { r }, f.cols)
   Factor::{ epi, mono, rank: r, }
 }
@@ -194,7 +221,7 @@ pub fn first_iso_residual(f : Kernel) -> Double {
     for i in 0..<f.rows {
       for j in 0..<f.cols {
         let a = at(f, i, j).abs()
-        if a > d {
+        if a > d || a.is_nan() {
           d = a
         }
       }
@@ -269,10 +296,22 @@ pub fn dual_chain_residual(f : Kernel, g : Kernel) -> Double {
 
 ///|
 /// 正交空間特化：修正 Gram–Schmidt 對 f 之各列正交化。
-/// 回傳 (C : X→r 座標、Q : r→Y 行正交基)：f ≈ C·Q，Q·Qᵀ = I_r。
-fn orth_core(f : Kernel) -> (Kernel, Kernel) {
+/// 回傳 (C : X→r 座標、Q : r→Y 行正交基、r)：f ≈ C·Q，Q·Qᵀ = I_r。
+/// r = 0（零算子）時 C、Q 為 1 行／1 列之零佔位（核不可為空），由 r 判別。
+/// 秩門檻相對於最大列範數，不隨整體縮放改變。
+fn orth_core(f : Kernel) -> (Kernel, Kernel, Int32) {
   let x = f.rows
   let y = f.cols
+  let mut maxn = 0.0
+  for i in 0..<x {
+    let mut s = 0.0
+    for j in 0..<y {
+      s = s + at(f, i, j) * at(f, i, j)
+    }
+    if s.sqrt() > maxn {
+      maxn = s.sqrt()
+    }
+  }
   let q = Array::make(0, 0.0) // 依序堆放 r 條正交行，每行長 y
   let mut r = 0
   for i in 0..<x {
@@ -294,7 +333,7 @@ fn orth_core(f : Kernel) -> (Kernel, Kernel) {
       nrm = nrm + v[j] * v[j]
     }
     nrm = nrm.sqrt()
-    if nrm > 1.0e-10 {
+    if nrm > 1.0e-10 * maxn {
       for j in 0..<y {
         q.push(v[j] / nrm)
       }
@@ -304,7 +343,7 @@ fn orth_core(f : Kernel) -> (Kernel, Kernel) {
   if r == 0 {
     let c0 = mk_kernel(x, 1, fn(_, _) { 0.0 })
     let q0 = mk_kernel(1, y, fn(_, _) { 0.0 })
-    return (c0, q0)
+    return (c0, q0, 0)
   }
   let coords = mk_kernel(x, r, fn(i, k) {
     let mut d = 0.0
@@ -313,36 +352,39 @@ fn orth_core(f : Kernel) -> (Kernel, Kernel) {
     }
     d
   })
-  (coords, mk_flat(r, y, q))
+  (coords, mk_flat(r, y, q), r)
 }
 
 ///|
-/// 正交分解 f = C·Q（Q 行正交）。回傳 (C, Q)。
+/// 正交分解 f = C·Q（Q 行正交）。回傳 (C, Q)；零算子回傳零佔位。
 pub fn orth_factor(f : Kernel) -> (Kernel, Kernel) {
-  orth_core(f)
+  let (c, q, _) = orth_core(f)
+  (c, q)
 }
 
 ///|
 /// T-lin-2 殘差：max(‖C·Q − f‖, ‖Q Qᵀ − I‖, ‖P²−P‖, ‖Pᵀ−P‖)，P = QᵀQ。
 pub fn orth_residual(f : Kernel) -> Double {
-  let (c, q) = orth_core(f)
-  let r = q.rows
+  let (c, q, r) = orth_core(f)
   let mut d = max_diff(matmul(c, q), f)
+  if r == 0 {
+    return d // Q 為空：QQᵀ = I₀、P = 0 自然成立
+  }
   // Q·Qᵀ = I_r
   let qqt = matmul(q, transpose(q))
   let ident = mk_kernel(r, r, fn(i, j) { if i == j { 1.0 } else { 0.0 } })
   let e1 = max_diff(qqt, ident)
-  if e1 > d {
+  if e1 > d || e1.is_nan() {
     d = e1
   }
   // P = Qᵀ·Q（Y×Y 正交投影）
   let p = matmul(transpose(q), q)
   let e2 = max_diff(matmul(p, p), p)
-  if e2 > d {
+  if e2 > d || e2.is_nan() {
     d = e2
   }
   let e3 = max_diff(transpose(p), p)
-  if e3 > d {
+  if e3 > d || e3.is_nan() {
     d = e3
   }
   d
@@ -355,8 +397,7 @@ pub fn orth_solve(f : Kernel, v : Array[Double]) -> Array[Double] {
   if v.length() != f.cols {
     abort("orth_solve: rhs length mismatch")
   }
-  let (c, q) = orth_core(f)
-  let r = q.rows
+  let (c, q, r) = orth_core(f)
   let x = f.rows
   if r == 0 {
     abort("orth_solve: zero operator")
@@ -394,17 +435,15 @@ pub fn quot_compress(f : Kernel) -> Factor {
 }
 
 ///|
-/// T-lin-4 殘差：max(‖mono∘epi − f‖, ‖V⁻¹·R − f‖) 皆以商構造核對。
-/// （R = V·f ⟹ f = V⁻¹·R（row echelon 行變換可逆）；rank-nullity：rows = r + dim ker。）
+/// T-lin-4 殘差：max(‖mono∘epi − f‖, ‖V·f − R‖) 皆以商構造核對；
+/// 並核對行秩 = 列秩（rank fᵀ 獨立重算）。
 pub fn quot_residual(f : Kernel) -> Double {
-  let (r, rr, v) = rref_core(f)
+  let (r, rr, v, _) = rref_core(f)
   let d = first_iso_residual(f)
-  let e = max_diff(matmul(invert_square(v), rr), f)
-  let n1 = f.rows - r
-  let n2 = f.rows - rank_k(f)
-  let n3 = if n1 == n2 && n1 >= 0 { 0.0 } else { 1.0 }
+  let e = max_diff(matmul(v, f), rr)
+  let n3 = if rank_k(transpose(f)) == r { 0.0 } else { 1.0 }
   let mut mx = d
-  if e > mx {
+  if e > mx || e.is_nan() {
     mx = e
   }
   if n3 > mx {

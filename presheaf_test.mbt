@@ -106,3 +106,48 @@ test "T-pf-5 不相容證書：函式關聯矛盾" {
     msg="相容邊緣不誤報",
   )
 }
+
+///|
+test "T-pf-5 回歸：BC 側遮罩含額外變數時不得誤判矛盾" {
+  // A 均勻、B = C = A、D 獨立：聯合確實存在，任何邊緣三元組皆不得出證
+  let j = @markov.mk_kernel(1, 16, fn(_, col) {
+    let a = col & 1
+    let b = (col >> 1) & 1
+    let c = (col >> 2) & 1
+    if a == b && a == c {
+      0.25
+    } else {
+      0.0
+    }
+  })
+  let ab = @markov.restrict(j, 15, 3)
+  let ac = @markov.restrict(j, 15, 5)
+  for mask_bc in [6, 14, 7, 15] {
+    let bc = @markov.restrict(j, 15, mask_bc)
+    assert_false(@markov.certify_inconsistent(ab, 3, ac, 5, bc, mask_bc))
+  }
+  // 真矛盾（B ≠ C）即使帶額外變數 D 仍須出證
+  let bad = @markov.mk_kernel(1, 16, fn(_, col) {
+    let b = (col >> 1) & 1
+    let c = (col >> 2) & 1
+    if b != c {
+      0.125
+    } else {
+      0.0
+    }
+  })
+  for mask_bc in [6, 14] {
+    let bc = @markov.restrict(bad, 15, mask_bc)
+    assert_true(@markov.certify_inconsistent(ab, 3, ac, 5, bc, mask_bc))
+  }
+}
+
+///|
+test "panic T-pf-3 回歸：ci_glue 拒絕行寬不符之核" {
+  let mu_a = @markov.mk_flat(1, 2, [0.5, 0.5])
+  let kb = @markov.mk_flat(2, 4, [
+    0.25, 0.25, 0.25, 0.25, 0.25, 0.25, 0.25, 0.25,
+  ])
+  let kc = @markov.mk_flat(2, 2, [0.5, 0.5, 0.5, 0.5])
+  let _ = @markov.ci_glue(mu_a, 1, kb, 2, kc, 4)
+}

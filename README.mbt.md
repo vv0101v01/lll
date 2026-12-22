@@ -13,8 +13,8 @@ DMA、雙緩衝；範疇3：15 高階 + 3 底層——scratch、查表、半存�
 範疇4：19 高階 + 3 底層——BSR、髒標記局部影響域擴散、zero-copy 視圖；
 範疇5：14 高階 + 5 底層——SRAM 暫存器駐留、算子融合、Tile、PIM、V128 排程），
 並從可執行計算中推論出定理與算法——所有定理皆有測試與定理報告支撐
-（`moon check --deny-warn` 0 警告、`moon test --target all` 375/375（debug+release；wasm-gc/js 372）、
-`moon run cmd/main` 168/168 全綠）。
+（`moon check --deny-warn` 0 警告、`moon test --target all` 426/426（debug+release；wasm-gc/js 422；
+native 之 2 個 panic 測試回報 unsupported）、`moon run cmd/main` 170/170 全綠）。
 
 第二輪擴充（eDSL +8 高階 + 2 底層，分配至既有範疇、不另開範疇）：
 - 高階 8：`reblanket`（馬可夫毯動態重劃分）、`migrate`（零成本結構遷移態射）、
@@ -23,7 +23,8 @@ DMA、雙緩衝；範疇3：15 高階 + 3 底層——scratch、查表、半存�
 - 底層 2：`reinterpret`（zero-copy 視圖重讀）、`zshare`（zero-copy 共享捆綁見證）；
 - 數學結構：第一同構定理（`linalg.mbt`）之正交／對偶／商三種空間特化算法；
 - 全線 zero-copy：Kernel 支援 (off, rs, cs) 視圖，五範疇 `iface_release`↔`iface_glue`
-  與五接口管線全程共享同一緩衝（physical_equal 可執行見證）。
+  與五接口管線全程共享同一緩衝（physical_equal 可執行見證）；切片／轉置等步長視圖
+  跨範疇時會複製壓緊（`envelope_compact`）。
 
 第三輪擴充（+2 高階語法 → 93，分配至既有範疇、不另開範疇）＋ 編碼系統重構：
 - 新數學結構：**零抑制二元決策圖（ZDD）**（`zdd.mbt`：正準形式、計數、加權計數、
@@ -176,8 +177,8 @@ DMA、雙緩衝；範疇3：15 高階 + 3 底層——scratch、查表、半存�
 
 ```bash
 moon check --deny-warn   # 靜態檢查（0 errors / 0 warnings）
-moon test --target all   # 375 項測試（黑盒 + 白盒 × 4 目標，debug + release；wasm-gc/js 372）
-moon run cmd/main   # 定理報告：168 項可執行定理逐條 PASS/FAIL
+moon test --target all   # 426 項測試（黑盒 + 白盒 × 4 目標，debug + release；wasm-gc/js 422）
+moon run cmd/main   # 定理報告：170 項可執行定理逐條 PASS/FAIL
 moon run lm/train   # 預訓練已暫停 → 印出 @@PAUSED 與替代入口後退出
 moon fmt      # 格式化（統一 moonfmt 排版）
 ```
@@ -387,7 +388,7 @@ moon fmt      # 格式化（統一 moonfmt 排版）
 | `ops/sds.mbt` / `behavior.mbt` | 隨機動力系統（CK/遍歷）、行為函子 |
 | `ops/coarsen.mbt` | 有界損失商圖壓縮（粗粒化缺陷、同態精確、函子性界） |
 | `ops/perf5.mbt` / `edsl5.mbt` / `ntf_sched.mbt` | SRAM/融合/Tile/PIM/V128 排程五底層 + 19 語法薄包裝 |
-| `cmd/main/main.mbt` | **定理報告**（168 項，與測試 ID 一一對應） |
+| `cmd/main/main.mbt` | **定理報告**（170 項，與測試 ID 一一對應） |
 | `iface.mbt` + `optics|fep|sheaf|ops/…/iface.mbt` | 五範疇接口：握手/黏合（`iface_glue`↔`iface_release`）+ eDSL 高階轉發 + 產生器 + 主序乘積編碼 |
 | `ops/lowlevel.mbt` | 底層五引擎整合（重寫/零拷貝/稀疏增量/數值加速/快取PIM/V128）+ `ll_*`×18 歸一 |
 | `pipe/pipeline.mbt` | 雙向管線：push/pull/circulate/roundtrip、external_in/out、mesh_handshake |
