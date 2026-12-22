@@ -131,3 +131,35 @@ test "T-cg-5 機率極射線列生成：δ_v 為極射線，最優組合係數 =
   let m = @markov.mk_sm(3, dag, [c0, c1, c2])
   close5(@markov.c_factorization_residual(m), 0.0, 1.0e-12)
 }
+
+///|
+test "回歸：含 NaN 之解不得通過列生成憑證" {
+  let lp = @ops.mk_lp(1, 2, [1.0, 1.0], [1.0], [1.0, 2.0])
+  let r = @ops.cg_solve(lp, [0], 16)
+  assert_true(@ops.cg_dual_witness(lp, r), msg="原解應通過")
+  let bad0 = @ops.CgResult::{ ..r, x: [1.0, 0.0 / 0.0], }
+  assert_false(@ops.cg_dual_witness(lp, bad0), msg="NaN 解須被拒")
+  let bad = @ops.CgResult::{ ..r, x: [0.0 / 0.0, 0.0], }
+  assert_true(@ops.cg_primal_residual(lp, bad).is_nan())
+  let bad_y = @ops.CgResult::{ ..r, y: [0.0 / 0.0], }
+  assert_true(@ops.cg_dual_residual(lp, bad_y).is_nan())
+}
+
+///|
+test "T-cg-1 回歸：達迭代上限時 x、y 仍為末基之基本解" {
+  let lp = @ops.mk_lp(
+    2,
+    4,
+    [1.0, 2.0, 1.0, 0.0, 3.0, 1.0, 0.0, 1.0],
+    [4.0, 6.0],
+    [-2.0, -3.0, 0.0, 0.0],
+  )
+  for max_iter in 0..<6 {
+    let r = @ops.cg_solve(lp, [2, 3], max_iter)
+    close5(@ops.cg_primal_residual(lp, r), 0.0, 1.0e-9)
+    close5(@ops.cg_duality_gap(lp, r), 0.0, 1.0e-9)
+  }
+  let best = @ops.cg_solve(lp, [2, 3], 30)
+  assert_true(best.optimal)
+  close5(best.obj, @ops.cg_brute_opt2(lp), 1.0e-9)
+}

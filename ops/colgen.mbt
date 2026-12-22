@@ -118,10 +118,12 @@ pub fn cg_solve(
   let mut unbounded = false
   let mut last_xb = Array::make(m, 0.0)
   let mut last_y = Array::make(m, 0.0)
+  let mut stale = true // last_xb/last_y 是否落後於目前基底
   while it < max_iter && !optimal && !unbounded {
     let (inv, xb, y) = cg_solve_basis(lp, basis)
     last_xb = xb
     last_y = y
+    stale = false
     it = it + 1
     // 定價：找 rc 最小之欄
     let mut best_j = -1
@@ -167,8 +169,15 @@ pub fn cg_solve(
       } else {
         basis[leave] = best_j
         added.push(best_j)
+        stale = true
       }
     }
+  }
+  // 達迭代上限時末輪可能剛換基：x、y 須取自目前基底
+  if stale {
+    let (_, xb, y) = cg_solve_basis(lp, basis)
+    last_xb = xb
+    last_y = y
   }
   let x = Array::make(n, 0.0)
   for i in 0..<m {
@@ -193,7 +202,7 @@ pub fn cg_primal_residual(lp : Lp, r : CgResult) -> Double {
       s = s + cg_at(lp, i, j) * r.x[j]
     }
     let e = (s - lp.b[i]).abs()
-    if e > d {
+    if e > d || e.is_nan() {
       d = e
     }
   }
@@ -215,7 +224,7 @@ pub fn cg_dual_residual(lp : Lp, r : CgResult) -> Double {
       yaj = yaj + r.y[i] * cg_at(lp, i, j)
     }
     let e = yaj - lp.c[j]
-    if e > d {
+    if e > d || e.is_nan() {
       d = e
     }
   }
@@ -396,7 +405,7 @@ pub fn cg_orth_price_residual(lp : Lp, r : CgResult) -> Double {
       yaj = yaj + r.y[i] * cg_at(lp, i, j)
     }
     let d = (yprime_aj - yaj).abs()
-    if d > dmax {
+    if d > dmax || d.is_nan() {
       dmax = d
     }
   }
@@ -409,13 +418,13 @@ pub fn cg_dual_witness(lp : Lp, r : CgResult) -> Bool {
   if !r.optimal {
     return false
   }
-  if cg_primal_residual(lp, r) > 1.0e-8 {
+  if !(cg_primal_residual(lp, r) <= 1.0e-8) {
     return false
   }
-  if cg_dual_residual(lp, r) > 1.0e-8 {
+  if !(cg_dual_residual(lp, r) <= 1.0e-8) {
     return false
   }
-  if cg_duality_gap(lp, r) > 1.0e-8 {
+  if !(cg_duality_gap(lp, r) <= 1.0e-8) {
     return false
   }
   // 互補鬆弛：x_j > 0 ⟹ y·A_j = c_j
@@ -425,7 +434,7 @@ pub fn cg_dual_witness(lp : Lp, r : CgResult) -> Bool {
       for i in 0..<lp.m {
         yaj = yaj + r.y[i] * cg_at(lp, i, j)
       }
-      if (yaj - lp.c[j]).abs() > 1.0e-8 {
+      if !((yaj - lp.c[j]).abs() <= 1.0e-8) {
         return false
       }
     }

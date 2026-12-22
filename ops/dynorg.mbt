@@ -123,7 +123,7 @@ pub fn transport_functorial_residual(
   let mut mx = 0.0
   for i in 0..<nc {
     let d = (lhs[i] - rhs[i]).abs()
-    if d > mx {
+    if d > mx || d.is_nan() {
       mx = d
     }
   }

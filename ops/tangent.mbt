@@ -7,12 +7,30 @@
 ///   T5-flow-2 切映射函子性：J(g∘f) = J(g)(f(q))·J(f)(q)（解析 Jacobi，殘差 0）。
 
 ///|
-/// 矩陣指數 exp(M·t)（冪級數，‖Mt‖ 小時快速收斂）。
+/// 矩陣指數 exp(M·t)：縮放平方法——取 s 使 ‖M t / 2^s‖∞ ≤ 1/2，
+/// 冪級數後再平方 s 次（直接累加大範數冪級數會災難性相消）。
 pub fn expm(m : Array[Double], n : Int32, t : Double) -> Array[Double] {
   if m.length() != n * n {
     abort("expm: shape mismatch")
   }
-  // term_k = (M t)^k / k!；累加
+  let mut norm = 0.0
+  for i in 0..<n {
+    let mut row = 0.0
+    for j in 0..<n {
+      row = row + (m[i * n + j] * t).abs()
+    }
+    if row > norm || row.is_nan() {
+      norm = row
+    }
+  }
+  let mut squarings = 0
+  let mut scale = 1.0
+  while norm * scale > 0.5 && squarings < 1100 {
+    scale = scale * 0.5
+    squarings = squarings + 1
+  }
+  let h = t * scale
+  // term_k = (M h)^k / k!；累加
   let mut term = Array::makei(n * n, fn(u) {
     if u / n == u % n {
       1.0
@@ -31,7 +49,7 @@ pub fn expm(m : Array[Double], n : Int32, t : Double) -> Array[Double] {
         for p in 0..<n {
           s = s + term[i * n + p] * m[p * n + j]
         }
-        nxt[i * n + j] = s * t / k.to_double()
+        nxt[i * n + j] = s * h / k.to_double()
       }
     }
     term = nxt
@@ -40,7 +58,11 @@ pub fn expm(m : Array[Double], n : Int32, t : Double) -> Array[Double] {
     }
     k = k + 1
   }
-  out
+  let mut acc = out
+  for _ in 0..<squarings {
+    acc = mat_mul_flat(acc, n, n, acc, n, n)
+  }
+  acc
 }
 
 ///|
@@ -58,7 +80,7 @@ pub fn flow_semigroup_residual(
   let mut mx = 0.0
   for i in 0..<(n * n) {
     let d = (lhs[i] - rhs[i]).abs()
-    if d > mx {
+    if d > mx || d.is_nan() {
       mx = d
     }
   }
@@ -123,7 +145,7 @@ pub fn tangent_functorial_residual(
   let mut mx = 0.0
   for i in 0..<4 {
     let d = (direct[i] - chained[i]).abs()
-    if d > mx {
+    if d > mx || d.is_nan() {
       mx = d
     }
   }

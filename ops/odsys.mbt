@@ -137,25 +137,25 @@ pub fn opsys_max_diff(x : OpenSys, y : OpenSys) -> Double {
   let mut mx = 0.0
   for i in 0..<x.a.length() {
     let d0 = (x.a[i] - y.a[i]).abs()
-    if d0 > mx {
+    if d0 > mx || d0.is_nan() {
       mx = d0
     }
   }
   for i in 0..<x.b.length() {
     let d1 = (x.b[i] - y.b[i]).abs()
-    if d1 > mx {
+    if d1 > mx || d1.is_nan() {
       mx = d1
     }
   }
   for i in 0..<x.c.length() {
     let d2 = (x.c[i] - y.c[i]).abs()
-    if d2 > mx {
+    if d2 > mx || d2.is_nan() {
       mx = d2
     }
   }
   for i in 0..<x.d.length() {
     let d3 = (x.d[i] - y.d[i]).abs()
-    if d3 > mx {
+    if d3 > mx || d3.is_nan() {
       mx = d3
     }
   }

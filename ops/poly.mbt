@@ -138,7 +138,7 @@ pub fn cmap_max_diff(
     }
     for i in 0..<a[e].length() {
       let d = (a[e][i] - b[e][i]).abs()
-      if d > mx {
+      if d > mx || d.is_nan() {
         mx = d
       }
     }

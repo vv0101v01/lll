@@ -100,7 +100,7 @@ pub fn dist_max_diff(a : Array[Double], b : Array[Double]) -> Double {
   let mut mx = 0.0
   for i in 0..<a.length() {
     let d = (a[i] - b[i]).abs()
-    if d > mx {
+    if d > mx || d.is_nan() {
       mx = d
     }
   }

@@ -22,7 +22,7 @@ pub fn is_intertwiner(
   let sa = mat_mul_flat(s, n, n, a, n, n)
   let bs = mat_mul_flat(b, n, n, s, n, n)
   for i in 0..<(n * n) {
-    if (sa[i] - bs[i]).abs() > 1.0e-9 {
+    if !((sa[i] - bs[i]).abs() <= 1.0e-9) {
       return false
     }
   }
@@ -115,7 +115,7 @@ pub fn interchange_law_residual(
   let mut mx = 0.0
   for i in 0..<lhs.length() {
     let d = (lhs[i] - rhs[i]).abs()
-    if d > mx {
+    if d > mx || d.is_nan() {
       mx = d
     }
   }

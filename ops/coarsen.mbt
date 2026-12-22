@@ -97,7 +97,7 @@ pub fn coarsening_residual(k : @markov.Kernel, part : Partition) -> Double {
     let c = part.class_of[x]
     for c2 in 0..<part.n_classes {
       let d = (class_mass(k, part, x, c2) - @markov.at(g, c, c2)).abs()
-      if d > mx {
+      if d > mx || d.is_nan() {
         mx = d
       }
     }
@@ -146,7 +146,7 @@ pub fn homomorphism_residual(
   part : Partition,
   t : Int32,
 ) -> Double {
-  if coarsening_residual(k, part) > 1.0e-12 {
+  if !(coarsening_residual(k, part) <= 1.0e-12) {
     return 1.0e300 // 非同態：定理不適用
   }
   let g = coarsen_kernel(k, part)
@@ -179,7 +179,7 @@ pub fn homomorphism_residual(
       }
     })
     let d = @markov.max_diff(proj, gt)
-    if d > mx {
+    if d > mx || d.is_nan() {
       mx = d
     }
     ii = ii + 1
@@ -226,7 +226,7 @@ pub fn coarsen_functor_l1(
     for c2 in 0..<part.n_classes {
       s = s + (@markov.at(proj, c, c2) - @markov.at(gg, c, c2)).abs()
     }
-    if s > mx {
+    if s > mx || s.is_nan() {
       mx = s
     }
   }

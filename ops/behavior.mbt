@@ -68,7 +68,7 @@ pub fn stream_max_diff(
     }
     for i in 0..<a[t].length() {
       let d = (a[t][i] - b[t][i]).abs()
-      if d > mx {
+      if d > mx || d.is_nan() {
         mx = d
       }
     }
@@ -104,7 +104,7 @@ pub fn behavior_identity_residual(
   for t in 0..<inputs.length() {
     for i in 0..<n {
       let d = (out[t][i] - inputs[t][i]).abs()
-      if d > mx {
+      if d > mx || d.is_nan() {
         mx = d
       }
     }

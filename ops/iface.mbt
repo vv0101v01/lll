@@ -25,6 +25,7 @@ pub fn iface_handshake(peer : String) -> Bool {
 /// 黏合（入向，零拷貝）：Envelope → TypedOp；marks = [inn, out]，m 為共享
 /// 緩衝視圖（mk_view，off 起算，out×inn 行主序）。
 pub fn iface_glue(env : @markov.Envelope) -> TypedOp {
+  let env = @markov.envelope_compact(env)
   if env.marks.length() != 2 {
     abort("ops.iface_glue: need marks [inn, out]")
   }
@@ -37,14 +38,15 @@ pub fn iface_glue(env : @markov.Envelope) -> TypedOp {
 }
 
 ///|
-/// 黏合（出向，零拷貝）：TypedOp → Envelope：共享 m.buf（off 隨視圖）。
+/// 黏合（出向）：TypedOp → Envelope。連續佈局共享 m.buf（零拷貝，off 隨視圖）；
+/// 步長視圖複製為緊湊載荷。
 pub fn iface_release(f : TypedOp) -> @markov.Envelope {
-  @markov.Envelope::{
-    tag: "ops@cat5",
-    values: f.m.buf,
-    marks: [f.inn, f.out],
-    off: f.m.off,
+  let (values, off) = if @markov.is_contiguous(f.m) {
+    (f.m.buf, f.m.off)
+  } else {
+    (@markov.contiguous_buf(f.m), 0)
   }
+  @markov.Envelope::{ tag: "ops@cat5", values, marks: [f.inn, f.out], off, }
 }
 
 ///|

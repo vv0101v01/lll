@@ -46,7 +46,7 @@ pub fn trace_yanking_residual(x : Int32) -> Double {
   let mut mx = 0.0
   for i in 0..<(x * x) {
     let d = (t[i] - (if i / x == i % x { 1.0 } else { 0.0 })).abs()
-    if d > mx {
+    if d > mx || d.is_nan() {
       mx = d
     }
   }
@@ -87,7 +87,7 @@ pub fn trace_vanishing_residual(
   let mut mx = 0.0
   for i in 0..<(a * b) {
     let d = (direct[i] - step[i]).abs()
-    if d > mx {
+    if d > mx || d.is_nan() {
       mx = d
     }
   }
@@ -142,7 +142,7 @@ pub fn trace_dinaturality_residual(
   let mut mx = 0.0
   for i in 0..<(a * b) {
     let d = (lhs[i] - rhs[i]).abs()
-    if d > mx {
+    if d > mx || d.is_nan() {
       mx = d
     }
   }

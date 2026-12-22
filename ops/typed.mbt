@@ -127,7 +127,7 @@ pub fn op_max_diff(x : TypedOp, y : TypedOp) -> Double {
   for i in 0..<x.out {
     for j in 0..<x.inn {
       let d = (op_at(x, i, j) - op_at(y, i, j)).abs()
-      if d > mx {
+      if d > mx || d.is_nan() {
         mx = d
       }
     }

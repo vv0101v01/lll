@@ -17,12 +17,12 @@ pub fn is_markov_op(f : TypedOp) -> Bool {
     let mut s = 0.0
     for j in 0..<f.inn {
       let v = op_at(f, i, j)
-      if v < -1.0e-12 {
+      if !(v >= -1.0e-12) {
         return false
       }
       s = s + v
     }
-    if (s - 1.0).abs() > 1.0e-9 {
+    if !((s - 1.0).abs() <= 1.0e-9) {
       return false
     }
   }
@@ -97,7 +97,7 @@ pub fn markov_closure_residual(ops : Array[TypedOp]) -> Double {
       s = s + v
     }
     let d = (s - 1.0).abs()
-    if d > mx {
+    if d > mx || d.is_nan() {
       mx = d
     }
   }

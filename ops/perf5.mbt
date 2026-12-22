@@ -92,7 +92,7 @@ pub fn fuse_residual(
   let mut mx = 0.0
   for i in 0..<out1.length() {
     let d = (out1[i] - out2[i]).abs()
-    if d > mx {
+    if d > mx || d.is_nan() {
       mx = d
     }
   }
@@ -185,7 +185,7 @@ pub fn tile_residual(
   let mut mx = 0.0
   for i in 0..<(n * n) {
     let d = (x[i] - y[i]).abs()
-    if d > mx {
+    if d > mx || d.is_nan() {
       mx = d
     }
   }
