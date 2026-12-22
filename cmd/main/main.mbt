@@ -893,7 +893,7 @@ fn tlin_solve() -> Bool {
       ax = ax + u[i] * @markov.at(f, i, j)
     }
     let d = (ax - v[j]).abs()
-    if d > res {
+    if d > res || d.is_nan() {
       res = d
     }
   }
