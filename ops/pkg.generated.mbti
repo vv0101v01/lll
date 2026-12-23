@@ -66,24 +66,6 @@ pub fn coarsen_kernel(@markov.Kernel, Partition) -> @markov.Kernel
 
 pub fn coarsening_residual(@markov.Kernel, Partition) -> Double
 
-pub fn core_ergodic_kernel2(Double) -> @markov.Kernel
-
-pub fn core_markov_op(Array[Double], Int32) -> TypedOp
-
-pub fn core_mk_op(Int32, Int32, Array[Double]) -> TypedOp
-
-pub fn core_mk_opensys(Int32, Int32, Int32, Array[Double], Array[Double], Array[Double], Array[Double]) -> OpenSys
-
-pub fn core_mk_poly(Array[Int32]) -> Poly
-
-pub fn core_op_compose(TypedOp, TypedOp) -> TypedOp
-
-pub fn core_op_id(Int32) -> TypedOp
-
-pub fn core_op_swap(Int32, Int32) -> TypedOp
-
-pub fn core_op_tensor(TypedOp, TypedOp) -> TypedOp
-
 pub fn dist_iterate(Array[Double], @markov.Kernel, Int32) -> Array[Double]
 
 pub fn dist_max_diff(Array[Double], Array[Double]) -> Double
@@ -93,34 +75,6 @@ pub fn dist_step(Array[Double], @markov.Kernel) -> Array[Double]
 pub fn dram_accesses_naive(Array[Int32]) -> Int32
 
 pub fn dram_accesses_pinned(Array[Int32], Array[Bool]) -> Int32
-
-pub fn dsl_behav(Int32, Array[Array[Double]]) -> Double
-
-pub fn dsl_bisim(Array[Int32], Array[Int32], Int32) -> Double
-
-pub fn dsl_circuit(Array[TypedOp], Array[TypedOp]) -> Double
-
-pub fn dsl_coarsen(@markov.Kernel, Partition) -> Double
-
-pub fn dsl_colgen(Lp, Array[Int32], Int32) -> Double
-
-pub fn dsl_dyncat(Array[Double], Array[Double], Array[Double], Array[Double], Int32, Int32) -> Double
-
-pub fn dsl_dynorg(Array[Int32], Int32, Array[Int32], Int32, Array[Double]) -> Double
-
-pub fn dsl_flow(Array[Double], Int32, Double, Double) -> Double
-
-pub fn dsl_odsys(OpenSys, OpenSys, OpenSys) -> Double
-
-pub fn dsl_opalg(Array[TypedOp]) -> Double
-
-pub fn dsl_poly(Poly, Poly) -> Bool
-
-pub fn dsl_sds(@markov.Kernel, Int32, Int32) -> Double
-
-pub fn dsl_trace(Int32) -> Double
-
-pub fn dsl_typed(TypedOp, TypedOp, TypedOp, TypedOp) -> Double
 
 pub fn e_behav(Int32, Array[Array[Double]]) -> Double
 
@@ -238,8 +192,6 @@ pub fn fuse_write_traffic((Double) -> Double, (Double) -> Double, Array[Double])
 
 pub fn gen_conjugacy_equivariant(Array[Double], Array[Double], Int32) -> ConjEquiv
 
-pub fn gen_max_bisim_classes(Array[Int32], Array[Int32], Int32) -> Array[Int32]
-
 pub fn greatest_bisim(Array[Int32], Array[Int32], Int32, Array[Int32], Array[Int32], Int32) -> Array[Bool]
 
 pub fn guarded_converge_residual(Double, Double, Int32) -> Double
@@ -300,8 +252,6 @@ pub fn ll_logtab(@fep.LogTab, Double) -> Double
 
 pub fn ll_pim(Array[Double], Int32) -> Double
 
-pub fn ll_rewrite(@markov.Expr) -> @markov.Expr
-
 pub fn ll_scratch(Double, Array[Double], Array[Double]) -> Unit
 
 pub fn ll_sram(Array[Int32], Int32, Int32) -> Int32
@@ -360,11 +310,11 @@ pub fn op_swap(Int32, Int32) -> TypedOp
 
 pub fn op_tensor(TypedOp, TypedOp) -> TypedOp
 
-pub fn opsys_identity(Int32) -> OpenSys
+pub fn opensys_identity(Int32) -> OpenSys
 
-pub fn opsys_max_diff(OpenSys, OpenSys) -> Double
+pub fn opensys_max_diff(OpenSys, OpenSys) -> Double
 
-pub fn opsys_series(OpenSys, OpenSys) -> OpenSys
+pub fn opensys_series(OpenSys, OpenSys) -> OpenSys
 
 pub fn org_compose(Array[Int32], Array[Int32]) -> Array[Int32]
 
@@ -405,8 +355,6 @@ pub fn qc_dual_check() -> Bool
 pub fn qc_orth_check() -> Bool
 
 pub fn qc_quot_check() -> Bool
-
-pub fn quad_sin(Array[Double]) -> Array[Double]
 
 pub fn quad_sin_jacobi(Array[Double]) -> Array[Double]
 

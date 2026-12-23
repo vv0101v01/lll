@@ -101,17 +101,6 @@ pub fn quad_sin_jacobi(x : Array[Double]) -> Array[Double] {
 }
 
 ///|
-/// 非線性映射 f(x) = [x₀², sin(x₁)]。
-pub fn quad_sin(x : Array[Double]) -> Array[Double] {
-  [x[0] * x[0], math_sin(x[1])]
-}
-
-///|
-fn math_sin(v : Double) -> Double {
-  @math.sin(v)
-}
-
-///|
 fn math_cos(v : Double) -> Double {
   @math.cos(v)
 }

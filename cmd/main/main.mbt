@@ -3227,9 +3227,9 @@ fn main {
     },
     Thm::{
       id: "T-layer-1",
-      name: "四十五層垂直堆疊（40 承重 9+7+8+9+7 ＋ 5 注意力）：優先級 3＞1＞2＞4＞5 分段 · 雙向接線 · 環流 5＞4＞2＞1＞3",
-      ok: @pipe.layer_count() == 45 &&
-      @pipe.entries_per_category() == [9, 7, 8, 9, 7] &&
+      name: "四十六層垂直堆疊（41 承重 9+7+8+9+8 ＋ 5 注意力）：優先級 3＞1＞2＞4＞5 分段 · 雙向接線 · 環流 5＞4＞2＞1＞3",
+      ok: @pipe.layer_count() == 46 &&
+      @pipe.entries_per_category() == [9, 7, 8, 9, 8] &&
       @pipe.attention_count() == 5 &&
       @pipe.priority_blocks_ok() &&
       @pipe.wiring_ok() &&

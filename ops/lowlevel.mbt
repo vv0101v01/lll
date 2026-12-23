@@ -254,12 +254,6 @@ pub fn eng_fuse_traffic(
 ///| ================= 底層 eDSL 歸一（ll_*：五包底層語法同此封裝） =====
 
 ///|
-/// root 底層：計算圖重寫語法。
-pub fn ll_rewrite(e : @markov.Expr) -> @markov.Expr {
-  @markov.rewrite(e)
-}
-
-///|
 /// root 底層：零拷貝視圖語法。
 pub fn ll_view(k : @markov.Kernel, i : Int32) -> @markov.ZView {
   @markov.view(k, i)

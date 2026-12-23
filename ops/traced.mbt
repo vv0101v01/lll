@@ -150,32 +150,6 @@ pub fn trace_dinaturality_residual(
 }
 
 ///|
-/// 通用矩陣乘：C(m×n) = A(m×k)·B(k×n)。
-fn mat_mul_flat(
-  a : Array[Double],
-  m : Int32,
-  k : Int32,
-  b : Array[Double],
-  k2 : Int32,
-  n : Int32,
-) -> Array[Double] {
-  if k != k2 || a.length() != m * k || b.length() != k * n {
-    abort("mat_mul_flat: shape mismatch")
-  }
-  Array::makei(m * n, fn(t) {
-    let i = t / n
-    let j = t % n
-    let mut s = 0.0
-    let mut p = 0
-    while p < k {
-      s = s + a[i * k + p] * b[p * n + j]
-      p = p + 1
-    }
-    s
-  })
-}
-
-///|
 /// 延遲保護迭代：y_0 = 0、y_{t+1} = a + b·y_t（回路含單位延遲）。
 pub fn guarded_iter(a : Double, b : Double, steps : Int32) -> Double {
   let mut y = 0.0

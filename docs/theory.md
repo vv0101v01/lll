@@ -631,7 +631,7 @@ T-zdd/T-cc/T-cg/T-enc/T-zc-6 → 139 條。
   k-means 首中心修零列 bug＋確定性 jitter 平手破除（無空叢集：min 1／med 4／max 449）。
 - **多詞上下文狀態**（`StateDyn`）：快層 leaky `x₁' = (ρI + γTᵀ)x₁ + (1−ρ)u`（ρ=0.1）、
   慢層 `x₂' = ρ₂x₂ + (1−ρ₂)x₁'`（ρ₂=0.02）、`y = d2s·x₁' + w₂ρ₂·x₂`（w₂=0.5）；
-  兩層以 `@ops.opsys_series` 串聯（2H=512 狀態），系統矩陣 A 以 `@sheaf.bsr_from_dense`
+  兩層以 `@ops.opensys_series` 串聯（2H=512 狀態），系統矩陣 A 以 `@sheaf.bsr_from_dense`
   （bs=8，198 塊）稀疏存儲，每步 `@sheaf.bsr_matvec`；串聯殘差 1.3e-15、`e_bsr` 殘差 8.9e-16。
   T 過渡核由訓練段 leaky 支撐累積（列歸一＋閾值 0.15）。
 - **投影頭**（`head_new2`）：截斷嶺迴歸（top-256 token 加權 Gram＋相對嶺 0.03）＋

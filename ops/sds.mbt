@@ -60,63 +60,17 @@ pub fn chapman_kolmogorov_residual(
 }
 
 ///|
-/// 列向量 × 核：π' = π·P（π 長 n）。
-pub fn dist_step(pi : Array[Double], p : @markov.Kernel) -> Array[Double] {
-  let n = p.rows
-  if pi.length() != n {
-    abort("dist_step: dim mismatch")
-  }
-  Array::makei(n, fn(j) {
-    let mut s = 0.0
-    for i in 0..<n {
-      s = s + pi[i] * @markov.at(p, i, j)
-    }
-    s
-  })
-}
-
-///|
-/// 迭代 k 步後之分佈。
-pub fn dist_iterate(
-  pi : Array[Double],
-  p : @markov.Kernel,
-  k : Int32,
-) -> Array[Double] {
-  let mut cur = Array::makei(pi.length(), fn(i) { pi[i] })
-  let mut t = 0
-  while t < k {
-    cur = dist_step(cur, p)
-    t = t + 1
-  }
-  cur
-}
-
-///|
-/// 兩分佈最大差。
-pub fn dist_max_diff(a : Array[Double], b : Array[Double]) -> Double {
-  if a.length() != b.length() {
-    return 1.0e300
-  }
-  let mut mx = 0.0
-  for i in 0..<a.length() {
-    let d = (a[i] - b[i]).abs()
-    if d > mx || d.is_nan() {
-      mx = d
-    }
-  }
-  mx
-}
-
-///|
 /// T5-sds-2(1) 不動邊緣殘差：‖π_k·P − π_k‖（收斂後 → 0）。
+/// 實作委託 @fep.stationary_residual（pushforward 形式）：先迭代 k 步，
+/// 再以列核表示 π_k——與 fep 同一數學，消除跨範疇重複。
 pub fn stationary_residual(
   pi0 : Array[Double],
   p : @markov.Kernel,
   k : Int32,
 ) -> Double {
   let pk = dist_iterate(pi0, p, k)
-  let nxt = dist_step(pk, p)
-  dist_max_diff(pk, nxt)
+  let pi = @markov.mk_kernel(1, pk.length(), fn(_i, j) { pk[j] })
+  @fep.stationary_residual(pi, p)
 }
 
 ///|

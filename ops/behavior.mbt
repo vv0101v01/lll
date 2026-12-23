@@ -96,7 +96,7 @@ pub fn behavior_identity_residual(
   n : Int32,
   inputs : Array[Array[Double]],
 ) -> Double {
-  let id = opsys_identity(n)
+  let id = opensys_identity(n)
   let out = behavior(id, [], inputs)
   let mut mx = 0.0
   for t in 0..<inputs.length() {
@@ -127,7 +127,7 @@ pub fn behavior_series_residual(
   for v in x2 {
     x0.push(v)
   }
-  let composed = behavior(opsys_series(s1, s2), x0, inputs)
+  let composed = behavior(opensys_series(s1, s2), x0, inputs)
   let staged = behavior_compose(s1, s2, x1, x2, inputs)
   stream_max_diff(composed, staged)
 }

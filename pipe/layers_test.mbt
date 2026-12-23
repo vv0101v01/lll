@@ -1,12 +1,12 @@
-// 堆疊（40 承重＋5 注意力＝45 層）的可執行契約：層數、分配、優先級分段、雙向接線、環流次序。
+// 堆疊（41 承重＋5 注意力＝46 層）的可執行契約：層數、分配、優先級分段、雙向接線、環流次序。
 
 ///|
-test "L1 層數：40 承重（9+7+8+9+7）＋ 5 注意力＝45" {
-  assert_eq(@pipe.layer_count(), 45)
+test "L1 層數：41 承重（9+7+8+9+8）＋ 5 注意力＝46" {
+  assert_eq(@pipe.layer_count(), 46)
   assert_eq(@pipe.attention_count(), 5)
   let c = @pipe.entries_per_category()
-  assert_eq(c, [9, 7, 8, 9, 7])
-  assert_eq(@pipe.stack_per_category(), [10, 9, 8, 10, 8])
+  assert_eq(c, [9, 7, 8, 9, 8])
+  assert_eq(@pipe.stack_per_category(), [10, 9, 8, 10, 9])
 }
 
 ///|
@@ -30,8 +30,8 @@ test "L3 雙向接線：每層 fwd／bwd 互逆，首尾只缺外部一端" {
   let t = @pipe.layer_table()
   assert_eq(t[0].bwd, 0)
   assert_eq(t[0].fwd, 2)
-  assert_eq(t[43].bwd, 43)
-  assert_eq(t[44].fwd, 0)
+  assert_eq(t[44].bwd, 44)
+  assert_eq(t[45].fwd, 0)
 }
 
 ///|
@@ -47,7 +47,7 @@ test "L5 層名無重複，且每層都有名稱" {
     assert_true(!seen.contains(l.entry), msg="重複層名 \{l.entry}")
     seen.push(l.entry)
   }
-  assert_eq(seen.length(), 45)
+  assert_eq(seen.length(), 46)
 }
 
 ///|

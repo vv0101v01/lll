@@ -1,4 +1,4 @@
-// 堆疊：40 承重層（規劃書 §2 承重欄逐項，9+7+8+9+7）＋ 5 注意力層（§4 五格）＝ 45 層。
+// 堆疊：41 承重層（規劃書 §2 承重欄逐項，9+7+8+9+8；範疇5 增 e_behav 行為複合）＋ 5 注意力層（§4 五格）＝ 46 層。
 // 次序依優先級 3＞1＞2＞4＞5 分段：每段內先列承重層，再列該段的注意力層。
 // 注意力層歸到其主範疇（格列首位）：格2→範疇1、格1／格5→範疇2、格4→範疇4、格3→範疇5。
 // 每層與上下相鄰層雙向接線：fwd＝向前（get／讀），bwd＝向後（put／寫回）。
@@ -61,6 +61,7 @@ fn load_bearing() -> Array[(Int32, String)] {
     (5, "e_colgen"),
     (5, "e_coarsen"),
     (5, "e_bisim"),
+    (5, "e_behav 行為複合"),
     (5, "SRAM/Tile/融合/PIM 底層引擎"),
   ]
 }
@@ -118,7 +119,7 @@ pub fn circulation_order() -> Array[Int32] {
 }
 
 ///|
-/// 建立 45 層表：依優先級段，段內承重層在前、注意力層在後，並寫入雙向鄰接。
+/// 建立 46 層表：依優先級段，段內承重層在前、注意力層在後，並寫入雙向鄰接。
 pub fn layer_table() -> Array[StackLayer] {
   let bearing = load_bearing()
   let attn = attention_cells()
@@ -161,13 +162,13 @@ pub fn layer_table() -> Array[StackLayer] {
 }
 
 ///|
-/// 層數（應為 45）。
+/// 層數（應為 46）。
 pub fn layer_count() -> Int32 {
   layer_table().length()
 }
 
 ///|
-/// 承重層各範疇計數（範疇 1–5；應為 9,7,8,9,7）。
+/// 承重層各範疇計數（範疇 1–5；應為 9,7,8,9,8）。
 pub fn entries_per_category() -> Array[Int32] {
   count_by_cat(load_bearing().map(fn(x) { x.0 }))
 }
@@ -179,7 +180,7 @@ pub fn attention_count() -> Int32 {
 }
 
 ///|
-/// 全部堆疊層各範疇計數（承重＋注意力；應為 10,9,8,10,8）。
+/// 全部堆疊層各範疇計數（承重＋注意力；應為 10,9,8,10,9）。
 pub fn stack_per_category() -> Array[Int32] {
   count_by_cat(layer_table().map(fn(l) { l.cat }))
 }

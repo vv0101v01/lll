@@ -7,7 +7,26 @@
 
 ## [Unreleased]
 
+### Changed
+
+- **範疇5 算法內部品質重構**（`ops/`，語意不變、全測試保持綠）：
+  - 共用計算原語集中：`mat_mul_flat`（原匿於 traced）、`dist_step/dist_iterate/
+    dist_max_diff`（原匿於 sds）移入新檔 `ops/prim.mbt`，供 behavior／dyncat／
+    tangent／sds 共用；跨檔隱藏 helper 之結構缺陷修正。
+  - `stationary_residual`（sds）改為**委託 `@fep.stationary_residual`**（pushforward
+    同式），消除與 `fep/ness` 的跨範疇重複數學。
+  - 命名統一：`opsys_*` → `opensys_*`（與 `OpenSys`／`mk_opensys` 一致；
+    含 `lm/state.mbt` 調用與 `docs/theory.md` 記述）。
+  - 清除範疇5 死碼 27 項（`ops/iface` 零引用封裝 23、`ll_rewrite`、`quad_sin`
+    及其唯一下游 `math_sin`），全倉 grep 親驗零引用。
+
 ### Added
+
+- **46 層堆疊架構（45→46）**：範疇5 新增承重層 `e_behav 行為複合`
+  （對應 behavior_compose／series 複合律能力）——承重 40→41（9+7+8+9+8）、
+  加注意力 5（歸屬 cat1×1、cat2×2、cat4×1、cat5×1）＝ **46 層**；
+  `pipe/layers.mbt` 與 `layers_test.mbt` 契約同步（layer_count／entries／
+  stack／尾層接線），架構說明見 `README.md`「46 層堆疊架構」段。
 
 - **docs/ 文檔架構**：新增 `docs/notation.md`（記號與容差約定）、
   `docs/catalog.md`（eDSL／檔案／定理／測試深度目錄）、`docs/theory.md`

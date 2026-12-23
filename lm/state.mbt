@@ -8,7 +8,7 @@
 ///      A₁ = ρ·I + γ·Tᵀ（T：訓練集狀態過渡核，行歸一＋閾值稀疏；γ = 過渡回饋）
 ///   s2（慢層，遺忘因子 ρ₂）：x₂' = ρ₂·x₂ + (1−ρ₂)·y₁，
 ///      y₂ = w₂·x₂' + (1−w₂)·y₁
-///   串聯 S = opsys_series(s1, s2)（介面 u → y₂，狀態空間 2H）；
+///   串聯 S = opensys_series(s1, s2)（介面 u → y₂，狀態空間 2H）；
 ///   μ_t = 歸一((1−mix)·u_t + mix·y₂_t)（計數/解碼用的狀態分佈）。
 /// 每步 = 一次 BSR 稀疏 matvec：x' = A·x + B·u（A 為 S 的 2H×2H 系統矩陣，
 /// 以 @sheaf.bsr_from_dense / bsr_matvec 存算；B 為兩段對角縮放，O(H)）。
@@ -32,7 +32,7 @@ pub(all) struct StateDyn {
   gamma : Double // 過渡回饋強度
   s1 : @ops.OpenSys // 快層：u → y₁
   s2 : @ops.OpenSys // 慢層：y₁ → y₂
-  series : @ops.OpenSys // opsys_series(s1, s2)（2H 狀態）
+  series : @ops.OpenSys // opensys_series(s1, s2)（2H 狀態）
   ab : @sheaf.Bsr // series.a 的 BSR（2H×2H）
   d2s : Double // (1−w₂) + w₂(1−ρ₂)
   tt : Array[Double] // Tᵀ（H×H；供重建/多層堆疊共用）
@@ -99,7 +99,7 @@ pub fn state_dyn_new(
   let d2 = scaled_eye(h, w_slow * cs + (1.0 - w_slow))
   let s2 = @ops.mk_opensys(h, h, h, a2, b2, c2, d2)
   // 串聯（2H 狀態）；系統矩陣 A 以 BSR 分塊稀疏存儲
-  let series = @ops.opsys_series(s1, s2)
+  let series = @ops.opensys_series(s1, s2)
   let bs = pick_bs(2 * h, bs_hint)
   let ab = @sheaf.bsr_from_dense(series.a, 2 * h, bs)
   let d2s = 1.0 - w_slow + w_slow * cs

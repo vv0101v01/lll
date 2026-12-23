@@ -42,7 +42,7 @@ pub fn mk_opensys(
 
 ///|
 /// 恆等介線（無狀態：y = u）。
-pub fn opsys_identity(n : Int32) -> OpenSys {
+pub fn opensys_identity(n : Int32) -> OpenSys {
   mk_opensys(
     0,
     n,
@@ -58,9 +58,9 @@ pub fn opsys_identity(n : Int32) -> OpenSys {
 /// 串聯 s₁ : u→y、s₂ : y→z（s₂.ni = s₁.no）：
 ///   合狀態 (x₁, x₂)：
 ///   A = [A₁ 0; B₂C₁ A₂]、B = [B₁; B₂D₁]、C = [D₂C₁ C₂]、D = D₂D₁。
-pub fn opsys_series(s1 : OpenSys, s2 : OpenSys) -> OpenSys {
+pub fn opensys_series(s1 : OpenSys, s2 : OpenSys) -> OpenSys {
   if s1.no != s2.ni {
-    abort("opsys_series: interface mismatch")
+    abort("opensys_series: interface mismatch")
   }
   let n1 = s1.ns
   let n2 = s2.ns
@@ -130,7 +130,7 @@ pub fn opsys_series(s1 : OpenSys, s2 : OpenSys) -> OpenSys {
 
 ///|
 /// 系統參數最大差（同形）。
-pub fn opsys_max_diff(x : OpenSys, y : OpenSys) -> Double {
+pub fn opensys_max_diff(x : OpenSys, y : OpenSys) -> Double {
   if x.ns != y.ns || x.ni != y.ni || x.no != y.no {
     return 1.0e300
   }
@@ -169,18 +169,18 @@ pub fn series_associative_residual(
   s2 : OpenSys,
   s3 : OpenSys,
 ) -> Double {
-  let left = opsys_series(opsys_series(s1, s2), s3)
-  let right = opsys_series(s1, opsys_series(s2, s3))
-  opsys_max_diff(left, right)
+  let left = opensys_series(opensys_series(s1, s2), s3)
+  let right = opensys_series(s1, opensys_series(s2, s3))
+  opensys_max_diff(left, right)
 }
 
 ///|
 /// T5-odsys-2 單位律殘差：series(I, s) = s = series(s, I)。
 pub fn series_unital_residual(s : OpenSys) -> Double {
-  let li = opsys_series(opsys_identity(s.ni), s)
-  let ri = opsys_series(s, opsys_identity(s.no))
-  let d1 = opsys_max_diff(li, s)
-  let d2 = opsys_max_diff(ri, s)
+  let li = opensys_series(opensys_identity(s.ni), s)
+  let ri = opensys_series(s, opensys_identity(s.no))
+  let d1 = opensys_max_diff(li, s)
+  let d2 = opensys_max_diff(ri, s)
   if d1 > d2 {
     d1
   } else {
