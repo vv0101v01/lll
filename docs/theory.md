@@ -30,9 +30,9 @@
 
 | 條目 | 公理 | 殘差斷言 |
 |------|------|----------|
-| A1 | 對稱單oidal：單位、結合 | `law_id_left/right`、`law_assoc` ≤ 1e-9 |
+| A1 | 對稱么半：單位、結合 | `law_id_left/right`、`law_assoc` ≤ 1e-9 |
 | A2 | 交換、重括號、張量函子性、張量單位 | `law_swap_involute`、`law_reassoc`、`law_tensor_functorial`、`law_tensor_unit` |
-| A3 | 交換餘單oid：Δ 結合、餘交換、餘單位 | `law_copy_coassoc/counit/swap` |
+| A3 | 交換餘么半群：Δ 結合、餘交換、餘單位 | `law_copy_coassoc/counit/swap` |
 | A4 | 單位終結：X→1 態射唯一（皆 = !_X） | `law_discard_unique` |
 | A5 | copy 自然性：隨機態射【必不成立】、確定態射成立 | `law_copy_naturality(f) > 1e-9` ∧ `…(det) ≈ 0` |
 
@@ -180,7 +180,7 @@ R4 `Δ;(f⊗g) → ⟨f,g⟩`、R5 `(!⊗!)∘Δ → !`、R6 原子折疊；R3�
   `zslide`（子視圖窗口）與 `zwire`（out 緩衝上就地接線，回傳共享視圖，≡ compose）；
 - **T-zc-5**：接口全線零拷貝：五範疇 `iface_release`↔`iface_glue` 以共享緩衝交換載荷，
   `Envelope` 攜 `off` 與 `Layout`；`zshare_witness` 以 `physical_equal` 見證 release→glue
-  全程同一 Array；`@pipe.Route` 逐站重鑄也不複製。
+  全程同一 Array。
   （僅限緊湊載荷：切片／轉置等步長視圖在 cat1 往返以 `Layout::Stepped` 保持零拷貝，
   跨範疇時由 `Envelope::of_kernel`／`Envelope::dense` 複製壓緊。）
 
@@ -486,8 +486,8 @@ e = V⁻¹[:, :r]、m = R[:r, :] 皆零複製子核切片）。
 
 ### 30b.5 有界損失商圖壓縮（`ops/coarsen.mbt`）
 
-- **商算子代數**：`partition_proj`（P : n×k）、`partition_lift`（U : k×n，`U·P = I_k`）、
-  `partition_projector`（Π = P·U，對任意等長／不等長分割恆滿足 `Π² = Π, Πᵀ = Π`）、
+- **商算子代數**：P : n×k（推前）、U : k×n（類均勻抬升，`U·P = I_k`）、
+  Π = P·U 對任意等長／不等長分割恆滿足 `Π² = Π, Πᵀ = Π`、
   商核 `Ḡ = U·K·P`。
 - **T5-qc-1/2（修正為緊確列 L¹ 缺陷）**：
   `r₁(K, π) = ‖K·P − P·Ḡ‖_{∞→1} = max_x Σ_{c'} |m(x, c') − Ḡ(π(x), c')| = sup_μ ‖π_*(Kμ) − Ḡπ_*μ‖₁`
@@ -976,20 +976,6 @@ flowchart LR
     end
     CH ===|"單元素層：L_i ≅ 鏊段"| LY
 ```
-
-### 雙向管線環流（pipe）：`Route` 逐站重鑄
-
-```mermaid
-flowchart LR
-    X0["Envelope@源"] -->|"glue ↔ release"| X1["@markov"]
-    X1 --> X2["@optics"]
-    X2 --> X3["@fep"]
-    X3 --> X4["@sheaf"]
-    X4 --> X5["@ops"]
-    X5 -.->|"載荷同一緩衝"| X0
-```
-
-`Route::full()` 是上圖的一週；`Route([Ops]) + Route([Markov])` 是一去一回。
 
 ---
 

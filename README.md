@@ -8,8 +8,8 @@
 測試與定理報告支撐。
 
 **現況（2026-12-23）**：
-`moon check --deny-warn` 0 警告 · `moon test --target all` 四後端各 **439** 項全過
-（debug + release）· `moon run cmd/main` **235/235** 全綠。
+`moon check --deny-warn` 0 警告 · `moon test --target all` 四後端各 **400** 項全過
+（debug + release）· `moon run cmd/main` **191/191** 全綠。
 
 ## eDSL 一分鐘
 
@@ -25,30 +25,12 @@ let post = f |> @markov.Dagger(prior=mu) |> @markov.Dagger::run
 
 // 運算子只組出描述，不觸發計算
 let net = @markov.Vars([0, 1]) | @markov.Vars([3])
-let trip = @pipe.Route([Ops]) + @pipe.Route([Markov])
 ```
 
 同一個值還能印出數學記號、裁決自己的主張（`Syntax::judge`），
 並放進 `Array[&Syntax]` 一起稽核（`@markov.audit(@optics.gallery())`）。
 設計規則與 103 種語法的決策表見 [docs/edsl.md](docs/edsl.md)。
 
-### 46 層堆疊架構
-
-| 項 | cat1 | cat2 | cat3 | cat4 | cat5 | 合計 |
-|---|---|---|---|---|---|---|
-| 承重層 | 9 | 7 | 8 | 9 | 8 | **41** |
-| 注意力層（`attn/`） | 1 | 2 | 0 | 1 | 1 | **5** |
-| 各範疇堆疊 | 10 | 9 | 8 | 10 | 9 | **46** |
-
-結構規則（`pipe/layers.mbt` 可執行契約）：
-- **次序**：依優先級 3＞1＞2＞4＞5 分段；段內先承重、後注意力；注意力層歸主範疇
-  （格2→cat1、格1/格5→cat2、格4→cat4、格3→cat5），parts 複製自構成承重項。
-- **接線**：每層 `fwd`／`bwd` 與相鄰層互逆（1-based 索引）；首層 `bwd=0`（外部入港）、
-  末層 `fwd=0`（外部出港）；`wiring_ok()` 逐層驗證。
-- **環流**：單步迴路按 5＞4＞2＞1＞3（`circulation_order()`）；`priority_blocks_ok()`
-  驗證範疇分段連續。
-- **驗證**：`pipe/layers_test.mbt` L1–L6（層數／分配／接線／環流／層名唯一／
-  注意力歸屬）。
 > 歷史版本之完整敘述見 [`docs/archive/README.mbt.md`](docs/archive/README.mbt.md)。
 
 ## 歷程（摘要）
@@ -59,13 +41,13 @@ let trip = @pipe.Route([Ops]) + @pipe.Route([Markov])
 | 時期 | 里程碑 |
 |---|---|
 | 2026-12-12 | 初版：公理基底＋14 eDSL＋可執行定理體系；範疇2/3/4 陸續落地 |
-| 2026-12-13~14 | 範疇5、五範疇接口與雙向管線、Mermaid 架構圖解 |
+| 2026-12-13~14 | 範疇5、五範疇接口、Mermaid 架構圖解 |
 | 2026-12-15~16 | 第三輪 ZDD/c-component/列生成＋編碼重構 |
 | 2026-12-17~21 | 第六/七輪 NTF＋幾何尾巴/tcore/奴役（eDSL→103） |
-| 2026-12-22 | 三空間特化：14 族 ×3 |
 | 2026-12-23 | **範疇5 結構重構、除錯、去重與跨範疇橋接**（消除孤島、衍生演算法、MoonBit 1.0-rc3 現代語法） |
 | 2026-12-23 | **eDSL v2**：103 種語法改為描述值＋執行分離、不變量進型別、五範疇名錄可稽核；修 Čech 執行層 |
 | 2026-12-23 | **殘差與報告可信度**：NaN 不再被取大與門檻判定吞掉；定理報告、語法目錄有失敗即非零退出並納入 CI |
+| 2026-12-23 | **收斂為五範疇核心**：移除五個周邊套件與 14 族 ×3 的三空間特化；CI 改用 Linux（x64、arm64）與 Windows |
 
 ## 五範疇總覽
 
@@ -75,23 +57,20 @@ let trip = @pipe.Route([Ops]) + @pipe.Route([Markov])
 | 2 作用範疇 | `optics/` | 雙向光學、貝氏透鏡、NTF、散度反饋 | `T2-*`、`T-ntf-*` |
 | 3 自由能 | `fep/` | FEP、主動推論、Bethe、固定點、費雪 | `T3-*` |
 | 4 層論 | `sheaf/` | 胞腔層、團樹、超圖、拉普拉斯 | `T4-*` |
-| 5 操作元 | `ops/` | 粗粒化、列生成、商圖壓縮、管線 | `T5-*` |
+| 5 操作元 | `ops/` | 線路圖、粗粒化、列生成、商圖壓縮 | `T5-*` |
 
-輔助套件：`pipe/`（46 層堆疊）、`attn/`（注意力五格）、`cmd/main`（定理報告）、
-`cmd/catalog`（語法目錄產生器）。
+可執行套件：`cmd/main`（定理報告）、`cmd/catalog`（語法目錄產生器）。
 深度查表（eDSL 目錄、檔案地圖、定理/測試清單）見 **[docs/catalog.md](docs/catalog.md)**。
 
 ## 定理體系
 
-- **id 命名**：`T-<域>-<序號>`（如 `T-kp-6`）。定理測試的標題以定理 id 開頭；
+- **id 命名**：`T-<域>-<序號>`（如 `T-kp-5`）。定理測試的標題以定理 id 開頭；
   `cmd/main` 以 `Thm::{ id, name, ok }` 逐條執行獨立實例，部分 id 是族名（如 `T3-ness`）。
   分隔節 `id: "——"` 只作分區標題，不計入定理數；有任何一條不成立，程式以非零狀態結束。
-- **定理 → 三空間 → 三演算法**（沿 `linalg.mbt` 第一同構定理之三特化模板）：
-  每條定理投映到**正交空間**（投影／極小）、**對偶空間**（配對／反序）、
-  **商空間**（商映射／纖維分離），各得一條可執行殘差。
-  - 代表：`ntf.mbt` A1 正交投影儲存／A2 對偶最優步長／A3 商映射譜截斷（T-ntf-3/6/7/8）；
-  - 14 族 ×3 共 42 條，另有範疇5 的 `TypedOp`/`Traced`/`OpenSys` 三空間、衍生演算法與
-    Cat 1–4 橋接 14 條；id 對照與模組落點見 [docs/catalog.md](docs/catalog.md) §3.2、§3.3。
+- **三空間特化**（沿 `linalg.mbt` 第一同構定理）：把定理投映到**正交空間**（投影／極小）、
+  **對偶空間**（配對／反序）、**商空間**（商映射／纖維分離），各得一條可執行殘差。
+  現有落點：`linalg.mbt`、`zdd.mbt`、`ccfactor.mbt`、`ops/colgen.mbt`、`optics/ntf.mbt`，
+  以及範疇5 的 `TypedOp`／`Traced`／`OpenSys`（見 [docs/catalog.md](docs/catalog.md) §3.2）。
 
 ## 快速開始
 
@@ -125,8 +104,8 @@ moon fmt      # 格式化（統一 moonfmt 排版）
 
 馬可夫範疇作為**局部可執行公理套件**宣告（非假設為全域）：
 
-- (A1) 對稱單oidal：單位與結合、交換、重括號、張量函子性與單位；
-- (A2) 每物件交換餘單oid：Δ 結合/餘交換/餘單位；
+- (A1) 對稱么半：單位與結合、交換、重括號、張量函子性與單位；
+- (A2) 每物件交換餘么半群：Δ 結合/餘交換/餘單位；
 - (A3) ⊗ 相容（自然性）；
 - (A4) 單位為終對象：X→1 態射唯一（皆 = `!`）；
 - (A5) **不公設 copy 自然性**：FinStoch 中 f 保持 Δ ⇔ f 確定；
@@ -141,7 +120,7 @@ moon fmt      # 格式化（統一 moonfmt 排版）
   `check_close2`/`check_kernel2`（範疇2）、`close3`（範疇3）
   與 `close4`（範疇4）、`close5`（範疇5）輔助；
 - **白盒** `markov_wbtest.mbt`：內部不變量（緊密 rank 打包工具、normalize、重寫輔助）；
-- **定理報告** `cmd/main`：同一定理的獨立實例，逐條可執行 Bool；CI 三平台都執行；
+- **定理報告** `cmd/main`：同一定理的獨立實例，逐條可執行 Bool；CI 各平台都執行；
 - **恆真永綠審查**：斷言須由獨立路徑計算且可證偽（實測量測如
   `fuse_write_traffic`、負見證如非單射/破壞邊證偽），禁止恆等函式
   與由構造永真的比較式；
@@ -177,7 +156,7 @@ moon fmt      # 格式化（統一 moonfmt 排版）
 
 > 以下圖以 Mermaid 語法繪製（流程圖/ER 由 GitHub 原生渲染；C4 若渲染器未內建外掛，
 > 可整段貼入 mermaid.live 或 VS Code Mermaid 外掛查看）。
-> **本體邊界**：架構圖只畫系統本體（公理、五範疇結構、eDSL、接口、底層引擎、雙向管線）；
+> **本體邊界**：架構圖只畫系統本體（公理、五範疇結構、eDSL、接口、底層引擎）；
 > 測試庫、定理報告、文書、CI 是驗證佐證——備妥即可，位於本體之外，不入架構圖。
 
 ### C4 上下文圖（Level 1）
@@ -186,8 +165,8 @@ moon fmt      # 格式化（統一 moonfmt 排版）
 C4Context
     title 馬可夫範疇專案 — 系統上下文
     Person(dev, "開發者", "以 MoonBit 撰寫 eDSL、結構與定理")
-    Person(math, "使用者", "呼叫結構 API、經 pipe 雙向管線收發 Envelope")
-    System(markov, "markov 專案", "公理基底 + 五範疇結構 + 103 eDSL + 底層引擎 / 雙向管線（系統本體）")
+    Person(math, "使用者", "呼叫結構 API、以 Envelope 收發載荷")
+    System(markov, "markov 專案", "公理基底 + 五範疇結構 + 103 eDSL + 底層引擎（系統本體）")
     System_Ext(gh, "GitHub Actions", "stable_check.yml：deny-warn / fmt / 4 target × debug+release / 定理報告 / 目錄比對")
     System_Ext(mbt, "MoonBit 工具鏈", "moon check / test / fmt / run")
     Rel(dev, markov, "開發與審查")
@@ -224,16 +203,14 @@ C4Container
         Container(opc, "操作元與動力系統", "typed / circuit / traced / bisim / sds", "TypedOp、OpenSys、Poly")
         Container(edsl5, "eDSL edsl.mbt", "19 種語法", "描述值 + gallery()")
     }
-    Container(pipe, "markov/pipe", "雙向管線 pipeline.mbt", "Route：+ 串接、run 執行")
     Rel(edsl2, base1, "實作 Syntax")
     Rel(edsl3, base1, "實作 Syntax")
     Rel(edsl4, base1, "實作 Syntax")
     Rel(edsl5, base1, "實作 Syntax")
-    Rel(pipe, env1, "Envelope", "逐站重鑄")
-    Rel(pipe, opt, "Envelope", "逐站重鑄")
-    Rel(pipe, fepc, "Envelope", "逐站重鑄")
-    Rel(pipe, shc, "Envelope", "逐站重鑄")
-    Rel(pipe, opc, "Envelope", "逐站重鑄")
+    Rel(opt, env1, "Envelope", "glue ↔ release")
+    Rel(fepc, env1, "Envelope", "glue ↔ release")
+    Rel(shc, env1, "Envelope", "glue ↔ release")
+    Rel(opc, env1, "Envelope", "glue ↔ release")
 ```
 
 ### 實體關聯圖（ER）
@@ -347,7 +324,7 @@ erDiagram
 ```mermaid
 flowchart TB
     U["外部使用者 / 外部數據"] -->|"描述值 T(...)"| ED[("eDSL 描述值<br/>五個 edsl.mbt（103 種）")]
-    U -->|"Envelope(values, layout, port)"| P(("pipe 雙向管線<br/>Route.run"))
+    U -->|"values, layout, port"| P[/"Envelope<br/>共享緩衝載荷"/]
     ED -->|"run / judge"| C1
     ED -->|"run / judge"| C2
     ED -->|"run / judge"| C3

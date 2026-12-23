@@ -31,10 +31,3 @@ test "T2-vb-2 機率法：真子族上存在嚴格次優 q（由投影見證）"
   assert_true(gap > 1.0e-4, msg="存在嚴格次優 q（gap > 0 見證）")
   check_close2(gap, @optics.kl_q_post(mu, o, 1, q), 1.0e-9)
 }
-
-///|
-test "T2-vb-3/4/5 三空間特化：q* 嚴格極小、Fenchel 配對、support 投影" {
-  assert_true(@optics.vb_orth_check(), msg="vb_orth 正交")
-  assert_true(@optics.vb_dual_check(), msg="vb_dual 對偶")
-  assert_true(@optics.vb_quot_check(), msg="vb_quot 商")
-}

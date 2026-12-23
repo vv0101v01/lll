@@ -2,7 +2,7 @@
 
 > 本檔是**深度目錄**：給需要查表的讀者。入門從 [README.md](../README.md) 開始；
 > 數學正文見 [theory.md](theory.md)；記號約定見 [notation.md](notation.md)。
-> 計數基準（2026-12-23）：eDSL **103** 種、cmd 定理 **235** 項、測試 **439** 條
+> 計數基準（2026-12-23）：eDSL **103** 種、cmd 定理 **191** 項、測試 **400** 條
 > （四後端相同）。
 
 ## 一、eDSL 語法目錄（103 種）
@@ -150,16 +150,16 @@
 | `markov.mbt` | 公理層：Kernel/Dist、張量/交換/重括號、copy/discard、全套 `law_*`、`preserves_copy` |
 | `det.mbt` | 確定性態射：封閉性、特徵定理（保 copy ⟺ 確定） |
 | `conditional.mbt` / `bayes.mbt` / `ae.mbt` | 解體重建與後驗、貝氏恆等式與匕首、a.e. 相等 |
-| `kproduct.mbt` | 乘積/邊緣/KL/互信息/條件互信息（緊密 rank 打包）＋三空間特化 |
+| `kproduct.mbt` | 乘積/邊緣/KL/互信息/條件互信息（緊密 rank 打包） |
 | `encoding.mbt` | 編碼系統：編碼標籤、多維步長 Strided、CSR 競技場 Arena、雙生序列節點序 TwinSeq、零拷貝編碼重讀 |
 | `zdd.mbt` | 零抑制二元決策圖：正準形式、計數/加權計數、union/inter/diff、正交/對偶/商三空間特化 |
 | `ccfactor.mbt` | c-component 分解：Tian–Pearl c-factorization、分量分割、三空間特化 |
 | `ops/colgen.mbt` | 列生成：revised simplex + 定價 + 對偶憑證 + 正交/對偶/商特化 + 機率極射線 |
-| `blackwell.mbt` | 布萊克威爾序：garbling 搜尋（push/const/det）+ 證偽證書（R-pin/R-rows）＋三空間特化 |
+| `blackwell.mbt` | 布萊克威爾序：garbling 搜尋（push/const/det）+ 證偽證書（R-pin/R-rows） |
 | `param.mbt` | 參數族 Family、Kleisli 單位律、強制子、共享參數定理 |
 | `indexed.mbt` | 狀態索引範疇（FiberMap 函子性）與貝氏透鏡三律 |
 | `coalgebra.mbt` | 隨機餘代數：行為=路徑和、冪迭代平穩、多項式動力系統與熵率 |
-| `presheaf.mbt` | 邊緣預層：限制、CI 點黏合、不相容證書＋三空間特化 |
+| `presheaf.mbt` | 邊緣預層：限制、CI 點黏合、不相容證書 |
 | `blanket.mbt` | 因果馬可夫毯、d-分離（Bayes-ball）、BN 聯合 |
 | `standard.mbt` | FinStoch 公理總檢、線路圖求值（確定封閉） |
 | `notation.mbt` / `refined.mbt` / `edsl.mbt` | eDSL 底座（`Notation`、`Syntax`、`Sign`、`Verdict`、`Sheet`）；精化型別（`Stoch`、`Law`、`Vars`）；範疇1 的 21 種語法 |
@@ -195,21 +195,19 @@
 | `ops/poly.mbt` / `dynorg.mbt` / `odsys.mbt` | 多項式函子、動態組織、開放動力系統（介面餘代數） |
 | `ops/tangent.mbt` / `dyncat.mbt` / `bisim.mbt` | 切叢與廣義座標流、動力系統雙範疇、互模擬與半共軛 |
 | `ops/sds.mbt` / `behavior.mbt` | 隨機動力系統（CK/遍歷）、行為函子 |
-| `ops/coarsen.mbt` | 有界損失商圖壓縮（粗粒化缺陷、同態精確、函子性界）＋三空間特化 |
+| `ops/coarsen.mbt` | 有界損失商圖壓縮（粗粒化缺陷、同態精確、函子性界） |
 | `ops/prim.mbt` / `perf5.mbt` / `edsl.mbt` | 共用原語；SRAM/融合/Tile/PIM 四底層；範疇5 的 19 種語法 |
 | `cmd/main/main.mbt` | **定理報告**：每條是與測試不同的獨立實例；有失敗即非零退出 |
 | `cmd/catalog/main.mbt` | 本檔 §1 的產生器：走訪五個 `gallery()`，逐一裁決後印成 Markdown；有主張不成立即非零退出 |
 | `optics/iface.mbt` 等四檔 | 各範疇原生型別與 `Envelope` 的互轉（`iface_glue`↔`iface_release`；根套件的在 `envelope.mbt`） |
-| `pipe/pipeline.mbt` / `layers.mbt` | 雙向管線 `Route`（路徑描述值，`+` 串接、`run` 執行）；46 層表與結構契約 |
-| `attn/attn.mbt` | 注意力五格 |
 | `optics/hctx.mbt` / `fep/hctx.mbt` / `sheaf/hctx.mbt` | 層級上下文定理 T-hctx-2..10 的檢查函式 |
 | `docs/theory.md` / `docs/edsl.md` | 數學結構、定理清單與編碼約定；eDSL 設計規格 |
 
 
-## 三、定理目錄（`cmd/main` 235 項）
+## 三、定理目錄（`cmd/main` 191 項）
 
 以 `moon run cmd/main` 執行，逐條印 ✓／✗，末行為合計；有任何一條不成立即以非零狀態結束。
-內容分 **15 個分區**（`id: "——"` 的標題列，不計入定理數）。報告的 id 是定理編號或族名
+內容分 **14 個分區**（`id: "——"` 的標題列，不計入定理數）。報告的 id 是定理編號或族名
 （如 `T-kp-1`、`T3-ness`），與測試是同一族定理的獨立實例，不保證逐一同名。
 
 ### 3.1 分區與 id 域
@@ -228,34 +226,10 @@
 | 線性特化、因果、動態毯、弦／樹／超圖、商壓縮 | 15 | T-lin、T-cf、T-ca、T4-ch、T4-jt、T4-hg、T4-coh、T5-qc、T-zc |
 | ZDD、c-component、列生成、編碼系統 | 5 | T-zdd、T-cc、T-cg、T-enc、T-zc |
 | 神經張量融合層 | 16 | T-ntf、T-dsl |
-| 幾何尾巴、tcore、快慢奴役、46 層堆疊、注意力、層級上下文 | 24 | T-ntf-tail、T-ntf-tcore、T-ntf-2ts、T-layer、T-att、T-hctx |
-| 三空間特化（見 3.2） | 42 | 各族接續編號 |
-| 範疇5 三空間、衍生演算法與橋接（見 3.3） | 14 | T5-typed、T5-trace、T5-odsys、T5-circuit、T5-br |
+| 幾何尾巴、tcore、快慢奴役、層級上下文 | 22 | T-ntf-tail、T-ntf-tcore、T-ntf-2ts、T-hctx |
+| 範疇5 三空間、衍生演算法與橋接（見 3.2） | 14 | T5-typed、T5-trace、T5-odsys、T5-circuit、T5-br |
 
-### 3.2 三空間特化（42 條）
-
-每族三條：`[正交]` 投影/極小、`[對偶]` 配對/反序、`[商]` 商映射/纖維；
-實作為模組內 `pub fn *_orth/dual/quot_check`，族測試命名
-`T-x-y/z/w 三空間特化：…`。
-
-| 族 | 模組 | 新 id | 族測試落點 |
-|---|---|---|---|
-| T4-jt | `sheaf/junction.mbt` | 5/6/7 | `sheaf/graph_test.mbt` |
-| T4-hg | `sheaf/hypergraph.mbt` | 5/6/7 | `sheaf/graph_test.mbt` |
-| T3-bf | `fep/bethe.mbt` | 3/4/5 | `fep/sync_test.mbt` |
-| T3-fp | `fep/fp.mbt` | 3/4/5 | `fep/ness_test.mbt` |
-| T3-fig | `fep/fisher.mbt` | 2/3/4 | `fep/policy_test.mbt` |
-| T2-fb | `optics/fb.mbt` | 4/5/6 | `optics/fb_test.mbt` |
-| T2-vb | `optics/bvar.mbt` | 3/4/5 | `optics/bvar_test.mbt` |
-| T2-co | `optics/coend.mbt` | 3/4/5 | `optics/coend_test.mbt` |
-| T-pf | `presheaf.mbt` | 6/7/8 | `presheaf_test.mbt` |
-| T-bl | `blackwell.mbt` | 5/6/7 | `blackwell_test.mbt` |
-| T-kp | `kproduct.mbt` | 6/7/8 | `kproduct_test.mbt` |
-| T-bayes | `bayes.mbt` | 5/6/7 | `bayes_test.mbt` |
-| T5-qc | `ops/coarsen.mbt` | 5/6/7 | `ops/coarsen_test.mbt` |
-| T4-lap | `sheaf/laplacian.mbt` | 2/3/4 | `sheaf/cell_test.mbt` |
-
-### 3.3 範疇5：三空間、衍生演算法與跨範疇橋接（14 條）
+### 3.2 範疇5：三空間、衍生演算法與跨範疇橋接（14 條）
 
 | 族／橋接 | 模組 | 新 id | 測試落點 |
 |---|---|---|---|
@@ -266,21 +240,19 @@
 | Cat 1–4 ↔ Cat 5 橋接 | `ops/{typed,circuit,poly,dyncat,bisim,tangent,sds,behavior}.mbt` | `T5-br-1/2/3/4` | `ops/bridge_and_algo_test.mbt` |
 | 範疇5 永久回歸測試 | `ops/{coarsen,dyncat,perf5,traced,colgen,odsys,circuit}.mbt` | `REG-1`..`REG-9` | `ops/regression_test.mbt` |
 
-## 四、測試目錄（439 條）
+## 四、測試目錄（400 條）
 
 四後端（wasm／wasm-gc／js／native）數目相同，debug 與 release 皆全過。
 
 | 套件 | 條數 |
 |---|---|
-| 根（範疇1） | 144 |
-| `optics/` | 80 |
-| `fep/` | 46 |
-| `sheaf/` | 55 |
-| `ops/` | 89 |
-| `pipe/` | 13 |
-| `attn/` | 12 |
+| 根（範疇1） | 140 |
+| `optics/` | 77 |
+| `fep/` | 43 |
+| `sheaf/` | 52 |
+| `ops/` | 88 |
 
-- 命名：定理測試的標題以定理 id 開頭（`T-kp-6 …`）；回歸測試用 `REG-n` 或「回歸：…」；
+- 命名：定理測試的標題以定理 id 開頭（`T-kp-5 …`）；回歸測試用 `REG-n` 或「回歸：…」；
   語法、接口與輔助函式的測試用描述式標題。
 - 分層：黑盒 `*_test.mbt`（走公開 API、共享 `close*` 輔助）、白盒 `*_wbtest.mbt`
   （內部不變量）、定理報告 `cmd/main`（獨立實例）。

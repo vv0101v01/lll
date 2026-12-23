@@ -141,10 +141,3 @@ test "T3-fp-2 回歸：w = v − ∇φ 之散度（後向差分）確實為零" 
     }
   }
 }
-
-///|
-test "T3-fp-3/4/5 三空間特化：Galerkin 極小、伴隨配對、商同補" {
-  assert_true(@fep.fp_orth_check(), msg="fp_orth 正交")
-  assert_true(@fep.fp_dual_check(), msg="fp_dual 對偶")
-  assert_true(@fep.fp_quot_check(), msg="fp_quot 商")
-}

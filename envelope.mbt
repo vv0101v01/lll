@@ -18,7 +18,7 @@ pub(all) enum Cat {
 }
 
 ///|
-/// 端口：五範疇之一，或管線外部。
+/// 端口：五範疇之一，或外部。
 #derive(Eq, Debug)
 pub(all) enum Port {
   In(Cat)
@@ -57,7 +57,7 @@ pub fn Port::name(self : Port) -> String {
 }
 
 ///|
-/// 外部字串進入管線的唯一入口；未知名稱回傳 `None`。
+/// 外部字串轉成端口的唯一入口；未知名稱回傳 `None`。
 pub fn Port::parse(name : String) -> Port? {
   for c in Cat::all() {
     if In(c).name() == name {

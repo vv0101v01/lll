@@ -7,9 +7,26 @@
 
 ## [Unreleased]
 
-### 殘差與報告可信度、去重（2026-12-23）
+### 收斂為五範疇核心（2026-12-23）
 
-現行計數（五範疇、`pipe`、`attn`，不含 `lm/`）：測試四後端各 439、cmd 235。
+現行計數：測試四後端各 400、cmd 191（14 分區）、eDSL 103（不變）。
+
+#### Removed
+
+- 套件 `lm/`、`world/`、`probe/`、`attn/`、`pipe/`，以及只服務 `lm/` 的 `ram_ledgers.py`；
+  `cmd/main` 隨之移除 `T-layer-1`、`T-att-1`。
+- **三空間特化 14 族 ×3，共 42 條**，連同各自的輔助函式、測試與定理報告條目：
+  `T-bayes-5/6/7`、`T-bl-5/6/7`、`T-kp-6/7/8`、`T-pf-6/7/8`、`T2-co-3/4/5`、`T2-vb-3/4/5`、
+  `T2-fb-4/5/6`、`T3-bf-3/4/5`、`T3-fp-3/4/5`、`T3-fig-2/3/4`、`T4-jt-5/6/7`、`T4-hg-5/6/7`、
+  `T4-lap-2/3/4`、`T5-qc-5/6/7`。
+- 因此不再有人使用的 `@markov.marg_project`、`@ops.partition_proj`、`partition_lift`、`partition_projector`。
+
+#### Changed
+
+- CI 矩陣以 Linux arm64（`ubuntu-24.04-arm`）取代 `macos-latest`：後者長時間排不到執行機。
+  現為 Linux x64、Linux arm64、Windows。
+
+### 殘差與報告可信度、去重（2026-12-23）
 
 #### Added
 
@@ -21,7 +38,7 @@
 #### Changed
 
 - `cmd/main`、`cmd/catalog`：有任何定理或主張不成立時以非零狀態結束（原本只印 ✗ 仍回傳 0）。
-- T-hctx-8 的檢查函式改由 `@fep` 提供；`cmd/main` 只依賴五範疇、`pipe` 與 `attn`。
+- T-hctx-8 的檢查函式改由 `@fep` 提供。
 
 #### Fixed
 
@@ -29,7 +46,7 @@
   （如 `dual_chain_residual` 對含 NaN 的核回報 0）；`誤差 > eps` 的判定對 NaN 為假，同樣放行。
   取大一律改用 `max_err`，判定一律改成 `!(誤差 <= eps)`。
 - `fiber_class` 等列比對：含 NaN 的列不再與任何列視為同一纖維。
-- 測試不再以 `Double ==` 斷言。
+- 測試不再以 `Double ==` 比較計算結果（只有「下溢須沖成恰為 0」的兩處檢查保留）。
 
 #### Removed
 
@@ -39,7 +56,7 @@
 
 #### Docs
 
-- 活文件移除 `lm/`、`world/`、`probe/` 的說明、指令、計數與守則；`docs/theory.md` 刪去 §30d、§30e.8；
+- 活文件移除上述套件的說明、指令、計數與守則；`docs/theory.md` 刪去 §30d、§30e.8；
   根目錄的上下文機制提案改為不依賴這些套件的寫法。`docs/archive/` 與已發布版本段屬歷史，不改。
 - 計數只留在 `README.md`「現況」與 `docs/catalog.md`；其他地方改為連結。
 - 更正：定理報告與測試的 id 並非一一對應；容差是分級制而非單一 eps；
@@ -55,7 +72,7 @@
 - 底座：`Notation`、`Syntax`（`sign`／`judge`）、`Verdict`、`Sheet` 模板、`audit`；
   精化型別 `Stoch`、`Law`、`Vars`、`FreeEnergy`；各範疇 `gallery()`。
 - `cmd/catalog`：走訪五個 `gallery()`，逐一裁決並印成 `docs/catalog.md` §1。
-- `Circuit` 運算子 `*`（合成）與 `&`（張量）；`circuit_infer`；`@pipe.Route`；
+- `Circuit` 運算子 `*`（合成）與 `&`（張量）；`circuit_infer`；
   `Partition::of_labels`；`equiv_classes`、`class_count`；`cg_certificate_gap`。
 
 #### Changed（不相容）
@@ -64,12 +81,9 @@
   例：`dagger(f, mu)` → `Dagger(Stoch(f), prior=Law(mu)).run()`。
 - `mk_*` 建構函式改為同名建構子，例：`mk_flat` → `Kernel::flat`、`mk_op` → `TypedOp(...)`。
 - 多數 `pub(all) struct` 收成 `pub struct`：套件外可讀、不可偽造。
-- 接口：`Envelope` 的 `tag`／`marks` 改為 `Port`／`Layout`；`push`、`pull`、`roundtrip`、
-  `circulate*` 併為 `@pipe.Route`。
-- attn 的設定改用帶預設值的建構子，`*_default` 移除。
+- 接口：`Envelope` 的 `tag`／`marks` 改為 `Port`／`Layout`。
 - `infer`／`shape` 拒絕 n < 1；`PCParams` 檢查變異數；`SlaveSys` 要求 fast ≥ slow ≥ 0、dt > 0；
   `Partition` 的類數由資料推得。
-- `pipe/layers.mbt` 的層名去掉 `e_` 前綴。
 
 #### Fixed
 
@@ -156,12 +170,6 @@
     及其唯一下游 `math_sin`），全倉 grep 親驗零引用。
 
 ### Added
-
-- **46 層堆疊架構（45→46）**：範疇5 新增承重層 `e_behav 行為複合`
-  （對應 behavior_compose／series 複合律能力）——承重 40→41（9+7+8+9+8）、
-  加注意力 5（歸屬 cat1×1、cat2×2、cat4×1、cat5×1）＝ **46 層**；
-  `pipe/layers.mbt` 與 `layers_test.mbt` 契約同步（layer_count／entries／
-  stack／尾層接線），架構說明見 `README.md`「46 層堆疊架構」段。
 
 - **docs/ 文檔架構**：新增 `docs/notation.md`（記號與容差約定）、
   `docs/catalog.md`（eDSL／檔案／定理／測試深度目錄）、`docs/theory.md`

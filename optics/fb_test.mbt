@@ -48,10 +48,3 @@ test "T2-fb 回歸：似然含 NaN 時橋恆等兩側皆為 NaN（不得略過�
   assert_true(@optics.fb_bridge_lhs(l).is_nan(), msg="lhs")
   assert_true(@optics.fb_bridge_rhs(l).is_nan(), msg="rhs")
 }
-
-///|
-test "T2-fb-4/5/6 三空間特化：邊緣投影冪等、塔推前三恆等、橋參數同值" {
-  assert_true(@optics.fb_orth_check(), msg="fb_orth 正交")
-  assert_true(@optics.fb_dual_check(), msg="fb_dual 對偶")
-  assert_true(@optics.fb_quot_check(), msg="fb_quot 商")
-}

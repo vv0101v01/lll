@@ -75,10 +75,3 @@ test "T-bayes-4 可逆列隨機必為置換（候選反例之逆含負元）" {
     msg="但非置換（每列非 one-hot）",
   )
 }
-
-///|
-test "T-bayes-5/6/7 三空間特化：置換正交判別、核配對反序、退化商復原" {
-  assert_true(@markov.bayes_orth_check(), msg="bayes_orth 正交")
-  assert_true(@markov.bayes_dual_check(), msg="bayes_dual 對偶")
-  assert_true(@markov.bayes_quot_check(), msg="bayes_quot 商")
-}

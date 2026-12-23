@@ -273,12 +273,6 @@ pub fn partial_trace(Array[Double], Int32, Int32, Int32) -> Array[Double]
 
 pub fn partial_trace_op(TypedOp, Int32, Int32, Int32) -> TypedOp
 
-pub fn partition_lift(Partition) -> @markov.Kernel
-
-pub fn partition_proj(Partition) -> @markov.Kernel
-
-pub fn partition_projector(Partition) -> @markov.Kernel
-
 pub fn pim_moves(Int32, Int32) -> Int32
 
 pub fn pim_partial_sums(Array[Double], Int32) -> Array[Double]
@@ -318,12 +312,6 @@ pub fn poly_to_dynlens_bridge_residual(PolyLens) -> Double
 pub fn poly_unit() -> Poly
 
 pub fn push_partition(@markov.Kernel, Partition) -> @markov.Kernel
-
-pub fn qc_dual_check() -> Bool
-
-pub fn qc_orth_check() -> Bool
-
-pub fn qc_quot_check() -> Bool
 
 pub fn quad_sin_jacobi(Array[Double]) -> Array[Double]
 

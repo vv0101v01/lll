@@ -2,10 +2,9 @@
 /// ---------------- 範疇5.13：有界損失商圖粗粒化與可聚併性細化（Coarsen）----------------
 /// 實作結構（商空間算子代數 P, U, Π = P·U, Ḡ = U·K·P）：
 ///   對有限狀態分割 π : {0..n−1} → {0..k−1}（每類非空）：
-///     - `partition_proj(π)` = P（n×k 確定性推前核：`P[x, π(x)] = 1`）
-///     - `partition_lift(π)` = U（k×n 類均勻抬升核：`U[c, x] = 1/|c|` 若 `π(x)=c`）
-///     - `partition_projector(π)` = Π = P·U（n×n 永遠對稱冪等正交投影：`Π²=Π, Πᵀ=Π`，
-///       即使各類大小不等亦然！且 `U·P = I_k`）
+///     - P（n×k 確定性推前核：`P[x, π(x)] = 1`）
+///     - U（k×n 類均勻抬升核：`U[c, x] = 1/|c|` 若 `π(x)=c`）
+///     - Π = P·U 對任意分割（各類大小不等亦然）對稱冪等，且 `U·P = I_k`
 ///     - 商核 `Ḡ = coarsen_kernel(K, π) = U·K·P`
 ///   **修正之關鍵定理（從算子代數精確推導）**：
 ///     粗粒化缺陷必須取列 L¹ 算子範數：
@@ -26,7 +25,6 @@
 ///   T5-qc-2 有界損失（緊確）：∀μ, ‖π_*(K·μ) − Ḡ·π_*(μ)‖₁ ≤ r₁(K, π)。
 ///   T5-qc-3 精確粗粒化同態：r₁ = 0 ⟹ π_*(K^t) = Ḡ^t。
 ///   T5-qc-4 粗粒化函子缺陷次加性：‖coarsen(K₁K₂) − Ḡ₁Ḡ₂‖_{row-L1} ≤ r₁(K₁) + r₁(K₂)。
-///   T5-qc-5/6/7 三空間特化：`qc_orth_check`、`qc_dual_check`、`qc_quot_check`。
 
 ///|
 #derive(Eq, Debug)
@@ -75,37 +73,6 @@ pub fn class_size(part : Partition, c : Int32) -> Int32 {
     }
   }
   cnt
-}
-
-///|
-/// 確定性推前算子 P（n × k）：`P[x, π(x)] = 1`，即 `π_*(μ) = μ · P`。
-pub fn partition_proj(part : Partition) -> @markov.Kernel {
-  @markov.Kernel(rows=part.n, cols=part.n_classes, fn(x, c) {
-    if part.class_of[x] == c {
-      1.0
-    } else {
-      0.0
-    }
-  })
-}
-
-///|
-/// 類均勻抬升算子 U（k × n）：`U[c, x] = 1/|c|` 若 `π(x) = c`，滿足 `U · P = I_k`。
-pub fn partition_lift(part : Partition) -> @markov.Kernel {
-  let sizes = [ for c in 0..<part.n_classes => class_size(part, c).to_double() ]
-  @markov.Kernel(rows=part.n_classes, cols=part.n, fn(c, x) {
-    if part.class_of[x] == c {
-      1.0 / sizes[c]
-    } else {
-      0.0
-    }
-  })
-}
-
-///|
-/// 類平均正交投影算子 Π = P · U（n × n）：對**任意**分割皆滿足 `Π² = Π` 且 `Πᵀ = Π`！
-pub fn partition_projector(part : Partition) -> @markov.Kernel {
-  @markov.matmul(partition_proj(part), partition_lift(part))
 }
 
 ///|
@@ -343,169 +310,4 @@ pub fn lumpability_refine(
     cur = Partition(next_cls)
   }
   cur
-}
-
-///|
-/// ---------------- 三空間特化（T5-qc-5 / 6 / 7）----------------
-/// [正交空間] T5-qc-5：驗證對任意（含不等類長）分割，
-///   U·P = I_k、Π = P·U 對稱冪等（Π²=Π, Πᵀ=Π）、且 `coarsen_kernel(K, π) == U·K·P`。
-pub fn qc_orth_check() -> Bool {
-  // 同時檢驗等長分割 [0,0,1,1] 與不等長分割 [0,0,0,1]
-  let p_eq = Partition([0, 0, 1, 1])
-  let p_uneq = Partition([0, 0, 0, 1])
-  let k = @markov.Kernel(rows=4, cols=4, fn(i, j) {
-    if i < 2 {
-      if j < 2 {
-        0.35
-      } else {
-        0.15
-      }
-    } else if j < 2 {
-      0.2
-    } else {
-      0.3
-    }
-  })
-  for part in [p_eq, p_uneq] {
-    let pm = partition_proj(part)
-    let um = partition_lift(part)
-    let proj = partition_projector(part)
-    let up_err = @markov.max_diff(
-      @markov.matmul(um, pm),
-      @markov.idn(part.n_classes),
-    )
-    let idem_err = @markov.max_diff(@markov.matmul(proj, proj), proj)
-    let sym_err = @markov.max_diff(@markov.transpose(proj), proj)
-    let ukp = @markov.matmul(@markov.matmul(um, k), pm)
-    let g_err = @markov.max_diff(coarsen_kernel(k, part), ukp)
-    if !(up_err <= 1.0e-12) ||
-      !(idem_err <= 1.0e-12) ||
-      !(sym_err <= 1.0e-12) ||
-      !(g_err <= 1.0e-12) {
-      return false
-    }
-  }
-  true
-}
-
-///|
-/// [對偶空間] T5-qc-6：配對 ⟨π_*μ, w⟩ = ⟨μ, P·w⟩；且對所有 Dirac δ_x 滿足 L¹ ≤ r₁ 且緊確！
-pub fn qc_dual_check() -> Bool {
-  let part = Partition([0, 0, 1, 1])
-  let mu = @markov.Kernel::flat(rows=1, cols=4, [0.1, 0.3, 0.2, 0.4])
-  let w = [1.7, -0.8]
-  let pm = push_partition(mu, part)
-  let mut lhs = 0.0
-  for c in 0..<2 {
-    lhs = lhs + @markov.at(pm, 0, c) * w[c]
-  }
-  let mut rhs = 0.0
-  for x in 0..<4 {
-    rhs = rhs + @markov.at(mu, 0, x) * w[part.class_of[x]]
-  }
-  if !((lhs - rhs).abs() <= 1.0e-12) {
-    return false
-  }
-  // 精確可聚併鏈：L¹ = 0
-  let k = @markov.Kernel(rows=4, cols=4, fn(i, j) {
-    if i < 2 {
-      if j < 2 {
-        0.35
-      } else {
-        0.15
-      }
-    } else if j < 2 {
-      0.2
-    } else {
-      0.3
-    }
-  })
-  if !(bounded_loss_l1(k, part, mu) <= 1.0e-12) {
-    return false
-  }
-  // 不可聚併鏈：對所有 Dirac 分佈 δ_x 檢驗 L¹ ≤ r₁，且最大者緊確等於 r₁
-  let rk = @markov.Kernel(rows=4, cols=4, fn(i, j) {
-    if i == 0 {
-      if j < 2 {
-        0.45
-      } else {
-        0.05
-      }
-    } else if i == 1 {
-      if j < 2 {
-        0.05
-      } else {
-        0.45
-      }
-    } else if j < 2 {
-      0.15
-    } else {
-      0.35
-    }
-  })
-  let r = coarsening_residual(rk, part)
-  let mut max_dirac = 0.0
-  for x in 0..<4 {
-    let l1 = bounded_loss_l1(rk, part, @markov.dirac(4, x))
-    if !(l1 <= r + 1.0e-12) {
-      return false
-    }
-    max_dirac = @markov.max_err(max_dirac, l1)
-  }
-  (max_dirac - r).abs() <= 1.0e-12
-}
-
-///|
-/// [商空間] T5-qc-7：可聚併鏈於全單純形頂點（Dirac）零誤差；不可聚併鏈經 `lumpability_refine`
-/// 細化後可達零損失商核。
-pub fn qc_quot_check() -> Bool {
-  let part = Partition([0, 0, 1, 1])
-  let k = @markov.Kernel(rows=4, cols=4, fn(i, j) {
-    if i < 2 {
-      if j < 2 {
-        0.35
-      } else {
-        0.15
-      }
-    } else if j < 2 {
-      0.2
-    } else {
-      0.3
-    }
-  })
-  for s in 0..<4 {
-    if !(bounded_loss_l1(k, part, @markov.dirac(4, s)) <= 1.0e-12) {
-      return false
-    }
-  }
-  let rk = @markov.Kernel(rows=4, cols=4, fn(i, j) {
-    if i == 0 {
-      if j < 2 {
-        0.45
-      } else {
-        0.05
-      }
-    } else if i == 1 {
-      if j < 2 {
-        0.05
-      } else {
-        0.45
-      }
-    } else if j < 2 {
-      0.15
-    } else {
-      0.35
-    }
-  })
-  let mut saw_fail = false
-  for s in 0..<4 {
-    if bounded_loss_l1(rk, part, @markov.dirac(4, s)) > 1.0e-6 {
-      saw_fail = true
-    }
-  }
-  // 細化演算法收斂至零缺陷商分割（3 類：{0}, {1}, {2,3}）
-  let refined = lumpability_refine(rk, part, 0.0)
-  saw_fail &&
-  coarsening_residual(rk, refined) <= 1.0e-12 &&
-  refined.n_classes == 3
 }

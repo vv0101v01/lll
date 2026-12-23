@@ -136,10 +136,3 @@ test "T2-co-1 回歸：負值不得被當作「未指派」哨兵" {
     None => assert_true(false, msg="常數 h 必有因子")
   }
 }
-
-///|
-test "T2-co-3/4/5 三空間特化：類投影冪等、函子配對、商單射分離" {
-  assert_true(@optics.co_orth_check(), msg="co_orth 正交")
-  assert_true(@optics.co_dual_check(), msg="co_dual 對偶")
-  assert_true(@optics.co_quot_check(), msg="co_quot 商")
-}

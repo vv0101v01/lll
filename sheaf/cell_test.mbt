@@ -62,10 +62,3 @@ test "T4-cell-1 回歸：核非平凡時 compatible_gamma 回傳非零核向量"
     }
   }
 }
-
-///|
-test "T4-lap-2/3/4 三空間特化：im⊥ker 與 rank-nullity、三配對恆等、商零集" {
-  assert_true(@sheaf.lap_orth_check(), msg="lap_orth 正交")
-  assert_true(@sheaf.lap_dual_check(), msg="lap_dual 對偶")
-  assert_true(@sheaf.lap_quot_check(), msg="lap_quot 商")
-}

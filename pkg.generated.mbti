@@ -46,23 +46,11 @@ pub fn backdoor_adjust(Dag, Array[Kernel], Int32, Int32, Int32, Int32) -> Double
 
 pub fn bayes(Kernel, Kernel) -> Kernel
 
-pub fn bayes_dual_check() -> Bool
-
 pub fn bayes_lens(Kernel, Kernel) -> Lens
-
-pub fn bayes_orth_check() -> Bool
-
-pub fn bayes_quot_check() -> Bool
 
 pub fn behavior(Kernel, Int32, Int32) -> Kernel
 
 pub fn behavior_paths(Kernel, Int32, Int32) -> Kernel
-
-pub fn bl_dual_check() -> Bool
-
-pub fn bl_orth_check() -> Bool
-
-pub fn bl_quot_check() -> Bool
 
 pub fn blackwell_le(Kernel, Kernel) -> Kernel?
 
@@ -224,12 +212,6 @@ pub fn kernel_has_tag(Kernel, Int32) -> Bool
 
 pub fn kl(Kernel, Kernel) -> Double
 
-pub fn kp_dual_check() -> Bool
-
-pub fn kp_orth_check() -> Bool
-
-pub fn kp_quot_check() -> Bool
-
 pub fn kproduct(Kernel, Kernel) -> Kernel
 
 pub fn law_assoc(Kernel, Kernel, Kernel) -> Double
@@ -264,8 +246,6 @@ pub fn law_tensor_unit(Kernel) -> Double
 
 pub fn layer_kernel(Array[Int32], Array[Kernel], Array[Int32]) -> Kernel
 
-pub fn marg_project(Array[Double], Int32, Int32, Array[Double]) -> Array[Double]
-
 pub fn marginal(Kernel, Int32, Int32) -> Kernel
 
 pub fn mask_bits(Int32) -> Array[Int32]
@@ -291,12 +271,6 @@ pub fn orth_residual(Kernel) -> Double
 pub fn orth_solve(Kernel, Array[Double]) -> Array[Double]
 
 pub fn pair(Kernel, Kernel) -> Kernel
-
-pub fn pf_dual_check() -> Bool
-
-pub fn pf_orth_check() -> Bool
-
-pub fn pf_quot_check() -> Bool
 
 pub fn poly_system(Array[Double], Int32, Kernel) -> Kernel
 

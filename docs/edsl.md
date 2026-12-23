@@ -22,7 +22,7 @@
 - 建構子只做**檢查與快照**，不做任何數值計算。
 - `run` 是唯一的執行入口；數值核心（`bayes`、`vfe`、`ipfp`…）是執行層，不認識描述值。
 - 可變資源（緩衝、暫存、輸出面）**永遠不進描述值**，只在 `run(資源)` 時傳入。
-- 熱迴圈（如 `attn/`）直接呼叫執行層，不為每一步重建描述值。
+- 熱迴圈直接呼叫執行層，不為每一步重建描述值。
 
 ## 2. 每個語法動筆前要定的四件事
 
@@ -73,7 +73,6 @@ pub(open) trait Syntax : Notation {
 | | `f ^ g`（僅 `Expr`） | 配對 ⟨f,g⟩ |
 | `Vars` | `\|` `&` `-` `v[i]` | 聯集、交集、差集、成員 |
 | `SetFam` | `\|` `&` `-` | 集合族的聯、交、差 |
-| `Route` | `a + b` | 路徑串接 |
 | `Verdict` | `a & b` | 合取，保留較差的缺口 |
 
 `Expr`／`Circuit` 的運算子先組出**未檢查**的語法樹，再由 `Rewrite(e)`／`Plan(c)` 做型別推導；
@@ -211,12 +210,12 @@ pub(open) trait Syntax : Notation {
 | colgen | `ColGen(lp, basis~, max_iter?=64)` | `CgResult` | 最優且對偶間隙 0 |
 | ntf_sched* | `NtfSched(k, onto~, tile?=4)` | `(Double, Double)` | 排程 = 樸素 |
 
-## 4. 管線（`pipe/`）
+## 4. 載荷與端口（`envelope.mbt`）
 
 - 端口由字串改為型別：`Cat`（五範疇）與 `Port = In(Cat) | External`。未知端口不可能存在；
   外部字串只在邊界經 `Port::parse` 進來。
 - 封包佈局由 `marks : Array[Int32]` 改為 `Layout = Dense(a, b) | Stepped(rows, cols, rs, cs)`。
-- `Route` 是路徑的描述值：`Route([Ops]) + Route([Markov])`；`run(env)` 才重鑄。
+- 各範疇以 `iface_glue`／`iface_release` 在原生型別與 `Envelope` 之間互轉，共享同一緩衝。
 
 ## 5. 新增一種語法的步驟
 

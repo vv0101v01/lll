@@ -4,5 +4,3 @@ target/
 target
 .mooncakes/
 .moonagent/
-# 語料：en_k8 含未核對授權之第三方讀本（CKLA，CC BY-NC-SA），不入版本庫
-lm/data/en_k8.txt.gz

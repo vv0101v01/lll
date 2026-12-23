@@ -27,12 +27,6 @@ pub fn capacity_ratio(@markov.Kernel, @markov.Kernel) -> Double
 
 pub fn cl_stats(Array[Double], Int32, Int32) -> (Double, Double)
 
-pub fn co_dual_check() -> Bool
-
-pub fn co_orth_check() -> Bool
-
-pub fn co_quot_check() -> Bool
-
 pub fn coend_classes(CoendData) -> Array[Int32]
 
 pub fn coend_factor(CoendData, Array[Int32], Array[Int32]) -> Array[Int32]?
@@ -95,15 +89,9 @@ pub fn fb_bridge_residual(FeedbackLoop, Int32) -> Double
 
 pub fn fb_bridge_rhs(FeedbackLoop) -> Double
 
-pub fn fb_dual_check() -> Bool
-
-pub fn fb_orth_check() -> Bool
-
 pub fn fb_post_tau(FeedbackLoop, Double, Int32) -> @markov.Kernel
 
 pub fn fb_pullback_residual(FeedbackLoop, Double, Int32) -> Double
-
-pub fn fb_quot_check() -> Bool
 
 pub fn fe_fill_spectrum(Array[Double], Array[Bool], Array[Double], Double, Double) -> Array[Double]
 
@@ -284,12 +272,6 @@ pub fn tt_param_count(Array[Int32], Array[Int32]) -> Int32
 pub fn update(Ctx, Int32) -> Ctx
 
 pub fn v128_dot_residual(Array[Double], Array[Double]) -> Double
-
-pub fn vb_dual_check() -> Bool
-
-pub fn vb_orth_check() -> Bool
-
-pub fn vb_quot_check() -> Bool
 
 pub fn write_active(DblBuf, Int32, Double) -> Unit
 

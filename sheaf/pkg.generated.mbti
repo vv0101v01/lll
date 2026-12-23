@@ -110,12 +110,6 @@ pub fn harmonic_residual1(CellSheaf, Array[Double]) -> Double
 
 pub fn has_join_tree(Array[Int32]) -> Bool
 
-pub fn hg_dual_check() -> Bool
-
-pub fn hg_orth_check() -> Bool
-
-pub fn hg_quot_check() -> Bool
-
 pub fn hypergraph_glue(Hypergraph, Array[@markov.Kernel], Int32) -> @markov.Kernel
 
 pub fn hypergraph_glue_residual(@markov.Kernel, Hypergraph, Array[@markov.Kernel]) -> Double
@@ -150,23 +144,11 @@ pub fn j_axioms(Site) -> Bool
 
 pub fn joint_from_pair_marginals() -> Bool
 
-pub fn jt_dual_check() -> Bool
-
-pub fn jt_orth_check() -> Bool
-
-pub fn jt_quot_check() -> Bool
-
 pub fn junction_tree(Graph) -> (Array[Int32], Array[Int32])
-
-pub fn lap_dual_check() -> Bool
-
-pub fn lap_orth_check() -> Bool
 
 pub fn lap_psd_residual0(CellSheaf, Array[Double]) -> Double
 
 pub fn lap_psd_residual1(CellSheaf, Array[Double]) -> Double
-
-pub fn lap_quot_check() -> Bool
 
 pub fn marginals_restored(@markov.Kernel, Array[@markov.Kernel], Array[Int32]) -> Bool
 
