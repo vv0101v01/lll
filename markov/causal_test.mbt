@@ -383,3 +383,40 @@ test "T-zdd-5 規模：60 節點網路一次掃描得全部後驗；編號不必
   ])
   assert_true(none is None)
 }
+
+///|
+test "T-cf-2 正值性不成立：X=1 從未出現的層只給出區間，且夾住每個相容模型的真值" {
+  // Z → X → Y ← Z；Z=0 時 X 恆為 0，故 P(Y|X=1,Z=0) = q 完全不可觀測
+  let dag = @markov.Dag(n=3, [(0, 1), (0, 2), (1, 2)])
+  let cpds = q => {
+    [
+      @markov.Kernel::flat(rows=1, cols=2, [0.5, 0.5]),
+      @markov.Kernel::flat(rows=2, cols=2, [1.0, 0.0, 0.5, 0.5]),
+      @markov.Kernel::flat(rows=4, cols=2, [
+        0.5,
+        0.5,
+        0.5,
+        0.5,
+        1.0 - q,
+        q,
+        0.5,
+        0.5,
+      ]),
+    ]
+  }
+  let seen = @markov.bn_joint(dag, cpds(0.0))
+  for q in [0.0, 0.3, 1.0] {
+    // 觀測分佈與 q 無關，介入分佈則隨 q 走遍整個區間
+    check_close(
+      @markov.max_diff(@markov.bn_joint(dag, cpds(q)), seen),
+      0.0,
+      1.0e-15,
+    )
+    let got = @markov.backdoor_adjust(dag, cpds(q), 1, 1, 2, [0])
+    check_close(got.lo, 0.25, 1.0e-15)
+    check_close(got.hi, 0.75, 1.0e-15)
+    let truth = @markov.cf_query(dag, cpds(q), 2, pin=[(1, 1)]).lo
+    check_close(truth, 0.25 + 0.5 * q, 1.0e-15)
+    assert_true(got.covers(truth))
+  }
+}

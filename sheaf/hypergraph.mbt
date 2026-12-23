@@ -138,7 +138,7 @@ pub fn is_acyclic(h : Hypergraph) -> Bool {
   }
   for c in max_cliques(g) {
     // 單點團無需覆蓋（含不屬任何超邊之孤立頂點）
-    if popc(c) >= 2 && !h.edges.iter().any(fn(e) { (c & e) == c }) {
+    if c.popcnt() >= 2 && !h.edges.iter().any(fn(e) { (c & e) == c }) {
       return false
     }
   }

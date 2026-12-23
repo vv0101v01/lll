@@ -79,91 +79,66 @@ fn check_cpds(dag : Dag, cpds : Array[Kernel]) -> Unit {
 }
 
 ///|
-/// CPD 的列號：第 i 個父節點的取值放在第 i 位元。
-fn cpd_row(parents : Array[Int32], value : (Int32) -> Int32) -> Int32 {
-  let mut row = 0
-  for i, p in parents {
-    row = row | (value(p) << i)
+/// 從 `seeds` 沿 `next` 可達的全部點（含起點）。
+fn reach(
+  n : Int32,
+  seeds : Array[Int32],
+  next : (Int32) -> Array[Int32],
+) -> Array[Bool] {
+  let seen = Array::make(n, false)
+  let stack = seeds.copy()
+  while stack.pop() is Some(v) {
+    if !seen[v] {
+      seen[v] = true
+      stack.append(next(v))
+    }
   }
-  row
+  seen
 }
 
 ///|
-fn is_parent(dag : Dag, u : Int32, v : Int32) -> Bool {
-  for p in dag.par[v] {
-    if p == u {
-      return true
+/// 每節點的子節點（升冪）。
+fn Dag::children(self : Dag) -> Array[Array[Int32]] {
+  let out = Array::makei(self.n, _ => [])
+  for v, ps in self.par {
+    for p in ps {
+      out[p].push(v)
     }
   }
-  false
+  out
+}
+
+///|
+fn to_mask(flags : Array[Bool]) -> Int32 {
+  flags.foldi(init=0, (v, m, on) => if on { m | (1 << v) } else { m })
 }
 
 ///|
 /// 後代封閉（含自身）：desc(S)。
 pub fn descendants(dag : Dag, s_mask : Int32) -> Int32 {
-  let mut d = s_mask
-  let mut changed = true
-  while changed {
-    changed = false
-    for v in 0..<dag.n {
-      if ((d >> v) & 1) == 0 {
-        for p in dag.par[v] {
-          if ((d >> p) & 1) == 1 {
-            d = d | (1 << v)
-            changed = true
-            break
-          }
-        }
-      }
-    }
-  }
-  d
+  let kids = dag.children()
+  to_mask(reach(dag.n, mask_bits(s_mask), v => kids[v]))
 }
 
 ///|
 /// 祖先封閉（含自身）：anc(S)——撞點 ∈ 此集則路徑開啟。
 pub fn ancestors(dag : Dag, s_mask : Int32) -> Int32 {
-  let mut d = s_mask
-  let mut changed = true
-  while changed {
-    changed = false
-    for v in 0..<dag.n {
-      if ((d >> v) & 1) == 0 {
-        for c in 0..<dag.n {
-          if ((d >> c) & 1) == 1 && is_parent(dag, v, c) {
-            d = d | (1 << v)
-            changed = true
-            break
-          }
-        }
-      }
-    }
-  }
-  d
+  to_mask(reach(dag.n, mask_bits(s_mask), v => dag.par[v]))
 }
 
 ///|
 /// 馬可夫毯 MB(v) = parents ∪ children ∪ co-parents（遮罩）。
 pub fn blanket(dag : Dag, v : Int32) -> Int32 {
-  let mut m = 0
-  for p in dag.par[v] {
-    m = m | (1 << p)
+  let near = dag.par[v].copy()
+  for c in dag.children()[v] {
+    near.push(c)
+    near.append(dag.par[c].filter(p => p != v))
   }
-  for c in 0..<dag.n {
-    if is_parent(dag, v, c) {
-      m = m | (1 << c)
-      for p in dag.par[c] {
-        if p != v {
-          m = m | (1 << p)
-        }
-      }
-    }
-  }
-  m
+  near.fold(init=0, (m, u) => m | (1 << u))
 }
 
 ///|
-/// d-分離判定（true = v ⊥ w | S）。
+/// d-分離判定（true = v ⊥ w | S）：在狀態圖上求可達性。
 /// 狀態編碼 node*2 + dir（dir 0 = 經父抵達、1 = 經子抵達）。
 pub fn d_separate(dag : Dag, v : Int32, w : Int32, s_mask : Int32) -> Bool {
   if v == w {
@@ -174,78 +149,24 @@ pub fn d_separate(dag : Dag, v : Int32, w : Int32, s_mask : Int32) -> Bool {
     return true
   }
   let open_set = ancestors(dag, s_mask)
-  let visited = Array::make(dag.n * 2, false)
-  let queue = Array::make(0, 0)
-  let mut head = 0
-  // 起點：v 為端點，不受 S 檢查；擴展至鄰居
-  for p in dag.par[v] {
-    let st = p * 2 + 1 // 於 p 經 v（v 是 p 之子）抵達
-    if !visited[st] {
-      visited[st] = true
-      queue.push(st)
-    }
-  }
-  for c in 0..<dag.n {
-    if is_parent(dag, v, c) {
-      let st = c * 2 + 0 // 於 c 經 v（v 是 c 之父）抵達
-      if !visited[st] {
-        visited[st] = true
-        queue.push(st)
-      }
-    }
-  }
-  while head < queue.length() {
-    let st = queue[head]
-    head = head + 1
+  let kids = dag.children()
+  let up = u => dag.par[u].map(p => p * 2 + 1)
+  let down = u => kids[u].map(c => c * 2)
+  let seen = reach(dag.n * 2, up(v) + down(v), st => {
     let node = st / 2
-    let dir = st % 2
-    if node == w {
-      return false // 找到開啟路徑
+    let through = ((s_mask >> node) & 1) == 0 // 非撞點：∉ S 才通
+    if st % 2 == 1 {
+      // 經子抵達：兩方向皆非撞點
+      return if through { up(node) + down(node) } else { [] }
     }
-    let in_s = ((s_mask >> node) & 1) == 1
-    if dir == 0 {
-      // 經父抵達：往子 = 非撞點（阻斷若 ∈ S）；往父 = 撞點（開啟若 ∈ anc(S)）
-      if !in_s {
-        for c in 0..<dag.n {
-          if is_parent(dag, node, c) {
-            let ns = c * 2 + 0
-            if !visited[ns] {
-              visited[ns] = true
-              queue.push(ns)
-            }
-          }
-        }
-      }
-      if ((open_set >> node) & 1) == 1 {
-        for p in dag.par[node] {
-          let ns = p * 2 + 1
-          if !visited[ns] {
-            visited[ns] = true
-            queue.push(ns)
-          }
-        }
-      }
-      // 經子抵達：兩方向皆非撞點（阻斷若 ∈ S）
-    } else if !in_s {
-      for c in 0..<dag.n {
-        if is_parent(dag, node, c) {
-          let ns = c * 2 + 0
-          if !visited[ns] {
-            visited[ns] = true
-            queue.push(ns)
-          }
-        }
-      }
-      for p in dag.par[node] {
-        let ns = p * 2 + 1
-        if !visited[ns] {
-          visited[ns] = true
-          queue.push(ns)
-        }
-      }
+    // 經父抵達：往子為非撞點；往父為撞點，∈ anc(S) 才通
+    let out = if through { down(node) } else { [] }
+    if ((open_set >> node) & 1) == 1 {
+      out.append(up(node))
     }
-  }
-  true // 無開啟路徑
+    out
+  })
+  !(seen[w * 2] || seen[w * 2 + 1])
 }
 
 ///|
@@ -259,7 +180,7 @@ pub fn bn_joint(dag : Dag, cpds : Array[Kernel]) -> Kernel {
     let mut p = 1.0
     for v in 0..<dag.n {
       let bit = u => (col >> u) & 1
-      p = p * at(cpds[v], cpd_row(dag.par[v], bit), bit(v))
+      p = p * at(cpds[v], cell_of(dag.par[v], bit), bit(v))
     }
     p
   })

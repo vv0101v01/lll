@@ -218,3 +218,36 @@ test "T-cc-1 規模：70 觀測 + 23 潛在節點，P(v) = Π Q_S(v)" {
     check_close(q / p, 1.0, 1.0e-11)
   }
 }
+
+///|
+test "T-cc-2 潛在節點之間的鏈與撞點：只有共用求和的觀測節點同塊" {
+  let k = (parents : Int32, seed : Int32) => {
+    @markov.random_kernel(1 << parents, 2, seed)
+  }
+  // u(3) → w(2) → A(0)、u → B(1)：A、B 沒有共同的潛在「父」，但共用 u
+  let chain = @markov.SmModel(
+    @markov.Dag(n=4, [(3, 2), (2, 0), (3, 1)]),
+    cpds=[k(1, 1), k(1, 2), k(1, 3), k(0, 4)],
+    observed=2,
+  )
+  assert_eq(@markov.ccomponent_sets(chain), [[0, 1]])
+  assert_true(@markov.cc_shared_latent(chain, 0, 1))
+  assert_true(@markov.ccomponent_partition_witness(chain))
+  check_close(@markov.c_factorization_residual(chain), 0.0, 1.0e-12)
+  // A(0) ← w₁(2) → x(4) ← w₂(3) → B(1)：x 無觀測後代，求和得 1，兩塊分開
+  let barren = @markov.SmModel(
+    @markov.Dag(n=5, [(2, 0), (2, 4), (3, 1), (3, 4)]),
+    cpds=[k(1, 5), k(1, 6), k(0, 7), k(0, 8), k(2, 9)],
+    observed=2,
+  )
+  assert_eq(@markov.ccomponent_sets(barren), [[0], [1]])
+  check_close(@markov.c_factorization_residual(barren), 0.0, 1.0e-12)
+  // 同一個 x 有了觀測子節點 C(2)，三者即同塊
+  let open = @markov.SmModel(
+    @markov.Dag(n=6, [(3, 0), (3, 5), (4, 1), (4, 5), (5, 2)]),
+    cpds=[k(1, 5), k(1, 6), k(1, 10), k(0, 7), k(0, 8), k(2, 9)],
+    observed=3,
+  )
+  assert_eq(@markov.ccomponent_sets(open), [[0, 1, 2]])
+  check_close(@markov.c_factorization_residual(open), 0.0, 1.0e-12)
+}

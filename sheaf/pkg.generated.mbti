@@ -168,6 +168,8 @@ pub fn pullback_natural_residual(Array[Double], Int32, Int32, Int32) -> Double
 
 pub fn pushforward(Array[Double], Int32, Int32) -> Array[Double]
 
+pub fn repair_contexts(Array[@markov.Potential], cost? : Array[Double]) -> Array[Int32]
+
 pub fn restrict_sec(RestrictionSystem, Int32, Int32, Array[Double]) -> Array[Double]
 
 pub fn running_intersection_residual(Array[Int32], Array[Int32], Int32) -> Double
@@ -292,11 +294,12 @@ pub struct GraphSheaf {
 }
 pub fn GraphSheaf::GraphSheaf(Array[Int32], Array[Link]) -> Self
 pub fn GraphSheaf::adjoint(Self, Array[Array[Double]]) -> Array[Double]
-pub fn GraphSheaf::conflict(Self, tol? : Double) -> Array[Int32]?
+pub fn GraphSheaf::conflict(Self) -> Array[Int32]?
 pub fn GraphSheaf::dissipation_residual(Self, Array[Double], Double) -> Double
 pub fn GraphSheaf::energy(Self, Array[Double]) -> Double
 pub fn GraphSheaf::gradient(Self, Array[Double]) -> Array[Double]
 pub fn GraphSheaf::obstruction(Self) -> (Double, Array[Array[Double]])
+pub fn GraphSheaf::repair(Self, cost? : Array[Double]) -> Array[Int32]
 pub fn GraphSheaf::settle(Self, Array[Double]) -> Array[Double]
 pub fn GraphSheaf::stalk(Self, Array[Double], Int32) -> Array[Double]
 pub fn GraphSheaf::step(Self, Array[Double], Double) -> Array[Double]

@@ -216,3 +216,122 @@ test "T-fk-2 衝突核：不相容、極小、判定次數遠少於 2^n" {
   assert_true(@markov.conflict_core([1, 2, 3], holds) is None)
   assert_eq(@markov.conflict_core([1, 2], _ => false), Some([]))
 }
+
+///|
+test "T-ve-3 界只差捨入量級時仍有 lo ≤ hi" {
+  let raw = @markov.random_kernel(4000, 5, 5)
+  for i in 0..<4000 {
+    let cell = j => @markov.at(raw, i, j)
+    // width = 1 迫使 P(v) 拆成 [min, max]，兩端只差一個 ulp
+    let fs = [
+      @markov.Potential([0, 1], [cell(0), cell(1), cell(2), cell(3)]),
+      @markov.Potential([1], [cell(4), cell(4) * (1.0 + 2.3e-16)]),
+    ]
+    let p = @markov.sum_product(fs, keep=[0], width=1).posterior().unwrap()
+    let want = (cell(1) + cell(3)) / (cell(0) + cell(1) + cell(2) + cell(3))
+    assert_true(p.covers(want, tol=1.0e-15))
+  }
+}
+
+///|
+test "panic Potential::fix 只接受 0 或 1" {
+  ignore(@markov.Potential([0], [0.25, 0.75]).fix(0, 2))
+}
+
+///|
+test "panic sum_product 拒絕無法表列的寬度" {
+  ignore(@markov.sum_product([], keep=[], width=40))
+}
+
+///|
+test "panic max_sum 拒絕無法表列的聯合範圍" {
+  // 中心變數與 29 個葉同桶：聯合範圍 30 個變數
+  let leaf = i => ([i, 40], [0.0, 1.0, 1.0, 0.0])
+  let hub = Array::makei(29, leaf)
+  // 葉兩兩相連，任何消去序的第一步都含全部變數
+  for i in 0..<29 {
+    for j in 0..<i {
+      hub.push(([j, i], [0.0, 1.0, 1.0, 0.0]))
+    }
+  }
+  ignore(@markov.max_sum(hub))
+}
+
+///|
+test "T-fk-1 判定與憑證不受單位影響：係數跨 24 個數量級" {
+  let one = x => @markov.Kernel(rows=1, cols=1, (_, _) => x)
+  for a in [1.0e-12, 1.0, 1.0e12] {
+    for b in [1.0e-12, 1.0, 1.0e12] {
+      guard @markov.farkas(one(a), [b]) is Point(x) else {
+        fail("x = b/a 是可行解")
+      }
+      check_close(x[0] * a / b, 1.0, 1.0e-12)
+      guard @markov.farkas(one(a), [-b]) is Refuted(y) else {
+        fail("x ≥ 0 時 ax < 0 無解")
+      }
+      assert_true(y[0] * a <= 0.0 && y[0] * -b > 0.0)
+    }
+  }
+}
+
+///|
+/// 位元遮罩 → 編號列表。
+fn members(m : Int32) -> Array[Int32] {
+  @markov.mask_bits(m)
+}
+
+///|
+test "T-fk-3 最省修復：與窮舉 2^n 個子集的最優成本相同" {
+  let n = 8
+  let u = @markov.random_kernel(60, 32, 77)
+  for round in 0..<60 {
+    // 隨機的不相容子集（大小 1..4）與成本
+    let bad = Array::makei(1 + round % 6, c => {
+      let m = members((@markov.at(u, round, c) * 1.0e6).to_int() % 255 + 1)
+      m[:if m.length() > 4 { 4 } else { m.length() }].to_owned()
+    })
+    let cost = Array::makei(n, k => 0.25 + 40.0 * @markov.at(u, round, 8 + k))
+    let holds = (s : Array[Int32]) => !bad.any(b => b.all(i => s.contains(i)))
+    let price = (s : Array[Int32]) => s.fold(init=0.0, (a, k) => a + cost[k])
+    let mut best = 1.0 / 0.0
+    for m in 0..<(1 << n) {
+      if holds(members((1 << n) - 1 - m)) && price(members(m)) < best {
+        best = price(members(m))
+      }
+    }
+    let cut = @markov.cheapest_repair(cost, holds).unwrap()
+    let rest = Array::makei(n, k => k).filter(k => !cut.contains(k))
+    assert_true(holds(rest))
+    check_close(price(cut), best, 1.0e-12)
+  }
+}
+
+///|
+test "T-fk-3 規模：40 對交錯衝突（3^40 組極小碰集不展開），判定次數線性" {
+  // i 與 i+40 不可並存；偶數對撤 i 較省，奇數對撤 i+40 較省；另有 80 項無害
+  let n = 160
+  let cost = Array::makei(n, k => if k % 40 % 2 == k / 40 { 1.0 } else { 2.0 })
+  let mut calls = 0
+  let holds = (s : Array[Int32]) => {
+    calls += 1
+    let on = Array::make(n, false)
+    for k in s {
+      on[k] = true
+    }
+    let mut ok = true
+    for i in 0..<40 {
+      ok = ok && !(on[i] && on[i + 40])
+    }
+    ok
+  }
+  let cut = @markov.cheapest_repair(cost, holds).unwrap()
+  cut.sort()
+  let want = Array::makei(40, i => if i % 2 == 0 { i } else { i + 40 })
+  want.sort()
+  assert_eq(cut, want)
+  assert_true(calls < 1500, msg="判定 \{calls} 次")
+  // 邊界：已相容時不撤；空集合即不相容時沒有修復
+  assert_eq(@markov.cheapest_repair([1.0, 1.0], _ => true), Some([]))
+  assert_eq(@markov.cheapest_repair([1.0, 1.0], _ => false), None)
+  assert_eq(@markov.cheapest_repair([], _ => true), Some([]))
+}

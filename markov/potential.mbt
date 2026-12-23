@@ -48,6 +48,16 @@ pub fn Interval::covers(
 }
 
 ///|
+/// 變數取值 → 表格索引：第 i 個變數的取值放在第 i 位元。
+pub fn cell_of(vars : Array[Int32], value : (Int32) -> Int32) -> Int32 {
+  vars.foldi(init=0, (i, t, v) => t | (value(v) << i))
+}
+
+///|
+/// 單張表的變數上限（2^28 格 = 2 GiB）；`1 << n` 在此範圍內不溢位。
+let max_scope : Int32 = 28
+
+///|
 /// 二元變數上的非負勢表。第 t 格的第 i 位元是 vars[i] 的取值；vars 嚴格升冪。
 /// 每格的真值在 [lo, hi] 內；精確時 hi 與 lo 是同一個陣列。
 pub struct Potential {
@@ -61,7 +71,7 @@ pub fn Potential::Potential(
   vars : Array[Int32],
   tab : Array[Double],
 ) -> Potential {
-  guard vars.length() <= 28 && tab.length() == 1 << vars.length() else {
+  guard vars.length() <= max_scope && tab.length() == 1 << vars.length() else {
     abort("Potential: table must have 2^|vars| cells")
   }
   for i in 1..<vars.length() {
@@ -105,6 +115,15 @@ pub fn Potential::tabulate(
 ///|
 pub fn Potential::is_exact(self : Potential) -> Bool {
   physical_equal(self.lo, self.hi)
+}
+
+///|
+/// 精確表；只有上下界時中止。供只對精確值成立的定理使用。
+pub fn Potential::exact(self : Potential) -> Array[Double] {
+  guard self.is_exact() else {
+    abort("Potential: only bounds are known (induced width too large)")
+  }
+  self.lo
 }
 
 ///|
@@ -155,6 +174,9 @@ fn Potential::zip(
   op : (Double, Double) -> Double,
 ) -> Potential {
   let vars = union_vars(self.vars, other.vars)
+  guard vars.length() <= max_scope else {
+    abort("Potential: joint scope too large to tabulate")
+  }
   let (ia, ib) = (sub_index(vars, self.vars), sub_index(vars, other.vars))
   let pass = (a : Array[Double], b : Array[Double]) => {
     Array::makei(ia.length(), t => op(a[ia[t]], b[ib[t]]))
@@ -212,6 +234,9 @@ fn Potential::span_out(self : Potential, v : Int32) -> Potential {
 ///|
 /// 代入 v = value。
 pub fn Potential::fix(self : Potential, v : Int32, value : Int32) -> Potential {
+  guard value == 0 || value == 1 else {
+    abort("Potential::fix: binary value expected")
+  }
   let pick = (a, b) => if value == 1 { b } else { a }
   self.fold(v, pick, pick)
 }
@@ -225,9 +250,11 @@ pub fn Potential::total(self : Potential) -> Interval {
 
 ///|
 /// T-ve-3 由未歸一的質量界 (Z₀, Z₁) 得 Z₁/(Z₀+Z₁) 的界；總質量必為 0 時回 `None`。
+/// 寫成 1/(1 + Z₀/Z₁)：三個浮點運算各自單調，捨入後仍有 lo ≤ hi；
+/// Z₁/(Z₀+Z₁) 的分子分母同時變動，捨入後可能顛倒。
 fn odds(z0 : Interval, z1 : Interval) -> Interval? {
   guard z0.hi + z1.hi > 0.0 else { return None }
-  let part = (a, b) => if a > 0.0 { a / (a + b) } else { 0.0 }
+  let part = (a, b) => if a > 0.0 { 1.0 / (1.0 + b / a) } else { 0.0 }
   Some(Interval(part(z1.lo, z0.hi), part(z1.hi, z0.lo)))
 }
 
@@ -322,7 +349,9 @@ pub fn sum_product(
   keep~ : Array[Int32],
   width~ : Int32 = 20,
 ) -> Potential {
-  guard width >= 1 else { abort("sum_product: width must be >= 1") }
+  guard width >= 1 && width <= max_scope else {
+    abort("sum_product: width must be 1..28")
+  }
   let unit = Potential::tabulate(keep, _ => 1.0)
   let live = factors.copy()
   while next_out(live.map(f => f.vars), keep) is Some(v) {

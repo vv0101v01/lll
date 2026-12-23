@@ -22,10 +22,10 @@ pub struct Gibbs {
 ///|
 /// 變數集 `over` 上的邊緣分佈，表按 over 升冪打包。
 pub fn Gibbs::marginal(self : Gibbs, over : Array[Int32]) -> Array[Double] {
-  let p = exact(@markov.sum_product(self.theta, keep=over))
-  let z = p.total().lo
+  let p = @markov.sum_product(self.theta, keep=over).exact()
+  let z = p.fold(init=0.0, (a, b) => a + b)
   guard z > 0.0 else { abort("Gibbs: zero mass") }
-  p.lo.map(x => x / z)
+  p.map(x => x / z)
 }
 
 ///|

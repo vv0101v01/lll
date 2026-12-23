@@ -214,3 +214,24 @@ test "T4-vorobev-4 規模：100 節點網路中找出埋藏的矛盾環" {
 test "panic glue_marginals 拒絕非機率表" {
   ignore(@sheaf.glue_marginals([@markov.Potential([0], [0.5, 0.6])]))
 }
+
+///|
+test "T4-vorobev-4 最省修復：三個奇環共用一條邊時只撤那條，提高代價則改撤三條" {
+  // 邊 0 = (0,1) 反相關；其餘皆強正相關，經 2、3、4 各成一個奇環
+  let ctx = [@sheaf.correlated(0, 1, -0.9)]
+  for v in 2..<5 {
+    ctx.push(@sheaf.correlated(0, v, 0.9))
+    ctx.push(@sheaf.correlated(1, v, 0.9))
+  }
+  assert_contextual(ctx, msg="矛盾")
+  assert_eq(@sheaf.repair_contexts(ctx), [0])
+  let cost = [5.0, 1.0, 2.0, 2.0, 1.0, 1.0, 2.0]
+  let cut = @sheaf.repair_contexts(ctx, cost~)
+  cut.sort()
+  assert_eq(cut, [1, 4, 5])
+  assert_glues(
+    Array::makei(7, k => k).filter(k => !cut.contains(k)).map(k => ctx[k]),
+    msg="撤回後",
+  )
+  assert_eq(@sheaf.repair_contexts(ctx[1:].to_owned()), [])
+}

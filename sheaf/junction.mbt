@@ -10,12 +10,6 @@
 ///   T4-jt-4 【三角化等價】MCS 填充邊 = 消去導出填充（is_chordal 見證）。
 
 ///|
-/// 位元計數（Int32 遮罩）。
-fn popc(x : Int32) -> Int32 {
-  x.popcnt()
-}
-
-///|
 /// 團樹：回傳 (袋族, 父陣列)。袋 i = MCS 選序第 i 位（PEO 序之逆序）頂點之
 /// 封閉後鄰 B_i = {v_i} ∪ N⁺(v_i)；父 i = 較早且交集最大之袋（i = 0 為根，−1）。
 /// 選序使 B_i ∩ (B_0 ∪ … ∪ B_{i−1}) = N⁺(v_i) 含於某一較早袋
@@ -45,7 +39,7 @@ pub fn junction_tree(g : Graph) -> (Array[Int32], Array[Int32]) {
     let mut best = -1
     let mut best_inter = -1
     for j in 0..<i {
-      let isz = popc(b & bags[j])
+      let isz = (b & bags[j]).popcnt()
       if isz > best_inter {
         best_inter = isz
         best = j

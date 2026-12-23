@@ -13,7 +13,9 @@
 ///             P(y|e)（pin 空）、P(y|do)（given 空）、P(y'|do, e)。
 /// 定理：
 ///   T-cf-1 【截斷 ＝ 圖手術】：手術後 bn_joint 邊緣 = 截斷模型 bn_joint。
-///   T-cf-2 【後門調整】：後門集合 Z 之調整公式 = do 分佈邊緣（混淆例子）。
+///   T-cf-2 【後門調整】：後門集合 Z 之調整公式 = do 分佈邊緣。若某層 P(x,z) = 0 而
+///           P(z) > 0，P(y|x,z) 沒有定義，觀測資料只給出 [0, 1]；該層貢獻
+///           [0, P(z)]，故結果為必夾住真值的區間（部分識別），不是漏算後的點值。
 ///   T-cf-3 【孿生圖一致】：孿生聯合之事實邊緣 = 原 BN 聯合；反事實邊緣 =
 ///           截斷模型聯合（三律：溯因／前推／邊緣化）。
 ///   T-cf-4 【反事實查詢】：P(Y'=y | E=e) 可由孿生聯合條件化求得；
@@ -93,7 +95,7 @@ fn cpd_potential(
 ) -> Potential {
   let ps = dag.par[v].map(name)
   Potential::tabulate(ps + [self_id], bit => {
-    at(cpds[v], cpd_row(ps, bit), bit(self_id))
+    at(cpds[v], cell_of(ps, bit), bit(self_id))
   })
 }
 
@@ -151,41 +153,27 @@ pub fn cf_query(
     return Interval(x, x)
   }
   // T-cf-5：只有 pin 的後代有反事實副本 n+v
-  let moved = Array::makei(n, v => forced[v] >= 0)
-  let mut grew = true
-  while grew {
-    grew = false
-    for v in 0..<n {
-      if !moved[v] && dag.par[v].any(p => moved[p]) {
-        moved[v] = true
-        grew = true
-      }
-    }
-  }
+  let kids = dag.children()
+  let moved = reach(n, pin.map(p => p.0), v => kids[v])
   let alt = v => if moved[v] { n + v } else { v }
   // T-cf-6：只保留查詢與證據的祖先
-  let need = Array::make(2 * n, false)
-  let stack = [alt(y)]
-  for g in given {
-    stack.push(g.0)
-  }
+  let ask = alt(y)
+  let seeds = [ask, ..given.map(g => g.0)]
   for r in rules {
     guard r.scope().all(v => v < n) else {
       abort("cf_query: rule out of range")
     }
-    stack.append(r.scope())
+    seeds.append(r.scope())
   }
-  while stack.pop() is Some(id) {
-    if need[id] {
-      continue
-    }
-    need[id] = true
+  let need = reach(2 * n, seeds, id => {
     if id < n {
-      stack.append(dag.par[id])
+      dag.par[id]
     } else if forced[id - n] < 0 {
-      stack.append(dag.par[id - n].map(alt))
+      dag.par[id - n].map(alt)
+    } else {
+      []
     }
-  }
+  })
   let fs : Array[Potential] = []
   for v in 0..<n {
     let twin = need[n + v] && forced[v] < 0
@@ -194,8 +182,8 @@ pub fn cf_query(
       fs.push(
         Potential::tabulate(ps + qs + [v, n + v], bit => {
           coupled(
-            at(cpds[v], cpd_row(ps, bit), 1),
-            at(cpds[v], cpd_row(qs, bit), 1),
+            at(cpds[v], cell_of(ps, bit), 1),
+            at(cpds[v], cell_of(qs, bit), 1),
             bit(v),
             bit(n + v),
           )
@@ -209,7 +197,6 @@ pub fn cf_query(
   }
   fs.append(rules.map(r => r.factor()))
   // 代入已知值；查詢變數本身若有證據則保留為指示勢表
-  let ask = alt(y)
   let known = (id : Int32, x : Int32) => {
     if id == ask {
       fs.push(
@@ -241,7 +228,8 @@ pub fn cf_query(
 /// 後門調整公式（T-cf-2）：
 ///   P(y | do(X_v=x)) = Σ_z P(y | x, z)·P(z)
 /// 純觀測量計算（不經過 do 模型）；z 為空時退為 P(y|x)。
-/// 合法後門集合下必等於 `cf_query(y, pin=[(v, val)])`。只列出 {v, y} ∪ z 的邊緣表。
+/// 合法後門集合且每層 P(x,z) > 0 時等於 `cf_query(y, pin=[(v, val)])`，否則為夾住
+/// 它的區間。只列出 {v, y} ∪ z 的邊緣表。
 pub fn backdoor_adjust(
   dag : Dag,
   cpds : Array[Kernel],
@@ -252,15 +240,8 @@ pub fn backdoor_adjust(
   width~ : Int32 = 20,
 ) -> Interval {
   check_cpds(dag, cpds)
-  let need = Array::make(dag.n, false)
-  let stack = [v, y] + z
-  let keep = stack.copy()
-  while stack.pop() is Some(u) {
-    if !need[u] {
-      need[u] = true
-      stack.append(dag.par[u])
-    }
-  }
+  let keep = [v, y, ..z]
+  let need = reach(dag.n, keep, u => dag.par[u])
   let fs = [
     for u in 0..<dag.n if need[u] => cpd_potential(dag, cpds, u, u, p => p)
   ]
@@ -273,11 +254,10 @@ pub fn backdoor_adjust(
   let mut lo = 0.0
   let mut hi = 0.0
   for t in 0..<y0.lo.length() {
-    // Z 層 t：P(z) 的界為四格之和
-    if odds(cell(y0, t), cell(y1, t)) is Some(r) {
-      lo = lo + r.lo * (y0.lo[t] + y1.lo[t] + m0.lo[t] + m1.lo[t])
-      hi = hi + r.hi * (y0.hi[t] + y1.hi[t] + m0.hi[t] + m1.hi[t])
-    }
+    // Z 層 t：P(z) 的界為四格之和；X = val 從未出現的層沒有 P(y|x,z) 可用
+    let r = odds(cell(y0, t), cell(y1, t)).unwrap_or(Interval(0.0, 1.0))
+    lo = lo + r.lo * (y0.lo[t] + y1.lo[t] + m0.lo[t] + m1.lo[t])
+    hi = hi + r.hi * (y0.hi[t] + y1.hi[t] + m0.hi[t] + m1.hi[t])
   }
   Interval(lo, hi)
 }
@@ -299,11 +279,11 @@ pub fn twin_joint(
     let mut p = 1.0
     for v in 0..<n {
       let ps = dag.par[v]
-      let pf = at(cpds[v], cpd_row(ps, bit), 1)
+      let pf = at(cpds[v], cell_of(ps, bit), 1)
       let pc = if ((s_mask >> v) & 1) == 1 {
         ((s_val >> v) & 1).to_double()
       } else {
-        at(cpds[v], cpd_row(ps, u => bit(n + u)), 1)
+        at(cpds[v], cell_of(ps, u => bit(n + u)), 1)
       }
       p = p * coupled(pf, pc, bit(v), bit(n + v))
     }

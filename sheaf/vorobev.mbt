@@ -12,7 +12,8 @@
 ///           即一條被資料違反的貝爾型不等式。推導：把每個團的對偶不等式相加，
 ///           分離集的乘子兩兩抵銷。違反量可用 `bell_violation` 獨立驗算。
 ///   T4-vorobev-4 【最小衝突核】聯合存在對取子集封閉，故 QuickXplain 給出極小的
-///           不相容語境集。
+///           不相容語境集；`repair_contexts` 給出撤回代價最小、其餘即有聯合的集合
+///           （T-fk-3）。
 
 ///|
 /// 語境族的黏合結果。
@@ -26,7 +27,7 @@ pub enum Gluing {
 ///|
 /// p 在子集 `over` 上的邊緣表。
 fn project(p : @markov.Potential, over : Array[Int32]) -> Array[Double] {
-  @markov.sum_product([p], keep=over).lo
+  @markov.sum_product([p], keep=over).exact()
 }
 
 ///|
@@ -44,7 +45,7 @@ fn pairwise_clash(ctx : Array[@markov.Potential]) -> Array[Array[Double]]? {
           let mark = (p : @markov.Potential, w) => {
             Array::makei(p.lo.length(), t => {
               let bit = v => (t >> p.vars.search(v).unwrap()) & 1
-              if cell_of(both, bit) == s {
+              if @markov.cell_of(both, bit) == s {
                 w
               } else {
                 0.0
@@ -102,7 +103,7 @@ pub fn glue_marginals(ctx : Array[@markov.Potential]) -> Gluing {
         let (k, w) = part
         for t in 0..<(1 << bags[k].length()) {
           let bit = v => (t >> bags[k].search(v).unwrap()) & 1
-          if cell_of(over, bit) == s {
+          if @markov.cell_of(over, bit) == s {
             row.push((base[k] + t, w))
           }
         }
@@ -172,12 +173,27 @@ pub fn bell_violation(
 /// 先以貝爾憑證的支撐縮小範圍（支撐外的語境與矛盾無關）。
 pub fn conflict_contexts(ctx : Array[@markov.Potential]) -> Array[Int32]? {
   guard glue_marginals(ctx) is Contextual(y) else { return None }
-  let holds = (ids : Array[Int32]) => {
-    glue_marginals(ids.map(k => ctx[k])) is Joint(_)
-  }
   let all = Array::makei(ctx.length(), k => k)
   let hot = all.filter(k => y[k].any(c => c.abs() > 1.0e-9))
-  @markov.conflict_core(all, hint=hot, holds)
+  @markov.conflict_core(all, hint=hot, gluable(ctx))
+}
+
+///|
+/// T4-vorobev-4 撤回代價最小的語境集；已有聯合時為空。代價預設每個語境為 1。
+pub fn repair_contexts(
+  ctx : Array[@markov.Potential],
+  cost~ : Array[Double] = Array::make(ctx.length(), 1.0),
+) -> Array[Int32] {
+  guard cost.length() == ctx.length() else {
+    abort("repair_contexts: one cost per context")
+  }
+  // 空語境族必有聯合，故修復必存在
+  @markov.cheapest_repair(cost, gluable(ctx)).unwrap()
+}
+
+///|
+fn gluable(ctx : Array[@markov.Potential]) -> (Array[Int32]) -> Bool {
+  ids => glue_marginals(ids.map(k => ctx[k])) is Joint(_)
 }
 
 ///|

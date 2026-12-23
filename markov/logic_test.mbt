@@ -122,3 +122,28 @@ test "T-lg-3 最小衝突規則：100 條規則中的矛盾迴路" {
   core.sort()
   assert_eq(core, [40, 41, 42, 43, 96, 97])
 }
+
+///|
+test "T-lg-4 最省修復：兩個矛盾共用一條規則時只撤那一條，代價可改變選擇" {
+  // 0：x₀；1：x₀→x₁；2：¬x₁；3：x₀→x₂；4：¬x₂
+  let rules : Array[@markov.Clause] = [
+    Clause([], [0]),
+    Clause([0], [1]),
+    Clause([1], []),
+    Clause([0], [2]),
+    Clause([2], []),
+  ]
+  assert_eq(@markov.rule_repair(3, rules), [0])
+  // 事實 x₀ 很貴時改撤兩條便宜的
+  let cut = @markov.rule_repair(3, rules, cost=[9.0, 1.0, 2.0, 2.0, 1.0])
+  cut.sort()
+  assert_eq(cut, [1, 4])
+  assert_eq(@markov.rule_repair(3, rules[1:].to_owned()), [])
+  // 建構期的拒絕訊息同時指出矛盾與撤回
+  let said = try @markov.Rules(rules, prior=[0.5, 0.5, 0.5]) catch {
+    IllFormed(rule~, ..) => rule
+  } noraise {
+    _ => ""
+  }
+  assert_true(said.contains("最少須撤回 {0}"), msg=said)
+}

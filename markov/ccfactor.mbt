@@ -3,8 +3,8 @@
 /// c-component 分解（Tian–Pearl c-factorization）
 /// ---------------------------------------------------------------
 /// 模型：半馬可夫 BN——觀測節點 0..n_obs−1、潛在節點 n_obs..N−1；
-/// 共享潛在父即雙向混淆邊。
-/// c-component：觀測節點上「共享潛在父」生成之連通分量。
+/// 潛在節點可以有父節點。共享潛在祖先（只經潛在節點可達者）即雙向混淆邊。
+/// c-component：觀測節點上「共享潛在祖先」生成之連通分量。
 /// 分解定理（Tian–Pearl）：
 ///   P(v) = Π_{S ∈ cc} Q_S(v),   Q_S(v) := P(v_S | do(V\S = v_{V\S})),
 /// 其中 do 之賦值取自 v 本身（Q_S 為 (S, 父分量賦值) 的函數）。
@@ -16,6 +16,8 @@
 /// 定理：
 ///   T-cc-1 【c-factorization】max_v |P(v) − Π_S Q_S(v)| ≈ 0（front-door 例）。
 ///   T-cc-2 【分量分割】union-find 連通正確；無混淆 → 分量皆單點。
+///           潛在鏈 u → w → A、u → B 使 A、B 同屬一塊：它們共用 u 的求和。反之
+///           A ← w₁ → x ← w₂ → B 中的 x 若無觀測後代則求和得 1，A、B 仍分屬兩塊。
 ///   T-cc-3 【鏈式化約】無混淆模型：分解退化為 BN 鏈式法則（精確）。
 ///   T-cc-4 【歸一】Σ_v Π_S Q_S(v) = 1。
 ///   T-cc-8 【因子化求值】Q_S(v) = Σ_u Π_{i∈S} P(v_i | pa_i)·Π_{u∈U_S} P(u | pa_u)，
@@ -62,23 +64,24 @@ pub fn sm_do(m : SmModel, do_mask : Int32, do_val : Int32) -> Kernel {
 }
 
 ///|
+/// 觀測節點 v 的因子所牽涉的潛在節點：只經潛在節點可達的祖先。
+fn SmModel::latents(self : SmModel, group : Array[Int32]) -> Array[Bool] {
+  reach(self.dag.n, group, i => self.dag.par[i].filter(p => p >= self.n_obs))
+}
+
+///|
 /// c-component 分量類別（class_of：長 n_obs）。
 pub fn ccomponents(m : SmModel) -> Array[Int32] {
-  let n = m.n_obs
   let edges = []
-  for u in m.n_obs..<m.dag.n {
-    // 共享隱變數 u 的可觀測子節點同屬一個分量：依序兩兩相連即可。
-    let mut prev = -1
-    for v in 0..<n {
-      if m.dag.par[v].contains(u) {
-        if prev >= 0 {
-          edges.push((prev, v))
-        }
-        prev = v
+  for v in 0..<m.n_obs {
+    for u, used in m.latents([v]) {
+      if used && u != v {
+        edges.push((v, u))
       }
     }
   }
-  equiv_classes(n, edges)
+  // 類號依首次出現編號，觀測節點排在最前，故前綴仍為連續編號
+  equiv_classes(m.dag.n, edges)[:m.n_obs].to_owned()
 }
 
 ///|
@@ -149,26 +152,14 @@ pub fn c_factor(m : SmModel, group : Array[Int32], v : Array[Int32]) -> Double {
   guard v.length() == m.n_obs else {
     abort("c_factor: one value per observed node")
   }
-  let need = Array::make(m.dag.n, false)
-  let stack = group.copy()
-  let fs : Array[Potential] = []
-  while stack.pop() is Some(i) {
-    if need[i] {
-      continue
+  let need = m.latents(group)
+  let fs = [
+    for i in 0..<m.dag.n if need[i] => {
+      let f = cpd_potential(m.dag, m.cpds, i, i, p => p)
+      f.vars.filter(u => u < m.n_obs).fold(init=f, (f, u) => f.fix(u, v[u]))
     }
-    need[i] = true
-    let mut f = cpd_potential(m.dag, m.cpds, i, i, p => p)
-    for u in f.vars {
-      if u < m.n_obs {
-        f = f.fix(u, v[u])
-      }
-    }
-    fs.push(f)
-    stack.append(m.dag.par[i].filter(p => p >= m.n_obs))
-  }
-  let q = sum_product(fs, keep=[])
-  guard q.is_exact() else { abort("c_factor: latent width exceeds 20") }
-  q.lo[0]
+  ]
+  sum_product(fs, keep=[]).exact()[0]
 }
 
 ///|
@@ -184,14 +175,12 @@ pub fn c_factor_product(
 ///|
 /// T-cc-1 殘差：max_v |P(v) − Π_j Q_j(v)|。
 pub fn c_factorization_residual(m : SmModel) -> Double {
-  let obs_mask = (1 << m.n_obs) - 1
   let p = sm_observational(m)
   let groups = ccomponent_sets(m)
   let mut d = 0.0
   for v in 0..<(1 << m.n_obs) {
     let got = c_factor_product(m, groups, bits(v, m.n_obs))
-    let e = (got - at(p, 0, rank_of(v & obs_mask, obs_mask))).abs()
-    d = max_err(d, e)
+    d = max_err(d, (got - at(p, 0, v)).abs())
   }
   d
 }
@@ -208,94 +197,42 @@ pub fn c_factor_normalization_residual(m : SmModel) -> Double {
 }
 
 ///|
-/// T-cc-3 見證：無混淆（無潛在父）之模型，c-factor 乘積 = bn 鏈式聯合。
-/// 回傳與 bn_joint 之最大差。
+/// T-cc-3 見證：全部節點可觀測時，c-factor 乘積 = bn 鏈式聯合的最大差。
 pub fn c_factor_chain_residual(m : SmModel) -> Double {
-  if m.cpds.length() != m.dag.n || m.n_obs != m.dag.n {
-    abort(
-      "c_factor_chain_residual: confounder-free full-observed model required",
-    )
+  guard m.n_obs == m.dag.n else {
+    abort("c_factor_chain_residual: fully observed model required")
   }
-  for v in 0..<m.dag.n {
-    for p in m.dag.par[v] {
-      if p >= m.n_obs {
-        abort("c_factor_chain_residual: latent parent present")
-      }
-    }
-  }
-  let j = bn_joint(m.dag, m.cpds)
-  let groups = ccomponent_sets(m)
-  let mut d = 0.0
-  for v in 0..<(1 << m.n_obs) {
-    let got = c_factor_product(m, groups, bits(v, m.n_obs))
-    let e = (got - at(j, 0, rank_of(v, (1 << m.n_obs) - 1))).abs()
-    d = max_err(d, e)
-  }
-  d
+  c_factorization_residual(m)
 }
 
 ///|
-/// 兩觀測節點是否共享潛在父（雙向邊）。
+/// 兩觀測節點是否共享潛在祖先（雙向邊）。
 pub fn cc_shared_latent(m : SmModel, x : Int32, y : Int32) -> Bool {
-  m.dag.par[x].any(u => u >= m.n_obs && m.dag.par[y].contains(u))
+  let (a, b) = (m.latents([x]), m.latents([y]))
+  let mut hit = false
+  for u in m.n_obs..<m.dag.n {
+    hit = hit || (a[u] && b[u])
+  }
+  hit
 }
 
 ///|
-/// T-cc-2 見證：分量分割與逐點 BFS 之雙向包含一致。
+/// T-cc-2 見證：類別相同 ⟺ 沿雙向邊互相可達（與 union-find 獨立的圖搜尋）。
 pub fn ccomponent_partition_witness(m : SmModel) -> Bool {
   let cls = ccomponents(m)
-  let n = m.n_obs
-  // 獨立 BFS 求連通（共享潛在父之觀測圖）
-  let reach = Array::make(n, 0)
-  for s in 0..<n {
-    let frontier = Array::make(0, 0)
-    frontier.push(s)
-    let seen = Array::make(n, false)
-    seen[s] = true
-    let mut mask = 1 << s
-    let mut h = 0
-    while h < frontier.length() {
-      let x = frontier[h]
-      h = h + 1
-      for y in 0..<n {
-        if !seen[y] {
-          if cc_shared_latent(m, x, y) {
-            seen[y] = true
-            frontier.push(y)
-            mask = mask | (1 << y)
-          }
-        }
-      }
-    }
-    reach[s] = mask
-  }
-  // 類別相同 ⟺ 互相可達
-  for i in 0..<n {
-    for j in 0..<n {
-      let same_class = cls[i] == cls[j]
-      let same_reach = ((reach[i] >> j) & 1) == 1
-      if same_class != same_reach {
-        return false
-      }
-    }
-  }
-  true
+  let all = Array::makei(m.n_obs, i => i)
+  all.all(i => {
+    let seen = reach(m.n_obs, [i], x => {
+      all.filter(y => cc_shared_latent(m, x, y))
+    })
+    all.all(j => (cls[i] == cls[j]) == seen[j])
+  })
 }
 
 ///|
-/// T-cc-2 見證 b：無混淆模型之分量數 = n_obs（各節點自成一塊）。
+/// T-cc-2 見證 b：全部節點可觀測的模型，分量數 = n_obs（各節點自成一塊）。
 pub fn ccomponent_singleton_witness(m : SmModel) -> Bool {
-  if m.cpds.length() != m.dag.n || m.n_obs != m.dag.n {
-    return false
-  }
-  for v in 0..<m.dag.n {
-    for p in m.dag.par[v] {
-      if p >= m.n_obs {
-        return false
-      }
-    }
-  }
-  ccomponent_sets(m).length() == m.dag.n
+  m.n_obs == m.dag.n && ccomponent_sets(m).length() == m.dag.n
 }
 
 ///|
@@ -339,14 +276,13 @@ pub fn cc_orth_marginal_residual(m : SmModel) -> Double {
 ///|
 /// T-cc-6 對偶特化見證：⟨P, (Π Q)⁻¹⟩ = |supp P| 且 log 可加（支撐上）。
 pub fn cc_dual_pairing_witness(m : SmModel) -> Bool {
-  let obs_mask = (1 << m.n_obs) - 1
   let p = sm_observational(m)
   let groups = ccomponent_sets(m)
   let mut pairing = 0.0
   let mut supp = 0
   let mut max_log = 0.0
   for v in 0..<(1 << m.n_obs) {
-    let pv = at(p, 0, rank_of(v & obs_mask, obs_mask))
+    let pv = at(p, 0, v)
     let q = c_factor_product(m, groups, bits(v, m.n_obs))
     if pv > 1.0e-12 {
       if !(q > 1.0e-12) {

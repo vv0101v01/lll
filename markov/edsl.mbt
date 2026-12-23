@@ -879,7 +879,7 @@ pub impl Notation for SetFam with fn notate(d, s) {
 
 ///|
 pub impl Syntax for SetFam with fn sign(_) {
-  Sign("zdd", cat=Markov, home="zdd", theorems="T-zdd-1..9")
+  Sign("zdd", cat=Markov, home="zdd", theorems="T-zdd-1..10")
 }
 
 ///|
@@ -906,7 +906,7 @@ struct Rules {
 }
 
 ///|
-/// 規則互相矛盾時拒絕建構，並指出極小的矛盾規則集。
+/// 規則互相矛盾時拒絕建構，並指出極小的矛盾規則集與最少的撤回。
 pub fn Rules::Rules(
   rules : Array[Clause],
   prior~ : Array[Double],
@@ -921,9 +921,10 @@ pub fn Rules::Rules(
     "規則只可提及宇宙內至多 20 個原子",
   )
   if rule_conflict(n, rules) is Some(core) {
+    let list = (ks : Array[Int32]) => ks.map(k => k.to_string()).join(", ")
     raise IllFormed(
       by~,
-      rule="規則 {\{core.map(k => k.to_string()).join(", ")}} 不可同時成立",
+      rule="規則 {\{list(core)}} 不可同時成立；最少須撤回 {\{list(rule_repair(n, rules))}}",
     )
   }
   { prior: prior.copy(), rules: rules.copy(), }
@@ -949,7 +950,7 @@ pub impl Notation for Rules with fn notate(d, s) {
 
 ///|
 pub impl Syntax for Rules with fn sign(_) {
-  Sign("rules", cat=Markov, home="logic", theorems="T-lg-1..3")
+  Sign("rules", cat=Markov, home="logic", theorems="T-lg-1..4")
 }
 
 ///|

@@ -244,3 +244,62 @@ test "三角形 CellSheaf 是 Γ = I 的特例" {
   let edge = norm(@sheaf.cell_delta0(c, x))
   close4(2.0 * g.energy(x), edge * edge, 1.0e-12)
 }
+
+///|
+test "T4-dif-5 矛盾判定不隨單位改變：精度與數值各跨 32 與 16 個數量級" {
+  for c in [1.0e-16, 1.0, 1.0e16] {
+    for s in [1.0e-8, 1.0, 1.0e8] {
+      // 0、1 主張 x₀ = 0、4；2 與兩者無關
+      let clash = @sheaf.GraphSheaf([1, 1], [
+        @sheaf.Link::pin(0, [0.0], prec=[3.0 * c]),
+        @sheaf.Link::pin(0, [4.0 * s], prec=[c]),
+        @sheaf.Link::pin(1, [7.0 * s], prec=[1.0]),
+      ])
+      assert_eq(clash.conflict(), Some([0, 1]), msg="Γ=\{c}, b=\{s}")
+      // 同一組位置讀數：只有捨入誤差，不得誤報
+      let agree = @sheaf.GraphSheaf([1, 1, 1], [
+        @sheaf.Link::pin(0, [s / 3.0], prec=[7.0 * c]),
+        differ(0, 1, want=0.1 * s, prec=1.0),
+        differ(1, 2, want=0.7 * s, prec=1.3 * c),
+        @sheaf.Link::pin(2, [s / 3.0 - 0.8 * s], prec=[3.0]),
+      ])
+      assert_true(agree.conflict() is None, msg="Γ=\{c}, b=\{s}")
+      assert_eq(agree.repair(), [])
+    }
+  }
+}
+
+///|
+test "T4-dif-2 極限與精度的整體倍數無關" {
+  let at = c => {
+    @sheaf.GraphSheaf([1], [
+      @sheaf.Link::pin(0, [1.0], prec=[c]),
+      @sheaf.Link::pin(0, [4.0], prec=[2.0 * c]),
+    ]).settle([9.0])[0]
+  }
+  for c in [1.0e-30, 1.0e-16, 1.0, 1.0e16, 1.0e30] {
+    close4(at(c), 3.0, 1.0e-12)
+  }
+}
+
+///|
+test "T-fk-3 層上的最省修復：一個壞感測器同時與四個鄰居矛盾" {
+  // 五個頂點同值；頂點 0 的讀數錯。衝突核有四個，都含壞讀數（連結 4）
+  let links = Array::makei(4, v => differ(v, v + 1, want=0.0, prec=1.0))
+  for v in 0..<5 {
+    links.push(
+      @sheaf.Link::pin(v, [if v == 0 { 9.0 } else { 2.0 }], prec=[
+        if v == 0 {
+          100.0
+        } else {
+          1.0
+        },
+      ]),
+    )
+  }
+  let g = @sheaf.GraphSheaf(Array::make(5, 1), links)
+  // 撤一條即可：壞讀數本身，或把頂點 0 隔開的連結 0
+  assert_eq(g.repair(cost=[2.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0]), [4])
+  // 壞讀數被當成最可靠時改撤隔開它的連結
+  assert_eq(g.repair(cost=links.map(e => e.prec[0])), [0])
+}

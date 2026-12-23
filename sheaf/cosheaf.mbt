@@ -39,16 +39,9 @@ pub fn Cosheaf::Cosheaf(
 ///|
 /// 分割函數（消去法）。不在任何超邊之頂點勢恆為 1，各貢獻因子 2。
 pub fn partition_elimination(c : Cosheaf) -> Double {
-  let z = exact(@markov.sum_product(c.pots, keep=[])).lo[0]
+  let z = @markov.sum_product(c.pots, keep=[]).exact()[0]
   let covered = c.h.edges.fold(init=0, (m, e) => m | e)
   z * (1 << (c.h.n - covered.popcnt())).to_double()
-}
-
-///|
-/// 誘導寬度超出表格上限時中止：以下定理只對精確值成立。
-fn exact(p : @markov.Potential) -> @markov.Potential {
-  guard p.is_exact() else { abort("sum_product: induced width exceeds 20") }
-  p
 }
 
 ///|
@@ -59,7 +52,7 @@ pub fn glue_weights(c : Cosheaf) -> Array[Double] {
   Array::makei(total, fn(col) {
     let mut p = 1.0
     for f in c.pots {
-      p = p * f.lo[cell_of(f.vars, v => (col >> v) & 1)]
+      p = p * f.lo[@markov.cell_of(f.vars, v => (col >> v) & 1)]
     }
     p
   })
@@ -84,12 +77,6 @@ pub fn glue_cosheaf(c : Cosheaf) -> @markov.Kernel {
 }
 
 ///|
-/// 變數取值 → 表格索引。
-fn cell_of(vars : Array[Int32], value : (Int32) -> Int32) -> Int32 {
-  vars.foldi(init=0, (i, t, v) => t | (value(v) << i))
-}
-
-///|
 /// T4-coh-1 殘差：|Z_elim − Z_direct| / (1 + Z_direct)。
 pub fn cosheaf_glue_residual(c : Cosheaf) -> Double {
   let direct = glue_weights(c).fold(init=0.0, (a, b) => a + b)
@@ -102,10 +89,10 @@ pub fn cosheaf_edge_residual(c : Cosheaf, k : Int32) -> Double {
   let j = glue_cosheaf(c)
   let e = c.h.edges[k]
   let direct = @markov.restrict(j, j.cols - 1, e)
-  let got = exact(@markov.sum_product(c.pots, keep=c.pots[k].vars))
-  let z = got.total().lo
+  let got = @markov.sum_product(c.pots, keep=c.pots[k].vars).exact()
+  let z = got.fold(init=0.0, (a, b) => a + b)
   tab_gap(
-    got.lo.map(x => x / z),
+    got.map(x => x / z),
     Array::makei(direct.cols, i => @markov.at(direct, 0, i)),
   )
 }

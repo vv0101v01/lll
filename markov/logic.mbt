@@ -16,6 +16,8 @@
 ///   T-lg-2 【規則即證據】以規則條件化等於貝氏更新；單元規則退化為觀測。
 ///   T-lg-3 【最小衝突規則】可滿足性對取子集封閉，`rule_conflict` 給出去掉任一條
 ///          即可滿足的核。
+///   T-lg-4 【最省修復】`rule_repair` 給出撤回代價最小、其餘即可滿足的規則集
+///          （T-fk-3；規則集與模型族都不展開）。
 /// BN 也能整個交給決策圖（T-zdd-5，`wmc_posterior`）：規則與條件機率同圖。
 
 ///|
@@ -62,10 +64,28 @@ pub fn compile(z : Zdd, rules : Array[Clause]) -> Int32 {
 ///|
 /// T-lg-3 極小的不可滿足規則集（規則編號）；可滿足時回 `None`。
 pub fn rule_conflict(n : Int32, rules : Array[Clause]) -> Array[Int32]? {
+  conflict_core(Array::makei(rules.length(), k => k), satisfiable(n, rules))
+}
+
+///|
+/// T-lg-4 撤回代價最小的規則集（規則編號）；已可滿足時為空。代價預設每條為 1。
+pub fn rule_repair(
+  n : Int32,
+  rules : Array[Clause],
+  cost~ : Array[Double] = Array::make(rules.length(), 1.0),
+) -> Array[Int32] {
+  guard cost.length() == rules.length() else {
+    abort("rule_repair: one cost per rule")
+  }
+  // 空規則集必可滿足，故修復必存在
+  cheapest_repair(cost, satisfiable(n, rules)).unwrap()
+}
+
+///|
+/// 判定編號為 ids 的規則能否同時成立；各次判定共用同一張唯一表。
+fn satisfiable(n : Int32, rules : Array[Clause]) -> (Array[Int32]) -> Bool {
   let z = Zdd(n)
-  conflict_core(Array::makei(rules.length(), k => k), ids => {
-    compile(z, ids.map(k => rules[k])) != 0
-  })
+  ids => compile(z, ids.map(k => rules[k])) != 0
 }
 
 ///|

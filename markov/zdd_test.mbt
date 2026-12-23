@@ -293,3 +293,59 @@ test "zdd 邊界：空族、單位族、矛盾方體" {
     (0.125, [0.0, 0.0, 0.0]),
   )
 }
+
+///|
+test "T-zdd-10 碰集對偶：b(F) 與定義逐一比對，b(b(F)) = F 的極小成員" {
+  let n = 5
+  let u = @markov.random_kernel(40, 8, 91)
+  let minimal = (f : Array[Int32]) => {
+    f.filter(s => !f.any(t => t != s && (t & s) == t))
+  }
+  for round in 0..<40 {
+    let z = @markov.Zdd(n)
+    let fam = Array::makei(1 + round % 7, c => {
+      (@markov.at(u, round, c) * 1.0e6).to_int() % 31 + 1
+    })
+    let root = @markov.zdd_of_masks(z, fam)
+    let hits = [ for t in 0..<32 if fam.all(s => (s & t) != 0) => t ]
+    let dual = @markov.zdd_blocker(z, root)
+    assert_eq(@markov.zdd_to_masks(z, dual), minimal(hits))
+    let back = @markov.zdd_blocker(z, dual)
+    assert_eq(back, @markov.zdd_of_masks(z, minimal(fam)))
+    // 最省成員 = 列舉後取最小
+    let cost = Array::makei(n, k => @markov.at(u, round, k) + 0.1)
+    let price = (t : Int32) => {
+      @markov.mask_bits(t).fold(init=0.0, (a, k) => a + cost[k])
+    }
+    let best = hits.fold(init=1.0 / 0.0, (a, t) => {
+      if price(t) < a {
+        price(t)
+      } else {
+        a
+      }
+    })
+    let got = @markov.zdd_cheapest(z, dual, cost).unwrap()
+    check_close(got.fold(init=0.0, (a, k) => a + cost[k]), best, 1.0e-12)
+  }
+  // 邊界：空族的碰集是 ∅；含 ∅ 的族沒有碰集
+  let z = @markov.Zdd(3)
+  assert_eq(@markov.zdd_blocker(z, 0), 1)
+  assert_eq(@markov.zdd_blocker(z, @markov.zdd_of_masks(z, [0b000, 0b011])), 0)
+  assert_eq(@markov.zdd_cheapest(z, 0, [1.0, 1.0, 1.0]), None)
+}
+
+///|
+test "T-zdd-10 規模：1000 個互斥三元組有 3^1000 個極小碰集，圖只有 3000 節點" {
+  let z = @markov.Zdd(3000)
+  let fam = Array::makei(1000, i => {
+      @markov.zdd_set(z, [3 * i, 3 * i + 1, 3 * i + 2])
+    })
+    .rev()
+    .fold(init=0, (f, s) => @markov.zdd_union(z, s, f))
+  let dual = @markov.zdd_blocker(z, fam)
+  // 每組恰取一個：成本為各組最小值之和
+  let cost = Array::makei(3000, k => 1.0 + (k * 7 % 3).to_double())
+  let cut = @markov.zdd_cheapest(z, dual, cost).unwrap()
+  assert_eq(cut.length(), 1000)
+  assert_true(cut.all(k => k * 7 % 3 == 0))
+}

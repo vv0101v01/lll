@@ -22,6 +22,12 @@
 ///   T-zdd-9 【一次掃描得全部後驗】W(F) 對每個 w_v 為一次式，故
 ///           Σ_{S∈F, v∈S} 權重 = w_v·∂W/∂w_v；由下而上得 W，由上而下得所有
 ///           偏導，總成本 O(n·|ZDD|)，不必對每個 v 各條件化一次。
+///   T-zdd-10【碰集對偶】b(F) = 與 F 每個成員都相交的極小集合族。以 v 分解：不含 v 者
+///           須碰到 F₀ ∪ F₁ 的每個成員，含 v 者只須再碰到 F₀，故
+///               b(F) = b(F₀∪F₁) ⊔ v·(b(F₀) ∖ b(F₀∪F₁))。
+///           （T ∈ b(F₀) 若包含某 R ∈ b(F₀∪F₁)，則 R 碰到 F₀ 而 T 極小，故 T = R；
+///           所以直接相減即除盡非極小者。）b(b(F)) = F 的極小成員：衝突核族與
+///           修復族互為對偶。最省成員由 `zdd_cheapest` 一次掃描得到，不列舉成員。
 /// 複雜度與 2^{|U|} 無關；共享子圖只走訪一次。
 
 ///|
@@ -91,18 +97,29 @@ pub fn zdd_cube(
 }
 
 ///|
+/// 單集合族 {S}，S 以變數編號列出（次序不拘、不可重複）。
+pub fn zdd_set(z : Zdd, members : Array[Int32]) -> Int32 {
+  let down = members.copy()
+  down.sort_by((a, b) => b.compare(a))
+  let mut acc = 1
+  let mut above = z.n
+  for v in down {
+    guard v >= 0 && v < above else {
+      abort("zdd_set: members must be distinct variables of the universe")
+    }
+    above = v
+    acc = zdd_node(z, v, 0, acc)
+  }
+  acc
+}
+
+///|
 /// 單集合族 {S}（S 為位元遮罩）之 ZDD。
 pub fn zdd_of_mask(z : Zdd, mask : Int32) -> Int32 {
   guard z.n <= 31 && mask >> z.n == 0 else {
     abort("zdd_of_mask: mask outside the universe")
   }
-  let mut acc = 1 // {∅}
-  for v in z.n>..0 {
-    if ((mask >> v) & 1) == 1 {
-      acc = zdd_node(z, v, 0, acc)
-    }
-  }
-  acc
+  zdd_set(z, mask_bits(mask))
 }
 
 ///|
@@ -334,6 +351,54 @@ pub fn zdd_inter(z : Zdd, a : Int32, b : Int32) -> Int32 {
 /// 差集 F \ G。
 pub fn zdd_diff(z : Zdd, a : Int32, b : Int32) -> Int32 {
   zdd_apply(z, a, b, (x, y) => x && !y)
+}
+
+///|
+/// T-zdd-10 極小碰集族 b(F)：與 F 的每個成員都相交、且去掉任一元素即不然的集合。
+/// b(∅) = {∅}；∅ ∈ F 時沒有碰集，b(F) = ∅。
+pub fn zdd_blocker(z : Zdd, root : Int32) -> Int32 {
+  let memo : Map[Int32, Int32] = Map([(0, 1), (1, 0)])
+  letrec go = (id : Int32) => {
+    if memo.get(id) is Some(r) {
+      return r
+    }
+    let without = go(zdd_union(z, z.lo[id], z.hi[id]))
+    let with_v = zdd_diff(z, go(z.lo[id]), without)
+    let r = zdd_node(z, z.nvar[id], without, with_v)
+    memo[id] = r
+    r
+  }
+  go(root)
+}
+
+///|
+/// 成本 Σ_{i∈S} cost[i] 最小的成員（升冪列出）；空族回 `None`。
+pub fn zdd_cheapest(
+  z : Zdd,
+  root : Int32,
+  cost : Array[Double],
+) -> Array[Int32]? {
+  guard cost.length() == z.n && cost.all(c => c >= 0.0) else {
+    abort("zdd_cheapest: need one non-negative cost per variable")
+  }
+  guard root != 0 else { return None }
+  let best = Array::make(root + 2, 1.0 / 0.0)
+  best[1] = 0.0
+  let take = id => cost[z.nvar[id]] + best[z.hi[id]]
+  for id in zdd_reach(z, root) {
+    best[id] = if take(id) < best[z.lo[id]] { take(id) } else { best[z.lo[id]] }
+  }
+  let out = []
+  let mut id = root
+  while id > 1 {
+    if take(id) < best[z.lo[id]] {
+      out.push(z.nvar[id])
+      id = z.hi[id]
+    } else {
+      id = z.lo[id]
+    }
+  }
+  Some(out)
 }
 
 ///|

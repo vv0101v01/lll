@@ -72,9 +72,13 @@ pub fn ccomponent_singleton_witness(SmModel) -> Bool
 
 pub fn ccomponents(SmModel) -> Array[Int32]
 
+pub fn cell_of(Array[Int32], (Int32) -> Int32) -> Int32
+
 pub fn certify_no_garbling(Kernel, Kernel) -> Kernel?
 
 pub fn cf_query(Dag, Array[Kernel], Int32, pin? : Array[(Int32, Int32)], given? : Array[(Int32, Int32)], rules? : Array[Clause], width? : Int32) -> Interval
+
+pub fn cheapest_repair(Array[Double], (Array[Int32]) -> Bool) -> Array[Int32]?
 
 pub fn ci_glue(Kernel, Int32, Kernel, Int32, Kernel, Int32) -> Kernel
 
@@ -278,6 +282,8 @@ pub fn restrict(Kernel, Int32, Int32) -> Kernel
 
 pub fn rule_conflict(Int32, Array[Clause]) -> Array[Int32]?
 
+pub fn rule_repair(Int32, Array[Clause], cost? : Array[Double]) -> Array[Int32]
+
 pub fn shared_param(Family, Family) -> Kernel
 
 pub fn sm_do(SmModel, Int32, Int32) -> Kernel
@@ -310,6 +316,10 @@ pub fn uniform(Int32) -> Kernel
 
 pub fn wmc_posterior(Dag, Array[Kernel], rules? : Array[Clause]) -> (Double, Array[Double])?
 
+pub fn zdd_blocker(Zdd, Int32) -> Int32
+
+pub fn zdd_cheapest(Zdd, Int32, Array[Double]) -> Array[Int32]?
+
 pub fn zdd_count(Zdd, Int32) -> Int64
 
 pub fn zdd_cube(Zdd, yes? : Array[Int32], no? : Array[Int32]) -> Int32
@@ -341,6 +351,8 @@ pub fn zdd_orth_witness(Zdd, Int32, Int32, Array[Double]) -> Bool
 pub fn zdd_quotient(Zdd, Int32, Int32) -> Int32
 
 pub fn zdd_quotient_witness(Zdd, Int32, Int32) -> Bool
+
+pub fn zdd_set(Zdd, Array[Int32]) -> Int32
 
 pub fn zdd_to_masks(Zdd, Int32) -> Array[Int32]
 
@@ -547,6 +559,7 @@ pub struct Potential {
   hi : Array[Double]
 }
 pub fn Potential::Potential(Array[Int32], Array[Double]) -> Self
+pub fn Potential::exact(Self) -> Array[Double]
 pub fn Potential::fix(Self, Int32, Int32) -> Self
 pub fn Potential::is_exact(Self) -> Bool
 pub fn Potential::join(Self, Self) -> Self

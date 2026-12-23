@@ -17,6 +17,9 @@
 ///   T4-dif-4 【障礙即憑證】設 ω = Γ(δx* − b)，則 δᵀω = 0 且 −⟨ω, b⟩ = 2E*。
 ///             故 E* > 0 時不存在滿足所有主張的截面（弗雷德霍姆二擇一），而
 ///             ω 的支撐本身已是一組互相矛盾的連結。
+///   T4-dif-5 【矛盾與精度無關】{x : δx = b} 是否為空只看 δ 與 b，不看 Γ > 0 的大小，
+///             故以 Γ = 1 判定。此時 E*/E(0) = sin²∠(b, im δ) ∈ [0, 1] 無量綱：
+///             b 整體縮放不改變它，門檻因而不必隨資料的單位調整。
 
 ///|
 /// 一條連結。v = −1 表示單端證據。
@@ -216,13 +219,20 @@ fn dot(a : Array[Double], b : Array[Double]) -> Double {
 }
 
 ///|
-/// 稀疏矩陣 I + hL（逐列，行號 → 值）。
+/// 逐分量改寫精度。
+fn GraphSheaf::reweigh(self : GraphSheaf, f : (Double) -> Double) -> GraphSheaf {
+  { ..self, links: self.links.map(e => { ..e, prec: e.prec.map(f), }), }
+}
+
+///|
+/// 稀疏矩陣 shift·I + hL（逐列，行號 → 值；對角恆在）。
 fn GraphSheaf::implicit(
   self : GraphSheaf,
   h : Double,
+  shift~ : Double = 1.0,
 ) -> Array[Map[Int32, Double]] {
   let rows = Array::makei(self.base[self.base.length() - 1], i => {
-    Map([(i, 1.0)])
+    Map([(i, shift)])
   })
   for e in self.links {
     // δ 的第 i 列：頂點 u 的 fu[i, ·] 與頂點 v 的 −fv[i, ·]
@@ -296,24 +306,23 @@ pub fn GraphSheaf::dissipation_residual(
 ///|
 /// T4-dif-2 流的極限 x₀ − L⁺∇E(x₀)。
 ///
-/// 特徵值 λ 的分量每個隱式步縮小為 1/(1 + hλ)，取 hλ_max ≈ 1e12，一次分解重複使用。
+/// 極限與 Γ 的整體倍數無關，故先令 L 的最大對角元為 1，再取 h = 1e12，一次分解重複
+/// 使用：特徵值 λ 的分量每個隱式步縮小為 1/(1 + hλ)。
 /// 有矛盾時張力不歸零，h∇E 的捨入會讓 ker L 分量漂移；故最後以齊次流（b = 0，
 /// 張力必歸零）求出 x₀ − y 的核分量補回。
 pub fn GraphSheaf::settle(
   self : GraphSheaf,
   x : Array[Double],
 ) -> Array[Double] {
-  // I + L 的對角元減 1 之最大值，與 λ_max 同階
   let stiff = self
-    .implicit(1.0)
-    .foldi(init=0.0, (i, m, row) => {
-      @markov.max_err(m, row.get(i).unwrap_or(1.0) - 1.0)
-    })
+    .implicit(1.0, shift=0.0)
+    .foldi(init=0.0, (i, m, row) => @markov.max_err(m, row[i]))
   if !(stiff > 0.0) {
     return x.copy()
   }
-  let h = 1.0e12 / stiff
-  let solver = @edsl_low.Ldl(self.implicit(h))
+  let flow = self.reweigh(p => p / stiff)
+  let h = 1.0e12
+  let solver = @edsl_low.Ldl(flow.implicit(h))
   let relax = (g : GraphSheaf, from : Array[Double]) => {
     let mut y = from
     let floor = 1.0e-28 * g.energy(from)
@@ -322,16 +331,16 @@ pub fn GraphSheaf::settle(
       let moved = y.mapi((i, a) => a - next[i])
       y = next
       // 以能量計步幅，看不見 ker L 的雜訊
-      if !(self.half_norm(self.coboundary(moved)) > floor) {
+      if !(g.half_norm(g.coboundary(moved)) > floor) {
         break
       }
     }
     y
   }
-  let y = relax(self, x)
-  let free = GraphSheaf::{
-    ..self,
-    links: self.links.map(e => { ..e, want: e.want.map(_ => 0.0), }),
+  let y = relax(flow, x)
+  let free = {
+    ..flow,
+    links: flow.links.map(e => { ..e, want: e.want.map(_ => 0.0), }),
   }
   let lost = relax(free, x.mapi((i, a) => a - y[i]))
   y.mapi((i, a) => a + lost[i])
@@ -348,23 +357,50 @@ pub fn GraphSheaf::obstruction(
 }
 
 ///|
-/// T4-dif-4 極小的互相矛盾的連結集（連結編號）；E* ≤ tol 時回 `None`。
-/// 去掉其中任一條，其餘主張即可同時滿足。
-pub fn GraphSheaf::conflict(
+/// 同一組主張，每個有精度的分量改以精度 1 計（T4-dif-5）。
+fn GraphSheaf::claims(self : GraphSheaf) -> GraphSheaf {
+  self.reweigh(p => if p > 0.0 { 1.0 } else { 0.0 })
+}
+
+///|
+/// T4-dif-5 判定編號為 ids 的連結能否同時滿足。不可滿足的比例 E*/E(0) 不超過 `tol`
+/// （夾角 1e-10）者視為捨入；分母取全體連結的 E(0)，判定才對取子集封閉。
+fn GraphSheaf::consistent(
   self : GraphSheaf,
-  tol~ : Double = 1.0e-12,
-) -> Array[Int32]? {
-  let (least, omega) = self.obstruction()
-  guard least > tol else { return None }
+  tol~ : Double = 1.0e-20,
+) -> (Array[Int32]) -> Bool {
+  let claim = self.claims()
+  let zero = Array::make(self.base[self.base.length() - 1], 0.0)
+  let floor = tol * claim.energy(zero)
+  ids => {
+    let part = { ..claim, links: ids.map(k => claim.links[k]), }
+    part.obstruction().0 <= floor
+  }
+}
+
+///|
+/// T4-dif-4 極小的互相矛盾的連結集（連結編號）；沒有矛盾時回 `None`。
+/// 去掉其中任一條，其餘主張即可同時滿足。
+pub fn GraphSheaf::conflict(self : GraphSheaf) -> Array[Int32]? {
+  let (_, omega) = self.claims().obstruction()
   let peak = omega.fold(init=0.0, (m, w) => {
     w.fold(init=m, (m, a) => @markov.max_err(m, a.abs()))
   })
   let all = Array::makei(omega.length(), k => k)
   let hot = all.filter(k => omega[k].any(a => a.abs() > 1.0e-9 * peak))
-  let dims = Array::makei(self.base.length() - 1, v => {
-    self.base[v + 1] - self.base[v]
-  })
-  @markov.conflict_core(all, hint=hot, ids => {
-    GraphSheaf(dims, ids.map(k => self.links[k])).obstruction().0 <= tol
-  })
+  @markov.conflict_core(all, hint=hot, self.consistent())
+}
+
+///|
+/// T-fk-3 撤回代價最小、其餘主張即可同時滿足的連結集；沒有矛盾時為空。
+/// 代價預設每條為 1；以精度為代價即「寧可撤回不可靠的證據」。
+pub fn GraphSheaf::repair(
+  self : GraphSheaf,
+  cost~ : Array[Double] = Array::make(self.links.length(), 1.0),
+) -> Array[Int32] {
+  guard cost.length() == self.links.length() else {
+    abort("GraphSheaf::repair: one cost per link")
+  }
+  // 沒有主張時任何截面都滿足，故修復必存在
+  @markov.cheapest_repair(cost, self.consistent()).unwrap()
 }

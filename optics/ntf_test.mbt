@@ -487,3 +487,29 @@ test "T-ntf-8 回歸：r 超過秩時三演算法仍一致" {
   let k = rank1(1.0, 2.0, 0.5, 1.5)
   check_close2(@optics.ntf_algo_agreement_residual(k, 2), 0.0, 1.0e-9)
 }
+
+///|
+test "T-ntf-2 零矩陣的補全各向同性：σ = 0 的占位模態不佔補空間" {
+  // 舊版在此以標準基 e₁ 為已占方向：⟨e₁, Δy⟩ 的變異數成為 0，且單列矩陣無補空間可用
+  for shape in [(3, 3), (1, 3), (4, 1)] {
+    let (rows, cols) = shape
+    let zero = @markov.Kernel(rows~, cols~, (_, _) => 0.0)
+    let layer = @optics.ntf_fuse(zero, 0.1, 0.01, 0.1, 0.0)
+    assert_true(layer.slack > 0.0)
+    let c = layer.core()
+    let axis = (n, p) => Array::makei(n, i => if i == p { 1.0 } else { 0.0 })
+    let share = layer.slack / (rows * cols).to_double()
+    for i in 0..<rows {
+      for j in 0..<cols {
+        let (v, _) = @edsl_low.tcore_residual(c, axis(rows, i), axis(cols, j))
+        check_close2(v, share, 1.0e-12)
+      }
+    }
+  }
+  // 全部模態都低於觀測門檻時亦同：方向未被觀測，不得保留
+  let faint = @markov.Kernel::flat(rows=2, cols=2, [1.0e-6, 0.0, 0.0, 0.0])
+  let c = @optics.ntf_fuse(faint, 0.0, 0.01, 1.0e-3, 0.0).core()
+  let (a, _) = @edsl_low.tcore_residual(c, [1.0, 0.0], [1.0, 0.0])
+  let (b, _) = @edsl_low.tcore_residual(c, [0.0, 1.0], [0.0, 1.0])
+  check_close2(a, b, 1.0e-12)
+}

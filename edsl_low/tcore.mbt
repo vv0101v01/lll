@@ -22,7 +22,8 @@
 ///     （當 n 小於調和量級時嚴格節省），且不物化路徑之寫入流量 = 0。
 ///   T-ntf-tcore-4【下溢截斷】打包譜中 σ < uf 之項沖為 0，能量變化 ≤ uf²·n。
 ///   T-ntf-tcore-6【補空間】未觀測能量只以一個純量存放；變異數與各向同性代表
-///     都由 ‖x‖² − Σ⟨u_t,x⟩² 一類的投影殘餘算出，無需任何補方向。
+///     都由 ‖x‖² − Σ⟨u_t,x⟩² 一類的投影殘餘算出，無需任何補方向。σ_t = 0 的模態
+///     沒有內容，其方向屬於補空間（零矩陣沒有任何方向，各向同性即為整個空間）。
 /// 對應 eDSL：NtfTcore。
 
 ///|
@@ -51,7 +52,8 @@ pub fn TCore::TCore(
   if u.cols != n || q.rows != n {
     abort("TCore: factor shape mismatch")
   }
-  if !(slack >= 0.0) || (slack > 0.0 && (n >= rows || n >= cols)) {
+  let used = sigma.filter(x => x.abs() > 0.0).length()
+  if !(slack >= 0.0) || (slack > 0.0 && (used >= rows || used >= cols)) {
     abort("TCore: slack needs a non-empty complement")
   }
   let len = n + n * rows + n * cols
@@ -168,15 +170,24 @@ pub fn tcore_quad(t : TCore, x : Array[Double], y : Array[Double]) -> Double {
 }
 
 ///|
-/// 向量扣除因式張成部分後的殘餘：x − Σ_t ⟨f_t, x⟩ f_t，f_t 為起點 `from(t)` 的連續列。
+/// 有內容的模態（σ_t ≠ 0）。
+fn tcore_live(t : TCore) -> Array[Int32] {
+  let buf = tcore_active(t)
+  Array::makei(t.n, k => k).filter(k => buf[k].abs() > 0.0)
+}
+
+///|
+/// 向量扣除因式張成部分後的殘餘：x − Σ_{t∈live} ⟨f_t, x⟩ f_t，f_t 為起點 `from(t)`
+/// 的連續列。
 fn tcore_off_span(
   t : TCore,
+  live : Array[Int32],
   from : (Int32) -> Int32,
   x : Array[Double],
 ) -> Array[Double] {
   let buf = tcore_active(t)
   let rest = x.copy()
-  for k in 0..<t.n {
+  for k in live {
     let at = from(k)
     let c = dot_range_v128(buf, at, x, 0, x.length())
     for i in 0..<rest.length() {
@@ -188,9 +199,9 @@ fn tcore_off_span(
 
 ///|
 /// T-ntf-tcore-6 未觀測補空間對二次型的貢獻，仍在因式層計算：
-///   `var`：⟨x, Δy⟩ 的變異數 = E/((m−n)(k−n))·‖P_L⊥x‖²‖P_R⊥y‖²。
+///   `var`：⟨x, Δy⟩ 的變異數 = E/((m−r)(k−r))·‖P_L⊥x‖²‖P_R⊥y‖²，r = 非零模態數。
 ///     對 K ↦ AKBᵀ 等變，任意形狀皆可用。
-///   `floor`：同空間（方陣）時的確定性代表 α⟨P_L⊥x, P_R⊥y⟩，α = √(E/(m−n))。
+///   `floor`：同空間（方陣）時的確定性代表 α⟨P_L⊥x, P_R⊥y⟩，α = √(E/(m−r))。
 ///     左右張成空間相同（對稱 K）時即 α⟨x, (I − UUᵀ)y⟩，且 ‖α(I−UUᵀ)‖² = E。
 ///     只對同時共軛 K ↦ AKAᵀ 等變；非方陣沒有這樣的算子，回 `None`。
 pub fn tcore_residual(
@@ -204,9 +215,14 @@ pub fn tcore_residual(
   if t.slack == 0.0 {
     return (0.0, if t.rows == t.cols { Some(0.0) } else { None })
   }
-  let px = tcore_off_span(t, k => tcore_u_off(t, k), x)
-  let py = tcore_off_span(t, k => tcore_q_off(t, k), y)
-  let (dl, dr) = ((t.rows - t.n).to_double(), (t.cols - t.n).to_double())
+  let live = tcore_live(t)
+  let (free_l, free_r) = (t.rows - live.length(), t.cols - live.length())
+  guard free_l > 0 && free_r > 0 else {
+    abort("tcore_residual: staged modes left no complement for the slack")
+  }
+  let px = tcore_off_span(t, live, k => tcore_u_off(t, k), x)
+  let py = tcore_off_span(t, live, k => tcore_q_off(t, k), y)
+  let (dl, dr) = (free_l.to_double(), free_r.to_double())
   let variance = t.slack / (dl * dr) * dot_v128(px, px) * dot_v128(py, py)
   let floor = if t.rows == t.cols {
     Some((t.slack / dl).sqrt() * dot_v128(px, py))

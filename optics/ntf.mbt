@@ -40,7 +40,7 @@ using @markov {
 ///     Φ(K)P_R⊥。所以**沒有**非零的等變確定性補全——標準基補方向不行，
 ///     α(I − UUᵀ) 也不行（它只對同時共軛 K ↦ AKAᵀ 等變）。
 ///     能補的是二階矩：未觀測能量 E 記為補空間區塊上的各向同性變異數
-///         Var⟨x, Δy⟩ = E/((m−r)(n−r)) · ‖P_L⊥x‖²‖P_R⊥y‖²，
+///         Var⟨x, Δy⟩ = E/((m−r)(n−r)) · ‖P_L⊥x‖²‖P_R⊥y‖²（r = 非零模態數），
 ///     期望值不動、E‖K̂ + Δ‖² = ‖K̂‖² + E，且整個分佈等變。
 ///   T-ntf-3【正交投影儲存】
 ///     P = QᵀQ（Q 行正交）滿足 P² = P、Pᵀ = P 與 ⟨K − PK, PK⟩ = 0；
@@ -460,7 +460,19 @@ pub fn ntf_project_store(k : Kernel, r : Int32) -> (Kernel, Kernel) {
   let (_, q) = orth_factor(k)
   let rr = if r < q.rows { r } else { q.rows }
   let qs = subkernel(q, 0, 0, rr, q.cols)
-  (matmul(matmul(k, transpose(qs)), qs), qs)
+  (project_rows(k, qs), qs)
+}
+
+///|
+/// E·P，P = QᵀQ（先乘窄的一側，不形成 cols×cols 的 P）。
+fn project_rows(e : Kernel, q : Kernel) -> Kernel {
+  matmul(matmul(e, transpose(q)), q)
+}
+
+///|
+/// a + c·b。
+fn add_scaled(a : Kernel, c : Double, b : Kernel) -> Kernel {
+  Kernel(rows=a.rows, cols=a.cols, (i, j) => at(a, i, j) + c * at(b, i, j))
 }
 
 ///|
@@ -475,21 +487,14 @@ pub fn projector_residual(q : Kernel) -> Double {
 ///|
 /// T-ntf-3 殘差正交性：|⟨K − PK, PK⟩| / max(1, ‖K‖²)（0 ⇔ 殘差 ⊥ 投影）。
 pub fn orthogonality_residual(k : Kernel, q : Kernel) -> Double {
-  let p = matmul(transpose(q), q)
-  let pk = matmul(k, p)
-  let resid = @markov.Kernel(rows=k.rows, cols=k.cols, fn(i, j) {
-    at(k, i, j) - at(pk, i, j)
-  })
-  let ip = inner_m(resid, pk).abs()
-  let den = if fro2(k) > 1.0 { fro2(k) } else { 1.0 }
-  ip / den
+  let pk = project_rows(k, q)
+  inner_m(add_scaled(k, -1.0, pk), pk).abs() / @markov.max_err(fro2(k), 1.0)
 }
 
 ///|
 /// T-ntf-3 無損儲存殘差：rank(K) ≤ q.rows 時 ‖PK − K‖ = 0。
 pub fn storage_residual(k : Kernel, q : Kernel) -> Double {
-  let p = matmul(transpose(q), q)
-  max_diff(matmul(k, p), k)
+  max_diff(project_rows(k, q), k)
 }
 
 ///|
@@ -540,7 +545,7 @@ pub fn capacity_deficit(k : Kernel, approx : Kernel) -> Double {
 
 ///|
 /// ---------- 5. 三演算法 ----------
-/// A1【正交空間】即 `ntf_project_store`（第 4 節）；以下為 A2 對偶與 A3 商。
+/// A1【正交空間】即 `ntf_project_store`（第 3 節）；以下為 A2 對偶與 A3 商。
 /// A2【對偶空間】伴隨回投與最優步長：
 ///   E = K − T（對偶空間中的誤差泛函梯度）、PE = P·E、
 ///   η* = ⟨PE, E⟩/‖PE‖²（Cauchy–Schwarz 最小化 ‖E − ηPE‖²），T' = T + η*·PE。
@@ -553,21 +558,9 @@ pub fn ntf_dual_step(
   if k.rows != t.rows || k.cols != t.cols {
     abort("ntf_dual_step: shape mismatch")
   }
-  let p = matmul(transpose(q), q)
-  let e = @markov.Kernel(rows=k.rows, cols=k.cols, fn(i, j) {
-    at(k, i, j) - at(t, i, j)
-  })
-  let pe = matmul(e, p)
-  let num = inner_m(pe, e)
-  let den = fro2(pe)
-  let eta = if den <= 1.0e-300 { 0.0 } else { num / den }
-  let t2 = @markov.Kernel(rows=t.rows, cols=t.cols, fn(i, j) {
-    at(t, i, j) + eta * at(pe, i, j)
-  })
-  let e2 = @markov.Kernel(rows=k.rows, cols=k.cols, fn(i, j) {
-    at(k, i, j) - at(t2, i, j)
-  })
-  (t2, fro2(e).sqrt(), fro2(e2).sqrt())
+  let e = add_scaled(k, -1.0, t)
+  let t2 = add_scaled(t, dual_optimal_eta(e, q), project_rows(e, q))
+  (t2, fro2(e).sqrt(), fro2(add_scaled(k, -1.0, t2)).sqrt())
 }
 
 ///|
@@ -576,19 +569,15 @@ pub fn dual_pairing_residual_n(e : Kernel, q : Kernel) -> Double {
   if e.cols != q.cols {
     abort("dual_pairing_residual_n: E must be rows×cols with q: r×cols")
   }
-  let p = matmul(transpose(q), q)
-  let pe = matmul(e, p)
-  let a = inner_m(pe, e)
+  let pe = project_rows(e, q)
   let b = fro2(pe)
-  let den = if b > 1.0 { b } else { 1.0 }
-  (a - b).abs() / den
+  (inner_m(pe, e) - b).abs() / @markov.max_err(b, 1.0)
 }
 
 ///|
 /// T-ntf-6 最優步長：η* = ⟨PE, E⟩/‖PE‖²（‖PE‖ = 0 時定義為 0）。
 pub fn dual_optimal_eta(e : Kernel, q : Kernel) -> Double {
-  let p = matmul(transpose(q), q)
-  let pe = matmul(e, p)
+  let pe = project_rows(e, q)
   let den = fro2(pe)
   if den <= 1.0e-300 {
     0.0
@@ -601,12 +590,8 @@ pub fn dual_optimal_eta(e : Kernel, q : Kernel) -> Double {
 /// A3【商空間】譜截斷 = 商化：K ↦ K_r（丟棄核之補空間），
 /// 回傳 (K_r、丟棄能量 ‖K − K_r‖²)。
 pub fn ntf_quot_compress(k : Kernel, r : Int32) -> (Kernel, Double) {
-  let sp = svd_small(k)
-  let kr = spectrum_rebuild(sp, r, k.rows, k.cols)
-  let d = @markov.Kernel(rows=k.rows, cols=k.cols, fn(i, j) {
-    at(k, i, j) - at(kr, i, j)
-  })
-  (kr, fro2(d))
+  let kr = spectrum_rebuild(svd_small(k), r, k.rows, k.cols)
+  (kr, fro2(add_scaled(k, -1.0, kr)))
 }
 
 ///|
