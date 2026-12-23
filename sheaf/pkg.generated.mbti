@@ -14,6 +14,8 @@ pub fn behaviour_functorial_residual(Int32) -> Double
 
 pub fn behaviour_glue(Array[Double], Array[Double], Int32) -> (Array[Double], Bool)
 
+pub fn bell_violation(Array[@markov.Potential], Array[Array[Double]]) -> Double
+
 pub fn cech_cover_ok(Array[Int32], Int32) -> Bool
 
 pub fn cech_delta0(Array[Int32], Int32) -> (Int32, Int32, Array[Double])
@@ -36,7 +38,11 @@ pub fn coboundary_residual(CellSheaf) -> Double
 
 pub fn compatible_gamma(Array[Double], Array[Double]) -> Array[Double]
 
+pub fn conflict_contexts(Array[@markov.Potential]) -> Array[Int32]?
+
 pub fn const_presheaf_failure() -> Bool
+
+pub fn correlated(Int32, Int32, Double) -> @markov.Potential
 
 pub fn cosheaf_edge_residual(Cosheaf, Int32) -> Double
 
@@ -50,15 +56,9 @@ pub fn dual_involution_witness(Hypergraph) -> Bool
 
 pub fn edge_count(Graph) -> Int32
 
-pub fn eliminate(Factor, Int32) -> Factor
+pub fn eliminate_marginal_residual(@markov.Potential, Int32) -> Double
 
-pub fn eliminate_marginal_residual(Factor, Int32) -> Double
-
-pub fn eliminate_order_residual(Factor, Int32, Int32) -> Double
-
-pub fn factor_join(Factor, Factor) -> Factor
-
-pub fn factor_total(Factor) -> Double
+pub fn eliminate_order_residual(@markov.Potential, Int32, Int32) -> Double
 
 pub fn family_covers(Int32, Array[Int32]) -> Bool
 
@@ -90,15 +90,13 @@ pub fn glue_along_tree(Array[@markov.Kernel], Array[Int32], Array[Int32]) -> @ma
 
 pub fn glue_cosheaf(Cosheaf) -> @markov.Kernel
 
+pub fn glue_marginals(Array[@markov.Potential]) -> Gluing
+
 pub fn glue_weights(Cosheaf) -> Array[Double]
 
 pub fn harmonic_residual1(CellSheaf, Array[Double]) -> Double
 
-pub fn has_join_tree(Array[Int32]) -> Bool
-
-pub fn hypergraph_glue(Hypergraph, Array[@markov.Kernel], Int32) -> @markov.Kernel
-
-pub fn hypergraph_glue_residual(@markov.Kernel, Hypergraph, Array[@markov.Kernel]) -> Double
+pub fn hypergraph_glue(Hypergraph, Array[@markov.Potential], sweeps~ : Int32) -> Gibbs
 
 pub fn iface_glue(@edsl_low.Envelope) -> (@edsl_low.ZView, Int32)
 
@@ -106,9 +104,9 @@ pub fn iface_release(@edsl_low.ZView, Int32) -> @edsl_low.Envelope
 
 pub fn interval_mask(Int32, Int32) -> Int32
 
-pub fn ipfp(Array[@markov.Kernel], Array[Int32], Int32, Int32) -> @markov.Kernel
+pub fn ipfp(Array[@markov.Potential], n~ : Int32, sweeps~ : Int32) -> Gibbs
 
-pub fn ipfp_marginal_residual(@markov.Kernel, Array[@markov.Kernel], Array[Int32]) -> Double
+pub fn ipfp_marginal_residual(Gibbs, Array[@markov.Potential]) -> Double
 
 pub fn is_acyclic(Hypergraph) -> Bool
 
@@ -134,8 +132,6 @@ pub fn lap_psd_residual0(CellSheaf, Array[Double]) -> Double
 
 pub fn lap_psd_residual1(CellSheaf, Array[Double]) -> Double
 
-pub fn marginals_restored(@markov.Kernel, Array[@markov.Kernel], Array[Int32]) -> Bool
-
 pub fn max_cliques(Graph) -> Array[Int32]
 
 pub fn maxent_entropy_order(@markov.Kernel, @markov.Kernel) -> Bool
@@ -158,11 +154,11 @@ pub fn parity_joint(Bool) -> @markov.Kernel
 
 pub fn parity_witness() -> Bool
 
-pub fn partition_elimination(Cosheaf, Array[Int32]) -> Double
+pub fn partition_elimination(Cosheaf) -> Double
 
 pub fn poset_le(Poset, Int32, Int32) -> Bool
 
-pub fn pot_product_assoc_residual(Factor, Factor, Factor) -> Double
+pub fn pot_product_assoc_residual(@markov.Potential, @markov.Potential, @markov.Potential) -> Double
 
 pub fn primal_graph(Hypergraph) -> Graph
 
@@ -195,8 +191,6 @@ pub fn subset_poset(Int32) -> Poset
 pub fn t_hctx_5_check() -> Bool
 
 pub fn t_hctx_9_check() -> Bool
-
-pub fn triangle_contextuality() -> (Bool, Bool)
 
 pub fn triangulate(Graph) -> Graph
 
@@ -237,15 +231,21 @@ pub impl @markov.Syntax for Chord
 
 type CiGlue
 pub fn CiGlue::CiGlue(Array[@markov.Law], over~ : Array[@markov.Vars], n~ : Int32, sweeps? : Int32) -> Self raise @markov.IllFormed
-pub fn CiGlue::run(Self) -> @markov.Kernel
+pub fn CiGlue::run(Self) -> Gibbs
 pub impl @markov.Notation for CiGlue
 pub impl @markov.Syntax for CiGlue
 
+type Contexts
+pub fn Contexts::Contexts(Array[@markov.Law], over~ : Array[@markov.Vars]) -> Self raise @markov.IllFormed
+pub fn Contexts::run(Self) -> Array[Int32]?
+pub impl @markov.Notation for Contexts
+pub impl @markov.Syntax for Contexts
+
 pub struct Cosheaf {
   h : Hypergraph
-  pots : Array[Factor]
+  pots : Array[@markov.Potential]
 }
-pub fn Cosheaf::Cosheaf(Hypergraph, Array[Factor]) -> Self
+pub fn Cosheaf::Cosheaf(Hypergraph, Array[@markov.Potential]) -> Self
 pub fn Cosheaf::run(Self) -> @markov.Kernel
 pub impl @markov.Notation for Cosheaf
 pub impl @markov.Syntax for Cosheaf
@@ -256,17 +256,23 @@ pub fn Descent::run(Self) -> (Array[Double], Bool)
 pub impl @markov.Notation for Descent
 pub impl @markov.Syntax for Descent
 
-pub struct Factor {
-  mask : Int32
-  tab : Array[Double]
-}
-pub fn Factor::Factor(mask~ : Int32, Array[Double]) -> Self
-
 type Germ
 pub fn Germ::Germ(Array[Double], from~ : @markov.Vars, to~ : @markov.Vars) -> Self raise @markov.IllFormed
 pub fn Germ::run(Self) -> Double
 pub impl @markov.Notation for Germ
 pub impl @markov.Syntax for Germ
+
+pub struct Gibbs {
+  n : Int32
+  theta : Array[@markov.Potential]
+}
+pub fn Gibbs::joint(Self) -> @markov.Kernel
+pub fn Gibbs::marginal(Self, Array[Int32]) -> Array[Double]
+
+pub enum Gluing {
+  Joint(Array[@markov.Potential])
+  Contextual(Array[Array[Double]])
+}
 
 pub struct Graph {
   n : Int32

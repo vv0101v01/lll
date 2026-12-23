@@ -22,9 +22,9 @@ fn parity(even : Bool) -> @markov.Law raise {
 }
 
 ///|
-test "gallery：19 種語法、名稱相異、主張全部成立" {
+test "gallery：20 種語法、名稱相異、主張全部成立" {
   let rows = @markov.audit(@sheaf.gallery())
-  assert_eq(rows.length(), 19)
+  assert_eq(rows.length(), 20)
   let names : Array[String] = []
   for r in rows {
     assert_true(r.verdict.ok, msg="\{r.sign.name} 缺口 \{r.verdict.gap}")
@@ -102,7 +102,8 @@ test "建構期拒絕" {
     ("laplacian", () => ignore(@sheaf.Laplacian(cell, [1.0]))),
     ("cech", () => ignore(@sheaf.Cech([ab], n=3))),
     ("vorobev", () => ignore(@sheaf.Vorobev([]))),
-    ("vorobev", () => ignore(@sheaf.Vorobev(Array::make(7, a)))),
+    ("contexts", () => ignore(@sheaf.Contexts([coin], over=[]))),
+    ("contexts", () => ignore(@sheaf.Contexts([coin], over=[ab]))),
     ("ci", () => ignore(@sheaf.CiGlue([coin], over=[], n=1))),
     ("ci", () => ignore(@sheaf.CiGlue([coin], over=[ab], n=2))),
     ("ci", () => ignore(@sheaf.CiGlue([coin], over=[far], n=2))),
@@ -143,7 +144,7 @@ test "T4-DSL1 高階語法的 run 語意" {
     n=3,
     sweeps=20,
   ).run()
-  close4(@markov.max_diff(joint, @markov.uniform(8)), 0.0, 1.0e-12)
+  close4(@markov.max_diff(joint.joint(), @markov.uniform(8)), 0.0, 1.0e-12)
   // C4 需補一條弦
   let c4 = @sheaf.Graph(n=4, [(0, 1), (1, 2), (2, 3), (3, 0)])
   let chordal = @sheaf.Chord(c4).run()
@@ -153,8 +154,8 @@ test "T4-DSL1 高階語法的 run 語意" {
   close4(tree.judge().gap, 0.0, 1.0e-12)
   let h = @sheaf.Hypergraph(n=3, [0b011, 0b110])
   let p = @sheaf.Cosheaf(h, [
-    Factor(mask=0b011, [1.0, 2.0, 3.0, 4.0]),
-    Factor(mask=0b110, [0.5, 1.5, 2.5, 3.5]),
+    @markov.Potential::of_mask(0b011, [1.0, 2.0, 3.0, 4.0]),
+    @markov.Potential::of_mask(0b110, [0.5, 1.5, 2.5, 3.5]),
   ]).run()
   assert_true(@markov.is_stochastic(p))
 }

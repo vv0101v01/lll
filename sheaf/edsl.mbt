@@ -8,6 +8,7 @@ using @markov {
   type IllFormed,
   type Kernel,
   type Law,
+  type Potential,
   type Vars,
   type Verdict,
   trait Notation,
@@ -443,24 +444,20 @@ pub impl Syntax for Cech with fn judge(d) {
 }
 
 ///|
-/// 語境族是否有連結樹（沃羅比約夫：有則任意相容邊緣可黏合）。
+/// 語境族是否有連結樹（沃羅比約夫：有則任意兩兩相容的邊緣可黏合）。
 struct Vorobev {
   contexts : Array[Int32]
 }
 
 ///|
 pub fn Vorobev::Vorobev(contexts : Array[Vars]) -> Vorobev raise IllFormed {
-  require(
-    contexts.length() >= 1 && contexts.length() <= 6,
-    by="vorobev",
-    "窮舉範圍為 1..6 個語境",
-  )
+  require(contexts.length() >= 1, by="vorobev", "至少一個語境")
   { contexts: masks(contexts), }
 }
 
 ///|
 pub fn Vorobev::run(self : Vorobev) -> Bool {
-  has_join_tree(self.contexts)
+  @markov.join_tree(self.contexts.map(@markov.mask_bits)) is Some(_)
 }
 
 ///|
@@ -479,26 +476,12 @@ pub impl Syntax for Vorobev with fn judge(d) {
 }
 
 ///|
-/// 由語境邊緣以 IPFP 黏出最大熵聯合。
-struct CiGlue {
-  margs : Array[Kernel]
-  over : Array[Int32]
-  n : Int32
-  sweeps : Int32
-}
-
-///|
-/// 邊緣的支撐須彼此可實現：若某個有質量的邊緣格不屬任何聯合支撐點，
-/// 就不存在具這些邊緣的聯合分佈，IPFP 也無法進行。
-pub fn CiGlue::CiGlue(
+/// 語境與其上的邊緣分佈 → 勢表；檢查一一對應與狀態空間大小。
+fn context_tables(
   margs : Array[Law],
-  over~ : Array[Vars],
-  n~ : Int32,
-  sweeps~ : Int32 = 50,
-) -> CiGlue raise IllFormed {
-  let by = "ci"
-  require(n >= 1 && n <= 10, by~, "變數數須在 1..10")
-  require(sweeps >= 1, by~, "掃描次數須 ≥ 1")
+  over : Array[Vars],
+  by : String,
+) -> Array[Potential] raise IllFormed {
   require(
     margs.length() >= 1 && margs.length() == over.length(),
     by~,
@@ -506,58 +489,107 @@ pub fn CiGlue::CiGlue(
   )
   for i, v in over {
     require(
-      (v.mask & space(n)) == v.mask,
-      by~,
-      "語境須落在變數範圍內",
-    )
-    require(
       margs[i].size() == @markov.mask_size(v.mask),
       by~,
       "邊緣須在其語境的狀態空間上",
     )
   }
-  let over = masks(over)
-  let margs = margs.map(m => m.kernel())
-  let cell = (i : Int32, col : Int32) => {
-    @markov.at(margs[i], 0, @markov.rank_of(col & over[i], over[i]))
-  }
-  let live = Array::makei(1 << n, col => col).filter(col => {
-    Array::makei(over.length(), i => cell(i, col) > 0.0).all(ok => ok)
+  margs.mapi((i, m) => {
+    let k = m.kernel()
+    Potential::of_mask(
+      over[i].mask,
+      Array::makei(k.cols, c => @markov.at(k, 0, c)),
+    )
   })
-  for i, m in margs {
-    let hit = Array::make(m.cols, false)
-    for col in live {
-      hit[@markov.rank_of(col & over[i], over[i])] = true
-    }
-    for key, ok in hit {
-      require(
-        ok || @markov.at(m, 0, key) <= 0.0,
-        by~,
-        "邊緣的支撐互相矛盾（無聯合分佈）",
-      )
-    }
-  }
-  { margs, over, n, sweeps, }
 }
 
 ///|
-pub fn CiGlue::run(self : CiGlue) -> Kernel {
-  ipfp(self.margs, self.over, self.n, self.sweeps)
+/// 語境邊緣是否來自同一個聯合分佈；否則指出極小的矛盾語境集。
+struct Contexts {
+  tables : Array[Potential]
+}
+
+///|
+pub fn Contexts::Contexts(
+  margs : Array[Law],
+  over~ : Array[Vars],
+) -> Contexts raise IllFormed {
+  { tables: context_tables(margs, over, "contexts"), }
+}
+
+///|
+/// 極小的不相容語境編號；`None` 表示聯合存在。
+pub fn Contexts::run(self : Contexts) -> Array[Int32]? {
+  conflict_contexts(self.tables)
+}
+
+///|
+pub impl Notation for Contexts with fn notate(d, s) {
+  s <+ "∃p ∀C : p|_C = μ_C, \{d.tables.length()} contexts"
+}
+
+///|
+pub impl Syntax for Contexts with fn sign(_) {
+  Sign("contexts", cat=Sheaf, home="vorobev", theorems="T4-vorobev-2..4")
+}
+
+///|
+pub impl Syntax for Contexts with fn judge(d) {
+  Verdict::holds(d.run() is None)
+}
+
+///|
+/// 由語境邊緣以 IPFP 黏出最大熵聯合。
+struct CiGlue {
+  margs : Array[Potential]
+  n : Int32
+  sweeps : Int32
+}
+
+///|
+/// 沒有任何聯合分佈具這些邊緣時（T4-vorobev-2 完整判定）拒絕建構。
+pub fn CiGlue::CiGlue(
+  margs : Array[Law],
+  over~ : Array[Vars],
+  n~ : Int32,
+  sweeps~ : Int32 = 50,
+) -> CiGlue raise IllFormed {
+  let by = "ci"
+  require(n >= 1 && n <= 30, by~, "變數數須在 1..30")
+  require(sweeps >= 1, by~, "掃描次數須 ≥ 1")
+  require(
+    over.all(v => v.mask >> n == 0),
+    by~,
+    "語境須落在變數範圍內",
+  )
+  let margs = context_tables(margs, over, by)
+  require(
+    glue_marginals(margs) is Joint(_),
+    by~,
+    "邊緣互相矛盾（無聯合分佈）",
+  )
+  { margs, n, sweeps, }
+}
+
+///|
+/// 最大熵聯合的因式形式。
+pub fn CiGlue::run(self : CiGlue) -> Gibbs {
+  ipfp(self.margs, n=self.n, sweeps=self.sweeps)
 }
 
 ///|
 pub impl Notation for CiGlue with fn notate(d, s) {
-  s <+ "IPFP(\{d.over.length()} margs → Δ(2^\{d.n})) ×\{d.sweeps}"
+  s <+ "IPFP(\{d.margs.length()} margs → Δ(2^\{d.n})) ×\{d.sweeps}"
 }
 
 ///|
 pub impl Syntax for CiGlue with fn sign(_) {
-  Sign("ci", cat=Sheaf, home="ci", theorems="T4-ci-1")
+  Sign("ci", cat=Sheaf, home="ci", theorems="T4-ci-1..2")
 }
 
 ///|
 pub impl Syntax for CiGlue with fn judge(d) {
-  Verdict::within(ipfp_marginal_residual(d.run(), d.margs, d.over))
+  Verdict::within(ipfp_marginal_residual(d.run(), d.margs))
 }
 
 ///|
@@ -832,6 +864,7 @@ pub fn gallery() -> Array[&Syntax] raise IllFormed {
     cell |> Laplacian([1.0, 0.5, -1.0]),
     [low, Vars([1, 2, 3])] |> Cech(n=4),
     Vorobev([ab, bc]),
+    [coin2, coin2, coin2] |> Contexts(over=[ab, bc, ca]),
     [coin2, coin2] |> CiGlue(over=[ab, bc], n=3),
     Law(@markov.uniform(8)) |> MaxEnt(rival=parity, over=[ab, bc, ca]),
     Behaviour(6),
@@ -839,8 +872,8 @@ pub fn gallery() -> Array[&Syntax] raise IllFormed {
     JTree(Graph(n=3, [(0, 1), (1, 2), (0, 2)])),
     path,
     Cosheaf(path, [
-      Factor(mask=ab.mask, [1.0, 2.0, 3.0, 4.0]),
-      Factor(mask=bc.mask, [0.5, 1.5, 2.5, 3.5]),
+      Potential::of_mask(ab.mask, [1.0, 2.0, 3.0, 4.0]),
+      Potential::of_mask(bc.mask, [0.5, 1.5, 2.5, 3.5]),
     ]),
     low_rank |> NtfSection(rank=1, fe=FreeEnergy(tau=1.0e-9)),
   ]

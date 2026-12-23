@@ -291,7 +291,7 @@ pub fn Order::Order(e : Stoch, below~ : Stoch) -> Order raise IllFormed {
 }
 
 ///|
-/// 回傳粗化見證；`None` 表未找到（不等於否證）。
+/// 粗化見證；`None` 即不可粗化（`certify_no_garbling` 另給決策問題作憑證）。
 pub fn Order::run(self : Order) -> Kernel? {
   blackwell_le(self.e.k, self.below.k)
 }
@@ -303,7 +303,7 @@ pub impl Notation for Order with fn notate(d, s) {
 
 ///|
 pub impl Syntax for Order with fn sign(_) {
-  Sign("order", cat=Markov, home="blackwell", theorems="T-bl-1..4")
+  Sign("order", cat=Markov, home="blackwell", theorems="T-bl-1..5")
 }
 
 ///|
@@ -669,14 +669,7 @@ pub fn Twin::Twin(
 ) -> Twin raise IllFormed {
   let by = "twin"
   require(dag.n <= 6, by~, "稠密孿生圖上限 6 節點")
-  require(cpds.length() == dag.n, by~, "每節點一份 CPD")
-  for v, c in cpds {
-    require(
-      c.cod() == 2 && c.dom() == 1 << dag.par[v].length(),
-      by~,
-      "CPD 須為 2^|父| → 2",
-    )
-  }
+  require_cpds(dag, cpds, by)
   require(pin.mask >> dag.n == 0, by~, "干預集須在圖內")
   require(to.within(pin), by~, "取值 1 的節點須屬於干預集")
   { dag, cpds: cpds.map(c => c.k), pin, to, }
@@ -704,6 +697,95 @@ pub impl Syntax for Twin with fn judge(d) {
   Verdict::within(
     twin_consistency_residual(d.dag, d.cpds, d.pin.mask, d.to.mask),
   )
+}
+
+///|
+/// 反事實查詢 P(y′=1 | do(pin), given)，不展開聯合表。
+/// pin 空為觀測查詢，given 空為介入查詢；節點數只受誘導寬度限制。
+struct Counter {
+  dag : Dag
+  cpds : Array[Kernel]
+  y : Int32
+  pin : Array[(Int32, Int32)]
+  given : Array[(Int32, Int32)]
+  width : Int32
+}
+
+///|
+pub fn Counter::Counter(
+  dag : Dag,
+  cpds~ : Array[Stoch],
+  y~ : Int32,
+  pin~ : Array[(Int32, Int32)] = [],
+  given~ : Array[(Int32, Int32)] = [],
+  width~ : Int32 = 20,
+) -> Counter raise IllFormed {
+  let by = "counter"
+  require_cpds(dag, cpds, by)
+  require(y >= 0 && y < dag.n, by~, "查詢節點須在圖內")
+  require(width >= 1 && width <= 24, by~, "寬度須在 1..24")
+  for pairs in [pin, given] {
+    for i, p in pairs {
+      require(
+        p.0 >= 0 && p.0 < dag.n && (p.1 == 0 || p.1 == 1),
+        by~,
+        "指派須為 (圖內節點, 0 或 1)",
+      )
+      require(!pairs[:i].iter().any(q => q.0 == p.0), by~, "節點重複指派")
+    }
+  }
+  {
+    dag,
+    cpds: cpds.map(c => c.k),
+    y,
+    pin: pin.copy(),
+    given: given.copy(),
+    width,
+  }
+}
+
+///|
+pub fn Counter::run(self : Counter) -> Interval {
+  let { dag, cpds, y, pin, given, width, } = self
+  cf_query(dag, cpds, y, pin~, given~, width~)
+}
+
+///|
+pub impl Notation for Counter with fn notate(d, s) {
+  let list = (ps : Array[(Int32, Int32)]) => {
+    ps.map(p => "x\{p.0}=\{p.1}").join(",")
+  }
+  s <+ "P(x\{d.y}′ | do(\{list(d.pin)}), \{list(d.given)}), w≤\{d.width}"
+}
+
+///|
+pub impl Syntax for Counter with fn sign(_) {
+  Sign("counter", cat=Markov, home="causal", theorems="T-cf-4..6")
+}
+
+///|
+/// 界退化為單點（寬度足夠），且介入值代回事實時與觀測查詢相同（一致性律）。
+pub impl Syntax for Counter with fn judge(d) {
+  let same = { ..d, given: d.pin, }.run()
+  let seen = { ..d, given: d.pin, pin: [], }.run()
+  Verdict::within(d.run().gap()) & Verdict::within((same.lo - seen.lo).abs())
+}
+
+///|
+/// 每節點一份 2^|父| → 2 的隨機核。
+fn require_cpds(
+  dag : Dag,
+  cpds : Array[Stoch],
+  by : String,
+) -> Unit raise IllFormed {
+  require(cpds.length() == dag.n, by~, "每節點一份 CPD")
+  for v, c in cpds {
+    require(
+      c.cod() == 2 && c.dom() == 1 << dag.par[v].length(),
+      by~,
+      "CPD 須為 2^|父| → 2",
+    )
+  }
 }
 
 ///|
@@ -829,7 +911,7 @@ pub impl Notation for SmModel with fn notate(m, s) {
 
 ///|
 pub impl Syntax for SmModel with fn sign(_) {
-  Sign("cfactor", cat=Markov, home="ccfactor", theorems="T-cc-1..4")
+  Sign("cfactor", cat=Markov, home="ccfactor", theorems="T-cc-1..8")
 }
 
 ///|
@@ -863,6 +945,7 @@ pub fn gallery() -> Array[&Syntax] raise IllFormed {
     Dag(n=4, [(0, 2), (0, 1), (1, 2)]) |> Reblanket(at=2, edge=(2, 3)),
     Migrate(at=(1, 1), size=(2, 2)),
     Twin(edge, cpds=[coin, flip], pin=Vars([0]), to=Vars([0])),
+    chain |> Counter(cpds=[coin, flip, flip], y=2, pin=[(0, 1)], given=[(2, 0)]),
     SetFam(n=3, [Vars([0]), Vars([1])]) | SetFam(n=3, [Vars([0, 1])]),
     SmModel(edge, cpds=[coin.k, flip.k], observed=2),
   ]

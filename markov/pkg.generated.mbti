@@ -22,7 +22,7 @@ pub fn audit(Array[&Syntax]) -> Array[Audit]
 
 pub fn axiom_report() -> Array[String]
 
-pub fn backdoor_adjust(Dag, Array[Kernel], Int32, Int32, Int32, Int32) -> Double
+pub fn backdoor_adjust(Dag, Array[Kernel], Int32, Int32, Int32, Array[Int32], width? : Int32) -> Interval
 
 pub fn bayes(Kernel, Kernel) -> Kernel
 
@@ -31,6 +31,8 @@ pub fn bayes_lens(Kernel, Kernel) -> Lens
 pub fn behavior(Kernel, Int32, Int32) -> Kernel
 
 pub fn behavior_paths(Kernel, Int32, Int32) -> Kernel
+
+pub fn blackwell(Kernel, Kernel) -> Comparison
 
 pub fn blackwell_le(Kernel, Kernel) -> Kernel?
 
@@ -44,17 +46,17 @@ pub fn bn_do_joint(Dag, Array[Kernel], Int32, Int32) -> Kernel
 
 pub fn bn_joint(Dag, Array[Kernel]) -> Kernel
 
+pub fn c_factor(SmModel, Array[Int32], Array[Int32]) -> Double
+
 pub fn c_factor_chain_residual(SmModel) -> Double
 
 pub fn c_factor_normalization_residual(SmModel) -> Double
 
-pub fn c_factor_product(SmModel, Array[Int32], Int32) -> Double
+pub fn c_factor_product(SmModel, Array[Array[Int32]], Array[Int32]) -> Double
 
 pub fn c_factorization_residual(SmModel) -> Double
 
 pub fn cc_dual_pairing_witness(SmModel) -> Bool
-
-pub fn cc_factor_at(SmModel, Int32, Int32) -> Double
 
 pub fn cc_orth_marginal_residual(SmModel) -> Double
 
@@ -62,29 +64,31 @@ pub fn cc_quotient_factor_witness(SmModel) -> Bool
 
 pub fn cc_shared_latent(SmModel, Int32, Int32) -> Bool
 
-pub fn ccomponent_masks(SmModel) -> Array[Int32]
-
 pub fn ccomponent_partition_witness(SmModel) -> Bool
+
+pub fn ccomponent_sets(SmModel) -> Array[Array[Int32]]
 
 pub fn ccomponent_singleton_witness(SmModel) -> Bool
 
 pub fn ccomponents(SmModel) -> Array[Int32]
 
-pub fn certify_inconsistent(Kernel, Int32, Kernel, Int32, Kernel, Int32) -> Bool
+pub fn certify_no_garbling(Kernel, Kernel) -> Kernel?
 
-pub fn certify_no_garbling(Kernel, Kernel) -> Bool
-
-pub fn cf_query(Dag, Array[Kernel], Int32, Int32, Int32, Int32, Int32) -> Double
+pub fn cf_query(Dag, Array[Kernel], Int32, pin? : Array[(Int32, Int32)], given? : Array[(Int32, Int32)], width? : Int32) -> Interval
 
 pub fn ci_glue(Kernel, Int32, Kernel, Int32, Kernel, Int32) -> Kernel
 
 pub fn class_count(Array[Int32]) -> Int32
+
+pub fn clique_cover(Array[Array[Int32]]) -> Array[Array[Int32]]
 
 pub fn collect_marg(Kernel, Int32) -> Array[Double]
 
 pub fn compose(Kernel, Kernel) -> Kernel
 
 pub fn cond_mi(Kernel, Int32, Int32, Int32) -> Double
+
+pub fn conflict_core(Array[Int32], (Array[Int32]) -> Bool) -> Array[Int32]?
 
 pub fn contiguous_buf(Kernel) -> Array[Double]
 
@@ -95,6 +99,8 @@ pub fn cpd_truncate(Array[Kernel], Int32, Int32) -> Array[Kernel]
 pub fn d_separate(Dag, Int32, Int32, Int32) -> Bool
 
 pub fn dagger_iso(Kernel) -> Kernel
+
+pub fn decision_value(Kernel, Kernel) -> Double
 
 pub fn descendants(Dag, Int32) -> Int32
 
@@ -128,6 +134,8 @@ pub fn fam_id(Int32, Int32) -> Family
 
 pub fn fam_seq(Family, Family) -> Family
 
+pub fn farkas(Kernel, Array[Double]) -> Farkas
+
 pub fn fiber_class(Kernel) -> Array[Int32]
 
 pub fn fiber_id(Array[Int32]) -> FiberMap
@@ -145,12 +153,6 @@ pub fn fro2(Kernel) -> Double
 pub fn fst(Int32, Int32) -> Kernel
 
 pub fn gallery() -> Array[&Syntax] raise IllFormed
-
-pub fn garbling_const(Kernel, Kernel) -> Kernel?
-
-pub fn garbling_det(Kernel, Kernel) -> Kernel?
-
-pub fn garbling_push(Kernel, Kernel) -> Kernel?
 
 pub fn garbling_residual(Kernel, Kernel, Kernel) -> Double
 
@@ -175,6 +177,8 @@ pub fn is_mono(Kernel) -> Bool
 pub fn is_stochastic(Kernel) -> Bool
 
 pub fn is_stochastic_iso(Kernel) -> Bool
+
+pub fn join_tree(Array[Array[Int32]]) -> Array[(Int32, Int32)]?
 
 pub fn keep_marg(Kernel, Int32) -> Kernel
 
@@ -225,6 +229,8 @@ pub fn matmul(Kernel, Kernel) -> Kernel
 pub fn max_diff(Kernel, Kernel) -> Double
 
 pub fn max_err(Double, Double) -> Double
+
+pub fn max_sum(Array[(Array[Int32], Array[Double])]) -> Double
 
 pub fn mutual_info(Kernel, Int32) -> Double
 
@@ -287,6 +293,8 @@ pub fn step(Kernel, Int32) -> Kernel
 pub fn strength(Kernel, Kernel) -> Kernel
 
 pub fn subkernel(Kernel, Int32, Int32, Int32, Int32) -> Kernel
+
+pub fn sum_product(Array[Potential], keep~ : Array[Int32], width? : Int32) -> Potential
 
 pub fn swap(Int32, Int32) -> Kernel
 
@@ -364,6 +372,17 @@ pub(all) enum Cat {
 pub fn Cat::all() -> Array[Self]
 pub fn Cat::index(Self) -> Int32
 
+pub enum Comparison {
+  Garbled(Kernel)
+  Separated(Kernel)
+}
+
+type Counter
+pub fn Counter::Counter(Dag, cpds~ : Array[Stoch], y~ : Int32, pin? : Array[(Int32, Int32)], given? : Array[(Int32, Int32)], width? : Int32) -> Self raise IllFormed
+pub fn Counter::run(Self) -> Interval
+pub impl Notation for Counter
+pub impl Syntax for Counter
+
 pub struct Dag {
   n : Int32
   par : Array[Array[Int32]]
@@ -417,6 +436,11 @@ pub struct Family {
 }
 pub fn Family::Family(Array[Kernel]) -> Self
 
+pub enum Farkas {
+  Point(Array[Double])
+  Refuted(Array[Double])
+}
+
 pub struct FiberMap {
   ks : Array[Kernel]
 }
@@ -439,6 +463,15 @@ pub fn Indep::Indep(Law, Law) -> Self
 pub fn Indep::run(Self) -> Kernel
 pub impl Notation for Indep
 pub impl Syntax for Indep
+
+#derive(Eq, @debug.Debug)
+pub struct Interval {
+  lo : Double
+  hi : Double
+}
+pub fn Interval::Interval(Double, Double) -> Self
+pub fn Interval::covers(Self, Double, tol? : Double) -> Bool
+pub fn Interval::gap(Self) -> Double
 
 pub struct Kernel {
   rows : Int32
@@ -493,6 +526,21 @@ pub fn Order::Order(Stoch, below~ : Stoch) -> Self raise IllFormed
 pub fn Order::run(Self) -> Kernel?
 pub impl Notation for Order
 pub impl Syntax for Order
+
+pub struct Potential {
+  vars : Array[Int32]
+  lo : Array[Double]
+  hi : Array[Double]
+}
+pub fn Potential::Potential(Array[Int32], Array[Double]) -> Self
+pub fn Potential::fix(Self, Int32, Int32) -> Self
+pub fn Potential::is_exact(Self) -> Bool
+pub fn Potential::join(Self, Self) -> Self
+pub fn Potential::of_mask(Int32, Array[Double]) -> Self
+pub fn Potential::posterior(Self) -> Interval?
+pub fn Potential::sum_out(Self, Int32) -> Self
+pub fn Potential::tabulate(Array[Int32], ((Int32) -> Int32) -> Double) -> Self
+pub fn Potential::total(Self) -> Interval
 
 type Query
 pub fn Query::Query(Dag, v~ : Int32, w~ : Int32, given? : Vars) -> Self raise IllFormed

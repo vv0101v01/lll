@@ -146,25 +146,20 @@ pub fn is_acyclic(h : Hypergraph) -> Bool {
 }
 
 ///|
-/// T4-hg-4 最大熵黏合：以 IPFP 由超邊邊緣族黏合出聯合（ζ-性質）：
-/// margs[k] 為 edges[k] 上之邊緣（遮罩 rank 編碼）。回傳聯合（1×2^n）。
+/// T4-hg-4 最大熵黏合：以 IPFP 由超邊邊緣族黏合出聯合（ζ-性質）。
+/// margs[k] 為 edges[k] 上之邊緣。
 pub fn hypergraph_glue(
   h : Hypergraph,
-  margs : Array[@markov.Kernel],
-  n_pass : Int32,
-) -> @markov.Kernel {
-  if margs.length() != h.edges.length() {
+  margs : Array[@markov.Potential],
+  sweeps~ : Int32,
+) -> Gibbs {
+  guard margs.length() == h.edges.length() else {
     abort("hypergraph_glue: one marginal per hyperedge")
   }
-  ipfp(margs, h.edges, h.n, n_pass)
-}
-
-///|
-/// T4-hg-4 殘差：聯合在每超邊上之邊緣 = 給定邊緣（最大差）。
-pub fn hypergraph_glue_residual(
-  joint : @markov.Kernel,
-  h : Hypergraph,
-  margs : Array[@markov.Kernel],
-) -> Double {
-  ipfp_marginal_residual(joint, margs, h.edges)
+  for k, m in margs {
+    guard m.vars == @markov.mask_bits(h.edges[k]) else {
+      abort("hypergraph_glue: marginal scope must equal hyperedge")
+    }
+  }
+  ipfp(margs, n=h.n, sweeps~)
 }

@@ -68,6 +68,27 @@ pub fn Dag::Dag(n~ : Int32, edges : Array[(Int32, Int32)]) -> Dag {
 }
 
 ///|
+/// CPD 族的形狀：每節點一份 2^|父| → 2。
+fn check_cpds(dag : Dag, cpds : Array[Kernel]) -> Unit {
+  guard cpds.length() == dag.n else { abort("cpds: need one CPD per node") }
+  for v in 0..<dag.n {
+    guard cpds[v].rows == 1 << dag.par[v].length() && cpds[v].cols == 2 else {
+      abort("cpds: binary CPD must be 2^|parents| → 2 (rank encoding)")
+    }
+  }
+}
+
+///|
+/// CPD 的列號：第 i 個父節點的取值放在第 i 位元。
+fn cpd_row(parents : Array[Int32], value : (Int32) -> Int32) -> Int32 {
+  let mut row = 0
+  for i, p in parents {
+    row = row | (value(p) << i)
+  }
+  row
+}
+
+///|
 fn is_parent(dag : Dag, u : Int32, v : Int32) -> Bool {
   for p in dag.par[v] {
     if p == u {
@@ -232,28 +253,13 @@ pub fn d_separate(dag : Dag, v : Int32, w : Int32, s_mask : Int32) -> Bool {
 /// cpds[v] : 父賦值 → 節點 v；父行以「升序父之 rank 打包」編碼
 /// （row = Σ_j a_{p_j}·2^j，p_j 為 v 之父升序；故 rows = 2^{|par[v]|}）。
 pub fn bn_joint(dag : Dag, cpds : Array[Kernel]) -> Kernel {
-  if cpds.length() != dag.n {
-    abort("bn_joint: need one CPD per node")
-  }
-  for v in 0..<dag.n {
-    if cpds[v].rows != 1 << dag.par[v].length() || cpds[v].cols != 2 {
-      abort("bn_joint: binary CPD must be 2^|parents| → 2 (rank encoding)")
-    }
-  }
+  check_cpds(dag, cpds)
   let total = 1 << dag.n
   Kernel(rows=1, cols=total, fn(_, col) {
     let mut p = 1.0
     for v in 0..<dag.n {
-      let av = (col >> v) & 1
-      let mut row = 0
-      let mut rank = 0
-      for pv in dag.par[v] {
-        if ((col >> pv) & 1) == 1 {
-          row = row + (1 << rank)
-        }
-        rank = rank + 1
-      }
-      p = p * at(cpds[v], row, av)
+      let bit = u => (col >> u) & 1
+      p = p * at(cpds[v], cpd_row(dag.par[v], bit), bit(v))
     }
     p
   })

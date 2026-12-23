@@ -16,9 +16,9 @@ fn claim(it : &@markov.Syntax) -> Bool {
 }
 
 ///|
-test "gallery：17 種語法、名稱相異、主張全部成立" {
+test "gallery：18 種語法、名稱相異、主張全部成立" {
   let rows = @markov.audit(@markov.gallery())
-  assert_eq(rows.length(), 17)
+  assert_eq(rows.length(), 18)
   let names : Array[String] = []
   for r in rows {
     assert_true(r.verdict.ok, msg="\{r.sign.name} 缺口 \{r.verdict.gap}")

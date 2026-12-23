@@ -45,14 +45,14 @@ test "T4-jt-1 團樹 running intersection：袋族與父鏈" {
 test "T4-jt-2/3 消去合流與邊緣：序無關、消去即邊緣" {
   // f(a,b,c) 遮罩 0b111：任意表
   let tab = Array::makei(8, fn(t) { 0.25 + (t * 7 % 5).to_double() * 0.5 })
-  let f = @sheaf.Factor(mask=0b111, tab)
+  let f = @markov.Potential::of_mask(0b111, tab)
   close4(@sheaf.eliminate_order_residual(f, 0, 1), 0.0, 1.0e-12)
   close4(@sheaf.eliminate_order_residual(f, 2, 0), 0.0, 1.0e-12)
   close4(@sheaf.eliminate_marginal_residual(f, 1), 0.0, 1.0e-12)
-  // 消去後遮罩正確
-  let e = @sheaf.eliminate(f, 2)
-  assert_eq(e.mask, 0b011)
-  assert_eq(e.tab.length(), 4)
+  // 消去後範圍正確
+  let e = f.sum_out(2)
+  assert_eq(e.vars, [0, 1])
+  assert_eq(e.lo.length(), 4)
 }
 
 ///|
@@ -78,37 +78,23 @@ test "T4-hg-1..3 超圖：primal 弦、對偶對合、超邊覆蓋" {
 ///|
 test "T4-hg-4 超圖最大熵黏合：IPFP 邊際復原" {
   let h = @sheaf.Hypergraph(n=3, [0b011, 0b110])
-  // 緊密 rank 打包邊緣（ipfp 約定）：μ01 為 1×4（遮罩 {0,1}，rank = a + 2b）、
-  // μ12 為 1×4（遮罩 {1,2}，rank = b + 2c）。
-  // 相容邊緣取自聯合 P(a,b,c) = P(a)P(b|a)P(c=b)：
-  // μ01(a,b)：P(00)=0.3, P(01)=0.1, P(10)=0.2, P(11)=0.4（rank 索引同序）
-  let mu01 = @markov.Kernel(rows=1, cols=4, fn(_, col) {
-    [0.3, 0.1, 0.2, 0.4][col]
-  })
-  // μ12(b,c)：b=0→c=0 機率 1（邊緣 0.4）；b=1→c=1（邊緣 0.6）
-  let mu12 = @markov.Kernel(rows=1, cols=4, fn(_, col) {
-    let b = col % 2
-    let c = col / 2
-    if b == c {
-      if b == 0 {
-        0.4
-      } else {
-        0.6
-      }
-    } else {
-      0.0
-    }
-  })
-  let j = @sheaf.hypergraph_glue(h, [mu01, mu12], 80)
-  close4(@sheaf.hypergraph_glue_residual(j, h, [mu01, mu12]), 0.0, 1.0e-6)
+  // 取自聯合 P(a,b)·1[c = b]；表按 (低位, 高位) 打包
+  let mu01 = @markov.Potential([0, 1], [0.3, 0.1, 0.2, 0.4])
+  let mu12 = @markov.Potential([1, 2], [0.4, 0.0, 0.0, 0.6])
+  let p = @sheaf.hypergraph_glue(h, [mu01, mu12], sweeps=1)
+  close4(@sheaf.ipfp_marginal_residual(p, [mu01, mu12]), 0.0, 1.0e-12)
+  let j = p.joint()
   assert_true(@markov.is_stochastic(j), msg="聯合列隨機")
+  // P(a=1, b=1, c=1) = 0.4、P(a=1, b=1, c=0) = 0
+  close4(@markov.at(j, 0, 7), 0.4, 1.0e-12)
+  close4(@markov.at(j, 0, 3), 0.0, 1.0e-12)
 }
 
 ///|
 test "T4-coh-1..3 餘層黏合：Z 等值、邊緣保真、結合律" {
   // 超邊 {0,1} 與 {1,2} 上之勢函式
-  let pa = @sheaf.Factor(mask=0b011, [1.0, 2.0, 3.0, 4.0])
-  let pb = @sheaf.Factor(mask=0b110, [0.5, 1.5, 2.5, 3.5])
+  let pa = @markov.Potential::of_mask(0b011, [1.0, 2.0, 3.0, 4.0])
+  let pb = @markov.Potential::of_mask(0b110, [0.5, 1.5, 2.5, 3.5])
   let h = @sheaf.Hypergraph(n=3, [0b011, 0b110])
   let c = @sheaf.Cosheaf(h, [pa, pb])
   close4(@sheaf.cosheaf_glue_residual(c), 0.0, 1.0e-9)
@@ -117,9 +103,9 @@ test "T4-coh-1..3 餘層黏合：Z 等值、邊緣保真、結合律" {
   let j = @sheaf.glue_cosheaf(c)
   assert_true(@markov.is_stochastic(j), msg="黏合聯合列隨機")
   // 結合律：三因子同遮罩
-  let f1 = @sheaf.Factor(mask=0b11, [1.0, 2.0, 3.0, 4.0])
-  let f2 = @sheaf.Factor(mask=0b11, [0.5, 0.5, 2.0, 1.0])
-  let f3 = @sheaf.Factor(mask=0b11, [2.0, 1.0, 0.25, 0.75])
+  let f1 = @markov.Potential::of_mask(0b11, [1.0, 2.0, 3.0, 4.0])
+  let f2 = @markov.Potential::of_mask(0b11, [0.5, 0.5, 2.0, 1.0])
+  let f3 = @markov.Potential::of_mask(0b11, [2.0, 1.0, 0.25, 0.75])
   close4(@sheaf.pot_product_assoc_residual(f1, f2, f3), 0.0, 1.0e-12)
 }
 
@@ -160,14 +146,14 @@ test "T4-hg-1 回歸：α-非循環 ⟺ 連結樹（需共形，非僅 primal �
   let tri = @sheaf.Hypergraph(n=3, [0b011, 0b110, 0b101])
   assert_true(!@sheaf.is_acyclic(tri))
   assert_true(@sheaf.is_acyclic(@sheaf.Hypergraph(n=3, [0b011, 0b110, 0b111])))
-  // 4 頂點上所有 1..4 超邊之超圖，與 has_join_tree 一致
+  // 4 頂點上所有 1..4 超邊之超圖，與連結樹判定一致
   let edges : Array[Int32] = []
   fn walk(start : Int32, edges : Array[Int32]) -> Unit raise {
     if edges.length() > 0 {
       let h = @sheaf.Hypergraph(n=4, edges)
       assert_eq(
         @sheaf.is_acyclic(h),
-        @sheaf.has_join_tree(edges),
+        @markov.join_tree(edges.map(@markov.mask_bits)) is Some(_),
         msg="edges \{edges.length()} \{edges[0]} \{edges[edges.length() - 1]}",
       )
     }
@@ -186,24 +172,26 @@ test "T4-hg-1 回歸：α-非循環 ⟺ 連結樹（需共形，非僅 primal �
 ///|
 test "T4-coh-1 回歸：未覆蓋頂點之消去法分割函數" {
   let h = @sheaf.Hypergraph(n=4, [0b0011])
-  let c = @sheaf.Cosheaf(h, [@sheaf.Factor(mask=0b0011, [1.0, 2.0, 3.0, 4.0])])
+  let c = @sheaf.Cosheaf(h, [
+    @markov.Potential::of_mask(0b0011, [1.0, 2.0, 3.0, 4.0]),
+  ])
   assert_eq(@sheaf.cosheaf_glue_residual(c), 0.0)
-  assert_eq(@sheaf.partition_elimination(c, [0, 1, 2, 3]), 40.0)
-  assert_eq(@sheaf.partition_elimination(c, [0, 1]), 40.0)
+  assert_eq(@sheaf.partition_elimination(c), 40.0)
 }
 
 ///|
 test "T4-jt-3 不連續遮罩：每個位元位置的消去皆等於直接邊緣化" {
   // 變數 {0,2,3,5}；表值兩兩相異，切片取錯即非零
-  let f = @sheaf.Factor(
-    mask=0b101101,
+  let f = @markov.Potential::of_mask(
+    0b101101,
     Array::makei(16, fn(t) { (t * t + 1).to_double() }),
   )
   for v in [0, 2, 3, 5] {
     assert_eq(@sheaf.eliminate_marginal_residual(f, v), 0.0)
   }
   // 手算一例：消去 v=2（打包索引第 1 位）
-  let e = @sheaf.eliminate(f, 2)
-  assert_eq(e.tab[0], f.tab[0] + f.tab[2])
-  assert_eq(e.tab[3], f.tab[5] + f.tab[7])
+  let e = f.sum_out(2)
+  assert_eq(e.vars, [0, 3, 5])
+  assert_eq(e.lo[0], f.lo[0] + f.lo[2])
+  assert_eq(e.lo[3], f.lo[5] + f.lo[7])
 }

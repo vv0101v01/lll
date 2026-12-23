@@ -43,9 +43,12 @@ test "T-bl-2 確定實驗：e1 ⪯ e2 ⟺ fiber(e2) 細化 fiber(e1)" {
   let ff = @markov.fiber_class(fine)
   assert_true(@markov.refines(ff, cf), msg="fiber(fine) 細化 fiber(coarse)")
   assert_true(!@markov.refines(cf, ff), msg="反向不細化")
-  assert_true(@markov.certify_no_garbling(fine, coarse), msg="R-pin 證偽")
   assert_true(
-    !@markov.certify_no_garbling(coarse, fine),
+    @markov.certify_no_garbling(fine, coarse) is Some(_),
+    msg="決策問題證偽",
+  )
+  assert_true(
+    @markov.certify_no_garbling(coarse, fine) is None,
     msg="可 garbling 不誤證",
   )
 }
@@ -71,7 +74,7 @@ test "T-bl-3 有噪 ≼ 無噪（同構推送）；信息不減（證書證偽�
   let det_exp = @markov.Kernel::det([0, 1, 0, 1], cod=4)
   let const_exp = @markov.Kernel(rows=4, cols=2, fn(_, _) { 0.5 })
   assert_true(
-    @markov.certify_no_garbling(det_exp, const_exp),
+    @markov.certify_no_garbling(det_exp, const_exp) is Some(_),
     msg="信息不減證書",
   )
   assert_true(
@@ -91,18 +94,64 @@ test "T-bl-4 非可比對：雙向皆由證書證偽" {
   let e2 = @markov.Kernel::det([0, 0, 1], cod=3) // 纖維 {0,1},{2}
   assert_true(!(@markov.blackwell_le(e1, e2) is Some(_)), msg="e1 ⋭ e2")
   assert_true(!(@markov.blackwell_le(e2, e1) is Some(_)), msg="e2 ⋭ e1")
-  assert_true(@markov.certify_no_garbling(e1, e2), msg="證書：e1 ⋭ e2")
-  assert_true(@markov.certify_no_garbling(e2, e1), msg="證書：e2 ⋭ e1")
+  assert_true(
+    @markov.certify_no_garbling(e1, e2) is Some(_),
+    msg="證書：e1 ⋭ e2",
+  )
+  assert_true(
+    @markov.certify_no_garbling(e2, e1) is Some(_),
+    msg="證書：e2 ⋭ e1",
+  )
 }
 
 ///|
-test "T-bl 回歸：確定映射空間超過上限時 blackwell_le 回 None（未定），不中止" {
-  // |Y1| = 4、|Y2| = 7：4^7 = 16384 > 10000
+test "T-bl-5 二擇一：任意實驗對恰有一種憑證，且憑證自洽" {
+  let mut garbled = 0
+  let mut separated = 0
+  for seed in 0..<40 {
+    let e2 = @markov.random_kernel(4, 3 + seed % 2, 3 * seed)
+    let g = @markov.random_kernel(e2.cols, 3, 3 * seed + 1)
+    let noisy = @markov.compose(g, e2)
+    let other = @markov.random_kernel(4, 3, 3 * seed + 2)
+    // 構造出來的粗化必被找到
+    assert_true(@markov.blackwell_le(noisy, e2) is Some(_), msg="seed=\{seed}")
+    for e1 in [noisy, other] {
+      let found = @markov.blackwell_le(e1, e2) is Some(_)
+      let refuted = @markov.certify_no_garbling(e1, e2) is Some(_)
+      assert_true(found != refuted, msg="seed=\{seed}")
+      if found {
+        garbled += 1
+      } else {
+        separated += 1
+      }
+    }
+  }
+  assert_true(garbled >= 40 && separated >= 20)
+}
+
+///|
+test "T-bl-5 對稱二元通道：BSC(p) ⪯ BSC(q) ⟺ |1−2p| ≤ |1−2q|" {
+  let bsc = (p : Double) => {
+    @markov.Kernel::flat(rows=2, cols=2, [1.0 - p, p, p, 1.0 - p])
+  }
+  let grid = [0.0, 0.1, 0.25, 0.4, 0.5, 0.7, 0.95]
+  for p in grid {
+    for q in grid {
+      assert_eq(
+        @markov.blackwell_le(bsc(p), bsc(q)) is Some(_),
+        (1.0 - 2.0 * p).abs() <= (1.0 - 2.0 * q).abs() + 1.0e-12,
+      )
+    }
+  }
+}
+
+///|
+test "T-bl 回歸：確定映射空間 4^7 超過舊窮舉上限時仍有確定答案" {
   let e1 = @markov.Kernel::det([0, 1, 2, 3, 0, 1, 2], cod=4)
-  let e2 = @markov.random_kernel(7, 7, 2041) // 嚴格正：非隨機同構
+  let e2 = @markov.random_kernel(7, 7, 2041)
   assert_true(@markov.blackwell_le(e1, e2) is None)
-  // 超限時構造類仍可用：常數實驗
-  let c = @markov.Kernel(rows=7, cols=4, fn(_, j) {
+  assert_true(@markov.certify_no_garbling(e1, e2) is Some(_))
+  let c = @markov.Kernel(rows=7, cols=4, (_, j) => {
     if j == 0 {
       1.0
     } else {

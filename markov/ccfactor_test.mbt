@@ -46,8 +46,7 @@ fn frontdoor_sm() -> @markov.SmModel {
 test "T-cc-1 front-door c-factorization：max_v |P(v) − Π Q_S(v)| ≈ 0" {
   let m = frontdoor_sm()
   // 分量：{X,Y} = 0b101、{M} = 0b010
-  let masks = @markov.ccomponent_masks(m)
-  assert_eq(masks.length(), 2)
+  assert_eq(@markov.ccomponent_sets(m), [[0, 2], [1]])
   check_close(@markov.c_factorization_residual(m), 0.0, 1.0e-12)
   check_close(@markov.c_factor_normalization_residual(m), 0.0, 1.0e-12)
 }
@@ -90,7 +89,7 @@ test "T-cc-2 分量分割：union-find 與 BFS 雙向一致；無混淆 → 單�
     @markov.ccomponent_singleton_witness(m2),
     msg="無混淆單點分量",
   )
-  assert_eq(@markov.ccomponent_masks(m2).length(), 3)
+  assert_eq(@markov.ccomponent_sets(m2).length(), 3)
 }
 
 ///|
@@ -131,9 +130,10 @@ test "T-cc-3 無混淆：c-factor 乘積 = BN 鏈式聯合" {
 test "T-cc-4 歸一：c-factor 乘積為分佈（Σ = 1；逐點非負）" {
   let m = frontdoor_sm()
   check_close(@markov.c_factor_normalization_residual(m), 0.0, 1.0e-12)
-  let masks = @markov.ccomponent_masks(m)
-  for v in 0..<8 {
-    let p = @markov.c_factor_product(m, masks, v)
+  let groups = @markov.ccomponent_sets(m)
+  for t in 0..<8 {
+    let v = [t & 1, (t >> 1) & 1, t >> 2]
+    let p = @markov.c_factor_product(m, groups, v)
     assert_true(p >= -1.0e-15 && p <= 1.0 + 1.0e-12, msg="機率界")
   }
 }
@@ -168,4 +168,53 @@ test "T-cc-5/6/7 三空間特化：正交分量邊際、對偶配對、商纖維
   check_close(@markov.cc_orth_marginal_residual(m2), 0.0, 1.0e-12)
   assert_true(@markov.cc_dual_pairing_witness(m2), msg="無混淆對偶")
   assert_true(@markov.cc_quotient_factor_witness(m2), msg="無混淆商")
+}
+
+///|
+/// n 個觀測節點的鏈 V_0→V_1→…，每 3 個節點換一個潛在父共享給相鄰兩點。
+fn confounded_chain(n : Int32) -> @markov.SmModel {
+  let latents = (n - 1) / 3
+  let edges = Array::makei(n - 1, i => (i, i + 1))
+  for u in 0..<latents {
+    edges.push((n + u, 3 * u))
+    edges.push((n + u, 3 * u + 1))
+  }
+  let dag = @markov.Dag(n=n + latents, edges)
+  let cpds = Array::makei(dag.n, v => {
+    let rows = 1 << dag.par[v].length()
+    @markov.random_kernel(rows, 2, 60 + v)
+  })
+  @markov.SmModel(dag, cpds~, observed=n)
+}
+
+///|
+test "T-cc-8 因子化求值 = 稠密 do 分佈" {
+  let m = confounded_chain(7)
+  for group in @markov.ccomponent_sets(m) {
+    let mask = group.fold(init=0, (acc, i) => acc | (1 << i))
+    for t in 0..<(1 << 7) {
+      let dense = @markov.restrict(@markov.sm_do(m, 127 ^ mask, t), 127, mask)
+      check_close(
+        @markov.c_factor(m, group, Array::makei(7, i => (t >> i) & 1)),
+        @markov.at(dense, 0, @markov.rank_of(t & mask, mask)),
+        1.0e-13,
+      )
+    }
+  }
+}
+
+///|
+test "T-cc-1 規模：70 觀測 + 23 潛在節點，P(v) = Π Q_S(v)" {
+  let m = confounded_chain(70)
+  assert_eq(m.dag.n, 93)
+  let groups = @markov.ccomponent_sets(m)
+  assert_eq(groups.length(), 70 - 23)
+  let everyone = Array::makei(70, i => i)
+  for seed in 0..<8 {
+    let v = Array::makei(70, i => (i * (seed + 3) + i / 4) % 2)
+    let p = @markov.c_factor(m, everyone, v)
+    assert_true(p > 0.0)
+    let q = @markov.c_factor_product(m, groups, v)
+    check_close(q / p, 1.0, 1.0e-11)
+  }
 }

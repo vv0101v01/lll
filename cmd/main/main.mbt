@@ -561,43 +561,51 @@ fn t4_cech() -> Bool {
 }
 
 ///|
-fn t4_vorobev() -> Bool {
-  let (jt, cert) = @sheaf.triangle_contextuality()
-  !jt && cert && @sheaf.has_join_tree([0b011, 0b110])
+/// 三角環上相關係數皆為 e 的均勻邊緣。
+fn t4_ring(e : Double) -> Array[@markov.Potential] {
+  [(0, 1), (1, 2), (0, 2)].map(p => @sheaf.correlated(p.0, p.1, e))
 }
 
 ///|
-fn t4_uniform_marg(mask : Int32) -> @markov.Kernel {
-  // 遮罩支撐上的均勻分佈（緊密 rank 打包：表大小 2^{|mask|}）
-  let n = @markov.mask_size(mask)
-  let w = 1.0 / n.to_double()
-  @markov.Kernel(rows=1, cols=n, fn(_, _) { w })
+fn t4_vorobev() -> Bool {
+  let scopes = t4_ring(0.0).map(p => p.vars)
+  @markov.join_tree(scopes) is None &&
+  @markov.join_tree(scopes[1:].to_owned()) is Some(_) &&
+  @sheaf.glue_marginals(t4_ring(-0.3)) is Joint(_) &&
+  @sheaf.conflict_contexts(t4_ring(-0.4)) == Some([0, 1, 2])
+}
+
+///|
+/// CHSH：E₀₀=E₀₁=E₁₀=e、E₁₁=−e；聯合存在 ⟺ e ≤ 1/2。
+fn t4_bell() -> Bool {
+  let chsh = e => {
+    [(0, 2, e), (0, 3, e), (1, 2, e), (1, 3, -e)].map(p => {
+      @sheaf.correlated(p.0, p.1, p.2)
+    })
+  }
+  let quantum = chsh(0.5.sqrt())
+  @sheaf.glue_marginals(chsh(0.499)) is Joint(_) &&
+  @sheaf.glue_marginals(quantum) is Contextual(y) &&
+  @sheaf.bell_violation(quantum, y) > 1.0e-3
 }
 
 ///|
 fn t4_ci() -> Bool {
-  let margs = [
-    t4_uniform_marg(0b011),
-    t4_uniform_marg(0b110),
-    t4_uniform_marg(0b101),
-  ]
-  let masks = [0b011, 0b110, 0b101]
-  let p = @sheaf.ipfp(margs, masks, 3, 50)
-  @sheaf.ipfp_marginal_residual(p, margs, masks) <= 1.0e-9
+  let margs = t4_ring(0.0)
+  let p = @sheaf.ipfp(margs, n=3, sweeps=50)
+  // 有連結樹時一輪即精確：60 節點鏈
+  let chain = Array::makei(59, k => @sheaf.correlated(k, k + 1, 0.9))
+  let q = @sheaf.ipfp(chain, n=60, sweeps=1)
+  @sheaf.ipfp_marginal_residual(p, margs) <= 1.0e-12 &&
+  @sheaf.ipfp_marginal_residual(q, chain) <= 1.0e-12
 }
 
 ///|
 fn t4_maxent() -> Bool {
-  let margs = [
-    t4_uniform_marg(0b011),
-    t4_uniform_marg(0b110),
-    t4_uniform_marg(0b101),
-  ]
   let masks = [0b011, 0b110, 0b101]
-  let p_star = @sheaf.ipfp(margs, masks, 3, 50)
-  let q = @markov.Kernel(rows=1, cols=8, fn(_, col) {
-    let par = (col & 1) + ((col >> 1) & 1) + ((col >> 2) & 1)
-    if par % 2 == 0 {
+  let p_star = @sheaf.ipfp(t4_ring(0.0), n=3, sweeps=50).joint()
+  let q = @markov.Kernel(rows=1, cols=8, (_, x) => {
+    if x.popcnt() % 2 == 0 {
       0.25
     } else {
       0.0
@@ -1065,8 +1073,8 @@ fn t4_hyper() -> Bool {
 
 ///|
 fn t4_coglue() -> Bool {
-  let pa = @sheaf.Factor(mask=0b011, [1.0, 2.0, 3.0, 4.0])
-  let pb = @sheaf.Factor(mask=0b110, [0.5, 1.5, 2.5, 3.5])
+  let pa = @markov.Potential::of_mask(0b011, [1.0, 2.0, 3.0, 4.0])
+  let pb = @markov.Potential::of_mask(0b110, [0.5, 1.5, 2.5, 3.5])
   let c = @sheaf.Cosheaf(@sheaf.Hypergraph(n=3, [0b011, 0b110]), [pa, pb])
   z(@sheaf.cosheaf_glue_residual(c)) && z(@sheaf.cosheaf_edge_residual(c, 0))
 }
@@ -1147,6 +1155,71 @@ fn tzdd() -> Bool {
   @markov.zdd_dual_witness(z, fa, fb) &&
   @markov.zdd_quotient_witness(z, fa, 1) &&
   @markov.zdd_member(z, fa, 0b0011)
+}
+
+///|
+/// 二態對稱鏈 0→1→…→59，每段以機率 0.05 翻轉。
+fn tcf_chain() -> Bool {
+  let n = 60
+  let dag = @markov.Dag(n~, Array::makei(n - 1, k => (k, k + 1)))
+  let coin = @markov.uniform(2)
+  let flip = @markov.Kernel::flat(rows=2, cols=2, [0.95, 0.05, 0.05, 0.95])
+  let cpds = Array::makei(n, v => if v == 0 { coin } else { flip })
+  // P(x59=1 | do(x20=1)) = (1 + 0.9^39)/2
+  let want = 0.5 * (1.0 + @math.pow(0.9, 39.0))
+  let act = @markov.cf_query(dag, cpds, 59, pin=[(20, 1)])
+  // 介入點之前的觀測不影響反事實；觀測到自身取值則一致性律成立
+  let far = @markov.cf_query(dag, cpds, 59, pin=[(20, 1)], given=[(0, 0)])
+  let same = @markov.cf_query(dag, cpds, 20, pin=[(20, 1)], given=[(59, 0)])
+  z(act.gap()) &&
+  z((act.lo - want).abs()) &&
+  z((far.lo - want).abs()) &&
+  z((same.lo - 1.0).abs())
+}
+
+///|
+fn tve() -> Bool {
+  // 5 節點完全圖上的隨機成對勢：消去寬度 5；限寬 3 時只給界
+  let draw = @markov.random_kernel(10, 4, 77)
+  let pots = []
+  for u in 0..<5 {
+    for v in (u + 1)..<5 {
+      let r = pots.length()
+      pots.push(
+        @markov.Potential([u, v], Array::makei(4, c => @markov.at(draw, r, c))),
+      )
+    }
+  }
+  let mut direct = 0.0
+  for x in 0..<32 {
+    direct += pots.fold(init=1.0, (w, p) => {
+      w * p.lo[((x >> p.vars[0]) & 1) | (((x >> p.vars[1]) & 1) << 1)]
+    })
+  }
+  let exact = @markov.sum_product(pots, keep=[]).total()
+  let loose = @markov.sum_product(pots, keep=[], width=3).total()
+  z((exact.lo - direct).abs()) &&
+  z(exact.gap()) &&
+  loose.covers(direct) &&
+  loose.gap() > 0.0
+}
+
+///|
+fn tfarkas() -> Bool {
+  // x₀+x₁ = 1、x₀−x₁ = b：|b| ≤ 1 時可行
+  let a = @markov.Kernel::flat(rows=2, cols=2, [1.0, 1.0, 1.0, -1.0])
+  let yes = match @markov.farkas(a, [1.0, 0.5]) {
+    Point(x) => z((x[0] - 0.75).abs()) && z((x[1] - 0.25).abs())
+    Refuted(_) => false
+  }
+  let no = match @markov.farkas(a, [1.0, 2.0]) {
+    Point(_) => false
+    Refuted(y) =>
+      y[0] + y[1] <= 1.0e-12 &&
+      y[0] - y[1] <= 1.0e-12 &&
+      y[0] + 2.0 * y[1] > 1.0e-6
+  }
+  yes && no
 }
 
 ///|
@@ -1869,8 +1942,8 @@ fn main {
         !(@markov.blackwell_le(fine, coarse) is Some(_)) &&
         @markov.refines(@markov.fiber_class(fine), @markov.fiber_class(coarse)) &&
         !@markov.refines(@markov.fiber_class(coarse), @markov.fiber_class(fine)) &&
-        @markov.certify_no_garbling(fine, coarse) &&
-        !@markov.certify_no_garbling(coarse, fine)
+        @markov.certify_no_garbling(fine, coarse) is Some(_) &&
+        @markov.certify_no_garbling(coarse, fine) is None
       },
     },
     Thm::{
@@ -1892,7 +1965,7 @@ fn main {
           None => false
         }
         found &&
-        @markov.certify_no_garbling(det_exp, const_exp) &&
+        @markov.certify_no_garbling(det_exp, const_exp) is Some(_) &&
         !(@markov.blackwell_le(det_exp, const_exp) is Some(_)) &&
         @markov.blackwell_le(const_exp, det_exp) is Some(_)
       },
@@ -1905,8 +1978,28 @@ fn main {
         let e2 = @markov.Kernel::det([0, 0, 1], cod=3)
         !(@markov.blackwell_le(e1, e2) is Some(_)) &&
         !(@markov.blackwell_le(e2, e1) is Some(_)) &&
-        @markov.certify_no_garbling(e1, e2) &&
-        @markov.certify_no_garbling(e2, e1)
+        @markov.certify_no_garbling(e1, e2) is Some(_) &&
+        @markov.certify_no_garbling(e2, e1) is Some(_)
+      },
+    },
+    Thm::{
+      id: "T-bl-5",
+      name: "Blackwell–Sherman–Stein：可粗化，或有決策問題令其嚴格較差",
+      ok: {
+        let e1 = @markov.random_kernel(3, 4, 501)
+        let g = @markov.random_kernel(4, 3, 502)
+        let e2 = @markov.compose(g, e1)
+        let up = match @markov.blackwell(e2, e1) {
+          Garbled(h) => keq(@markov.compose(h, e1), e2)
+          Separated(_) => false
+        }
+        let down = match @markov.blackwell(e1, e2) {
+          Garbled(_) => false
+          Separated(w) =>
+            @markov.decision_value(e1, w) >
+            @markov.decision_value(e2, w) + 1.0e-9
+        }
+        up && down
       },
     },
     // —— 餘代數 · 預層 · 因果毯 · 標準實例 · 重寫 · zero-copy（批次 C-E）——
@@ -2047,45 +2140,6 @@ fn main {
         keq(@markov.restrict(j0, 7, 5), @markov.restrict(j1, 7, 5)) &&
         keq(@markov.restrict(j0, 7, 6), @markov.restrict(j1, 7, 6)) &&
         @markov.max_diff(j0, j1) > 0.05
-      },
-    },
-    Thm::{
-      id: "T-pf-5",
-      name: "不相容證書：矛盾邊緣必被識破、相容不誤報",
-      ok: {
-        // 緊密 rank 打包：μ_AB（遮罩 3，rank=a+2b）：B=A → rank {0,3}
-        // μ_AC（遮罩 5，rank=a+2c）：C=A → rank {0,3}
-        // μ_BC（遮罩 6，rank=b+2c）：B≠C → {1,2}；B=C → {0,3}
-        let mu_ab = @markov.Kernel::dist(4, fn(k) {
-          if k == 0 || k == 3 {
-            0.5
-          } else {
-            0.0
-          }
-        })
-        let mu_ac = @markov.Kernel::dist(4, fn(k) {
-          if k == 0 || k == 3 {
-            0.5
-          } else {
-            0.0
-          }
-        })
-        let bad = @markov.Kernel::dist(4, fn(k) {
-          if k == 1 || k == 2 {
-            0.5
-          } else {
-            0.0
-          }
-        })
-        let ok_m = @markov.Kernel::dist(4, fn(k) {
-          if k == 0 || k == 3 {
-            0.5
-          } else {
-            0.0
-          }
-        })
-        @markov.certify_inconsistent(mu_ab, 3, mu_ac, 5, bad, 6) &&
-        !@markov.certify_inconsistent(mu_ab, 3, mu_ac, 5, ok_m, 6)
       },
     },
     Thm::{
@@ -2699,10 +2753,19 @@ fn main {
     },
     Thm::{
       id: "T4-vorobev",
-      name: "沃羅比約夫：樹黏合 + 三角語境性",
+      name: "沃羅比約夫：樹黏合 + 三角語境性 + 最小衝突核",
       ok: t4_vorobev(),
     },
-    Thm::{ id: "T4-ci", name: "條件獨立：IPFP 邊緣復原", ok: t4_ci(), },
+    Thm::{
+      id: "T4-vorobev-3",
+      name: "貝爾不等式即法卡斯憑證：CHSH 門檻與量子違反",
+      ok: t4_bell(),
+    },
+    Thm::{
+      id: "T4-ci",
+      name: "條件獨立：IPFP 邊緣復原；連結樹上一輪即精確",
+      ok: t4_ci(),
+    },
     Thm::{
       id: "T4-maxent",
       name: "最大熵提升：KL ≥ 0 + H(q) ≤ H(p*)",
@@ -2853,6 +2916,21 @@ fn main {
       id: "T-cf-3",
       name: "反事實孿生圖一致：事實/反事實邊緣對齊",
       ok: tcf_twin(),
+    },
+    Thm::{
+      id: "T-cf-5/6",
+      name: "孿生合併與貧節點剪除：60 節點鏈的介入與反事實 = 解析解",
+      ok: tcf_chain(),
+    },
+    Thm::{
+      id: "T-ve",
+      name: "變數消去 = 直接求和；限寬時微桶界夾住真值",
+      ok: tve(),
+    },
+    Thm::{
+      id: "T-fk",
+      name: "法卡斯二擇一：可行點或憑證，皆可代回驗算",
+      ok: tfarkas(),
     },
     Thm::{
       id: "T-ca-4/6",
@@ -3130,15 +3208,15 @@ fn main {
     },
     Thm::{
       id: "T-dsl-4",
-      name: "eDSL 103 種 = 17+18+15+19+14 高階 + 20 底層（由範例集清點，非手寫常數）",
+      name: "eDSL 105 種 = 18+18+15+20+14 高階 + 20 底層（由範例集清點，非手寫常數）",
       ok: {
         let all = everything() catch { _ => [] }
-        all.map(items => items.length()) == [17, 18, 15, 19, 14, 20]
+        all.map(items => items.length()) == [18, 18, 15, 20, 14, 20]
       },
     },
     Thm::{
       id: "T-dsl-5",
-      name: "eDSL 主張稽核：103 種逐一成立、分層與範疇歸屬正確、名稱全域不重複",
+      name: "eDSL 主張稽核：105 種逐一成立、分層與範疇歸屬正確、名稱全域不重複",
       ok: {
         let all = everything() catch { _ => [] }
         let cats = @markov.Cat::all()
@@ -3159,7 +3237,7 @@ fn main {
             names.insert(a.sign.name)
           }
         }
-        good && names.length() == 103
+        good && names.length() == 105
       },
     },
     Thm::{

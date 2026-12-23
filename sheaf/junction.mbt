@@ -1,12 +1,12 @@
 ///|
 /// ---------------- 範疇4：樹分解 / 團樹 + 變數消去 ----------------
 /// 以 MCS 選序（PEO 之逆）構造弦圖之袋族與團樹（父 = 較早且交集最大之袋）。
-/// 因子系統：Factor = (遮罩, 表)，表鍵為遮罩位元之 rank 打包（2^{|mask|} 元）。
+/// 勢表與變數消去引擎在 `markov/potential.mbt`；此處檢驗其代數律。
 /// 定理：
 ///   T4-jt-1 【running intersection】PEO 袋族與其父鏈滿足：每個節點 x
 ///           在樹中所含之袋連通（殘差 0 見證）。
 ///   T4-jt-2 【消去序合流】Σ_a Σ_b f = Σ_b Σ_a f（Church–Rosser；殘差 0）。
-///   T4-jt-3 【消去 = 邊緣化】eliminate(f, v) = 對 v 之邊緣（殘差 0）。
+///   T4-jt-3 【消去 = 邊緣化】Σ_v f = 對 v 之邊緣（殘差 0）。
 ///   T4-jt-4 【三角化等價】MCS 填充邊 = 消去導出填充（is_chordal 見證）。
 
 ///|
@@ -119,75 +119,31 @@ pub fn running_intersection_residual(
 }
 
 ///|
-/// 因子：mask = 變數遮罩（全域位元），tab = rank 打包表（2^{|mask|} 元）。
-pub struct Factor {
-  mask : Int32
-  tab : Array[Double]
-}
-
-///|
-/// 因子建構：表長須 = 2^{|mask|}。
-pub fn Factor::Factor(mask~ : Int32, tab : Array[Double]) -> Factor {
-  let sz = 1 << popc(mask)
-  if tab.length() != sz {
-    abort("Factor: table must be 2^|mask| (rank encoding)")
-  }
-  Factor::{ mask, tab, }
-}
-
-///|
-/// 變數消去：Σ_v f（f.mask 須含 v）。
-pub fn eliminate(f : Factor, v : Int32) -> Factor {
-  if ((f.mask >> v) & 1) == 0 {
-    abort("eliminate: v not in mask")
-  }
-  let nm = f.mask ^ (1 << v)
-  let sz = 1 << popc(nm)
-  let out = Array::make(sz, 0.0)
-  let full = 1 << popc(f.mask)
-  for t in 0..<full {
-    let key = @markov.expand_key(t, f.mask)
-    let k2 = @markov.rank_of(key & nm, nm)
-    out[k2] = out[k2] + f.tab[t]
-  }
-  Factor::{ mask: nm, tab: out, }
-}
-
-///|
 /// T4-jt-2 消去序合流：兩種消去序 (a,b) 與 (b,a) 之終表最大差。
-pub fn eliminate_order_residual(f : Factor, a : Int32, b : Int32) -> Double {
-  if ((f.mask >> a) & 1) == 0 || ((f.mask >> b) & 1) == 0 || a == b {
-    abort("eliminate_order_residual: bad variables")
-  }
-  let r1 = eliminate(eliminate(f, a), b)
-  let r2 = eliminate(eliminate(f, b), a)
-  if r1.mask != r2.mask || r1.tab.length() != r2.tab.length() {
-    return 1.0e300
-  }
+pub fn eliminate_order_residual(
+  f : @markov.Potential,
+  a : Int32,
+  b : Int32,
+) -> Double {
+  tab_gap(f.sum_out(a).sum_out(b).lo, f.sum_out(b).sum_out(a).lo)
+}
+
+///|
+/// 兩張同範圍表的最大差。
+fn tab_gap(a : Array[Double], b : Array[Double]) -> Double {
+  guard a.length() == b.length() else { return 1.0 / 0.0 }
   let mut mx = 0.0
-  for i in 0..<r1.tab.length() {
-    let d = (r1.tab[i] - r2.tab[i]).abs()
-    mx = @markov.max_err(mx, d)
+  for i, x in a {
+    mx = @markov.max_err(mx, (x - b[i]).abs())
   }
   mx
 }
 
 ///|
-/// T4-jt-3 消去 = 邊緣化：eliminate(f, v) 與直接對 v 求和之最大差。
-/// 直接法與 eliminate 的 key 對映無共用：v 在打包索引中是第 p 位（p = 遮罩中
-/// 低於 v 的位元數），插入 0／1 即得兩個切片，逐項相加。
-pub fn eliminate_marginal_residual(f : Factor, v : Int32) -> Double {
-  let e = eliminate(f, v)
-  let p = popc(f.mask & ((1 << v) - 1))
-  let low = (1 << p) - 1
-  let sz = 1 << popc(f.mask ^ (1 << v))
-  let mut mx = 0.0
-  for k in 0..<sz {
-    let i0 = (k >> p << (p + 1)) | (k & low)
-    let d = (e.tab[k] - (f.tab[i0] + f.tab[i0 | (1 << p)])).abs()
-    mx = @markov.max_err(mx, d)
-  }
-  mx
+/// T4-jt-3 消去 = 邊緣化：sum_out(v) 與「代入 v = 0、1 後相加」的最大差。
+pub fn eliminate_marginal_residual(f : @markov.Potential, v : Int32) -> Double {
+  let (zero, one) = (f.fix(v, 0).lo, f.fix(v, 1).lo)
+  tab_gap(f.sum_out(v).lo, zero.mapi((i, x) => x + one[i]))
 }
 
 ///|

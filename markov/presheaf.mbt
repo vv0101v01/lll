@@ -9,8 +9,7 @@
 ///          其邊緣為 μ_M、μ_N；當原聯合即該 CI 耦合時復原原聯合。
 ///   T-pf-3 【CI 點黏合】μ_A、K_{B|A}、K_{C|A} → μ_{ABC}：邊緣復原且 I(B;C|A)=0。
 ///   T-pf-4 【非唯一】邊緣相容不決定聯合（奇偶族：相同成對邊緣、相異聯合）。
-///   T-pf-5 【不相容證書】函式關聯矛盾（μ_AB: B=g(A)、μ_AC: C=h(A) 而
-///          μ_BC 與 (g,h)_*μ_A 支援不交）⟹ 無聯合可黏合。
+/// 成對以上的相容性（語境性、最小衝突核）由 `sheaf/vorobev.mbt` 完整判定。
 
 ///|
 /// 邊緣限制：j（緊密打包於 mask_m）→ 緊密打包於 mask_n ⊆ mask_m 的邊緣。
@@ -99,76 +98,4 @@ pub fn ci_glue(
     let c = rank_of(key & mask_c, mask_c)
     at(mu_a, 0, ka) * at(kb, ka, b) * at(kc, ka, c)
   })
-}
-
-///|
-/// 不相容證書（音訊：true ⟹ 不存在同時具此三邊緣的聯合）。
-/// 前提（函式關聯）：μ_AB、μ_AC 於各自的 A 邊緣上為確定映射
-/// （每個 a 單一像）；矛盾源於 μ_BC 與 (g,h)_*μ_A 之支援不交。
-/// 比較在 S = mask_bc ∩ (A∪B∪C) 上進行：mask_bc 之其餘變數先邊緣化。
-pub fn certify_inconsistent(
-  mu_ab : Kernel,
-  mask_ab : Int32,
-  mu_ac : Kernel,
-  mask_ac : Int32,
-  mu_bc : Kernel,
-  mask_bc : Int32,
-) -> Bool {
-  let mask_a = mask_ab & mask_ac
-  if mask_size(mask_ab) != mu_ab.cols ||
-    mask_size(mask_ac) != mu_ac.cols ||
-    mask_size(mask_bc) != mu_bc.cols {
-    return false // 邊緣未緊密打包於其遮罩：不屬本證書範圍
-  }
-  let a1 = restrict(mu_ab, mask_ab, mask_a)
-  let a2 = restrict(mu_ac, mask_ac, mask_a)
-  if max_diff(a1, a2) > 1.0e-9 {
-    return true // A 邊緣本身矛盾
-  }
-  let mask_b = mask_ab ^ mask_a
-  let mask_c = mask_ac ^ mask_a
-  let size_a = mask_size(mask_a)
-  let size_b = mask_size(mask_b)
-  let size_c = mask_size(mask_c)
-  // 找 g(a)、h(a)（函式性），並構造 (g,h)_*μ_A 於 S 上之邊緣
-  let mask_s = mask_bc & (mask_ab | mask_ac)
-  let implied = Array::make(mask_size(mask_s), 0.0)
-  for ka in 0..<size_a {
-    let pa = at(a1, 0, ka)
-    if pa > 1.0e-12 {
-      let ga = expand_key(ka, mask_a)
-      let mut gb = -1
-      let mut hc = -1
-      for kb in 0..<size_b {
-        let key_b = expand_key(kb, mask_b)
-        if at(mu_ab, 0, rank_of(ga | key_b, mask_ab)) > 1.0e-12 {
-          if gb >= 0 {
-            return false // 非函式：超出本證書範圍
-          }
-          gb = key_b
-        }
-      }
-      for kc in 0..<size_c {
-        let key_c = expand_key(kc, mask_c)
-        if at(mu_ac, 0, rank_of(ga | key_c, mask_ac)) > 1.0e-12 {
-          if hc >= 0 {
-            return false
-          }
-          hc = key_c
-        }
-      }
-      if gb < 0 || hc < 0 {
-        return false
-      }
-      let si = rank_of((ga | gb | hc) & mask_s, mask_s)
-      implied[si] = implied[si] + pa
-    }
-  }
-  let have = restrict(mu_bc, mask_bc, mask_s)
-  for k in 0..<implied.length() {
-    if implied[k] > 1.0e-12 && at(have, 0, k) <= 1.0e-12 {
-      return true // 推出的 BC 支援未被 μ_BC 覆蓋：矛盾
-    }
-  }
-  false
 }
