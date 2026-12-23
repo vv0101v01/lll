@@ -26,19 +26,23 @@ fn zeros_bias() -> Array[Double] {
 }
 
 ///|
-fn base_cfg() -> @attn.AttnCfg {
-  {
-    heads: 2,
-    d: 2,
-    window: 2,
-    seg: 2,
-    gamma: [1.0, 1.0, 1.0, 1.0],
-    eta: 0.5,
-    tau: 1.0e9,
-    use_window: true,
-    use_segment: true,
-    use_put: true,
-  }
+fn base_cfg(
+  window? : Int32 = 2,
+  use_window? : Bool = true,
+  use_segment? : Bool = true,
+  use_put? : Bool = true,
+) -> @attn.AttnCfg {
+  AttnCfg(
+    heads=2,
+    gamma=[1.0, 1.0, 1.0, 1.0],
+    window~,
+    seg=2,
+    eta=0.5,
+    tau=1.0e9,
+    use_window~,
+    use_segment~,
+    use_put~,
+  )
 }
 
 ///|
@@ -186,12 +190,12 @@ test "KV 環：容量固定，滿了丟最舊位置" {
 
 ///|
 test "一步注意力：五格串接；拆走任一格（消融）輸出或寫入須改變" {
-  let w : @attn.AttnWeights = {
-    wq: identity_w(4),
-    wk: identity_w(4),
-    wv: identity_w(4),
-    bias: zeros_bias(),
-  }
+  let w = @attn.AttnWeights(
+    wq=identity_w(4),
+    wk=identity_w(4),
+    wv=identity_w(4),
+    bias=zeros_bias(),
+  )
   // 建 KV 環（推理模式，不寫入）
   let ring = @attn.KvRing(8)
   let xs : Array[Array[Double]] = [
@@ -247,7 +251,7 @@ test "一步注意力：五格串接；拆走任一格（消融）輸出或寫�
   for t in 0..<5 {
     let _ = @attn.attend_step(cfg, w, ring_b, xs[t], t, None)
   }
-  let no_put = { ..cfg, use_put: false, }
+  let no_put = base_cfg(use_put=false)
   let (_, wrote_np, _) = @attn.attend_step(
     no_put,
     w,
@@ -263,10 +267,10 @@ test "一步注意力：五格串接；拆走任一格（消融）輸出或寫�
   for t in 0..<5 {
     let _ = @attn.attend_step(cfg, w, ring_c, xs[t], t, None)
   }
-  let no_win = { ..cfg, use_window: false, use_segment: false, use_put: false, }
+  let no_win = base_cfg(use_window=false, use_segment=false, use_put=false)
   let (out_nw, _, _) = @attn.attend_step(no_win, w, ring_c, xs[5], 5, None)
   let (out_w, _, _) = @attn.attend_step(
-    { ..cfg, use_put: false, },
+    base_cfg(use_put=false),
     w,
     ring_c,
     xs[5],
@@ -284,13 +288,13 @@ test "一步注意力：五格串接；拆走任一格（消融）輸出或寫�
 
 ///|
 test "邊界：K=0（窗口全空）不崩潰，輸出為零、不寫入" {
-  let w : @attn.AttnWeights = {
-    wq: identity_w(4),
-    wk: identity_w(4),
-    wv: identity_w(4),
-    bias: zeros_bias(),
-  }
-  let cfg = { ..base_cfg(), window: 0, }
+  let w = @attn.AttnWeights(
+    wq=identity_w(4),
+    wk=identity_w(4),
+    wv=identity_w(4),
+    bias=zeros_bias(),
+  )
+  let cfg = base_cfg(window=0)
   let ring = @attn.KvRing(8)
   let (out, wrote, _) = @attn.attend_step(
     cfg,
@@ -337,13 +341,13 @@ test "panic 邊界回歸：段落大小 seg < 1 須中止" {
 
 ///|
 test "panic 邊界回歸：時間戳倒退須中止（即使未來位置不在窗口內）" {
-  let cfg = { ..base_cfg(), window: 1, use_segment: false, }
-  let w : @attn.AttnWeights = {
-    wq: identity_w(4),
-    wk: identity_w(4),
-    wv: identity_w(4),
-    bias: zeros_bias(),
-  }
+  let cfg = base_cfg(window=1, use_segment=false)
+  let w = @attn.AttnWeights(
+    wq=identity_w(4),
+    wk=identity_w(4),
+    wv=identity_w(4),
+    bias=zeros_bias(),
+  )
   let ring = @attn.KvRing(8)
   let _ = @attn.attend_step(cfg, w, ring, [1.0, 0.0, 0.0, 0.0], 5, None)
   // t = 3 < 5：窗口 K=1 只取分數最高的目前 token，舊程式照常輸出

@@ -96,11 +96,13 @@ test "T-ntf-tail-4 融合層擴展：方向正交、能量可加、核心前綴�
 }
 
 ///|
-test "T-ntf-tail-5 eDSL 二十五：e_ntf_tail 端到端（守恆＋截斷＋正交）" {
+test "T-ntf-tail-5 NtfTail 端到端（守恆＋截斷＋正交）" {
   let k = @markov.random_kernel(6, 5, 1502)
-  let (rho, j_max, cons) = @optics.e_ntf_tail(
-    k, 0.0, 1.0e-3, -1.0, 1.0e-2, 1.0, 1.0e-6,
-  )
+  let (rho, j_max, cons) = @optics.NtfTail(
+    k,
+    fe=FreeEnergy(delta=1.0e-2),
+    underflow=1.0e-6,
+  ).run()
   assert_true(rho >= 0.0 && rho < 1.0, msg="ρ ∈ [0,1)（實測 \{rho}）")
   assert_true(j_max >= 0 && j_max <= 5, msg="J 不超過方向數")
   check_close(cons, 0.0, 1.0e-9)

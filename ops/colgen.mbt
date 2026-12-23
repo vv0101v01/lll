@@ -43,7 +43,9 @@ pub fn Lp::Lp(
 }
 
 ///|
-pub struct CgResult {
+/// 求解結果，也是待驗證的憑證：欄位可由外部任意填寫，
+/// 是否可信一律由 `cg_*_witness` 裁決（因此刻意保持 `pub(all)`）。
+pub(all) struct CgResult {
   x : Array[Double]
   y : Array[Double]
   obj : Double

@@ -109,7 +109,7 @@ pub(open) trait Syntax : Notation {
 | zdd | `SetFam(n~, masks)` ＋ `\| & -` | `(Zdd, Int32)` | 計數 = 逐集合清點 |
 | cfactor | `SmModel(dag, cpds~, observed~)` | `Double` | c-分解鏈式律 |
 
-### 範疇2（23，含神經張量 5）
+### 範疇2（23，含神經張量 6）
 
 | 語法 | 建構 | `run` | 主張 |
 |---|---|---|---|

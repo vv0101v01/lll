@@ -7,8 +7,6 @@
 using @markov {
   type IllFormed,
   type Law,
-  type Sheet,
-  type Sign,
   type Stoch,
   type Verdict,
   trait Notation,
@@ -53,7 +51,7 @@ pub impl Notation for Action with fn notate(d, s) {
 
 ///|
 pub impl Syntax for Action with fn sign(_) {
-  Sign("action", cat=Optics, home="action", theorems="T2-ac-1..4")
+  Sign("action", cat=Optics, home="action", theorems="T2-ac-1..2")
 }
 
 ///|
@@ -132,7 +130,7 @@ pub impl Notation for Repar2 with fn notate(d, s) {
 
 ///|
 pub impl Syntax for Repar2 with fn sign(_) {
-  Sign("repar2", cat=Optics, home="pdouble", theorems="T2-pd-1..3")
+  Sign("repar2", cat=Optics, home="pdouble", theorems="T2-pd-2")
 }
 
 ///|
@@ -245,7 +243,7 @@ pub impl Notation for Residual with fn notate(d, s) {
 
 ///|
 pub impl Syntax for Residual with fn sign(_) {
-  Sign("residual", cat=Optics, home="residual", theorems="T2-rs-1..3")
+  Sign("residual", cat=Optics, home="residual", theorems="T2-rs-1..2")
 }
 
 ///|
@@ -283,7 +281,7 @@ pub impl Notation for Tambara with fn notate(d, s) {
 
 ///|
 pub impl Syntax for Tambara with fn sign(_) {
-  Sign("tambara", cat=Optics, home="tambara", theorems="T2-tb-1..2")
+  Sign("tambara", cat=Optics, home="tambara", theorems="T2-tm-1..2")
 }
 
 ///|
@@ -335,7 +333,7 @@ pub impl Notation for Groth with fn notate(d, s) {
 
 ///|
 pub impl Syntax for Groth with fn sign(_) {
-  Sign("groth", cat=Optics, home="six", theorems="T2-sx-3")
+  Sign("groth", cat=Optics, home="groth", theorems="T2-gr-1..3")
 }
 
 ///|
@@ -356,7 +354,7 @@ pub impl Notation for ExactBayes with fn notate(d, s) {
 
 ///|
 pub impl Syntax for ExactBayes with fn sign(_) {
-  Sign("blex", cat=Optics, home="blex", theorems="T2-ex-1..3")
+  Sign("blex", cat=Optics, home="blex", theorems="T2-ex-1..2")
 }
 
 ///|
@@ -430,7 +428,7 @@ pub impl Notation for ParamLens with fn notate(l, s) {
 
 ///|
 pub impl Syntax for ParamLens with fn sign(_) {
-  Sign("popt", cat=Optics, home="popt", theorems="T2-po-1..3")
+  Sign("popt", cat=Optics, home="popt", theorems="T2-po-1..2")
 }
 
 ///|
@@ -593,7 +591,7 @@ pub impl Syntax for Dma with fn judge(d) {
   let src = Array::makei(d.off + d.len, i => i.to_double())
   let staging = Array::make(d.stage, -1.0)
   let out = dma_stage(src, d.off, d.len, staging, d.stage)
-  Verdict::holds(out == src[d.off:].to_array())
+  Verdict::holds(out == src[d.off:].to_owned())
 }
 
 ///|

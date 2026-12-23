@@ -23,7 +23,7 @@ pub struct CeTrainState {
   mom_a : Array[Double]
   mom_b : Array[Double]
   mom_bias : Array[Double]
-  mut rng : Rng
+  rng : Rng
   mut steps : Int64
   mut lr : Double
   mut beta : Double

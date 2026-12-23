@@ -34,11 +34,10 @@ test "T-ntf-lens-2 自由能收縮律：ρ ≤ 1、λ = 0 時 ρ = 1" {
   let (out, rho2) = @optics.ntf_lens_put_free(k, 0.05, 1.0e-3)
   check_close2(rho2, @optics.fro2(out) / @optics.fro2(k), 1.0e-9)
   // eDSL 語法（回傳 put-get 律殘差與收縮律殘差）
-  let (r1, r2) = @optics.e_ntf_lens(
+  let (r1, r2) = @optics.NtfLens(
     k,
-    @optics.ntf_project_store(k, 4).1,
-    0.05,
-    1.0e-3,
-  )
+    read=@optics.ntf_project_store(k, 4).1,
+    fe=FreeEnergy(lambda=0.05),
+  ).run()
   assert_true(r1 >= 0.0 && r2 >= 0.0, msg="eDSL 回報非負殘差")
 }

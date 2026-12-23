@@ -385,9 +385,9 @@ pub struct Ssm5 {
   mut rho_last : Double
   mut steps : Int32
   mut last_res : Double // 層殘差（最近一步）：½‖acc − u‖₁（正規化前）
-  mut acc : Array[Double] // 層殘差累加緩衝（zero-copy 重用）
-  mut zbuf : Array[Double] // 層輸入殘差緩衝
-  mut rbuf : Array[Double] // 層殘差緩衝
+  acc : Array[Double] // 層殘差累加緩衝（zero-copy 重用）
+  zbuf : Array[Double] // 層輸入殘差緩衝
+  rbuf : Array[Double] // 層殘差緩衝
 }
 
 ///|

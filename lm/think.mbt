@@ -83,8 +83,8 @@ pub struct ThinkResult {
 pub struct Thinker {
   dc : Decoder
   cfg : ThinkCfg
-  mut rng : Rng
-  mut ring : Array[Int32] // 表面視窗
+  rng : Rng
+  ring : Array[Int32] // 表面視窗
   mut rlen : Int32
   mut streak : Int32
   mut bt_left : Int32

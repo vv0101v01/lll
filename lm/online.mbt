@@ -27,7 +27,7 @@ pub struct OnlineNg {
   d : Int32
   vocab : Int32
   e : Array[Array[Double]] // 嵌入表拷貝（vsz×d）
-  mut dw : Array[Double] // hsz×d 快權重（Δ；零初始化）
+  dw : Array[Double] // hsz×d 快權重（Δ；零初始化）
   kf : Int32 // 截斷費雪 token 數
   damp : Double // 對角阻尼
   lr : Double // 學習率

@@ -108,12 +108,12 @@ test "T-ntf-tcore-4 下溢截斷：沖零計數與能量損失受界" {
 }
 
 ///|
-test "T-ntf-tcore-5 eDSL 二十六：e_ntf_tcore 端到端（不物化等值＋流量比）" {
+test "T-ntf-tcore-5 NtfTcore 端到端（不物化等值＋流量比）" {
   let k = @markov.random_kernel(6, 5, 1503)
   let layer = @optics.ntf_fuse(k, 0.0, 1.0e-3, -1.0, 1.0e-6)
   let x = [0.5, -1.0, 2.0, 0.25, -0.75, 1.5]
   let y = [1.0, -0.5, 0.25, 2.0, -1.5]
-  let (quad_res, traffic_hi) = @optics.e_ntf_tcore(layer, x, y)
+  let (quad_res, traffic_hi) = @optics.NtfTcore(layer, x~, y~).run()
   check_close(quad_res, 0.0, 1.0e-12)
   // 流量比由秩決定：全秩核 > 1（無節省）、低秩核 < 1（有節省）
   assert_true(traffic_hi > 1.0, msg="全秩核流量比應 > 1（實測 2.0）")
@@ -122,7 +122,7 @@ test "T-ntf-tcore-5 eDSL 二十六：e_ntf_tcore 端到端（不物化等值＋�
     (2.0 - i.to_double()) * (j.to_double() + 0.5)
   })
   let l2 = @optics.ntf_fuse(lowrank, 0.0, 1.0e-3, -1.0, 1.0e-12)
-  let (quad_res2, traffic) = @optics.e_ntf_tcore(l2, x, y)
+  let (quad_res2, traffic) = @optics.NtfTcore(l2, x~, y~).run()
   check_close(quad_res2, 0.0, 1.0e-12)
   assert_true(
     traffic > 0.0 && traffic < 1.0,

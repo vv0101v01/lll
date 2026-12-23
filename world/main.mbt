@@ -59,7 +59,7 @@ fn main {
   let mut n_pipe_ok = 0
   let mut n_ticks_logged = 0
   println(
-    "@@HEADER arena_ok=\{arena_ok} theta_off=\{theta.off} pool_len=\{arena.pool.length()} edsl=\{@markov.edsl_export()}",
+    "@@HEADER arena_ok=\{arena_ok} theta_off=\{theta.off} pool_len=\{arena.pool.length()} edsl=\{@markov.gallery().length()}",
   )
   for t in 0..<T_TICKS {
     if t == T_GROW {

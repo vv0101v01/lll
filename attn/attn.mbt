@@ -16,6 +16,23 @@ pub struct AttnWeights {
 }
 
 ///|
+/// 三個投影須同為 D×D；偏置表省略時為零（無相對位置偏置）。
+pub fn AttnWeights::AttnWeights(
+  wq~ : Array[Double],
+  wk~ : Array[Double],
+  wv~ : Array[Double],
+  bias? : Array[Double] = Array::make(max_dist, 0.0),
+) -> AttnWeights {
+  if wq.length() != wk.length() || wq.length() != wv.length() {
+    abort("AttnWeights: wq、wk、wv 須同為 D×D")
+  }
+  if bias.length() != max_dist {
+    abort("AttnWeights: bias 長度須等於 max_dist")
+  }
+  { wq, wk, wv, bias }
+}
+
+///|
 /// 相對位置偏置表長度。
 pub let max_dist : Int32 = 16
 
@@ -32,6 +49,40 @@ pub struct AttnCfg {
   use_window : Bool // 消融：拆走格3（窗口取全部）
   use_segment : Bool // 消融：拆走格4
   use_put : Bool // 消融：拆走格5
+}
+
+///|
+/// 每頭維度 d 由 gamma 長度（= D）與頭數推得。
+pub fn AttnCfg::AttnCfg(
+  heads~ : Int32,
+  gamma~ : Array[Double],
+  window~ : Int32,
+  seg~ : Int32,
+  eta~ : Double,
+  tau~ : Double,
+  use_window? : Bool = true,
+  use_segment? : Bool = true,
+  use_put? : Bool = true,
+) -> AttnCfg {
+  if heads < 1 || gamma.is_empty() || gamma.length() % heads != 0 {
+    abort("AttnCfg: gamma 長度須為 heads 的正倍數")
+  }
+  if window < 0 || seg < 1 {
+    abort("AttnCfg: 須 window ≥ 0 且 seg ≥ 1")
+  }
+  let d = gamma.length() / heads
+  {
+    heads,
+    d,
+    window,
+    seg,
+    gamma,
+    eta,
+    tau,
+    use_window,
+    use_segment,
+    use_put,
+  }
 }
 
 ///|
@@ -338,11 +389,8 @@ pub fn attend_step(
   target : Array[Double]?,
 ) -> (Array[Double], Bool, Double) {
   let dim = cfg.heads * cfg.d
-  if cfg.gamma.length() != dim.to_int() {
-    abort("attend_step: gamma 長度須等於 D = heads·d")
-  }
-  if w.bias.length() != max_dist.to_int() {
-    abort("attend_step: bias 長度須等於 max_dist")
+  if w.wq.length() != dim * dim {
+    abort("attend_step: 投影須為 D×D，D = heads·d")
   }
   match target {
     Some(tg) =>

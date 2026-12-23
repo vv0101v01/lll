@@ -127,7 +127,7 @@ pub impl Notation for NtfFill with fn notate(d, s) {
 
 ///|
 pub impl Syntax for NtfFill with fn sign(_) {
-  Sign("ntf_fill", cat=Optics, home="ntf", theorems="T-ntf-1,2,5")
+  Sign("ntf_fill", cat=Optics, home="ntf", theorems="T-ntf-1..5")
 }
 
 ///|
@@ -166,7 +166,7 @@ pub impl Notation for NtfProject with fn notate(d, s) {
 
 ///|
 pub impl Syntax for NtfProject with fn sign(_) {
-  Sign("ntf_project", cat=Optics, home="ntf", theorems="T-ntf-3")
+  Sign("ntf_project", cat=Optics, home="ntf", theorems="T-ntf-3..4")
 }
 
 ///|

@@ -175,7 +175,6 @@ fn solve_rmp(
   n : Int32,
 ) -> (Double, Double, Double, Bool, Double) {
   let (a, c, b, slack) = build_rmp(act, gs, universe_masks, n)
-  let ncol = act.length() + 1
   let lp = @ops.Lp(a~, b~, c~)
   // 初始基：找成本 0 的列（keep-all）
   let mut keep_col = 0

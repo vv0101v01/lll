@@ -44,7 +44,7 @@ pub struct Decoder {
   mu0 : Array[Double] // 1×H 長期狀態分佈
   rng : Rng
   stdyn : StateDyn // leaky 級聯上下文狀態
-  mut ring : Array[Int32] // sheaf 視窗（最近 WH 個 token；最近在後）
+  ring : Array[Int32] // sheaf 視窗（最近 WH 個 token；最近在後）
   mut ring_len : Int32
   mut penalties : Int32 // 觸發 sheaf 懲罰的次數
   mut floods : Int32 // 視窗殘差 ≥ 1 的次數（週期 1）
