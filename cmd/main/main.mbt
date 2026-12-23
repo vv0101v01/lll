@@ -842,6 +842,101 @@ fn t5_edsl() -> Bool {
 }
 
 ///|
+fn t5_circuit_algo() -> Bool {
+  let a = @ops.mk_op(2, 2, [0.5, 1.0, -0.5, 2.0])
+  let b = @ops.mk_op(2, 2, [1.0, 0.25, 0.5, -1.0])
+  let raw : @ops.Circuit = @ops.CSeq(
+    @ops.CSeq(@ops.CWire(2), @ops.CBox(a)),
+    @ops.CSeq(
+      @ops.CTrace(2, @ops.CSwap(2, 2)),
+      @ops.CSeq(@ops.CBox(b), @ops.CWire(2)),
+    ),
+  )
+  let opt = @ops.circuit_optimize(raw)
+  let u = [1.0, 0.0, 2.0, -1.0, 0.5, 1.0]
+  let v = [0.0, 1.0, -1.0, 2.0, 1.0, -0.5]
+  let lr = @ops.mk_op(
+    6,
+    6,
+    [
+      for t in 0..<36 => {
+        (t / 6 + 1).to_double() * u[t % 6] +
+        (t / 6 % 2 + 1).to_double() * v[t % 6]
+      }
+    ],
+  )
+  let comp = @ops.circuit_compress_rank(@ops.CBox(lr))
+  z(@ops.op_max_diff(@ops.circuit_eval(raw), @ops.circuit_eval(opt))) &&
+  @ops.circuit_size(opt) < @ops.circuit_size(raw) &&
+  @ops.op_max_diff(@ops.circuit_eval(@ops.CBox(lr)), @ops.circuit_eval(comp)) <
+  1.0e-10 &&
+  @ops.circuit_flops(comp) < @ops.circuit_flops(@ops.CBox(lr))
+}
+
+///|
+fn t5_bridge_cat1() -> Bool {
+  let f = @markov.random_kernel(2, 3, 51)
+  let g = @markov.random_kernel(3, 2, 52)
+  let expr : @markov.Expr = @markov.EComp(
+    @markov.EFork(
+      @markov.EAtom(f),
+      @markov.EAtom(@markov.random_kernel(2, 2, 53)),
+    ),
+    @markov.EPar(@markov.EAtom(g), @markov.EDisc(2)),
+  )
+  z(@ops.op_markov_functor_residual(f, g)) &&
+  z(@ops.circuit_markov_bridge_residual(expr))
+}
+
+///|
+fn t5_bridge_cat2() -> Bool {
+  let src = @ops.mk_poly([4, 4, 4, 4])
+  let dst = @ops.mk_poly([2, 2])
+  let reg = @ops.mk_poly_lens(src, dst, [0, 1, 0, 1], [
+    [0, 1],
+    [0, 1],
+    [2, 3],
+    [2, 3],
+  ])
+  let sigma = @markov.random_kernel(3, 3, 71)
+  let tau = @markov.random_kernel(3, 3, 72)
+  let fh = @markov.random_kernel(3, 3, 73)
+  let f : Array[Int32] = [1, 0, 3, 2, 1]
+  let obs : Array[Int32] = [0, 0, 1, 1, 0]
+  z(@ops.poly_to_dynlens_bridge_residual(reg)) &&
+  z(@ops.intertwiner_action_bridge_residual(sigma, tau, fh)) &&
+  z(@ops.bisim_dynlens_bridge_residual(f, obs, 5))
+}
+
+///|
+fn t5_bridge_cat3() -> Bool {
+  let p = @markov.mk_flat(3, 3, [0.5, 0.3, 0.2, 0.2, 0.6, 0.2, 0.1, 0.4, 0.5])
+  let q = [-0.6, 0.4, 0.2, 0.3, -0.5, 0.2, 0.1, 0.3, -0.4]
+  let h : Array[Int32] = [2, 0, 1]
+  let qc = @fep.conjugate(p, h)
+  z(@ops.tangent_motion_bridge_residual([1.0, 0.5, -0.25, 0.1], 0.4, 4)) &&
+  @ops.sds_ness_bridge_residual(p, 80) < 1.0e-10 &&
+  z(@ops.sds_generator_ck_residual(q, 3, 0.5, 0.7)) &&
+  z(@ops.intertwiner_sync_bridge_residual(h, p, qc))
+}
+
+///|
+fn t5_bridge_cat4() -> Bool {
+  let s = @ops.mk_opensys(
+    2,
+    1,
+    1,
+    [0.6, 0.2, -0.1, 0.4],
+    [1.0, 0.5],
+    [0.7, -0.3],
+    [0.1],
+  )
+  let us = [[1.0], [-0.5], [0.8], [0.2]]
+  z(@ops.behavior_sheaf_glue_residual(s, [0.3, -0.7], us)) &&
+  z(@ops.bisim_lumpability_bridge_residual([1, 0, 3, 2, 1], [0, 0, 1, 1, 0], 5))
+}
+
+///|
 // —— 第二輪擴充：線性代數特化、因果截斷、動態重劃分、弦圖/樹分解/超圖/餘層、商壓縮 ——
 
 fn tlin_iso() -> Bool {
@@ -3811,6 +3906,81 @@ fn main {
       id: "T4-lap-4",
       name: "ker 零集一致與商良定（商）",
       ok: @sheaf.lap_quot_check(),
+    },
+    Thm::{
+      id: "——",
+      name: "【範疇5 重構：三空間特化、衍生演算法與跨範疇橋接】",
+      ok: true,
+    },
+    Thm::{
+      id: "T5-typed-4a",
+      name: "TypedOp 正交分解與投影（正交）",
+      ok: @ops.op_orth_check(),
+    },
+    Thm::{
+      id: "T5-typed-4b",
+      name: "TypedOp Hilbert 配對與反同態（對偶）",
+      ok: @ops.op_dual_check(),
+    },
+    Thm::{
+      id: "T5-typed-4c",
+      name: "TypedOp 第一同構低秩瓶頸壓縮（商）",
+      ok: @ops.op_quot_check(),
+    },
+    Thm::{
+      id: "T5-trace-5a",
+      name: "正交投影跡＝秩與循環不變性（正交）",
+      ok: @ops.trace_orth_check(),
+    },
+    Thm::{
+      id: "T5-trace-5b",
+      name: "偏跡與回饋跡之伴隨對偶交換（對偶）",
+      ok: @ops.trace_dual_check(),
+    },
+    Thm::{
+      id: "T5-trace-5c",
+      name: "矩陣 Neumann 回饋收斂與相似不變（商）",
+      ok: @ops.trace_quot_check(),
+    },
+    Thm::{
+      id: "T5-odsys-4a",
+      name: "OpenSys 可觀測子空間正交投影（正交）",
+      ok: @ops.odsys_orth_check(),
+    },
+    Thm::{
+      id: "T5-odsys-4b",
+      name: "Kalman 可控–可觀測對偶與脈衝轉置（對偶）",
+      ok: @ops.odsys_dual_check(),
+    },
+    Thm::{
+      id: "T5-odsys-4c",
+      name: "OpenSys 自動極小狀態商實現（商）",
+      ok: @ops.odsys_quot_check(),
+    },
+    Thm::{
+      id: "T5-circuit-34",
+      name: "Circuit AST 代數優化器與第一同構低秩壓縮",
+      ok: t5_circuit_algo(),
+    },
+    Thm::{
+      id: "T5-br-1",
+      name: "Cat 1↔5 橋接：FinStoch 函子與 Expr→Circuit 編譯",
+      ok: t5_bridge_cat1(),
+    },
+    Thm::{
+      id: "T5-br-2",
+      name: "Cat 2↔5 橋接：PolyLens→DynLens、Action 等變與雙模擬",
+      ok: t5_bridge_cat2(),
+    },
+    Thm::{
+      id: "T5-br-3",
+      name: "Cat 3↔5 橋接：廣義運動、NESS 平穩、生成元流與 Sync 置換",
+      ok: t5_bridge_cat3(),
+    },
+    Thm::{
+      id: "T5-br-4",
+      name: "Cat 4↔5 橋接：OpenSys 時間區間層黏合與雙模擬⇔強可聚併性",
+      ok: t5_bridge_cat4(),
     },
   ]
   let mut pass = 0

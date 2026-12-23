@@ -1,168 +1,357 @@
 ///|
-/// ---------------- 範疇5：多項式函子範疇 ----------------
-/// 多項式函子（容器）P(y) = Σ_{e∈E} y^{B(e)}：
-///   elements E = 0..|B|−1、arity B(e) = 該元素之位置數。
-/// 組合：(P∘Q) 之元素 = Σ_e (E_Q)^{B_P(e)}（對每個 e 取 Q 元素之
-/// B_P(e)-元組）；新 arity = Σ_i B_Q(t_i)。
-/// 涵子作用（容器映射）：對位置值逐點施 f : X → Y。
+/// ---------------- 範疇5.5：多項式函子與依賴透鏡範疇（Poly）----------------
+/// 實作結構（Spivak / Myers 多項式函子系統理論）：
+///   1) 多項式函子 `Poly`：`p(y) = Σ_{i ∈ p(1)} y^{p[i]}`，配備
+///      - 複合單範疇結構 `(Poly, ∘, y)`（`poly_compose`, `poly_unit`）
+///      - Dirichlet 並聯張量 `(Poly, ⊗, y)`（`poly_tensor`：介面平行接線）
+///   2) 真正的 **Poly** 態射 = 依賴雙向透鏡 `PolyLens`：
+///      `φ = (φ₁ : p(1) → q(1),  φ♯_i : q[φ₁(i)] → p[i])`
+///      （前向映位置、反向拉回方向——與範疇2 雙向透鏡同源！）；
+///   3) Yoneda 自然變換 `poly_lens_apply`：`φ : p → q` 誘導容器映射 `p(X) → q(X)`；
+///   4) 範疇2 橋接 `poly_lens_to_dynlens`：將單項式餘代數透鏡 `S·y^S → O·y^I`
+///      直接編譯為範疇2 `@optics.DynLens`（連結 Poly 與 NTF 動態透鏡）。
+///
 /// 定理：
-///   T5-poly-1 恆等律：P∘1 ≅ P、1∘P ≅ P（arity 數列相等）。
-///   T5-poly-2 結合律：P∘(Q∘R) ≅ (P∘Q)∘R（排序後 arity 相等）。
-///   T5-poly-3 涵子性：map(id)=id、map(g∘f)=map(g)∘map(f)（殘差 0）。
+///   T5-poly-1 複合結合律與單位律：(p∘q)∘r ≃ p∘(q∘r)、p∘y ≃ p ≃ y∘p。
+///   T5-poly-2 函子律：map id = id、map (g∘f) = (map g)∘(map f)。
+///   T5-poly-3 Dirichlet 張量結合與交換律：(p⊗q)⊗r ≃ p⊗(q⊗r)、p⊗q ≃ q⊗p。
+///   T5-poly-4 PolyLens 範疇律與 Yoneda 函子性：apply(ψ∘φ) = apply(ψ)∘apply(φ)。
+///   T5-poly-5 範疇2↔5 橋接：單項式 PolyLens 編譯為 `@optics.DynLens` 保觀測與更新語意。
 
 ///|
+#derive(Eq, Debug)
 pub(all) struct Poly {
-  arity : Array[Int32] // B(e) ≥ 0
+  arity : Array[Int32]
 }
 
 ///|
+/// 建構多項式函子（要求至少 1 項且各項元數 ≥ 0）。
 pub fn mk_poly(arity : Array[Int32]) -> Poly {
-  for b in arity {
-    if b < 0 {
-      abort("mk_poly: negative arity")
-    }
+  guard arity.length() >= 1 else { abort("mk_poly: empty polynomial") }
+  for a in arity {
+    guard a >= 0 else { abort("mk_poly: negative arity") }
   }
-  Poly::{ arity, }
+  Poly::{ arity: [ for a in arity => a ], }
 }
 
 ///|
-/// 單位多項式 1(y) = y：單元素、arity 1。
+/// 單位多項式 y（單項、元數 1）。
 pub fn poly_unit() -> Poly {
-  mk_poly([1])
+  Poly::{ arity: [1], }
 }
 
 ///|
-fn poly_ipow(base : Int32, exp : Int32) -> Int32 {
-  let mut r = 1
-  let mut i = 0
-  while i < exp {
-    r = r * base
-    i = i + 1
-  }
-  r
-}
-
-///|
-/// 多項式組合 P∘Q 之 arity 數列（小規模明舉）。
-pub fn poly_compose(p : Poly, q : Poly) -> Poly {
-  let np = p.arity.length()
-  let nq = q.arity.length()
-  if np == 0 || nq == 0 {
-    abort("poly_compose: empty poly")
-  }
-  let out = Array::make(0, 0)
-  for e in 0..<np {
-    let be = p.arity[e]
-    if be == 0 {
-      // 0-元組：單一元素、arity 0
-      out.push(0)
-    } else if be <= 6 && poly_ipow(nq, be) <= 4096 {
-      // 混基計數器遍歷 E_Q^{be}
-      let idx = Array::make(be, 0)
-      let mut done = false
-      while !done {
-        let mut s = 0
-        for i in 0..<be {
-          s = s + q.arity[idx[i]]
-        }
-        out.push(s)
-        // 進位
-        let mut pos = be - 1
-        while pos >= 0 {
-          idx[pos] = idx[pos] + 1
-          if idx[pos] < nq {
-            break
-          }
-          idx[pos] = 0
-          pos = pos - 1
-        }
-        if pos < 0 {
-          done = true
-        }
-      }
-    } else {
-      abort("poly_compose: too large")
-    }
-  }
-  mk_poly(out)
-}
-
-///|
-/// arity 數列排序副本（同構判定用）。
+/// 遞增排序之元數多重集（作為多項式同構正準型）。
 pub fn poly_arity_sorted(p : Poly) -> Array[Int32] {
-  let a = Array::makei(p.arity.length(), fn(i) { p.arity[i] })
-  // 插入排序（小陣列）
-  for i in 1..<a.length() {
-    let key = a[i]
-    let mut j = i - 1
-    while j >= 0 && a[j] > key {
-      a[j + 1] = a[j]
-      j = j - 1
-    }
-    a[j + 1] = key
-  }
-  a
+  let out = [ for a in p.arity => a ]
+  out.sort()
+  out
 }
 
 ///|
-/// 容器映射（涵子作用）：對每元素之位置值施 f。
+/// 多項式同構判定（元數多重集相等）。
+pub fn poly_equiv(p : Poly, q : Poly) -> Bool {
+  poly_arity_sorted(p) == poly_arity_sorted(q)
+}
+
+///|
+/// 兩多項式之點乘積（指數相加，用於展開 (q(y))^d）。
+fn poly_mul(a : Poly, b : Poly) -> Poly {
+  let out : Array[Int32] = []
+  for x in a.arity {
+    for y in b.arity {
+      out.push(x + y)
+    }
+  }
+  Poly::{ arity: out, }
+}
+
+///|
+/// 多項式冪 q^d（d ≥ 0；d = 0 為常數多項式 1 = y^0）。
+fn poly_pow(q : Poly, d : Int32) -> Poly {
+  if d == 0 {
+    return Poly::{ arity: [0], }
+  }
+  let mut acc = q
+  for _ in 1..<d {
+    acc = poly_mul(acc, q)
+  }
+  acc
+}
+
+///|
+/// 多項式複合 (p ∘ q)(y) = Σ_i (q(y))^{p[i]}。
+pub fn poly_compose(p : Poly, q : Poly) -> Poly {
+  let out : Array[Int32] = []
+  for d in p.arity {
+    let term = poly_pow(q, d)
+    for a in term.arity {
+      out.push(a)
+    }
+  }
+  Poly::{ arity: out, }
+}
+
+///|
+/// Dirichlet 張量積 (p ⊗ q)(y) = Σ_{i,j} y^{p[i]·q[j]}（並聯系統介面）。
+pub fn poly_tensor(p : Poly, q : Poly) -> Poly {
+  let out : Array[Int32] = []
+  for a in p.arity {
+    for b in q.arity {
+      out.push(a * b)
+    }
+  }
+  Poly::{ arity: out, }
+}
+
+///|
+/// 多項式函子在值容器上的映射 p(f)。
 pub fn poly_map(
   p : Poly,
-  data : Array[Array[Double]],
+  xs : Array[Array[Double]],
   f : (Double) -> Double,
 ) -> Array[Array[Double]] {
-  if data.length() != p.arity.length() {
+  guard xs.length() == p.arity.length() else {
     abort("poly_map: shape mismatch")
   }
-  Array::makei(data.length(), fn(e) {
-    if data[e].length() != p.arity[e] {
-      abort("poly_map: position mismatch")
+  [
+    for i in 0..<p.arity.length() => {
+      guard xs[i].length() == p.arity[i] else {
+        abort("poly_map: arity mismatch")
+      }
+      [
+        for v in xs[i] => f(v)
+      ]
     }
-    Array::makei(p.arity[e], fn(i) { f(data[e][i]) })
-  })
+  ]
 }
 
 ///|
-/// 容器值最大差。
+/// 兩容器值之最大絕對差（委派 `vec_max_diff`）。
 pub fn cmap_max_diff(
   a : Array[Array[Double]],
   b : Array[Array[Double]],
 ) -> Double {
-  stream_max_diff(a, b)
+  guard a.length() == b.length() else { abort("cmap_max_diff: outer mismatch") }
+  let mut d = 0.0
+  for i in 0..<a.length() {
+    d = max_err(d, vec_max_diff(a[i], b[i]))
+  }
+  d
 }
 
 ///|
-/// T5-poly-3 恆等映射：map(id) = id。
-pub fn poly_map_id_residual(p : Poly, data : Array[Array[Double]]) -> Double {
-  let idf = fn(x : Double) -> Double { x }
-  cmap_max_diff(poly_map(p, data, idf), data)
+/// T5-poly-2(a) 單位映射殘差：‖p(id)(x) − x‖。
+pub fn poly_map_id_residual(p : Poly, xs : Array[Array[Double]]) -> Double {
+  cmap_max_diff(poly_map(p, xs, fn(v) { v }), xs)
 }
 
 ///|
-/// T5-poly-3 複合交換：map(g∘f) = map(g)∘map(f)。
+/// T5-poly-2(b) 複合映射殘差：‖p(g∘f)(x) − p(g)(p(f)(x))‖。
 pub fn poly_map_compose_residual(
   p : Poly,
-  data : Array[Array[Double]],
+  xs : Array[Array[Double]],
   f : (Double) -> Double,
   g : (Double) -> Double,
 ) -> Double {
-  let lhs = poly_map(p, data, fn(x : Double) -> Double { g(f(x)) })
-  let rhs = poly_map(p, poly_map(p, data, f), g)
+  let lhs = poly_map(p, xs, fn(v) { g(f(v)) })
+  let rhs = poly_map(p, poly_map(p, xs, f), g)
   cmap_max_diff(lhs, rhs)
 }
 
 ///|
-/// T5-poly-1/2 同構判定：兩多項式排序後 arity 相等。
-pub fn poly_equiv(p : Poly, q : Poly) -> Bool {
-  let a = poly_arity_sorted(p)
-  let b = poly_arity_sorted(q)
-  if a.length() != b.length() {
-    return false
+/// ---------------- Poly 依賴雙向透鏡（PolyLens）----------------
+/// 多項式態射 φ : src → dst，由兩部分組成：
+///   - `on_pos : src(1) → dst(1)`（前向位置映射）
+///   - `on_dir[i] : dst[on_pos[i]] → src[i]`（反向方向拉回）
+#derive(Eq, Debug)
+pub(all) struct PolyLens {
+  src : Poly
+  dst : Poly
+  on_pos : Array[Int32]
+  on_dir : Array[Array[Int32]]
+}
+
+///|
+/// 建構並校驗依賴透鏡 `PolyLens`。
+pub fn mk_poly_lens(
+  src : Poly,
+  dst : Poly,
+  on_pos : Array[Int32],
+  on_dir : Array[Array[Int32]],
+) -> PolyLens {
+  let n = src.arity.length()
+  let m = dst.arity.length()
+  guard on_pos.length() == n && on_dir.length() == n else {
+    abort("mk_poly_lens: length mismatch with src positions")
   }
-  for i in 0..<a.length() {
-    if a[i] != b[i] {
-      return false
+  for i in 0..<n {
+    let q_pos = on_pos[i]
+    guard q_pos >= 0 && q_pos < m else {
+      abort("mk_poly_lens: on_pos out of range")
+    }
+    let dirs = on_dir[i]
+    guard dirs.length() == dst.arity[q_pos] else {
+      abort("mk_poly_lens: on_dir length != dst arity")
+    }
+    for d in dirs {
+      guard d >= 0 && d < src.arity[i] else {
+        abort("mk_poly_lens: direction index out of src arity")
+      }
     }
   }
-  true
+  PolyLens::{
+    src,
+    dst,
+    on_pos: [
+      for x in on_pos => x
+    ],
+    on_dir: [
+      for row in on_dir => [ for x in row => x ]
+    ],
+  }
+}
+
+///|
+/// 單位透鏡 `id_p : p → p`。
+pub fn poly_lens_id(p : Poly) -> PolyLens {
+  let n = p.arity.length()
+  mk_poly_lens(
+    p,
+    p,
+    [
+      for i in 0..<n => i
+    ],
+    [
+      for i in 0..<n => [ for d in 0..<p.arity[i] => d ]
+    ],
+  )
+}
+
+///|
+/// 透鏡複合 `psi ∘ phi : p → r`（先 `phi : p → q` 後 `psi : q → r`）：
+///   on_pos(i) = psi.on_pos[phi.on_pos[i]]
+///   on_dir(i)(d) = phi.on_dir[i][psi.on_dir[phi.on_pos[i]][d]]（反向拉回！）
+pub fn poly_lens_compose(phi : PolyLens, psi : PolyLens) -> PolyLens {
+  guard phi.dst == psi.src else {
+    abort("poly_lens_compose: phi.dst != psi.src")
+  }
+  let n = phi.src.arity.length()
+  let on_pos = [ for i in 0..<n => psi.on_pos[phi.on_pos[i]] ]
+  let on_dir = [
+    for i in 0..<n => {
+      let mid = phi.on_pos[i]
+      [
+        for d in psi.on_dir[mid] => phi.on_dir[i][d]
+      ]
+    }
+  ]
+  mk_poly_lens(phi.src, psi.dst, on_pos, on_dir)
+}
+
+///|
+/// Yoneda 自然變換：`phi : p → q` 作用於容器元素 `(pos, vals) ∈ p(ℝ)`，
+/// 回傳 `(phi.on_pos[pos], [vals[phi.on_dir[pos][d]]]) ∈ q(ℝ)`。
+pub fn poly_lens_apply(
+  phi : PolyLens,
+  pos : Int32,
+  vals : Array[Double],
+) -> (Int32, Array[Double]) {
+  guard pos >= 0 && pos < phi.src.arity.length() else {
+    abort("poly_lens_apply: pos out of range")
+  }
+  guard vals.length() == phi.src.arity[pos] else {
+    abort("poly_lens_apply: vals length != src arity")
+  }
+  let out_pos = phi.on_pos[pos]
+  let out_vals = [ for d in phi.on_dir[pos] => vals[d] ]
+  (out_pos, out_vals)
+}
+
+///|
+/// T5-poly-4(a) PolyLens 結合律殘差（0.0 = 精確相等；1.0 = 不等）。
+pub fn poly_lens_assoc_residual(
+  f : PolyLens,
+  g : PolyLens,
+  h : PolyLens,
+) -> Double {
+  let lhs = poly_lens_compose(poly_lens_compose(f, g), h)
+  let rhs = poly_lens_compose(f, poly_lens_compose(g, h))
+  if lhs == rhs {
+    0.0
+  } else {
+    1.0
+  }
+}
+
+///|
+/// T5-poly-4(b) Yoneda 函子性殘差：apply(ψ∘φ)(pos, vals) == apply(ψ)(apply(φ)(pos, vals))。
+pub fn poly_lens_yoneda_residual(
+  phi : PolyLens,
+  psi : PolyLens,
+  pos : Int32,
+  vals : Array[Double],
+) -> Double {
+  let comp = poly_lens_compose(phi, psi)
+  let (p1, v1) = poly_lens_apply(comp, pos, vals)
+  let (pm, vm) = poly_lens_apply(phi, pos, vals)
+  let (p2, v2) = poly_lens_apply(psi, pm, vm)
+  if p1 != p2 {
+    return 1.0
+  }
+  vec_max_diff(v1, v2)
+}
+
+///|
+/// ---------------- 範疇2 ↔ 範疇5 橋接：PolyLens ↦ @optics.DynLens ----------------
+/// 單項式狀態餘代數 `phi : S·y^S → O·y^O`（`src = [S, ..., S]`、`dst = [O, ..., O]`）
+/// 直接定義確定性有限動態透鏡 `@optics.DynLens`：
+///   - `obs(s) = phi.on_pos[s]`（觀測核 `S → O`）
+///   - `put(s, y) = phi.on_dir[s][y]`（反向狀態更新核 `S×O → S`）
+///   - `step(s) = put(s, obs(s))`（自主一步轉移核 `S → S`）
+pub fn poly_lens_to_dynlens(phi : PolyLens) -> @optics.DynLens {
+  let s = phi.src.arity.length()
+  let o = phi.dst.arity.length()
+  for a in phi.src.arity {
+    guard a == s else {
+      abort("poly_lens_to_dynlens: src must be monomial S·y^S")
+    }
+  }
+  for b in phi.dst.arity {
+    guard b == o else {
+      abort("poly_lens_to_dynlens: dst must be monomial O·y^O")
+    }
+  }
+  let obs_k = @markov.mk_kernel(s, o, fn(st, y) {
+    if y == phi.on_pos[st] {
+      1.0
+    } else {
+      0.0
+    }
+  })
+  let put_k = @markov.mk_kernel(s * o, s, fn(r, next_s) {
+    let st = r / o
+    let y = r % o
+    if next_s == phi.on_dir[st][y] {
+      1.0
+    } else {
+      0.0
+    }
+  })
+  let step_k = @markov.mk_kernel(s, s, fn(st, next_s) {
+    let y = phi.on_pos[st]
+    if next_s == phi.on_dir[st][y] {
+      1.0
+    } else {
+      0.0
+    }
+  })
+  @optics.mk_dyn(s, o, s, obs_k, put_k, step_k)
+}
+
+///|
+/// T5-poly-5 橋接殘差：對合法雙向透鏡（滿足 GetPut/PutGet/PutPut 之單項式 PolyLens），
+/// 編譯為範疇2 `@optics.DynLens` 後三律殘差 `dyn_law_max == 0`。
+pub fn poly_to_dynlens_bridge_residual(phi : PolyLens) -> Double {
+  @optics.dyn_law_max(poly_lens_to_dynlens(phi))
 }

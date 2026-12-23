@@ -7,10 +7,10 @@
 83 高階 + 20 底層），並從可執行計算中**推論出定理與算法**：所有定理皆有
 測試與定理報告支撐。
 
-**現況（2026-12-22）**：
-`moon check --deny-warn` 0 警告 · `moon test --target all` **wasm/native 504、
-wasm-gc/js 500** 全過（debug + release；native 12 個 `panic` 測試回報 unsupported）·
-`moon run cmd/main` **228/228** 全綠。
+**現況（2026-12-23）**：
+`moon check --deny-warn` 0 警告 · `moon test --target all` **wasm/native 517、
+wasm-gc/js 513** 全過（debug + release；`v1.0.0-rc3` 起 native 亦 517/517 全過）·
+`moon run cmd/main` **242/242** 全綠。
 
 > **修訂二版**：神經張量融合層（NTF）由範疇1 搬至範疇2（`optics/`）；
 > `pipe/layers.mbt` 為 41 承重層＋5 注意力層＝46 層（2026-12-22 範疇5 品質重構增
@@ -48,6 +48,7 @@ wasm-gc/js 500** 全過（debug + release；native 12 個 `panic` 測試回報 u
 | 2026-12-15~16 | 第三輪 ZDD/c-component/列生成＋編碼重構；`lm/` 語言模型層與世界模擬 |
 | 2026-12-17~21 | 第六/七輪 NTF＋幾何尾巴/tcore/奴役（eDSL→103）；語料入庫與授權核實 |
 | 2026-12-22 | T-lkri 應用級（PR #1）、P1–P4（PR #2）、**三空間特化 14 族 ×3（cmd 186→228、測試 490→504）** |
+| 2026-12-23 | **範疇5 結構重構、除錯、去重與跨範疇橋接**（消除孤島、衍生演算法、MoonBit 1.0-rc3 現代語法；cmd **228→242**、測試 **504/500→517/513**） |
 
 ## 五範疇總覽
 
@@ -60,27 +61,28 @@ wasm-gc/js 500** 全過（debug + release；native 12 個 `panic` 測試回報 u
 | 5 操作元 | `ops/` | 粗粒化、列生成、商圖壓縮、管線 | `T5-*` |
 
 輔助套件：`lm/`（語言模型層＋語料）、`pipe/`（46 層堆疊）、`attn/`（注意力五格）、
-`cmd/main`（定理報告 228 項）、`world/`＋`probe/`（460-tick 模擬與診斷）。
+`cmd/main`（定理報告 242 項）、`world/`＋`probe/`（460-tick 模擬與診斷）。
 深度查表（eDSL 對照、檔案地圖、定理/測試清單）見 **[docs/catalog.md](docs/catalog.md)**。
 
 ## 定理體系
 
 - **id 命名**：`T-<域>-<序號>`（如 `T-kp-6`）；**測試 id = 定理 id**；
   `cmd/main` 以 `Thm::{ id, name, ok }` 逐條執行，分隔節 `id: "——"` 僅作分區標題、
-  不計入定理數（現有 14 個分隔）。
+  不計入定理數（現有 15 個分隔）。
 - **定理 → 三空間 → 三演算法**（沿 `linalg.mbt` 第一同構定理之三特化模板）：
   每條定理投映到**正交空間**（投影／極小）、**對偶空間**（配對／反序）、
   **商空間**（商映射／纖維分離），各得一條可執行殘差。
   - 代表：`ntf.mbt` A1 正交投影儲存／A2 對偶最優步長／A3 商映射譜截斷（T-ntf-3/6/7/8）；
-  - 批次：2026-12-22 落地 **14 族 ×3 ＝ +42 條**（cmd 186→228），
+  - 批次：2026-12-22 落地 **14 族 ×3 ＝ +42 條**（cmd 186→228），2026-12-23 範疇5 重構補齊
+    `TypedOp`/`Traced`/`OpenSys` 三空間＋衍生演算法＋Cat 1–4 橋接 **+14 條**（cmd 228→242），
     id 對照與模組落點見 [docs/catalog.md §3.2](docs/catalog.md)。
 
 ## 快速開始
 
 ```bash
 moon check --deny-warn   # 靜態檢查（0 errors / 0 warnings）
-moon test --target all   # 504 項測試（黑盒 + 白盒 × 4 目標，debug + release；wasm-gc/js 500）
-moon run cmd/main   # 定理報告：228 項可執行定理逐條 PASS/FAIL
+moon test --target all   # 522 項測試（黑盒 + 白盒 × 4 目標，debug + release；wasm-gc/js 518）
+moon run cmd/main   # 定理報告：242 項可執行定理逐條 PASS/FAIL
 moon run lm/audit --release --target native -- bpe16k   # P2：train-only 16k BPE 決定性重訓＋merges sha256 核對
 moon run lm/audit --release --target native -- ablation  # P3：去 w_loss / 去 ZDD / 去白名單 三開關消融量測
 moon run lm/train   # 預訓練已暫停 → 印出 @@PAUSED 與替代入口後退出
@@ -92,18 +94,14 @@ moon fmt      # 格式化（統一 moonfmt 排版）
 
 本輪重新下載工具鏈並核查官方最新語法，記錄「採用／暫不採用」以免無謂改動：
 
-- **工具鏈**：`moon 0.1.20261207`（`curl -fsSL https://cli.moonbitlang.com/install/unix.sh | bash`，
-  安裝於 `~/.moon`）；官方 1.0 目標 2027-02-18，核心庫已穩定（`async`、`archive` 除外）。
-- **本庫採用**：`Int32` 顯式整數寬度（v0.10.19 起 `Int → Int32`，本庫早已全用 `Int32`）、
-  `///|` block 風格與 `moon fmt`、`moon check` 自動產生 `.mbti`、平行測試執行、
-  `#warnings("-alert_experimental")` 局部抑制實驗性告警、
-  `options("allow-experimental-packages": [...])` 明示實驗性相依、
-  **`@simd` 之 `f64x2` 內建（V128、`f64x2_relaxed_madd` 融合乘加）**——即 `e_ntf_pack`／
-  `e_ntf_sched` 的硬體加速基礎（wasm / wasm-gc / js / native 四後端等值驗證通過）。
-- **已核查、暫不採用**（避免為改而改；皆為可選語法糖）：`declare let`（頂層值宣告）、
-  列表推導 `[for .. => body]`、可擴充 enum 與 `E::@pkg.C`、`errdefer`、
-  位元組正則 `reb"..."`、`guard`／`guard!` 窮盡性、標籤區塊 `break :label v`、
-  `Float::total_compare`、`moon prove`（實驗性定理證明）、`moon run -c` 腳本模式。
+- **工具鏈**：`moon 0.1.20261218` / `moonc v1.0.0-rc3+59b6157b9`（`curl -fsSL https://cli.moonbitlang.com/install/unix.sh | bash`，
+  安裝於 `~/.moon`）；核心庫與 1.0 RC 語法已穩定。
+- **本庫採用**：`Int32` 顯式整數寬度、`///|` block 風格與 `moon fmt`、`moon check` 自動產生 `.mbti`、
+  **`#derive(Eq, Debug)` 頂置衍生屬性**、**`trait` / `impl ... with fn` 顯式方法宣告**、
+  **`guard ... else` 前置守衛**、**列表推導 `[for ... => ...]`**、結構點方法語法（範疇5 全面採用）、
+  `#warnings("-alert_experimental")` 與 `@simd` 之 `f64x2` V128 融合乘加（`e_ntf_pack`/`e_ntf_sched`）。
+- **暫不採用**（按需取用）：`declare let`、可擴充 `extenum`、`errdefer`、
+  位元組正則 `reb"..."`、標籤區塊 `break :label v`、`moon prove`、`moon run -c`。
 - **已知遷移風險**：下一版將改動 `Array` 在 JavaScript 後端的執行期佈局（本庫不依賴
   其原生陣列語意，僅用索引與 `length()`，故不受影響）。
 

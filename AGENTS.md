@@ -66,8 +66,8 @@
 
 | 計數 | 落點 |
 |---|---|
-| 測試數（504 wasm/native、500 wasm-gc/js） | `README.md` 現況、`AGENTS.md` Gates 段、`docs/catalog.md` §4、`lm/README.md` |
-| cmd 定理數（228、14 分隔） | `README.md` 現況與定理體系、`AGENTS.md` Gates 段、`docs/catalog.md` §3 |
+| 測試數（517 wasm/native、513 wasm-gc/js） | `README.md` 現況、`AGENTS.md` Gates 段、`docs/catalog.md` §4、`lm/README.md` |
+| cmd 定理數（242、15 分隔） | `README.md` 現況與定理體系、`AGENTS.md` Gates 段、`docs/catalog.md` §3 |
 | eDSL 種數（103） | `README.md` 簡介、`docs/catalog.md` §1 |
 | 定理 id／分隔 | `cmd/main` 內容、`docs/catalog.md` §3 |
 
@@ -142,11 +142,11 @@ CI 目前執行（三作業系統、PR 與 push main；見 `.github/workflows/st
 
 1. `moon check --deny-warn`；
 2. `moon fmt && git diff --exit-code`；
-3. `moon test --target all`（wasm **504**、wasm-gc **500**、js **500**、
-   native 504 中 492 passed＋12 unsupported）；
+3. `moon test --target all`（wasm **517**、wasm-gc **513**、js **513**、
+   native **517** 全部通過）；
 4. `moon check --release` ＋ `moon test --release --target all`。
 
-`cmd/main` 定理報告：`moon run cmd/main` → **228 項**（14 分隔），目標 228/228。
+`cmd/main` 定理報告：`moon run cmd/main` → **242 項**（15 分隔），目標 242/242。
 
 ## 慣例與數值律
 
@@ -194,8 +194,8 @@ export PATH="$HOME/.moon/bin:$PATH"
 cd /var/tmp/sysl-nightly
 
 moon check --deny-warn        # 0 警告
-moon test --target all        # 504/504 wasm、500/500 wasm-gc、500/500 js
-moon run cmd/main             # 228/228
+moon test --target all        # 522/522 wasm、518/518 wasm-gc、518/518 js
+moon run cmd/main             # 242/242
 git diff --exit-code          # fmt 冪等
 
 # 另一端驗證（release）：在 /var/tmp/sysl-nightly 以 linked worktree 驗證

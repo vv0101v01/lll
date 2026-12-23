@@ -488,10 +488,18 @@ e = V⁻¹[:, :r]、m = R[:r, :] 皆零複製子核切片）。
 
 ### 30b.5 有界損失商圖壓縮（`ops/coarsen.mbt`）
 
-- **T5-qc-1/2**：粗粒化缺陷 r(K, π) ≥ 0；可集中鏈 r = 0；
-  任意 μ 之 L¹ 界 ‖π_*(Kμ) − Ḡπ_*μ‖₁ ≤ r；
-- **T5-qc-3**：r = 0 ⟹ π_*(Kᵗ) = Ḡᵗ（t=1..4 歸納）；
-- **T5-qc-4**：‖複合鏈之商投影 − Ḡ₂Ḡ₁‖₁ ≤ r₁ + r₂。
+- **商算子代數**：`partition_proj`（P : n×k）、`partition_lift`（U : k×n，`U·P = I_k`）、
+  `partition_projector`（Π = P·U，對任意等長／不等長分割恆滿足 `Π² = Π, Πᵀ = Π`）、
+  商核 `Ḡ = U·K·P`。
+- **T5-qc-1/2（修正為緊確列 L¹ 缺陷）**：
+  `r₁(K, π) = ‖K·P − P·Ḡ‖_{∞→1} = max_x Σ_{c'} |m(x, c') − Ḡ(π(x), c')| = sup_μ ‖π_*(Kμ) − Ḡπ_*μ‖₁`
+  （於 Dirac `δ_{x*}` 取到緊確等號；修正舊版 L∞ 定義於 Dirac 上違背 `L¹ ≤ r` 之缺陷）；
+- **T5-qc-3**：r₁ = 0 ⟹ π_*(Kᵗ) = Ḡᵗ（t=1..4 歸納）；
+- **T5-qc-4**：由算子恆等式 `U(K₁K₂)P − Ḡ₁Ḡ₂ = U K₁(K₂P−PḠ₂) + U(K₁P−PḠ₁)Ḡ₂` 嚴格推得
+  `‖coarsen(K₁K₂) − Ḡ₁Ḡ₂‖_{row-L1} ≤ r₁(K₁) + r₁(K₂)`；
+- **衍生演算法 `lumpability_refine`**：隨機馬可夫鏈分割細化，以半徑 `tol / 2` 分群
+  （三角不等式保證直徑 ≤ `tol` ⟹ 至類平均 `L¹ ≤ tol`）並輔以最大偏離狀態剝離後備，
+  嚴格保證收斂至 `coarsening_residual ≤ tol`（確定性核 `tol = 0` 與 `bisim.mbt` 最大雙模擬一致）。
 
 ### 30b.6 eDSL 第二輪擴充（+8 高階 + 2 底層，分配至既有範疇）
 
@@ -539,14 +547,14 @@ Tian–Pearl c-factorization：DAG 之 c-component（雙向固定外生父集之
 
 ### 30c.3 列生成（`ops/colgen.mbt`，cat5）
 
-`Lp{m,n,a,b,c}`（max cᵀx, Ax ≤ b, x ≥ 0）；revised simplex `cg_solve`
-（`init_basis` 起始基、`CgResult{x,y,obj,iters,optimal,unbounded,added}`）。
+`Lp{m,n,a,b,c}`（min cᵀx, Ax = b, x ≥ 0）；revised simplex `cg_solve`
+（`init_basis` 起始基、Bland 平手規則抗循環、`CgResult{x,y,obj,iters,optimal,unbounded,added}`）。
 - **T-cg-1**：最優性憑證（primal/dual 可行 + 對偶間隙 < 1e-9，`cg_duality_gap`）。
-- **T-cg-2**：與全基枚舉 `cg_brute_opt2`（m ≤ 3, n ≤ 7）最優值一致。
-- **T-cg-3 正交空間**：`cg_orth_price_residual`（定價向量之正交預約殘差）。
-- **T-cg-4 對偶空間**：`cg_dual_witness`（對偶變數 y 之定價憑證）。
-- **T-cg-5**：結構界 + 商空間 `cg_quotient_opt` + 機率極射線 δ_v 特化
-  （toy LP：obj=1.0、x=δ₂、gap<1e-9）。
+- **T-cg-2**：與全基枚舉 `cg_brute_opt2`（m ≤ 3, n ≤ 7，委派 `@markov.rank_k` 去重）最優值一致。
+- **T-cg-3 正交空間**：`cg_orth_price_residual`（對真實最優基底矩陣 `A_B` 以 `@markov.orth_factor(A_Bᵀ)`
+  建立正交標架 Q，同時驗證 `‖QQᵀ − I_m‖` 與標架定價等值，修正舊版對 `I_m` 做 GS 之恆真缺陷）。
+- **T-cg-4 對偶空間**：`cg_dual_witness`（對偶變數 y 之定價與互補鬆弛憑證）。
+- **T-cg-5**：結構界 `cg_structure_witness`（含對偶可行與強對偶）+ 商空間 `cg_quotient_opt` + 機率極射線 δ_v 特化。
 
 ### 30c.4 編碼重構（`encoding.mbt`）
 
@@ -560,6 +568,29 @@ cat1：`zdd`（#20）、`cfactor`（#21）→ `edsl_export() == 21`；
 cat5：`e_colgen`（#18）→ `edsl5_export() == 18`。
 總計 21+17+16+21+18 = 93。`cmd/main` 新增 5 條匯總定理
 T-zdd/T-cc/T-cg/T-enc/T-zc-6 → 139 條。
+
+### 30c.6 範疇5 結構重構與深層審計：消除孤島、衍生演算法與跨範疇橋接（2026-12-23）
+
+以 MoonBit `v1.0.0-rc3` 現代語法（`#derive(Eq, Debug)`、`pub(open) trait OperadMorphism` / `operad_shape` / `impl ... with fn`、`guard`、列表推導 `[for ... => ...]`）
+重寫範疇5 結構基底，使定理與演算法皆直接由已實作的數學結構與範疇 1–4 推演而出：
+
+1. **Cat 1 ↔ Cat 5**：`TypedOp` 直接委派 `@markov` 矩陣／張量／編織／伴隨，並透過協變函子
+   `op_from_markov(k) = kᵀ` 與編譯器 `circuit_from_markov_expr` 銜接 `@markov.Expr`；
+   `Circuit` 真實操作元 AST（含 `CTrace`）衍生不動點代數優化器 `circuit_optimize` 與
+   第一同構低秩瓶頸壓縮 `circuit_compress_rank`（入口強制形狀驗證＋最優 Kronecker 分階收縮 `circuit_flops`，`T5-typed-4a/b/c`、`T5-circuit-34`、`T5-br-1`）。
+2. **有跡單範疇與回饋解算**：修正 `trace_vanishing_residual` 為真兩次 `partial_trace` 複合、
+   將反自然性推廣至任意線性 `TypedOp`（`trace_dinaturality_op`），並實作 Elgot/Conway 矩陣回饋跡
+   `feedback_trace = A + B(I−D)⁻¹C` 與 Neumann 收斂見證（`T5-trace-5a/b/c`）。
+3. **Cat 2 ↔ Cat 5**：`Poly` 補全 Dirichlet 張量 `poly_tensor` 與真正態射 `PolyLens`（Yoneda 自然變換）
+   並編譯為 `@optics.DynLens`；`dyncat.mbt` 改為連續定量殘差並橋接 `@optics.action_hom_residual`；
+   `bisim.mbt` 橋接 `@optics.dyn_bisim`（`T5-br-2`）。
+4. **Cat 3 ↔ Cat 5**：`tangent.mbt` 實作一般光滑切叢 `TangentMap`、自適應早停 `expm`、橋接 `@fep.motion_shift`/`motion_expmv_matrix`，
+   並以 `markov_generator_flow` 連結連續時間馬可夫生成元流與 `sds.mbt`（O(log k) 快速冪＋`@fep.stationary` 橋接）；
+   `dyncat.mbt` 置換纏繞子（重用 `org_embedding_op(h, n).adjoint()`）橋接 `@fep.sync_residual`（`T5-br-3`）。
+5. **Cat 4 ↔ Cat 5 & 完整 Kalman 極小實現**：`OpenSys` 補全並聯 `opensys_parallel`、閉迴路 `opensys_feedback`、
+   對偶 `opensys_dual`、一般可逆共軛 `opensys_conjugate`（`iface.mbt::gen_conjugacy_equivariant` 採 `O(n²)` 直接對角共軛），
+   由 `@markov.orth_factor(O)` 與 Kalman 對偶雙趟正交投影衍生**完整 Kalman 極小實現 `opensys_minimize`**（同時消除不可觀測與不可控狀態、零損失降維，`T5-odsys-4a/b/c`）；
+   多通道輸出軌跡橋接 `@sheaf.behaviour_glue` 時間區間層黏合，且確定性雙模擬精確等價於 `coarsen` 強可聚併性（`T5-br-4`）。
 
 ## 30d. 第四輪擴充：語言模型層 `lm/`（文字前端＋LM 六模組，對話模板不建）
 

@@ -2,8 +2,8 @@
 
 > 本檔是**深度目錄**：給需要查表的讀者。入門從 [README.md](../README.md) 開始；
 > 數學正文見 [theory.md](theory.md)；記號約定見 [notation.md](notation.md)。
-> 計數基準（2026-12-22）：eDSL **103** 種、cmd 定理 **228** 項、測試 **504** 條
-> （wasm/native；wasm-gc/js 500）。
+> 計數基準（2026-12-23）：eDSL **103** 種、cmd 定理 **242** 項、測試 **522** 條
+> （wasm/native；wasm-gc/js 518）。
 
 ## 一、eDSL 語法目錄（103 種）
 
@@ -183,7 +183,7 @@
 | `ops/sds.mbt` / `behavior.mbt` | 隨機動力系統（CK/遍歷）、行為函子 |
 | `ops/coarsen.mbt` | 有界損失商圖壓縮（粗粒化缺陷、同態精確、函子性界）＋三空間特化 |
 | `ops/perf5.mbt` / `edsl5.mbt` / `ntf_sched.mbt` | SRAM/融合/Tile/PIM/V128 排程五底層 + 19 語法薄包裝 |
-| `cmd/main/main.mbt` | **定理報告**（228 項，與測試 ID 一一對應） |
+| `cmd/main/main.mbt` | **定理報告**（242 項，與測試 ID 一一對應） |
 | `iface.mbt` + `optics|fep|sheaf|ops/…/iface.mbt` | 五範疇接口：握手/黏合（`iface_glue`↔`iface_release`）+ eDSL 高階轉發 + 產生器 + 主序乘積編碼 |
 | `ops/lowlevel.mbt` | 底層五引擎整合（重寫/零拷貝/稀疏增量/數值加速/快取PIM/V128）+ `ll_*`×18 歸一 |
 | `pipe/pipeline.mbt` | 雙向管線：push/pull/circulate/roundtrip、external_in/out、mesh_handshake |
@@ -203,11 +203,11 @@
 | `docs/theory.md` | 數學結構、定理清單與編碼約定 |
 
 
-## 三、定理目錄（`cmd/main` 228 項）
+## 三、定理目錄（`cmd/main` 242 項）
 
 定理報告以 `moon run cmd/main` 執行，逐條輸出 PASS/FAIL，末行
-`合計：228 項定理，通過 228，失敗 0`。結構＝**14 個分隔節**（`id: "——"`）
-＋228 個非分隔唯 id；test 與 Thm 同 id 對應（同一定理、獨立實例）。
+`合計：242 項定理，通過 242，失敗 0`。結構＝**15 個分隔節**（`id: "——"`）
+＋242 個非分隔唯 id；test 與 Thm 同 id 對應（同一定理、獨立實例）。
 
 ### 3.1 分區與 id 域
 
@@ -244,12 +244,23 @@
 | T5-qc | `ops/coarsen.mbt` | 5/6/7 | `ops/coarsen_test.mbt` |
 | T4-lap | `sheaf/laplacian.mbt` | 2/3/4 | `sheaf/cell_test.mbt` |
 
-## 四、測試目錄（504 條）
+### 3.3 範疇5 結構重構：三空間、衍生演算法與跨範疇橋接（+14，2026-12-23）
+
+| 族／橋接 | 模組 | 新 id | 測試落點 |
+|---|---|---|---|
+| T5-typed 三空間 | `ops/typed.mbt` | `T5-typed-4a/4b/4c` | `ops/bridge_and_algo_test.mbt` |
+| T5-trace 三空間 | `ops/traced.mbt` | `T5-trace-5a/5b/5c` | `ops/bridge_and_algo_test.mbt` |
+| T5-odsys 三空間 | `ops/odsys.mbt` | `T5-odsys-4a/4b/4c` | `ops/bridge_and_algo_test.mbt` |
+| T5-circuit 演算法 | `ops/circuit.mbt` | `T5-circuit-34` | `ops/bridge_and_algo_test.mbt` |
+| Cat 1–4 ↔ Cat 5 橋接 | `ops/{typed,circuit,poly,dyncat,bisim,tangent,sds,behavior}.mbt` | `T5-br-1/2/3/4` | `ops/bridge_and_algo_test.mbt` |
+| 範疇5 永久回歸測試 | `ops/{coarsen,dyncat,perf5,traced,colgen,odsys,circuit}.mbt` | `REG-1`..`REG-9` | `ops/regression_test.mbt` |
+
+## 四、測試目錄（522 條）
 
 | 後端 | 數量 | 備註 |
 |---|---|---|
-| wasm / native | 504 / 504 | native 之 12 個 `panic` 測試回報 unsupported（492 passed + 12 unsupported） |
-| wasm-gc / js | 500 / 500 | 少 4：3 條 corpus async-IO ＋ 1 條 corpus whitebox 為 wasm+native only |
+| wasm / native | 522 / 522 | `moonc v1.0.0-rc3` 下四目標 debug + release 均全數通過（含 native `panic` 測試） |
+| wasm-gc / js | 518 / 518 | 少 4：3 條 corpus async-IO ＋ 1 條 corpus whitebox 為 wasm+native only |
 
 - 命名：**test id = 定理 id**（`T-lm-norm-1`、`T-kp-6`…）；新增測試沿用。
 - 分層：黑盒 `*_test.mbt`（走公開 API、共享 `close*` 輔助）、白盒 `*_wbtest.mbt`

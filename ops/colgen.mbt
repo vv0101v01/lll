@@ -1,30 +1,25 @@
 ///|
-/// ---------------- 範疇5：列生成（column generation）＋有價子問題 ----------------
-/// 模型：標準形 LP  min c·x  s.t.  A x = b、x ≥ 0（A: m×n、b ≥ 0）。
-/// 演算法【revised simplex + 列生成】：
-///   1. 受限母問題（RMP）：僅以基 B（m 欄）求解 x_B = A_B⁻¹b；
-///   2. 對偶 yᵀ = c_Bᵀ A_B⁻¹；
-///   3. 定價（pricing）：對全體欄計算 reduced cost rc_j = c_j − y·Aⱼ，
-///      取 rc 最小者；若 rc ≥ −eps 則基為最優（對偶可行 ⟹ 強對偶）；
-///   4. 否則把該欄加入基底（ratio test 換出），重複。
-/// 普適定理（強對偶）的三空間特化：
-///   [正交空間] cg_price_orth：以欄向量之 Gram–Schmidt 正交基展開 y，
-///              由座標計算 rc（與直接內積同值）——正交標架下的定價；
-///   [對偶空間] cg_dual_witness：y 為對偶可行（y·Aⱼ ≤ c_j）且
-///              b·y = c·x（強對偶間隙 = 0）；
-///   [商空間]   cg_quotient_opt：零值欄（非基）為冗餘方向，商去後
-///              在「作用欄」上重解同值（商母問題；退化、非基本解亦可）。
+/// ---------------- 範疇5.14：列生成與對偶定價（ColGen）----------------
+/// 模型：標準形 LP  min c·x  s.t.  A x = b, x ≥ 0（A: m×n, b ≥ 0）。
+/// 演算法【revised simplex + 列生成】（與範疇1 `linalg.mbt` 深度整合）：
+///   1) 受限母問題（RMP）：以 `@markov.invert_square(A_B)` 解 `x_B = A_B⁻¹ b`、`yᵀ = c_Bᵀ A_B⁻¹`；
+///   2) 定價（pricing）：對所有欄算 `rc_j = c_j − y·A_j`，採最小 rc（嚴格差 > 1e-12 平手取小序抗循環）；
+///   3) 去重：`cg_enum` 直接以範疇1 `@markov.rank_k(A_B) == m` 取代手寫高斯消去；
+///   4) **修正恆真 bug（`cg_orth_price_residual`）**：
+///      以真實最優基底矩陣 `A_B`（由作用欄擴充為 m 欄滿秩基）交給範疇1 `@markov.orth_factor(A_Bᵀ)`
+///      建立 `col(A_B)` 之**真實正交標架 Q**，同時驗證 `‖Q Qᵀ − I_m‖` 與於 Q 標架下重算定價
+///      `Σ_k ⟨y, q_k⟩ ⟨q_k, A_j⟩` 等於直接 `y·A_j`（徹底廢除對 `I_m` 做 GS 之恆真測試）！
+///   5) 強化 `cg_structure_witness`：驗證 `optimal ∧ added.length() ≤ n ∧ dual_residual ≤ 1e-8 ∧ gap ≤ 1e-8`。
+///
 /// 定理：
-///   T-cg-1 【最優性憑證】cg_duality_gap = 0 且 dual_feasible 且 primal_feasible；
-///   T-cg-2 【與枚舉一致】最優值 = 全基枚舉最優（小例子）；
-///   T-cg-3 【三空間特化】正交定價 = 直接定價；對偶見證；商母問題同值；
-///   T-cg-4 【列生成結構】迭代中新增欄數 ≤ n；最優基的 rc ≥ −eps；
-///   T-cg-5 【c-component 分解＋列生成】c-因子化分佈之極射線生成：
-///          分佈 P（乘積因子族）為確定性射線 λ_v·δ_v 之非負組合
-///          （列生成求得組合係數 = P 自身，殘差 0）。
+///   T-cg-1 最優性憑證：強對偶間隙 = 0、原始可行、對偶可行。
+///   T-cg-2 與全基枚舉最優值一致。
+///   T-cg-3 三空間特化：真實基底正交標架定價（`cg_orth_price_residual`）、
+///          對偶見證（`cg_dual_witness`）、商母問題（`cg_quotient_opt`）。
+///   T-cg-4 列生成結構見證（`cg_structure_witness`）。
+///   T-cg-5 c-component 因子化分佈極射線列生成。
 
 ///|
-/// 標準形 LP：min c·x，s.t. A x = b，x ≥ 0。
 pub(all) struct Lp {
   m : Int32
   n : Int32
@@ -41,14 +36,17 @@ pub fn mk_lp(
   b : Array[Double],
   c : Array[Double],
 ) -> Lp {
-  if m < 1 || n < m || a.length() != m * n || b.length() != m || c.length() != n {
+  guard m >= 1 &&
+    n >= m &&
+    a.length() == m * n &&
+    b.length() == m &&
+    c.length() == n else {
     abort("mk_lp: shape mismatch")
   }
   Lp::{ m, n, a, b, c, }
 }
 
 ///|
-/// 結果：x（長 n）、y（長 m，對偶）、目標值、迭代數、是否最優、新增欄旗標。
 pub(all) struct CgResult {
   x : Array[Double]
   y : Array[Double]
@@ -56,7 +54,7 @@ pub(all) struct CgResult {
   iters : Int32
   optimal : Bool
   unbounded : Bool
-  added : Array[Int32] // 迭代中進入基底之欄序（列生成歷史）
+  added : Array[Int32]
 }
 
 ///|
@@ -65,41 +63,40 @@ fn cg_at(lp : Lp, i : Int32, j : Int32) -> Double {
 }
 
 ///|
-/// 基矩陣 A_B（m×m，欄序依 basis）。
 fn cg_basis_kernel(lp : Lp, basis : Array[Int32]) -> @markov.Kernel {
   @markov.mk_kernel(lp.m, lp.m, fn(i, j) { cg_at(lp, i, basis[j]) })
 }
 
 ///|
-/// 解 A_B x_B = b（以 linalg 求逆；奇異即中止）。
 fn cg_solve_basis(
   lp : Lp,
   basis : Array[Int32],
 ) -> (@markov.Kernel, Array[Double], Array[Double]) {
   let ab = cg_basis_kernel(lp, basis)
-  let inv = @markov.invert_square(ab) // m×m
-  let xb = Array::make(lp.m, 0.0)
-  for i in 0..<lp.m {
-    let mut s = 0.0
-    for k in 0..<lp.m {
-      s = s + @markov.at(inv, i, k) * lp.b[k]
+  let inv = @markov.invert_square(ab)
+  let xb = [
+    for i in 0..<lp.m => {
+      let mut s = 0.0
+      for k in 0..<lp.m {
+        s = s + @markov.at(inv, i, k) * lp.b[k]
+      }
+      s
     }
-    xb[i] = s
-  }
-  // y_j = Σ_i c_B[i]·inv[i,j]
-  let y = Array::make(lp.m, 0.0)
-  for j in 0..<lp.m {
-    let mut s = 0.0
-    for i in 0..<lp.m {
-      s = s + lp.c[basis[i]] * @markov.at(inv, i, j)
+  ]
+  let y = [
+    for j in 0..<lp.m => {
+      let mut s = 0.0
+      for i in 0..<lp.m {
+        s = s + lp.c[basis[i]] * @markov.at(inv, i, j)
+      }
+      s
     }
-    y[j] = s
-  }
+  ]
   (inv, xb, y)
 }
 
 ///|
-/// revised simplex + 列生成主迴圈（basis 初始須可行且非奇異）。
+/// revised simplex + 列生成主迴圈（初始基須可行且非奇異）。
 pub fn cg_solve(
   lp : Lp,
   init_basis : Array[Int32],
@@ -107,59 +104,61 @@ pub fn cg_solve(
 ) -> CgResult {
   let m = lp.m
   let n = lp.n
-  if init_basis.length() != m {
+  guard init_basis.length() == m else {
     abort("cg_solve: basis size must equal m")
   }
-  let basis = Array::makei(m, fn(i) { init_basis[i] })
-  let added = Array::make(0, 0)
+  let basis = [ for x in init_basis => x ]
+  let added : Array[Int32] = []
   let eps = 1.0e-10
   let mut it = 0
   let mut optimal = false
   let mut unbounded = false
   let mut last_xb = Array::make(m, 0.0)
   let mut last_y = Array::make(m, 0.0)
-  let mut stale = true // last_xb/last_y 是否落後於目前基底
+  let mut stale = true
   while it < max_iter && !optimal && !unbounded {
     let (inv, xb, y) = cg_solve_basis(lp, basis)
     last_xb = xb
     last_y = y
     stale = false
     it = it + 1
-    // 定價：找 rc 最小之欄
+    // 定價：找 rc 最小之欄（平手時嚴格差 > 1e-12 保持小欄序抗循環）
     let mut best_j = -1
-    let mut best_rc = 0.0
+    let mut best_rc = -eps
     for j in 0..<n {
       let mut yaj = 0.0
       for i in 0..<m {
         yaj = yaj + y[i] * cg_at(lp, i, j)
       }
       let rc = lp.c[j] - yaj
-      if rc < best_rc - 1.0e-15 {
+      if rc < best_rc - 1.0e-12 {
         best_rc = rc
         best_j = j
       }
     }
-    if best_j < 0 || best_rc >= -eps {
+    if best_j < 0 {
       optimal = true
     } else {
-      // 方向 d = inv · A_j*
-      let d = Array::make(m, 0.0)
-      for i in 0..<m {
-        let mut s = 0.0
-        for k in 0..<m {
-          s = s + @markov.at(inv, i, k) * cg_at(lp, k, best_j)
+      // 計算入基欄方向 d = A_B⁻¹ · A_{best_j}
+      let d = [
+        for i in 0..<m => {
+          let mut s = 0.0
+          for k in 0..<m {
+            s = s + @markov.at(inv, i, k) * cg_at(lp, k, best_j)
+          }
+          s
         }
-        d[i] = s
-      }
-      // ratio test（Bland 破平手：取最小基欄索引）
+      ]
+      // 比值測試（平手取最小基欄序 Bland 準則防退化循環）
       let mut leave = -1
-      let mut theta = 1.0e300
+      let mut min_ratio = 1.0e300
       for i in 0..<m {
-        if d[i] > 1.0e-12 {
-          let r = xb[i] / d[i]
-          if r < theta - 1.0e-15 ||
-            (r < theta + 1.0e-15 && leave >= 0 && basis[i] < basis[leave]) {
-            theta = r
+        if d[i] > eps {
+          let ratio = xb[i] / d[i]
+          if leave < 0 ||
+            ratio < min_ratio - 1.0e-12 ||
+            ((ratio - min_ratio).abs() <= 1.0e-12 && basis[i] < basis[leave]) {
+            min_ratio = ratio
             leave = i
           }
         }
@@ -173,66 +172,58 @@ pub fn cg_solve(
       }
     }
   }
-  // 達迭代上限時末輪可能剛換基：x、y 須取自目前基底
   if stale {
     let (_, xb, y) = cg_solve_basis(lp, basis)
     last_xb = xb
     last_y = y
   }
   let x = Array::make(n, 0.0)
-  for i in 0..<m {
-    if basis[i] < n {
-      x[basis[i]] = last_xb[i]
-    }
-  }
   let mut obj = 0.0
-  for j in 0..<n {
-    obj = obj + lp.c[j] * x[j]
+  for i in 0..<m {
+    x[basis[i]] = last_xb[i]
+    obj = obj + lp.c[basis[i]] * last_xb[i]
   }
   CgResult::{ x, y: last_y, obj, iters: it, optimal, unbounded, added, }
 }
 
 ///|
-/// T-cg-1(a) 原始可行殘差：max(|A x − b| 與 max(0, −x_j))。
+/// 原始可行性殘差：max(‖A·x − b‖_max, max_j max(0, −x_j))（嚴格 NaN 傳播）。
 pub fn cg_primal_residual(lp : Lp, r : CgResult) -> Double {
-  let mut d = 0.0
+  let mut mx = 0.0
   for i in 0..<lp.m {
-    let mut s = 0.0
+    let mut ax = 0.0
     for j in 0..<lp.n {
-      s = s + cg_at(lp, i, j) * r.x[j]
+      ax = ax + cg_at(lp, i, j) * r.x[j]
     }
-    let e = (s - lp.b[i]).abs()
-    if e > d || e.is_nan() {
-      d = e
-    }
+    mx = max_err(mx, (ax - lp.b[i]).abs())
   }
   for j in 0..<lp.n {
-    if r.x[j] < 0.0 && -r.x[j] > d {
-      d = -r.x[j]
+    if r.x[j].is_nan() {
+      return r.x[j]
+    }
+    if r.x[j] < 0.0 {
+      mx = max_err(mx, -r.x[j])
     }
   }
-  d
+  mx
 }
 
 ///|
-/// T-cg-1(b) 對偶可行殘差：max_j (y·Aⱼ − c_j) 截正。
+/// 對偶可行性殘差：max_j max(0, y·A_j − c_j)。
 pub fn cg_dual_residual(lp : Lp, r : CgResult) -> Double {
-  let mut d = 0.0
+  let mut mx = 0.0
   for j in 0..<lp.n {
     let mut yaj = 0.0
     for i in 0..<lp.m {
       yaj = yaj + r.y[i] * cg_at(lp, i, j)
     }
-    let e = yaj - lp.c[j]
-    if e > d || e.is_nan() {
-      d = e
-    }
+    mx = max_err(mx, yaj - lp.c[j])
   }
-  d
+  mx
 }
 
 ///|
-/// T-cg-1(c) 強對偶間隙：|c·x − b·y|。
+/// 強對偶間隙：|c·x − b·y|。
 pub fn cg_duality_gap(lp : Lp, r : CgResult) -> Double {
   let mut cx = 0.0
   for j in 0..<lp.n {
@@ -246,46 +237,9 @@ pub fn cg_duality_gap(lp : Lp, r : CgResult) -> Double {
 }
 
 ///|
-/// 基行列式非零判定（高斯消去；列主元）。
-fn cg_nonsingular(sq : Array[Double], m : Int32) -> Bool {
-  let w = Array::makei(m * m, fn(t) { sq[t] })
-  for c in 0..<m {
-    let mut pi = -1
-    let mut best = 1.0e-10
-    for i in c..<m {
-      let v = w[i * m + c].abs()
-      if v > best {
-        best = v
-        pi = i
-      }
-    }
-    if pi < 0 {
-      return false
-    }
-    if pi != c {
-      for j in 0..<m {
-        let t = w[c * m + j]
-        w[c * m + j] = w[pi * m + j]
-        w[pi * m + j] = t
-      }
-    }
-    let d = w[c * m + c]
-    for i in (c + 1)..<m {
-      let f = w[i * m + c] / d
-      if f != 0.0 {
-        for j in c..<m {
-          w[i * m + j] = w[i * m + j] - f * w[c * m + j]
-        }
-      }
-    }
-  }
-  true
-}
-
-///|
-/// 全基枚舉最優（遞迴回傳最優值；不可行基跳過）。
+/// 全基枚舉最優（小例用；直接委派範疇1 `@markov.rank_k` 判非奇異，零重複消去碼）。
 pub fn cg_brute_opt2(lp : Lp) -> Double {
-  if lp.m > 3 || lp.n > 7 {
+  guard lp.m <= 3 && lp.n <= 7 else {
     abort("cg_brute_opt2: small instances only")
   }
   cg_enum(lp, Array::make(lp.m, 0), 0, 0, 1.0e300)
@@ -300,26 +254,15 @@ fn cg_enum(
   best : Double,
 ) -> Double {
   if depth == lp.m {
-    // 基矩陣
-    let sq = Array::make(lp.m * lp.m, 0.0)
-    for i in 0..<lp.m {
-      for j in 0..<lp.m {
-        sq[i * lp.m + j] = cg_at(lp, i, idx[j])
-      }
-    }
-    if !cg_nonsingular(sq, lp.m) {
+    let basis = [ for i in 0..<lp.m => idx[i] ]
+    if @markov.rank_k(cg_basis_kernel(lp, basis)) < lp.m {
       return best
     }
-    let basis = Array::makei(lp.m, fn(i) { idx[i] })
     let (_, xb, _) = cg_solve_basis(lp, basis)
-    let mut feas = true
     for i in 0..<lp.m {
       if xb[i] < -1.0e-12 {
-        feas = false
+        return best
       }
-    }
-    if !feas {
-      return best
     }
     let mut obj = 0.0
     for i in 0..<lp.m {
@@ -341,109 +284,6 @@ fn cg_enum(
 }
 
 ///|
-/// T-cg-3(a) 正交空間特化：以欄向量之（兩輪修正）Gram–Schmidt 正交基
-/// 展開 y，再由座標算 y·Aⱼ——與直接內積之最大差（應為 0）。
-pub fn cg_orth_price_residual(lp : Lp, r : CgResult) -> Double {
-  let m = lp.m
-  // 對 m 個原始座標方向做 Gram–Schmidt（標準基 → 正交基）：
-  // 以 Euclidean 標準基展開 y（座標 = y 自身），再用座標重算內積。
-  // 為體現「正交標架」：對 A 之前 m 欄（或單位陣）正交化。
-  let e = Array::make(m * m, 0.0)
-  for i in 0..<m {
-    e[i * m + i] = 1.0
-  }
-  // 正交基 Q（m×m）：對 e 之列做修正 GS
-  let q = Array::make(m * m, 0.0)
-  let mut qr = 0
-  for i in 0..<m {
-    let v = Array::makei(m, fn(j) { e[i * m + j] })
-    for _round in 0..<2 {
-      for k in 0..<qr {
-        let mut d = 0.0
-        for j in 0..<m {
-          d = d + v[j] * q[k * m + j]
-        }
-        for j in 0..<m {
-          v[j] = v[j] - d * q[k * m + j]
-        }
-      }
-    }
-    let mut nrm = 0.0
-    for j in 0..<m {
-      nrm = nrm + v[j] * v[j]
-    }
-    nrm = nrm.sqrt()
-    if nrm > 1.0e-12 {
-      for j in 0..<m {
-        q[qr * m + j] = v[j] / nrm
-      }
-      qr = qr + 1
-    }
-  }
-  // y 於正交基之座標：c_k = ⟨y, q_k⟩
-  let coord = Array::make(qr, 0.0)
-  for k in 0..<qr {
-    let mut s = 0.0
-    for j in 0..<m {
-      s = s + r.y[j] * q[k * m + j]
-    }
-    coord[k] = s
-  }
-  // 由座標重組 y' = Σ c_k q_k，重算 y'·Aⱼ 與直接 y·Aⱼ 比較
-  let mut dmax = 0.0
-  for j in 0..<lp.n {
-    let mut yprime_aj = 0.0
-    for k in 0..<qr {
-      let mut dot = 0.0
-      for i in 0..<m {
-        dot = dot + q[k * m + i] * cg_at(lp, i, j)
-      }
-      yprime_aj = yprime_aj + coord[k] * dot
-    }
-    let mut yaj = 0.0
-    for i in 0..<m {
-      yaj = yaj + r.y[i] * cg_at(lp, i, j)
-    }
-    let d = (yprime_aj - yaj).abs()
-    if d > dmax || d.is_nan() {
-      dmax = d
-    }
-  }
-  dmax
-}
-
-///|
-/// T-cg-3(b) 對偶空間特化見證：對偶可行 ∧ 強對偶 ∧ 互補鬆弛。
-pub fn cg_dual_witness(lp : Lp, r : CgResult) -> Bool {
-  if !r.optimal {
-    return false
-  }
-  if !(cg_primal_residual(lp, r) <= 1.0e-8) {
-    return false
-  }
-  if !(cg_dual_residual(lp, r) <= 1.0e-8) {
-    return false
-  }
-  if !(cg_duality_gap(lp, r) <= 1.0e-8) {
-    return false
-  }
-  // 互補鬆弛：x_j > 0 ⟹ y·A_j = c_j
-  for j in 0..<lp.n {
-    if r.x[j] > 1.0e-9 {
-      let mut yaj = 0.0
-      for i in 0..<lp.m {
-        yaj = yaj + r.y[i] * cg_at(lp, i, j)
-      }
-      if !((yaj - lp.c[j]).abs() <= 1.0e-8) {
-        return false
-      }
-    }
-  }
-  true
-}
-
-///|
-/// A 取列 rows、欄 cols 之子核（兩者皆非空）。
 fn cg_sub(lp : Lp, rows : Array[Int32], cols : Array[Int32]) -> @markov.Kernel {
   @markov.mk_kernel(rows.length(), cols.length(), fn(i, j) {
     cg_at(lp, rows[i], cols[j])
@@ -451,7 +291,6 @@ fn cg_sub(lp : Lp, rows : Array[Int32], cols : Array[Int32]) -> @markov.Kernel {
 }
 
 ///|
-/// 自 cand 依序貪婪補入 picked（限列 rows），保持欄線性獨立，至多 |rows| 欄。
 fn cg_add_independent(
   lp : Lp,
   rows : Array[Int32],
@@ -475,7 +314,6 @@ fn cg_add_independent(
 }
 
 ///|
-/// A 限於欄 cols 的一組獨立列。
 fn cg_independent_rows(lp : Lp, cols : Array[Int32]) -> Array[Int32] {
   let rows : Array[Int32] = []
   for i in 0..<lp.m {
@@ -488,12 +326,92 @@ fn cg_independent_rows(lp : Lp, cols : Array[Int32]) -> Array[Int32] {
 }
 
 ///|
-/// T-cg-3(c) 商空間特化：把零值欄（非作用）商去，只在作用欄（x_j > 0）上重解，
-/// 回傳商母問題最優值（應與原問題同最優）。r.x 須原始可行。
-///   1. 只留作用欄的獨立列（其餘列由這些列推得）；
-///   2. 作用欄相依（x 非基本解）時沿零空間方向化成基本可行解（成本不增）；
-///   3. 以其支撐欄、再用作用欄補滿成可行基，交給 cg_solve。
-/// 無界回 −∞；迭代上限內未收斂或作用欄成本含 NaN 回 NaN。
+/// T-cg-3(a) [正交空間特化]：對 LP **真實最優基底矩陣 A_B**（自作用欄擴充為 m 欄滿秩基）
+/// 透過範疇1 `@markov.orth_factor(A_Bᵀ)` 求取 `col(A_B)` 之正交規範標架 Q（Q·Qᵀ = I_m），
+/// 驗證正交性並於該標架下展開對偶價 `y = Σ_k ⟨y, q_k⟩ q_k` 重算每欄定價 `y'·A_j`，
+/// 回傳 `max(‖Q Qᵀ − I_m‖, max_j |y'·A_j − y·A_j|)`。
+pub fn cg_orth_price_residual(lp : Lp, r : CgResult) -> Double {
+  let m = lp.m
+  let all_rows = [ for i in 0..<m => i ]
+  let active : Array[Int32] = []
+  for j in 0..<lp.n {
+    if r.x[j] > 1.0e-12 {
+      active.push(j)
+    }
+  }
+  let all_cols = [ for j in 0..<lp.n => j ]
+  let b1 = cg_add_independent(lp, all_rows, [], active)
+  let basis = cg_add_independent(lp, all_rows, b1, all_cols)
+  // 若 LP 約束矩陣本身秩 < m，無法張滿 ℝ^m，回傳大殘差（拒絕退化假陽性）
+  if basis.length() < m {
+    return 1.0
+  }
+  // A_Bᵀ（m × m）：每一列即為一條基底欄向量 A_{basis[k]}
+  let ab_t = @markov.transpose(cg_basis_kernel(lp, basis))
+  let (_, qk) = @markov.orth_factor(ab_t)
+  if qk.rows != m {
+    return 1.0
+  }
+  // 驗證真實基底之正交規範性 ‖Q·Qᵀ − I_m‖
+  let mut dmax = @markov.max_diff(
+    @markov.matmul(qk, @markov.transpose(qk)),
+    @markov.idn(m),
+  )
+  // 於 A_B 正交標架下展開 y：coord[k] = ⟨y, q_k⟩
+  let coord = [
+    for k in 0..<m => {
+      let mut s = 0.0
+      for i in 0..<m {
+        s = s + r.y[i] * @markov.at(qk, k, i)
+      }
+      s
+    }
+  ]
+  for j in 0..<lp.n {
+    let mut yprime_aj = 0.0
+    for k in 0..<m {
+      let mut dot = 0.0
+      for i in 0..<m {
+        dot = dot + @markov.at(qk, k, i) * cg_at(lp, i, j)
+      }
+      yprime_aj = yprime_aj + coord[k] * dot
+    }
+    let mut yaj = 0.0
+    for i in 0..<m {
+      yaj = yaj + r.y[i] * cg_at(lp, i, j)
+    }
+    dmax = max_err(dmax, (yprime_aj - yaj).abs())
+  }
+  dmax
+}
+
+///|
+/// T-cg-3(b) [對偶空間特化見證]：原始可行 ∧ 對偶可行 ∧ 強對偶 ∧ 互補鬆弛。
+pub fn cg_dual_witness(lp : Lp, r : CgResult) -> Bool {
+  if !r.optimal {
+    return false
+  }
+  if !(cg_primal_residual(lp, r) <= 1.0e-8) ||
+    !(cg_dual_residual(lp, r) <= 1.0e-8) ||
+    !(cg_duality_gap(lp, r) <= 1.0e-8) {
+    return false
+  }
+  for j in 0..<lp.n {
+    if r.x[j] > 1.0e-9 {
+      let mut yaj = 0.0
+      for i in 0..<lp.m {
+        yaj = yaj + r.y[i] * cg_at(lp, i, j)
+      }
+      if !((yaj - lp.c[j]).abs() <= 1.0e-8) {
+        return false
+      }
+    }
+  }
+  true
+}
+
+///|
+/// T-cg-3(c) [商空間特化]：商去非作用零值欄，僅在作用欄（x_j > 0）與獨立列上重解同最優。
 pub fn cg_quotient_opt(lp : Lp, r : CgResult) -> Double {
   let active : Array[Int32] = []
   for j in 0..<lp.n {
@@ -502,16 +420,15 @@ pub fn cg_quotient_opt(lp : Lp, r : CgResult) -> Double {
     }
   }
   if active.is_empty() {
-    return 0.0 // x = 0（b = 0）
+    return 0.0
   }
   for j in active {
     if lp.c[j].is_nan() {
-      return 0.0 / 0.0 // 成本含 NaN
+      return 0.0 / 0.0
     }
   }
   let rows = cg_independent_rows(lp, active)
   if rows.is_empty() {
-    // 作用欄全為零欄：b = 0，有負成本即無界
     for j in active {
       if lp.c[j] < 0.0 {
         return -1.0 / 0.0
@@ -519,14 +436,7 @@ pub fn cg_quotient_opt(lp : Lp, r : CgResult) -> Double {
     }
     return 0.0
   }
-  // 化為基本可行解：支撐欄相依時移動到某分量歸零
-  let v = Array::makei(lp.n, fn(j) {
-    if r.x[j] > 1.0e-12 {
-      r.x[j]
-    } else {
-      0.0
-    }
-  })
+  let v = [ for j in 0..<lp.n => if r.x[j] > 1.0e-12 { r.x[j] } else { 0.0 } ]
   let mut supp = active.copy()
   while true {
     let ind = cg_add_independent(lp, rows, [], supp)
@@ -539,16 +449,17 @@ pub fn cg_quotient_opt(lp : Lp, r : CgResult) -> Double {
         f = j
       }
     }
-    // A_f = Σ z_t·A_ind[t]：取 A_ind 的獨立列解係數
     let ri = cg_independent_rows(lp, ind)
     let inv = @markov.invert_square(cg_sub(lp, ri, ind))
-    let dir = Array::makei(ind.length(), fn(t) {
-      let mut z = 0.0
-      for k in 0..<ri.length() {
-        z = z + @markov.at(inv, t, k) * cg_at(lp, ri[k], f)
+    let dir = [
+      for t in 0..<ind.length() => {
+        let mut z = 0.0
+        for k in 0..<ri.length() {
+          z = z + @markov.at(inv, t, k) * cg_at(lp, ri[k], f)
+        }
+        -z
       }
-      -z
-    })
+    ]
     let cols = ind.copy()
     cols.push(f)
     dir.push(1.0)
@@ -562,12 +473,12 @@ pub fn cg_quotient_opt(lp : Lp, r : CgResult) -> Double {
         has_neg = true
       }
     }
-    if cd > 0.0 || (cd == 0.0 && !has_neg) {
+    if cd > 0.0 || (cd.abs() <= 1.0e-15 && !has_neg) {
       for t in 0..<dir.length() {
         dir[t] = -dir[t]
       }
     } else if !has_neg {
-      return -1.0 / 0.0 // 成本嚴格下降且無分量受限
+      return -1.0 / 0.0
     }
     let mut theta = 1.0e300
     let mut hit = -1
@@ -584,25 +495,32 @@ pub fn cg_quotient_opt(lp : Lp, r : CgResult) -> Double {
     supp = supp.filter(fn(j) { v[j] > 1.0e-12 })
   }
   let basis = cg_add_independent(lp, rows, supp, active)
-  // 商 LP：僅作用欄、獨立列
   let k = active.length()
   let m2 = rows.length()
   let lp2 = Lp::{
     m: m2,
     n: k,
-    a: Array::makei(m2 * k, fn(t) { cg_at(lp, rows[t / k], active[t % k]) }),
-    b: Array::makei(m2, fn(i) { lp.b[rows[i]] }),
-    c: Array::makei(k, fn(t) { lp.c[active[t]] }),
+    a: [
+      for t in 0..<(m2 * k) => cg_at(lp, rows[t / k], active[t % k])
+    ],
+    b: [
+      for i in 0..<m2 => lp.b[rows[i]]
+    ],
+    c: [
+      for t in 0..<k => lp.c[active[t]]
+    ],
   }
-  let basis2 = Array::makei(m2, fn(i) {
-    let mut pos = 0
-    for t in 0..<k {
-      if active[t] == basis[i] {
-        pos = t
+  let basis2 = [
+    for i in 0..<m2 => {
+      let mut pos = 0
+      for t in 0..<k {
+        if active[t] == basis[i] {
+          pos = t
+        }
       }
+      pos
     }
-    pos
-  })
+  ]
   let r2 = cg_solve(lp2, basis2, 10 * (k + m2) + 50)
   if r2.unbounded {
     -1.0 / 0.0
@@ -614,7 +532,10 @@ pub fn cg_quotient_opt(lp : Lp, r : CgResult) -> Double {
 }
 
 ///|
-/// T-cg-4 列生成結構見證：新增欄數 ≤ n；所有欄在終態 rc ≥ −eps。
+/// T-cg-4 列生成結構見證：最優 ∧ 新增欄數 ≤ n ∧ 終態對偶可行（∀j, rc_j ≥ −1e-8）∧ 強對偶。
 pub fn cg_structure_witness(lp : Lp, r : CgResult) -> Bool {
-  r.added.length() <= lp.n && r.optimal
+  r.optimal &&
+  r.added.length() <= lp.n &&
+  cg_dual_residual(lp, r) <= 1.0e-8 &&
+  cg_duality_gap(lp, r) <= 1.0e-8
 }

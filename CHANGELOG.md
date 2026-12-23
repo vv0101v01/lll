@@ -7,8 +7,59 @@
 
 ## [Unreleased]
 
+### Added
+
+- **範疇5 結構重構、深層審計除錯、衍生演算法與跨範疇橋接**（`ops/` + `cmd/main`；cmd **228→242**、測試 **504/500→522/518**）：
+  - **現代 MoonBit `v1.0.0-rc3` 語法開發**：工具鏈升級至 `moon 0.1.20261218` / `moonc v1.0.0-rc3+59b6157b9`，
+    於 `ops/` 全面採用 `pub(open) trait OperadMorphism` ＋ 泛型 `operad_shape[M : OperadMorphism]` / `impl ... with fn`、`#derive(Eq, Debug)`、
+    `guard ... else`、列表推導 `[for ... => ...]` 與結構點方法語法。
+  - **新實作數學結構與衍生演算法**：
+    - `Circuit` 有跡操作元 AST（`CWire`/`CBox`/`CSeq`/`CPar`/`CSwap`/`CTrace`）、不動點代數優化器
+      `circuit_optimize`、第一同構低秩瓶頸壓縮 `circuit_compress_rank` 與 `@markov.Expr` 編譯器 `circuit_from_markov_expr`；
+    - Elgot/Conway 線性矩陣回饋跡 `feedback_trace` / `feedback_iter` 與一般線性反自然性 `trace_dinaturality_op`；
+    - `Poly` Dirichlet 張量 `poly_tensor`、真正依賴透鏡態射 `PolyLens`（Yoneda `poly_lens_apply`）與 `@optics.DynLens` 編譯；
+    - `OpenSys` 並聯 `opensys_parallel`、閉迴路 `opensys_feedback`、Kalman 對偶 `opensys_dual`、一般可逆共軛 `opensys_conjugate`、
+      以及基於 `@markov.orth_factor(O)` 與 Kalman 對偶雙趟正交投影的**完整 Kalman 極小實現 `opensys_minimize`**（同時消除不可觀測與不可控狀態、零行為損失降維）；
+    - 一般光滑切叢 `TangentMap`（含自適應早停 `expm`）與連續時間馬可夫生成元流 `markov_generator_flow`；
+    - `Partition` 算子代數（`partition_proj`/`partition_lift`/`partition_projector`）與嚴格保證 `coarsening_residual ≤ tol` 的隨機馬可夫鏈分割細化演算法 `lumpability_refine`；
+    - `DynOrg` 等距嵌入算子 `org_embedding_op` 與 `Perf5` 分塊算子複合 `op_compose_tiled`。
+  - **三空間特化、Cat 1–4 ↔ Cat 5 橋接定理（+14 條）與永久回歸套件（`REG-1`..`REG-9`）**：
+    `T5-typed-4a/4b/4c`、`T5-trace-5a/5b/5c`、`T5-odsys-4a/4b/4c`、`T5-circuit-34`、`T5-br-1/2/3/4`
+    （新增 `ops/regression_test.mbt` 與 `ops/bridge_and_algo_test.mbt`）。
+
+### Fixed
+
+- **`coarsen.mbt::coarsening_residual` 數學缺陷修正（`REG-1`）**：由錯誤的 L∞ 元素最大差改為緊確列 L¹ 算子缺陷
+  `r₁(K, π) = max_x Σ_{c'} |m(x, c') − Ḡ(π(x), c')|`，使 T5-qc-2 對任意 Dirac 分佈 `δ_x` 嚴格且緊確成立，
+  並使 T5-qc-4 次加性對任意核對無例外成立。
+- **`coarsen.mbt::lumpability_refine` `tol > 0` 後置條件違規修正（`REG-6`）**：修正舊貪婪代表元半徑 `tol` 導致類直徑可達 `2·tol` 並提前退出之缺陷，
+  改採半徑 `tol / 2` 分群加上最大偏離狀態剝離後備，嚴格保證收斂後 `coarsening_residual(k, out) ≤ tol + 1e-12`。
+- **`odsys.mbt::opensys_minimize` 升級為完整 Kalman 極小實現（`REG-7`）**：消除單次可觀測投影漏留不可控狀態與冗餘 `rank_k` 重複分解問題，
+  透過單趟 `opensys_reduce_observable` ＋ Kalman 對偶第二趟同時消除不可觀測與不可控狀態。
+- **`circuit.mbt::circuit_optimize` / `circuit_compress_rank` 型別安全與 `circuit_flops` 修正（`REG-8` / `REG-9`）**：
+  入口強制執行 `circuit_shape` 校驗以拒絕形狀不合之 `Circuit`，並將 `CPar` 估算修正為最優 Kronecker 分階收縮 `min(fi·fg + go·ff, gi·ff + fo·fg)`（移除死運算項）。
+- **`behavior.mbt::behavior_sheaf_glue_residual` 多通道修正**：由僅檢查通道 `0` 升級為對全部輸出通道 `0..<s.no` 驗證時間區間層相容與唯一黏合。
+- **`colgen.mbt::cg_orth_price_residual` 恆真缺陷修正（`REG-5`）**：廢除對單位矩陣 `I_m` 做 Gram–Schmidt 之恆真邏輯，
+  改以範疇1 `@markov.orth_factor(A_Bᵀ)` 對 LP 真實最優基底矩陣 `A_B` 建立正交規範標架並驗證正交性與定價等值，
+  同時拒絕秩虧退化 LP；補強 `cg_structure_witness` 對偶可行與強對偶檢查、`cg_primal_residual` 嚴格 NaN 傳播及 `cg_solve` Bland 抗循環規則。
+- **`traced.mbt::trace_vanishing_residual` 假複合修正（`REG-4`）**：移除清零 `r % x != c % x` 之捷徑，改為兩次真正 `partial_trace` 複合。
+- **`dyncat.mbt::intertwiner_*_residual` 改為連續定量矩陣範數殘差（`REG-2`）** `‖S·A − B·S‖`（修正舊版 0/1 離散跳變）。
+- **`perf5.mbt::matmul_tiled` 尾塊修正（`REG-3`）**：支援任意 `bs ≥ 1`（含 `n % bs != 0`）；`pim_partial_sums` 優化為 O(n) 單趟。
+- **`behavior.mbt` / `iface.mbt` / `bisim.mbt` / `dynorg.mbt`**：顯式非奇異與邊界／單射守衛，消除浮點 `== 0.0` 與 `1/0 = Inf` 隱患；
+  修正 `edsl5.mbt` 與 `perf5_test.mbt` 過期「18 種」敘述並補驗 `e_ntf_sched`。
+
 ### Changed
 
+- **範疇5 全面去重、技術債清償並銜接範疇1–4**：
+  - `prim.mbt` 集中 NaN 傳播極大原語 `max_err` 消除 12 處重複條件式；
+  - `iface.mbt::gen_conjugacy_equivariant` 改為 `O(n²)` 直接對角相似變換（免除假 `OpenSys` ＋ `O(n³)` 矩陣求逆）；
+  - `tangent.mbt::expm` 增設 NaN 安全自適應 Taylor 早停；`bisim.mbt::bisim_lumpability_bridge_residual` 預建 `O(n)` 代表元索引消除 `O(k²·n)` 掃描；
+  - `coarsen.mbt::homomorphism_residual` 抽取內部 `coarsening_residual_with` 避免重複算兩次 `coarsen_kernel`；
+  - `dyncat.mbt::intertwiner_sync_bridge_residual` 重用 `org_embedding_op(h, n).adjoint()`；`dyncat.mbt::interchange_law_residual` 委派 `typed.interchange_residual`；
+  - `typed.mbt`（`id`/`compose`/`tensor`/`swap`/`adjoint`/`max_diff`）、`opalg.mbt`（`is_markov_op`）、
+    `sds.mbt`（`kernel_mul`、`kernel_pow` O(log k) 快速冪）、`prim.mbt`（`dist_step`）、`colgen.mbt`（`cg_enum` 秩檢查）
+    全面委派 `@markov`；`perf5.mbt::matmul_naive` 委派 `prim.mat_mul_flat`。
+  - `.github/workflows/stable_check.yml` 納入 `plan2` 分支推送觸發三平台 CI。
 - **範疇5 算法內部品質重構**（`ops/`，語意不變、全測試保持綠）：
   - 共用計算原語集中：`mat_mul_flat`（原匿於 traced）、`dist_step/dist_iterate/
     dist_max_diff`（原匿於 sds）移入新檔 `ops/prim.mbt`，供 behavior／dyncat／

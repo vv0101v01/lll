@@ -1,17 +1,15 @@
 ///|
-/// ---------------- 範疇5：操作元與動力系統 eDSL（19 種） ----------------
-/// 14 種高階（原 12 + e_coarsen 有界損失商圖壓縮 + 第三輪 e_colgen 列生成）
-/// + 5 種底層優化（e_sram / e_fuse / e_tile / e_pim
-///   + 第四輪 e_ntf_sched：Tile 分塊＋V128 f64x2 FMA 硬體加速，實作見 ntf_sched.mbt）。
-/// 馬可夫範疇公理基底：同 cat1–4（局部可執行公理套件，不公設 copy 自然性）。
-/// 定理 T5-DSL1：18 種語法全可調用（edsl5_export = 18），底層等值由 T5-pf-* 覆蓋。
+/// ---------------- 範疇5：操作元與動力系統 eDSL（19 種）----------------
+/// 14 種高階（原 12 + e_coarsen 有界損失商圖壓縮 + e_colgen 列生成）
+/// + 5 種底層優化（e_sram / e_fuse / e_tile / e_pim + e_ntf_sched）。
+/// 定理 T5-DSL1：19 種語法全可調用（edsl5_export = 19），底層等值由 T5-pf-* 覆蓋。
 ///
-/// 新增高階語法 → 模組 → 定理：
-/// | 語法       | 模組        | 定理        |
-/// |------------|-------------|-------------|
-/// | e_coarsen  | coarsen.mbt | T5-qc-1..4  |
-/// | e_colgen   | colgen.mbt  | T-cg-1..5   |
-/// | e_ntf_sched | ntf_sched.mbt | T-ntf-sch-1..3（底層硬體加速）|
+/// 語法 → 模組 → 定理：
+/// | 語法        | 模組          | 定理         |
+/// |-------------|---------------|--------------|
+/// | e_coarsen   | coarsen.mbt   | T5-qc-1..7   |
+/// | e_colgen    | colgen.mbt    | T-cg-1..5    |
+/// | e_ntf_sched | ntf_sched.mbt | T-ntf-sch-1..3 |
 
 ///|
 /// e_typed —— 有型操作元：交換律殘差。
@@ -32,13 +30,13 @@ pub fn e_opalg(ops : Array[TypedOp]) -> Double {
 }
 
 ///|
-/// e_trace —— 跡么半範疇：曳尾公理殘差。
+/// e_trace —— 跡么半範疇：拉直律殘差。
 pub fn e_trace(x : Int32) -> Double {
   trace_yanking_residual(x)
 }
 
 ///|
-/// e_poly —— 多項式函子：單位律見證 (P∘1) ≅ P ≅ (1∘P)（對 p、q 皆驗）。
+/// e_poly —— 多項式函子：單位律見證 (P∘1) ≅ P ≅ (1∘P)。
 pub fn e_poly(p : Poly, q : Poly) -> Bool {
   poly_equiv(poly_compose(p, poly_unit()), p) &&
   poly_equiv(poly_compose(poly_unit(), p), p) &&
@@ -47,7 +45,7 @@ pub fn e_poly(p : Poly, q : Poly) -> Bool {
 }
 
 ///|
-/// e_dynorg —— 動態組織：輸送涵子性殘差。
+/// e_dynorg —— 動態組織：輸送函子性殘差。
 pub fn e_dynorg(
   f : Array[Int32],
   nb : Int32,
@@ -84,7 +82,7 @@ pub fn e_dyncat(
 }
 
 ///|
-/// e_bisim —— 互模擬：最大互模擬之等價性殘差（0 = 等價）。
+/// e_bisim —— 雙模擬：最大雙模擬之等價性殘差（0 = 等價）。
 pub fn e_bisim(f : Array[Int32], obs : Array[Int32], n : Int32) -> Double {
   bisim_equivalence_residual(f, obs, n)
 }
@@ -135,7 +133,7 @@ pub fn e_pim(x : Array[Double], banks : Int32) -> Double {
 }
 
 ///|
-/// e_coarsen —— 有界損失商圖壓縮：粗粒化缺陷 r(K, π)（T5-qc-1..2）。
+/// e_coarsen —— 有界損失商圖壓縮：粗粒化列 L¹ 缺陷 r₁(K, π)（T5-qc-1..2）。
 pub fn e_coarsen(k : @markov.Kernel, part : Partition) -> Double {
   coarsening_residual(k, part)
 }
@@ -152,11 +150,8 @@ pub fn e_colgen(
 }
 
 ///|
-
-///|
 /// e_ntf_sched —— 神經張量融合層之排程與硬體加速（底層優化 5）：
-/// Tile 分塊 + V128 f64x2 融合乘加的投影儲存；回傳與 naive 投影之等值殘差
-/// （T-ntf-sch-1，恆 < 1e-12）與 lane 覆蓋率（T-ntf-sch-2）。
+/// Tile 分塊 + V128 f64x2 融合乘加的投影儲存；回傳等值殘差與 lane 覆蓋率。
 pub fn e_ntf_sched(
   k : @markov.Kernel,
   q : @markov.Kernel,
