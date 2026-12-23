@@ -60,60 +60,58 @@ pub fn sm_do(m : SmModel, do_mask : Int32, do_val : Int32) -> Kernel {
 /// c-component 分量類別（class_of：長 n_obs）。
 pub fn ccomponents(m : SmModel) -> Array[Int32] {
   let n = m.n_obs
-  let parent = Array::makei(n, fn(i) { i })
+  let edges = []
   for u in m.n_obs..<m.dag.n {
-    let kids = Array::make(0, 0)
+    // 共享隱變數 u 的可觀測子節點同屬一個分量：依序兩兩相連即可。
+    let mut prev = -1
     for v in 0..<n {
-      for p in m.dag.par[v] {
-        if p == u {
-          kids.push(v)
+      if m.dag.par[v].contains(u) {
+        if prev >= 0 {
+          edges.push((prev, v))
         }
-      }
-    }
-    for i in 0..<kids.length() {
-      for j in 0..<kids.length() {
-        ccf_union(parent, kids[i], kids[j])
+        prev = v
       }
     }
   }
-  let cls = Array::make(n, -1)
+  equiv_classes(n, edges)
+}
+
+///|
+/// 由關係 `edges` 在 {0..n-1} 上生成的最小等價關係；類號依首次出現連續編號
+/// （union-find，路徑壓縮）。
+pub fn equiv_classes(n : Int32, edges : Array[(Int32, Int32)]) -> Array[Int32] {
+  let parent = Array::makei(n, fn(i) { i })
+  for e in edges {
+    guard e.0 >= 0 && e.0 < n && e.1 >= 0 && e.1 < n else {
+      abort("equiv_classes: edge out of range")
+    }
+    parent[uf_find(parent, e.1)] = uf_find(parent, e.0)
+  }
+  let id = Array::make(n, -1)
   let mut next = 0
-  for i in 0..<n {
-    let r = ccf_find(parent, i)
-    if cls[r] < 0 {
-      cls[r] = next
+  Array::makei(n, fn(i) {
+    let r = uf_find(parent, i)
+    if id[r] < 0 {
+      id[r] = next
       next = next + 1
     }
-  }
-  let out = Array::make(n, 0)
-  for i in 0..<n {
-    out[i] = cls[ccf_find(parent, i)]
-  }
-  out
+    id[r]
+  })
 }
 
 ///|
-fn ccf_find(parent : Array[Int32], x : Int32) -> Int32 {
-  let mut r = x
-  while parent[r] != r {
-    r = parent[r]
+fn uf_find(parent : Array[Int32], x : Int32) -> Int32 {
+  let mut root = x
+  while parent[root] != root {
+    root = parent[root]
   }
-  let mut y = x
-  while parent[y] != r {
-    let nx = parent[y]
-    parent[y] = r
-    y = nx
+  let mut cur = x
+  while parent[cur] != root {
+    let up = parent[cur]
+    parent[cur] = root
+    cur = up
   }
-  r
-}
-
-///|
-fn ccf_union(parent : Array[Int32], a : Int32, b : Int32) -> Unit {
-  let ra = ccf_find(parent, a)
-  let rb = ccf_find(parent, b)
-  if ra != rb {
-    parent[rb] = ra
-  }
+  root
 }
 
 ///|

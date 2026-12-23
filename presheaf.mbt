@@ -186,8 +186,8 @@ pub fn certify_inconsistent(
 
 ///|
 /// 邊緣約束仿射投影：j（全域 2^n rank 表）→ 滿 marg = target 之最近點
-/// （補纖維均攤修正）。
-fn proj_to_marg(
+/// （補纖維均攤修正；`sub` 為變數遮罩，`target` 依 rank 編碼）。範疇4 的 IPFP 共用。
+pub fn marg_project(
   j : Array[Double],
   sub : Int32,
   n : Int32,
@@ -232,8 +232,8 @@ pub fn pf_orth_check() -> Bool {
       Array::makei(4, fn(k) { at(mu_n, 0, k) })
     }
     // 冪等 + 可行性（邊緣 = target）
-    let pa = proj_to_marg(a, sub, 3, target)
-    let ppa = proj_to_marg(pa, sub, 3, target)
+    let pa = marg_project(a, sub, 3, target)
+    let ppa = marg_project(pa, sub, 3, target)
     for t in 0..<8 {
       if (pa[t] - ppa[t]).abs() > 1.0e-12 || pa[t].is_nan() {
         ok = false
@@ -259,7 +259,7 @@ pub fn pf_orth_check() -> Bool {
       }
     }
     // glue2 為共同不動點
-    let pg = proj_to_marg(gt, sub, 3, target)
+    let pg = marg_project(gt, sub, 3, target)
     for t in 0..<8 {
       if (pg[t] - gt[t]).abs() > 1.0e-12 {
         ok = false

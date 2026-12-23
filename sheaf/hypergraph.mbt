@@ -246,28 +246,6 @@ fn gyo_empties(h : Hypergraph) -> Bool {
 }
 
 ///|
-/// 邊緣約束之仿射投影 Π_e（全體 2^n 聯合表上；m_e 為給定邊緣、遮罩 rank 編碼）。
-fn marg_project(
-  j : Array[Double],
-  e_mask : Int32,
-  n : Int32,
-  m_e : Array[Double],
-) -> Array[Double] {
-  let total = 1 << n
-  let esz = @markov.mask_size(e_mask)
-  let marg = Array::make(esz, 0.0)
-  for t in 0..<total {
-    let ke = @markov.rank_of(t & e_mask, e_mask)
-    marg[ke] = marg[ke] + j[t]
-  }
-  let fiber = total / esz
-  Array::makei(total, fn(t) {
-    let ke = @markov.rank_of(t & e_mask, e_mask)
-    j[t] + (m_e[ke] - marg[ke]) / fiber.to_double()
-  })
-}
-
-///|
 /// T4-hg-5 正交特化：投影對稱冪等 + IPFP 聯合為共同不動點。
 pub fn hg_orth_check() -> Bool {
   let h = Hypergraph(n=3, [0b011, 0b110])
@@ -297,8 +275,8 @@ pub fn hg_orth_check() -> Bool {
     } else {
       Array::makei(4, fn(k) { @markov.at(mu12, 0, k) })
     }
-    let pa = marg_project(a, em, 3, m_e)
-    let ppa = marg_project(pa, em, 3, m_e)
+    let pa = @markov.marg_project(a, em, 3, m_e)
+    let ppa = @markov.marg_project(pa, em, 3, m_e)
     for t in 0..<8 {
       if (pa[t] - ppa[t]).abs() > 1.0e-12 || pa[t].is_nan() {
         ok = false
@@ -336,7 +314,7 @@ pub fn hg_orth_check() -> Bool {
     } else {
       Array::makei(4, fn(k) { @markov.at(mu12, 0, k) })
     }
-    let pj = marg_project(jt, em, 3, m_e)
+    let pj = @markov.marg_project(jt, em, 3, m_e)
     for t in 0..<8 {
       if (pj[t] - jt[t]).abs() > 1.0e-5 {
         ok = false

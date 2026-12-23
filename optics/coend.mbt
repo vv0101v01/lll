@@ -77,52 +77,13 @@ pub fn dina_pairs(
 }
 
 ///|
-fn uf_find(parent : Array[Int32], x : Int32) -> Int32 {
-  let mut root = x
-  while parent[root] != root {
-    root = parent[root]
-  }
-  let mut cur = x
-  while parent[cur] != root {
-    let nxt = parent[cur]
-    parent[cur] = root
-    cur = nxt
-  }
-  root
-}
-
-///|
 /// 餘端商映射的類別編號（union-find；回傳每個全局點的類 id，壓縮至 0..k-1）。
 pub fn coend_classes(d : CoendData) -> Array[Int32] {
   let total = total_pts(d)
   if total < 1 {
     abort("coend_classes: empty coend")
   }
-  let parent = Array::makei(total, fn(i) { i })
-  for e in d.edges {
-    let a = e.0
-    let b = e.1
-    if a < 0 || a >= total || b < 0 || b >= total {
-      abort("coend_classes: edge out of range")
-    }
-    let ra = uf_find(parent, a)
-    let rb = uf_find(parent, b)
-    if ra != rb {
-      parent[ra] = rb
-    }
-  }
-  // 壓縮類 id
-  let rep = Array::make(total, -1)
-  let mut k = 0
-  for i in 0..<total {
-    let r = uf_find(parent, i)
-    if rep[r] < 0 {
-      rep[r] = k
-      k = k + 1
-    }
-    rep[i] = rep[r]
-  }
-  rep
+  @markov.equiv_classes(total, d.edges)
 }
 
 ///|
