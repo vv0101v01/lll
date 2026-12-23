@@ -107,7 +107,7 @@ fn Dag::children(self : Dag) -> Array[Array[Int32]] {
 
 ///|
 fn to_mask(flags : Array[Bool]) -> Int32 {
-  flags.foldi(init=0, (v, m, on) => if on { m | (1 << v) } else { m })
+  mask_of(Array::makei(flags.length(), v => v).filter(v => flags[v]))
 }
 
 ///|
@@ -124,41 +124,43 @@ pub fn ancestors(dag : Dag, s_mask : Int32) -> Int32 {
 }
 
 ///|
-/// 馬可夫毯 MB(v) = parents ∪ children ∪ co-parents（遮罩）。
+/// 馬可夫毯 MB(v) = parents ∪ children ∪ co-parents（遮罩，不含 v 自身）。
 pub fn blanket(dag : Dag, v : Int32) -> Int32 {
   let near = dag.par[v].copy()
   for c in dag.children()[v] {
     near.push(c)
     near.append(dag.par[c].filter(p => p != v))
   }
-  near.fold(init=0, (m, u) => m | (1 << u))
+  mask_of(near)
 }
 
 ///|
 /// d-分離判定（true = v ⊥ w | S）：在狀態圖上求可達性。
 /// 狀態編碼 node*2 + dir（dir 0 = 經父抵達、1 = 經子抵達）。
+/// 條件集以遮罩傳入，只能含 0..30；圖本身的大小不限。
 pub fn d_separate(dag : Dag, v : Int32, w : Int32, s_mask : Int32) -> Bool {
   if v == w {
     return false // 同節點不宣告分離（查詢約定）
   }
   // 端點自身被 conditioning：路徑在端點即被阻斷（端點只有單一相鄰邊，故為非撞點）
-  if ((s_mask >> v) & 1) == 1 || ((s_mask >> w) & 1) == 1 {
+  let given = reach(dag.n, mask_bits(s_mask), _ => [])
+  if given[v] || given[w] {
     return true
   }
-  let open_set = ancestors(dag, s_mask)
+  let open = reach(dag.n, mask_bits(s_mask), u => dag.par[u])
   let kids = dag.children()
   let up = u => dag.par[u].map(p => p * 2 + 1)
   let down = u => kids[u].map(c => c * 2)
   let seen = reach(dag.n * 2, up(v) + down(v), st => {
     let node = st / 2
-    let through = ((s_mask >> node) & 1) == 0 // 非撞點：∉ S 才通
+    let through = !given[node] // 非撞點：∉ S 才通
     if st % 2 == 1 {
       // 經子抵達：兩方向皆非撞點
       return if through { up(node) + down(node) } else { [] }
     }
     // 經父抵達：往子為非撞點；往父為撞點，∈ anc(S) 才通
     let out = if through { down(node) } else { [] }
-    if ((open_set >> node) & 1) == 1 {
+    if open[node] {
       out.append(up(node))
     }
     out
@@ -172,8 +174,7 @@ pub fn d_separate(dag : Dag, v : Int32, w : Int32, s_mask : Int32) -> Bool {
 /// （row = Σ_j a_{p_j}·2^j，p_j 為 v 之父升序；故 rows = 2^{|par[v]|}）。
 pub fn bn_joint(dag : Dag, cpds : Array[Kernel]) -> Kernel {
   check_cpds(dag, cpds)
-  let total = 1 << dag.n
-  Kernel(rows=1, cols=total, fn(_, col) {
+  Kernel(rows=1, cols=cells(dag.n), fn(_, col) {
     let mut p = 1.0
     for v in 0..<dag.n {
       let bit = u => (col >> u) & 1
@@ -195,12 +196,6 @@ pub fn bn_joint(dag : Dag, cpds : Array[Kernel]) -> Kernel {
 ///           且重劃分後的毯集合在 BN 分佈上封閉（CMI 殘差 ≈ 0）。
 ///   T-ca-5 【最小性見證】毯中節點不可去：抽掉任一節點則 CMI > 0（全支援例）。
 ///   T-ca-6 【重劃分可逆】增邊 → 刪該邊後毯集合復原（結構記憶不漂移）。
-
-///|
-/// 毯遮罩（去掉 v 自身）。
-pub fn blanket_wo(dag : Dag, v : Int32) -> Int32 {
-  blanket(dag, v) & (-1 - (1 << v))
-}
 
 ///|
 /// 重劃分：於 dag 增（add=true）或刪（add=false）邊 u→w，回傳新圖。

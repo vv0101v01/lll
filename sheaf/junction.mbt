@@ -15,24 +15,9 @@
 /// 選序使 B_i ∩ (B_0 ∪ … ∪ B_{i−1}) = N⁺(v_i) 含於某一較早袋
 /// （running intersection）；直接按 PEO 序編號則不成立。
 pub fn junction_tree(g : Graph) -> (Array[Int32], Array[Int32]) {
-  let tg = triangulate(g)
-  let n = tg.n
-  let ord = mcs_order(tg)
-  let pos = Array::make(n, 0)
-  for i in 0..<n {
-    pos[ord[i]] = i
-  }
-  let bags = Array::make(n, 0)
-  for i in 0..<n {
-    let v = ord[n - 1 - i]
-    let mut m = 1 << v
-    for u in 0..<n {
-      if tg.adj[v * n + u] && pos[u] > pos[v] {
-        m = m | (1 << u)
-      }
-    }
-    bags[i] = m
-  }
+  let n = g.n
+  let bags = peo_bags(g)
+  bags.rev_in_place()
   let par = Array::make(n, -1)
   for i in 1..<n {
     let b = bags[i]

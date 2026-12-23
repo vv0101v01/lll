@@ -58,6 +58,16 @@ pub fn cell_of(vars : Array[Int32], value : (Int32) -> Int32) -> Int32 {
 let max_scope : Int32 = 28
 
 ///|
+/// n 個二元變數的聯合表格數 2ⁿ。配置之前先經此處：過寬即拒絕，不會先耗盡記憶體，
+/// 也不會因 `1 << n` 繞回而得到錯誤的小表。
+fn cells(n : Int32) -> Int32 {
+  guard n >= 0 && n <= max_scope else {
+    abort("joint scope too large to tabulate")
+  }
+  1 << n
+}
+
+///|
 /// 二元變數上的非負勢表。第 t 格的第 i 位元是 vars[i] 的取值；vars 嚴格升冪。
 /// 每格的真值在 [lo, hi] 內；精確時 hi 與 lo 是同一個陣列。
 pub struct Potential {
@@ -71,7 +81,7 @@ pub fn Potential::Potential(
   vars : Array[Int32],
   tab : Array[Double],
 ) -> Potential {
-  guard vars.length() <= max_scope && tab.length() == 1 << vars.length() else {
+  guard tab.length() == cells(vars.length()) else {
     abort("Potential: table must have 2^|vars| cells")
   }
   for i in 1..<vars.length() {
@@ -108,7 +118,7 @@ pub fn Potential::tabulate(
   }
   Potential(
     vars,
-    Array::makei(1 << vars.length(), t => f(v => (t >> pos(v)) & 1)),
+    Array::makei(cells(vars.length()), t => f(v => (t >> pos(v)) & 1)),
   )
 }
 
@@ -147,7 +157,7 @@ fn sub_index(big : Array[Int32], small : Array[Int32]) -> Array[Int32] {
       None => 0
     }
   })
-  let out = Array::make(1 << big.length(), 0)
+  let out = Array::make(cells(big.length()), 0)
   for t in 1..<out.length() {
     out[t] = out[t & (t - 1)] + stride[t.ctz()]
   }
@@ -174,9 +184,6 @@ fn Potential::zip(
   op : (Double, Double) -> Double,
 ) -> Potential {
   let vars = union_vars(self.vars, other.vars)
-  guard vars.length() <= max_scope else {
-    abort("Potential: joint scope too large to tabulate")
-  }
   let (ia, ib) = (sub_index(vars, self.vars), sub_index(vars, other.vars))
   let pass = (a : Array[Double], b : Array[Double]) => {
     Array::makei(ia.length(), t => op(a[ia[t]], b[ib[t]]))
@@ -369,9 +376,9 @@ pub fn max_sum(terms : Array[(Array[Int32], Array[Double])]) -> Double {
   while next_out(live.map(f => f.vars), []) is Some(v) {
     let bucket = live.filter(f => f.vars.contains(v))
     live.retain(f => !f.vars.contains(v))
-    let all = bucket[1:]
-      .iter()
-      .fold(init=bucket[0], (acc, f) => acc.zip(f, (a, b) => a + b))
+    let scope = bucket.fold(init=[], (acc, f) => union_vars(acc, f.vars))
+    let zero = Potential::tabulate(scope, _ => 0.0)
+    let all = bucket.fold(init=zero, (acc, f) => acc.zip(f, (a, b) => a + b))
     live.push(all.fold(v, max_err, max_err))
   }
   live.fold(init=0.0, (acc, f) => acc + f.lo[0])

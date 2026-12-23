@@ -41,7 +41,7 @@ pub fn Cosheaf::Cosheaf(
 pub fn partition_elimination(c : Cosheaf) -> Double {
   let z = @markov.sum_product(c.pots, keep=[]).exact()[0]
   let covered = c.h.edges.fold(init=0, (m, e) => m | e)
-  z * (1 << (c.h.n - covered.popcnt())).to_double()
+  z * (1L << (c.h.n - covered.popcnt())).to_double()
 }
 
 ///|

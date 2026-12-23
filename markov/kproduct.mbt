@@ -1,6 +1,6 @@
 ///|
 /// 柯爾莫哥洛夫乘積與資訊論（Kolmogorov product measure）。
-/// 編碼統一（已廢除全域位元遮罩）：
+/// 編碼：
 ///   (a) 主序乘積編碼（kproduct/marginal/mutual_info）：col = x·|Y| + y。
 ///   (b) 緊密 rank 打包（cond_mi/collect_marg 與 presheaf/blanket）：
 ///       變數集 m 之邊緣表索引 = rank_of(key, m)（升序變數序、無洞、
@@ -108,6 +108,16 @@ pub fn mask_bits(m : Int32) -> Array[Int32] {
     b = b + 1
   }
   out
+}
+
+///|
+/// `mask_bits` 的逆：編號列 → 遮罩（可亂序、可重複）。遮罩只容編號 0..30，
+/// 越界即中止；`1 << v` 會無聲繞回成另一個編號。
+pub fn mask_of(items : Array[Int32]) -> Int32 {
+  items.fold(init=0, (m, v) => {
+    guard v >= 0 && v <= 30 else { abort("mask_of: index must be in 0..30") }
+    m | (1 << v)
+  })
 }
 
 ///|

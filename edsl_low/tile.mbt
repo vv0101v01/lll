@@ -7,13 +7,13 @@
 ///   - `pim`  — PIM 近存計算（O(n) 單趟 bank 局部歸約）。
 ///
 /// 定理：
-///   T5-sram-1 駐留方案 DRAM 存取 ≤ 朴素（熱點重複下嚴格節省）。
+///   T5-sram-1 駐留方案 DRAM 存取 ≤ 樸素（熱點重複下嚴格節省）。
 ///   T5-fuse-1 融合等值（殘差 0）且寫流量自 2n 降至 n。
-///   T5-tile-1 一般分塊乘（含 n % bs != 0 尾塊）= 朴素乘（殘差 < eps）。
+///   T5-tile-1 一般分塊乘（含 n % bs != 0 尾塊）= 樸素乘（殘差 < eps）。
 ///   T5-pim-1  PIM 部分和歸約 = 全和（殘差 0）且搬運量 min(n, banks)。
 
 ///|
-/// 朴素 DRAM 存取數（無駐留：每筆存取皆上 DRAM）。
+/// 樸素 DRAM 存取數（無駐留：每筆存取皆上 DRAM）。
 pub fn dram_accesses_naive(seq : Array[Int32]) -> Int32 {
   seq.length()
 }
@@ -65,7 +65,7 @@ pub fn pin_hot(seq : Array[Int32], n_addrs : Int32, cap : Int32) -> Array[Bool] 
 }
 
 ///|
-/// T5-sram-1 節省量 = 朴素 − 駐留（≥ 0；重複熱點下 > 0）。
+/// T5-sram-1 節省量 = 樸素 − 駐留（≥ 0；重複熱點下 > 0）。
 pub fn sram_saved_accesses(
   seq : Array[Int32],
   n_addrs : Int32,

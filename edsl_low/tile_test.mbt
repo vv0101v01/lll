@@ -33,7 +33,7 @@ test "T5-fuse-1 融合等值 + 寫流量（以實際物化長度計）" {
 }
 
 ///|
-test "T5-tile-1 分塊矩陣乘 = 朴素乘" {
+test "T5-tile-1 分塊矩陣乘 = 樸素乘" {
   let n = 4
   let a = Array::makei(n * n, fn(t) { ((t * 3 + 1) % 7).to_double() / 7.0 })
   let b = Array::makei(n * n, fn(t) { ((t * 5 + 2) % 6).to_double() / 6.0 })

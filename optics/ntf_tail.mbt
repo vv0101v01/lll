@@ -13,7 +13,8 @@
 /// 定理：
 ///   T-ntf-tail-1【存在唯一與收斂】E(ρ) 於 [0,1) 嚴格遞增，E(0) = 0、E → ∞，
 ///     故 E_tail > 0 時根唯一；閉式 ρ* = √(E_tail/(E_tail + a²)) 與二分一致。
-///   T-ntf-tail-2【守恆殘差】|E(ρ) − E_tail| / max(1, E_tail) 隨迭代以 2^−iters 下降。
+///   T-ntf-tail-2【守恆殘差】|E(ρ) − E_tail| / max(1, E_tail) 以 2^−iters 的速率下降
+///     （|ρ_k − ρ*| ≤ 2^−k）。
 ///   T-ntf-tail-3【下溢截斷】只計 σ̂ ≥ uf 的項：J = ⌊ln(uf/a)/ln ρ⌋。因 J 不設
 ///     上限，恆有 a·ρ^{J+1} < uf，餘項 R = (aρ^{J+1})²/(1−ρ²) < uf²/(1−ρ²)。
 ///   T-ntf-tail-4【能量守恆】E‖K̂ + Δ‖² = ‖K̂_core‖² + E_tail = ‖K‖²（λ = 0、不補全），

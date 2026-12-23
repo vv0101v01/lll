@@ -20,10 +20,10 @@ pub struct Hypergraph {
 }
 
 ///|
-/// 建超圖（遮罩須非空、位元 ∈ [0,n)）。
+/// 建超圖（遮罩須非空、位元 ∈ [0,n)；n ≤ 31）。
 pub fn Hypergraph::Hypergraph(n~ : Int32, edges : Array[Int32]) -> Hypergraph {
-  if n < 1 {
-    abort("Hypergraph: empty vertex set")
+  if n < 1 || n > 31 {
+    abort("Hypergraph: vertex count must be 1..31")
   }
   let out = Array::make(0, 0)
   for e in edges {
@@ -74,12 +74,9 @@ pub fn dual_hypergraph(h : Hypergraph) -> Hypergraph {
   }
   let out = Array::make(0, 0)
   for v in 0..<h.n {
-    let mut mask = 0
-    for i in 0..<m {
-      if ((h.edges[i] >> v) & 1) == 1 {
-        mask = mask | (1 << i)
-      }
-    }
+    let mask = @markov.mask_of(
+      Array::makei(m, i => i).filter(i => ((h.edges[i] >> v) & 1) == 1),
+    )
     if mask != 0 {
       out.push(mask)
     }

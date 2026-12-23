@@ -549,6 +549,7 @@ pub fn Reblanket::Reblanket(
 ) -> Reblanket raise IllFormed {
   let by = "reblanket"
   let (u, w) = edge
+  require(dag.n <= 30, by~, "毯以遮罩表示，節點數須 ≤ 30")
   let inside = fn(v : Int32) { v >= 0 && v < dag.n }
   require(inside(at) && inside(u) && inside(w), by~, "節點須在圖內")
   if edit is Add {

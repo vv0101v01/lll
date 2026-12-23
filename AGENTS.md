@@ -27,6 +27,8 @@
 - **修復時不得移除未經證偽的既有能力或測試**。
 - 若發現既有缺陷，先回報證據；只有在確認安全後才可修復或隔離。
 - **禁止「恆真永綠」**：測試與斷言必須能證偽。
+- **`panic` 測試只看行程是否中止**，記憶體耗盡或越界也會算通過。新增時須先改成一般測試跑一次，
+  確認中止訊息來自預期的守衛。
 - 重構後須執行**死碼掃描**：檢查已移除公開符號的殘留引用（文件、測試、其他模組），
   並在回報中列出掃描範圍與結果。
 - **不臆造外部事實**：未搜尋就不可斷言外部事件、授權條款、API 版本或研究結果；
@@ -126,7 +128,7 @@
 
 ## CI 與門禁
 
-CI 目前執行（Linux x64、Linux arm64、Windows；PR 與 push `main`／`plan2`；見 `.github/workflows/stable_check.yml`）：
+CI 目前執行（Linux x64、Linux arm64、Windows；PR 與 push `main`／`plan*`；見 `.github/workflows/stable_check.yml`）：
 
 1. `moon check --deny-warn`；
 2. `moon fmt && git diff --exit-code`；
@@ -154,7 +156,8 @@ CI 目前執行（Linux x64、Linux arm64、Windows；PR 與 push `main`／`plan
 
 ## 新定理的落地路徑（摘要）
 
-1. 數學定義：`docs/theory.md` §N；
+1. 數學定義：`docs/theory.md`。章節依整數順排，沒有上限，一個主題一章；只有同一主題的子項用英文字母
+   （`§41c`），不用 `30b` 一類的插號。重編時同步全倉的 § 引用；
 2. 語法入口：一個描述值型別（依 [docs/edsl.md](docs/edsl.md) §5），或執行層公開函式；
 3. 基底定理：**先寫可證偽測試（紅）→ 實作（綠）→ 定理報告**；
 4. 依賴鏈：定理 → 實現 → 測試 → 文件，每步由上一步驅動；

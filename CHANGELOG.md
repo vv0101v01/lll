@@ -9,18 +9,21 @@
 
 ### 因子化推論、NTF 數學修正、資料夾重整（2026-12-24）
 
-現行計數：測試四後端各 463、cmd 201（14 分區）、eDSL 107。
+現行計數：測試四後端各 487、cmd 206（14 分區）、eDSL 107。
 
 #### Added
 
 - `markov/potential.mbt`：`Potential`、`Interval`、`sum_product`（變數消去；超過寬度時回傳夾住
   真值的上下界）、連結樹與團覆蓋（T-ve-1..4）。
 - `markov/farkas.mbt`：`farkas` 回傳可行解或無解憑證、`conflict_core` 最小衝突核（T-fk-1、2）。
+- **最省修復**：`cheapest_repair` 求撤回代價最小、其餘即相容的集合，不枚舉衝突核（T-fk-3）；
+  落點為 `rule_repair`（T-lg-4）、`repair_contexts`、`GraphSheaf::repair`。每一輪由碰集對偶
+  `zdd_blocker` 與 `zdd_cheapest` 求解（T-zdd-10）。`Rules` 拒絕矛盾規則時同時列出最省修復。
 - `cf_query`：觀測、介入、反事實共用一個函式，可加命題規則（T-cf-4..6）；`c_factor`（T-cc-8）；
   `blackwell` 完整判定與決策問題憑證（T-bl-5）。
 - `markov/logic.mbt`：`Clause`、`compile`、`rule_conflict`、`wmc_posterior`（T-lg-1..3、T-zdd-5）；
   `zdd_marginals` 一次掃描得全部邊際（T-zdd-9）；`zdd_cube`。
-- `sheaf/diffusion.mbt`：任意圖上的精度加權層擴散，含障礙憑證與最小衝突核（T4-dif-1..4）。
+- `sheaf/diffusion.mbt`：任意圖上的精度加權層擴散，含障礙憑證與最小衝突核（T4-dif-1..5）。
 - `sheaf/vorobev.mbt`：`glue_marginals`、`bell_violation`、`conflict_contexts`（T4-vorobev-2..4）。
 - `edsl_low/ldl.mbt`：稀疏 LDLᵀ 直接解（T-low-ldl-1、2）；`tcore_residual`（T-ntf-tcore-6）。
 - eDSL：`Counter`、`Rules`、`Contexts`、`Diffuse`（103 → 107）。
@@ -40,6 +43,11 @@
   `cc_factor_at` 改為 `ccomponent_sets`、`c_factor`；`partition_elimination` 不再收消去序。
 - `blackwell` 不再有「超過窮舉上限而未定」；`certify_no_garbling` 改回傳憑證。
 - ZDD：變數上限 16 → 4096；`zdd_count` 改為 `Int64`。
+- `sum_product` 的 `width` 限 1..28，聯合範圍再大即中止（原本會耗盡記憶體）；`Potential::fix`
+  只收 0／1；`c_factor_chain_residual` 遇到潛在節點即中止（該式只對全觀測模型有意義）。
+- `GraphSheaf::conflict` 不再收絕對門檻 `tol`。
+- 以遮罩回傳節點集的函式（`blanket`、`descendants`、`ancestors`、`junction_tree`、`max_cliques`）
+  遇到編號 > 30 即中止；`Hypergraph` 限 31 個頂點；`bn_joint` 限 28 個節點。新增 `mask_of`。
 - `random_kernel` 改用 SplitMix64，同一種子的數值全部改變（見 Fixed）。
 
 #### Fixed
@@ -51,6 +59,19 @@
 - T-zdd-5 名稱稱「加權計數 = 1」，測試卻只驗全 1 權重得 8；改以參數原子陳述並證明，
   與展開聯合、變數消去三方核對。
 - T-ntf-8、T-ntf-lens-2 有恆真斷言，改為數值門檻。
+- `backdoor_adjust`：某層從未出現 X = x 時原本略過該層，得到偏低的點值；現在回傳夾住真值的區間。
+- c-component：潛在節點之間有邊時（u → w → A、u → B），原本漏掉混淆而錯分兩塊，分解式不成立。
+- 節點編號 ≥ 32 時 `1 << v` 無聲繞回：40 個節點的圖上 `d_separate` 把相依判為分離、`blanket` 指向
+  別的節點，33 個節點的 `bn_joint` 只得 2 格。`d_separate` 改以布林陣列計算，不限圖的大小。
+- `max_sum` 逐張合併到 2²⁸ 格才檢查上限，JS 後端先耗盡記憶體，而拒絕測試只看是否中止，照樣通過；
+  改為配置前檢查。其餘拒絕測試已逐條核對，都由預期的守衛中止。
+- 31 個孤立頂點的 `partition_elimination` 溢位成負數。
+- `farkas` 的判定隨資料單位改變（小尺度的不可行系統被判可行）；求解前先平衡尺度。
+- `Potential::posterior` 在界只差捨入量級時可能得到 lo > hi 而中止。
+- `GraphSheaf::conflict` 以絕對門檻判定：精度 1e-16 倍時漏報，大尺度的相容資料誤報。改以 Γ = 1
+  的無量綱比例判定（T4-dif-5）；極限的步長同樣不再受精度的整體倍數影響。
+- NTF：零矩陣的占位方向 e₁ 被當成已觀測，補全因此依賴座標，單列矩陣更會中止。σ = 0 的模態
+  改為不佔補空間。
 - 反事實查詢原本上限 6 個節點，其餘因果與黏合推論都要配置 2ⁿ 的聯合表；現在只受圖的寬度限制。
 
 #### Removed
@@ -60,11 +81,19 @@
 - 恆真或空殼：`zview_readslice_residual`、`naive_moves`、`linear_jacobi`。
 - 被完整判定取代：`certify_inconsistent`（T-pf-5 併入 T4-vorobev-4）、布萊克威爾的窮舉搜尋與
   兩條充分條件證書。
+- 重複實作：`blanket_wo`（與 `blanket` 相同）；弦圖兩份取袋迴圈；各處「編號 → 遮罩」併為
+  `mask_of`；四份圖可達性迴圈併為 `reach`；CPD 列號、餘層與沃羅比約夫各自的索引函式併為
+  `cell_of`；`Dag` 的無環檢查與 `topo_order`；NTF 三處投影式與最優步長。
 - 補方向相關：`geo_trunc_bound`、`geo_orthogonality_residual`、`ntf_fuse_geo` 等。
 
 #### Docs
 
-- `docs/theory.md` §4、§8、§29、§30b.2、§30c、§30e、§30f 隨定理改寫；新增 §30b.2b、§30c.3b。
+- `docs/theory.md` **章節重編**為 §0–§47 順排，子項用英文字母：§30b → §31–§36，§30c → §37–§40
+  （編碼併入 §46、範疇5 橋接併入 §30m），§30e → §41，§30f → §42–§44，§31 → §45。
+  各輪的審核紀事移出正文（見本檔與 `docs/archive/`）。
+- `docs/theory.md` §4、§8、§29、§32、§33、§37–§39、§41–§44 隨定理改寫。更正：馬可夫毯漏列子節點、
+  T-ntf-6 的等號條件、二分法的誤差界。
+- CI：push 到 `plan*` 分支也會觸發。
 - `docs/catalog.md` 檔案地圖依資料夾重排；`docs/edsl.md` 決策表依新套件分組。
 
 ### 收斂為五範疇核心（2026-12-23）

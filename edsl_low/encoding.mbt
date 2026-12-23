@@ -1,22 +1,17 @@
 ///|
 /// ================================================================
-/// 編碼系統（第四代）：統一編碼層
+/// 編碼系統（docs/theory.md §46）
 /// ---------------------------------------------------------------
-/// 編碼拓撲（三保留 + 三新增）：
-///   [保留] 主序乘積（col = x·|Y| + y；kproduct/marginal/mutual_info）
-///   [保留] 緊密 rank 打包（遮罩 m 之上緊密表，索引 = rank_of(key,m)；
-///          mask_size(m) = 2^{|m|}；cond_mi/collect_marg/restrict/glue2/
-///          ci_glue 皆用此）；變數多於 31 個時改用 `@markov.Potential` 的編號陣列
-///   [保留] 函式層點世界（sheaf/ 之截面 = 長 n 向量、開集 = 遮罩）
-///   [新增] 雙生序列節點序（twinseq：二部孿生圖之 2n 位元序列節點排序，
-///          事實副本在前、反事實副本在後；causal.twin_joint 對應）
-///   [新增] CSR 競技場（Arena：一次性配置的稀疏/稠密共享池，
-///          切片視圖零拷貝；`Kernel` 直接指向池內區段）
-///   [新增] 通用多維步長（Strided：任意維度 dims + strides 視圖，
-///          支援任意軸置換/切片/重讀，零拷貝）
-/// 已廢除：全域位元遮罩（洞位恒 0 的 2^{maxbit+1} 編碼）——
-///   原 mask_size(m)=2^{最高位+1} 與「洞位恒 0」語意已全面替換為緊密 rank 打包；
-///   presheaf/blanket/causal/sheaf 之所有邊緣表皆為 2^{|m|} 緊密表。
+///   主序乘積：col = x·|Y| + y（kproduct/marginal/mutual_info）
+///   緊密 rank 打包：遮罩 m 之上的緊密表，索引 = rank_of(key, m)，
+///          mask_size(m) = 2^{|m|}（cond_mi/collect_marg/restrict/glue2/ci_glue）；
+///          變數多於 31 個時改用 `@markov.Potential` 的編號陣列
+///   函式層點世界：sheaf/ 之截面 = 長 n 向量、開集 = 遮罩
+///   通用多維步長 `Strided`：任意維度 dims + strides 視圖，軸置換/切片/重讀零拷貝
+///   雙生序列節點序 `TwinSeq`：二部孿生圖之 2n 位元序列，事實副本在前、
+///          反事實副本在後（causal.twin_joint 對應）
+///   CSR 競技場 `Arena`：一次性配置的共享池，切片視圖零拷貝；
+///          `Kernel` 直接指向池內區段
 ///
 /// 標籤式零拷貝（EncodingTag）：Kernel/視圖可攜帶編碼標籤，
 /// 任意編碼間轉換（product ↔ rank ↔ strided）皆以「換視圖不改資料」完成，

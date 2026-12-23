@@ -40,8 +40,6 @@ pub fn blanket(Dag, Int32) -> Int32
 
 pub fn blanket_cmi(Kernel, Dag, Int32, Int32) -> Double
 
-pub fn blanket_wo(Dag, Int32) -> Int32
-
 pub fn bn_do_joint(Dag, Array[Kernel], Int32, Int32) -> Kernel
 
 pub fn bn_joint(Dag, Array[Kernel]) -> Kernel
@@ -225,6 +223,8 @@ pub fn layer_kernel(Array[Int32], Array[Kernel], Array[Int32]) -> Kernel
 pub fn marginal(Kernel, Int32, Int32) -> Kernel
 
 pub fn mask_bits(Int32) -> Array[Int32]
+
+pub fn mask_of(Array[Int32]) -> Int32
 
 pub fn mask_size(Int32) -> Int32
 

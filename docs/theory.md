@@ -9,10 +9,18 @@
 
 本文說明各模組的數學結構、定理及其可執行驗證。定理測試的標題以定理 id 開頭，
 `cmd/main` 定理報告以定理編號或族名列出獨立實例；容差分級見 [notation.md](notation.md) §5。
-章節編號不重排，缺號是已移除的章節。
+章節依序編號（§0–§47），子項加英文字母（如 §41c）。
 
-> **注腳**：§0（公理宣告與 A1–A5）及 §1–§30 各章的「實際意義／工程價值」完整說明
-> 見 [`archive/THEORY-注腳.md`](archive/THEORY-注腳.md)——§29、§30 另各附 12 項子項注腳。
+> **注腳**：§0–§30 各章的「實際意義／工程價值」見
+> [`archive/THEORY-注腳.md`](archive/THEORY-注腳.md)。歸檔文件沿用舊編號：
+>
+> | 舊編號 | 現編號 |
+> |---|---|
+> | §30b | §31–§36 |
+> | §30c | §37–§40；編碼併入 §46，範疇5 橋接併入 §30m |
+> | §30e | §41 |
+> | §30f | §42–§44 |
+> | §31 | §45 |
 
 ---
 
@@ -141,7 +149,7 @@
     及其後代開啟；conditioning 父節點不開啟）。
 - **T-ca-1（soundness + completeness 實例）**：d-分離 ⟺ BN 條件獨立——
   鏈：`I(0;2|1) ≈ 0` 而邊緣 `I(0;2) > 0`；撞點：邊緣獨立而給定撞點相依。
-- **T-ca-2（馬可夫毯局部定理）**：`MB(v) = parents ∪ co-parents`，且
+- **T-ca-2（馬可夫毯局部定理）**：`MB(v) = parents ∪ children ∪ co-parents`，且
   `v ⊥ non-desc∖MB | MB`（d-sep 與 CMI 雙重驗證）。
 - `bn_joint`：全支援 CPD 的貝葉斯網絡聯合（rank 編碼）。
 
@@ -261,7 +269,7 @@ T2-fb-1 τ=1 = 精確後驗；T2-fb-2 **橋恆等式**
 PutGet/PutPut 全空間、GetPut 於一致子空間 ⇔ 原律）；T2-dy-4 深度 k 軌跡不變量
 （雙模擬 ⇒ obs/next 軌跡一致，有限見證）。
 
-## 25. 底層優化三件套（`edsl_low/cache.mbt`）
+## 25. 快取、預取與緩衝（`edsl_low/cache.mbt`）
 
 - **T2-pf-1 Cache Line**：行主序 vs stride 遊走命中率可計算，行主序 > stride；
 - **T2-pf-2 DMA 分段預取**：分段 staging 搬運 ≡ 直接複製（逐位元相等、無撕裂）；
@@ -273,7 +281,7 @@ PutGet/PutPut 全空間、GetPut 於一致子空間 ⇔ 原律）；T2-dy-4 深�
 
 ---
 
-## 27. 底層優化三件套（`edsl_low/table.mbt`）
+## 27. 就地更新、查表與半存儲（`edsl_low/table.mbt`）
 
 - **T3-pf-1 scratch**：`axpy_into` 就地預分配（無 per-step 分配），
   與參考版逐元素等值，含別名 y≡x 見證。
@@ -288,35 +296,35 @@ PutGet/PutPut 全空間、GetPut 於一致子空間 ⇔ 原律）；T2-dy-4 深�
 公理基底同範疇1/2：**局部可執行公理套件**（不公設 copy 自然性）。
 數學結構與 T3 定理：
 
-1. **變分自由能**（`vfe.mbt`）：**T3-vfe-1** F = KL(q‖post) − ln ν ≥ −ln ν（q=post 等號），
-   `elbo_vfe` = −F = ln ν − KL ≤ ln ν（log 為證據上界，q=post 取等），
-   報告交叉驗證 F = −ELBO（`@optics.elbo`）；**T3-vfe-2** F = 複雜度 C − 準確度 A。
-2. **驚奇度**（`surprise.mbt`）：**T3-sur-1** 鏡式法則 H(X,Y) = H(X) + H(Y|X)（1×(n·m) 聯合）。
-3. **複雜度與準確度**：C = KL(q‖μ)、A = E_q[ln o]（T3-vfe-2 分解）。
-4. **預期自由能**（`policy.mbt`）：**T3-ef-1** G(a) = Σ_o Q(o|a)F(q_o) 精確推斷塌縮
-   G = E_Q[−ln ν] = H(Q(O|a))；分解 G = E[C] − E[A]。此 G **不含偏好**：`select_g`
-   只比較結果熵，要依偏好選動作須用 `select_value`（偏好由 V_p 進入）。
-5. **認知價值／實用價值**：**T3-val-1** V_e = H(Q(O)) − E_s[H(P(·|s))] ≥ 0、
-   獨立 ⇔ 0（見證）；V_p = E_Q[ln pref]（零 pref → −1e300 計）。
-6. **精度**（`precision.mbt`）：**T3-prec-1** w* = 1/σ² 最優（var* = 1/Σ1/σ²，
-   三組擾動皆劣）；**T3-prec-2** SWE(cΓ) = c·SWE(Γ)、SWE(Γ,0) = 0。
-7. **費雪資訊與自然梯度**（`fisher.mbt`）：**T3-fig-1** 自然梯度為逆變向量
-   F_φ⁻¹g_φ = J·(F_θ⁻¹g_θ)（J=[[1,2],[3,1]] 非對稱），普通梯度 J⁻ᵀg ≠ J·g 見證；
-   高斯族 F = diag(1/σ², 2/σ²)。
-8. **非平衡穩態**（`ness.mbt`）：**T3-ness-1** 高斯消元穩態 πP=π；可逆 ⇔ EPR = 0、
-   循環鏈 EPR > 1e-6（兩向見證）。
-9. **Fokker–Planck 與亥姆霍茲**（`fp.mbt`）：**T3-fp-1** OU 平穩 ρ*（k=D=1, L=4, n=401）
-   半點流散度 < 1e-3；**T3-fp-2** Hodge 分解 v=∇φ+w：div(w) ≈ 0（∇ 前向差分、∇· 後向差分之伴隨對，
-   ∇·∇ = 5 點 Laplacian）、∇φ 離散無旋。
-10. **廣義運動座標**（`motion.mbt`）：**T3-gm-1** 移位 D 冪零（D^n=0、D^{n−1}≠0），
-    exp(tD) 級數與矩陣兩路徑一致，導數樣本重構首分量 = f(t)。
-11. **同步映射**（`sync.mbt`）：**T3-sync-1** 置換共軛 h∘P=Q∘h 窮舉判定（Lehmer 碼 n≤6），
-    共軛構造 `conjugate`（Q = h∘P∘h⁻¹，置換校驗）、共軛殘差 0、
-    非共軛（譜不變量異）→ None（搜尋窮盡即證明）。
-12. **預測編碼**（`pc.mbt`）：**T3-pc-1** 線性高斯 PC GD 固定點 = 閉式後驗（<1e-9），
-    自由能序列單調不增。
-13. **貝特／菊池自由能**（`bethe.mbt`）：**T3-bf-1** F_Bethe = Σ_e b ln b − Σ_內部 b ln b
-    − Σ⟨ln ψ⟩，BP 固定點 = −ln Z（樹上精確）；**T3-bf-2** 擾動消息信念 F ≥ −ln Z。
+- **28a 變分自由能**（`vfe.mbt`）：**T3-vfe-1** F = KL(q‖post) − ln ν ≥ −ln ν（q=post 等號），
+  `elbo_vfe` = −F = ln ν − KL ≤ ln ν（log 為證據上界，q=post 取等），
+  報告交叉驗證 F = −ELBO（`@optics.elbo`）；**T3-vfe-2** F = 複雜度 C − 準確度 A。
+- **28b 驚奇度**（`surprise.mbt`）：**T3-sur-1** 鏈式法則 H(X,Y) = H(X) + H(Y|X)（1×(n·m) 聯合）。
+- **28c 複雜度與準確度**：C = KL(q‖μ)、A = E_q[ln o]（T3-vfe-2 分解）。
+- **28d 預期自由能**（`policy.mbt`）：**T3-ef-1** G(a) = Σ_o Q(o|a)F(q_o) 精確推斷塌縮
+  G = E_Q[−ln ν] = H(Q(O|a))；分解 G = E[C] − E[A]。此 G **不含偏好**：`select_g`
+  只比較結果熵，要依偏好選動作須用 `select_value`（偏好由 V_p 進入）。
+- **28e 認知價值／實用價值**：**T3-val-1** V_e = H(Q(O)) − E_s[H(P(·|s))] ≥ 0、
+  獨立 ⇔ 0（見證）；V_p = E_Q[ln pref]（零 pref → −1e300 計）。
+- **28f 精度**（`precision.mbt`）：**T3-prec-1** w* = 1/σ² 最優（var* = 1/Σ1/σ²，
+  三組擾動皆劣）；**T3-prec-2** SWE(cΓ) = c·SWE(Γ)、SWE(Γ,0) = 0。
+- **28g 費雪資訊與自然梯度**（`fisher.mbt`）：**T3-fig-1** 自然梯度為逆變向量
+  F_φ⁻¹g_φ = J·(F_θ⁻¹g_θ)（J=[[1,2],[3,1]] 非對稱），普通梯度 J⁻ᵀg ≠ J·g 見證；
+  高斯族 F = diag(1/σ², 2/σ²)。
+- **28h 非平衡穩態**（`ness.mbt`）：**T3-ness-1** 高斯消元穩態 πP=π；可逆 ⇔ EPR = 0、
+  循環鏈 EPR > 1e-6（兩向見證）。
+- **28i Fokker–Planck 與亥姆霍茲**（`fp.mbt`）：**T3-fp-1** OU 平穩 ρ*（k=D=1, L=4, n=401）
+  半點流散度 < 1e-3；**T3-fp-2** Hodge 分解 v=∇φ+w：div(w) ≈ 0（∇ 前向差分、∇· 後向差分之伴隨對，
+  ∇·∇ = 5 點 Laplacian）、∇φ 離散無旋。
+- **28j 廣義運動座標**（`motion.mbt`）：**T3-gm-1** 移位 D 冪零（D^n=0、D^{n−1}≠0），
+  exp(tD) 級數與矩陣兩路徑一致，導數樣本重構首分量 = f(t)。
+- **28k 同步映射**（`sync.mbt`）：**T3-sync-1** 置換共軛 h∘P=Q∘h 窮舉判定（Lehmer 碼 n≤6），
+  共軛構造 `conjugate`（Q = h∘P∘h⁻¹，置換校驗）、共軛殘差 0、
+  非共軛（譜不變量異）→ None（搜尋窮盡即證明）。
+- **28l 預測編碼**（`pc.mbt`）：**T3-pc-1** 線性高斯 PC GD 固定點 = 閉式後驗（<1e-9），
+  自由能序列單調不增。
+- **28m 貝特／菊池自由能**（`bethe.mbt`）：**T3-bf-1** F_Bethe = Σ_e b ln b − Σ_內部 b ln b
+  − Σ⟨ln ψ⟩，BP 固定點 = −ln Z（樹上精確）；**T3-bf-2** 擾動消息信念 F ≥ −ln Z。
 
 eDSL：`fep/edsl.mbt`，語法表見 [catalog.md](catalog.md) §1；範疇4 見 §29。
 
@@ -324,36 +332,36 @@ eDSL：`fep/edsl.mbt`，語法表見 [catalog.md](catalog.md) §1；範疇4 見 
 
 ## 29. 範疇4 · 層論與黏合原理（`sheaf/`）
 
-馬可夫範疇公理基底（A1–A5，見 §1）之上構造層論；兩套世界分檔不混用：
+馬可夫範疇公理基底（A1–A5，見 §0）之上構造層論；兩套世界分檔不混用：
 **函式層/點世界**（開集 = 位元遮罩、截面 = 長 n 向量、限制 = 外點清零，
 `fn_restrict` ≠ cat1 marginalize）與**分佈世界**（沿用 cat1 全局位元遮罩）。
 
-- **預層與限制**（`site.mbt`、`order.mbt`）：限制映射族 M_ij 滿足
+- **29a 預層與限制**（`site.mbt`、`order.mbt`）：限制映射族 M_ij 滿足
   恆等與結合（`functorial_residual = 0`）；`is_monotone` 判定序相容。
-- **景與格羅滕迪克拓撲**（`site.mbt`）：子集格聯集覆蓋；J1（極大篩 + 生成元真覆蓋）、
+- **29b 景與格羅滕迪克拓撲**（`site.mbt`）：子集格聯集覆蓋；J1（極大篩 + 生成元真覆蓋）、
   J2（穩定性：u ∧ g 聯集 ⊇ g）、J3（局部性：向下封閉篩列舉 2^|↓j| 驗蘊涵）——
   `j_axioms(subset_coverage(3)) = true`。
-- **層條件/下降**（`descent.mbt`）：函式層相容截面唯一黏合（`fn_glue`/`fn_glue_unique`）；
+- **29c 層條件/下降**（`descent.mbt`）：函式層相容截面唯一黏合（`fn_glue`/`fn_glue_unique`）；
   分佈預層存在（`glue2`/`joint_from_pair_marginals`）但**不唯一**——
   奇偶見證 `parity_witness`：同邊緣、異聯合（0.25/0 vs 0.5/0.5）。
-- **莖與芽**（`stalk.mbt`）：`germ_restrict_residual = 0`（穩定性）、
+- **29d 莖與芽**（`stalk.mbt`）：`germ_restrict_residual = 0`（穩定性）、
   `germs_determine`（函式層芽決定截面）；分佈預層反例 `germ_presheaf_failure`：
   單點芽全同而聯合相異——非層。
-- **層化函子**（`sheafify.mbt`）：常數預層 `const_presheaf_failure`（空交覆蓋
+- **29e 層化函子**（`sheafify.mbt`）：常數預層 `const_presheaf_failure`（空交覆蓋
   交集為空、全同芽）；F⁺（常數→函式層）`sheafify_glue_ok`、單位自然 `sheafify_unit_natural`。
-- **幾何態射**（`geom.mbt`）：拉回 i* 與限制交換（`pullback_natural_residual = 0`）、
+- **29f 幾何態射**（`geom.mbt`）：拉回 i* 與限制交換（`pullback_natural_residual = 0`）、
   前推 ε∘η = id（`counit_identity`）、單位自然（`unit_natural_residual = 0`）。
-- **胞腔層與上邊界**（`cellular.mbt`）：δ⁰s(e_ij) = α_ij s_i + β_ij s_j；
+- **29g 胞腔層與上邊界**（`cellular.mbt`）：δ⁰s(e_ij) = α_ij s_i + β_ij s_j；
   `compatible_gamma` 高斯消元求 δ¹δ⁰ = 0 之核 γ（`coboundary_residual = 0`，
   破壞 γ 見證 > 0）。
-- **層拉普拉斯**（`laplacian.mbt`）：L⁰ = (δ⁰)ᵀδ⁰、L¹ = δ⁰(δ⁰)ᵀ + (δ¹)ᵀδ¹；
+- **29h 層拉普拉斯**（`laplacian.mbt`）：L⁰ = (δ⁰)ᵀδ⁰、L¹ = δ⁰(δ⁰)ᵀ + (δ¹)ᵀδ¹；
   PSD 恆等 ⟨x, L⁰x⟩ = ‖δ⁰x‖²、⟨t, L¹t⟩ = ‖δ⁰ᵀt‖² + (δ¹t)²（`lap_psd_residual0`／`lap_psd_residual1` = 0）；
   調和刻畫 L¹t = 0 ⟺ δ⁰ᵀt = 0 ∧ δ¹t = 0（`harmonic_residual1` 零集一致）。
-- **切赫上同調**（`cech.mbt`）：δ⁰/δ¹ 對每個交集的每個點各立一行，以高斯消元求秩。
+- **29i 切赫上同調**（`cech.mbt`）：δ⁰/δ¹ 對每個交集的每個點各立一行，以高斯消元求秩。
   函式層是鬆弛層，故任意覆蓋皆 dim H⁰ = |X|、H¹ = 0（`cech_h1_dim = 0`）。
   因此 **H¹ 不能用來偵測局部截面的矛盾**；要偵測矛盾，請比對重疊處（`fn_eq`）
   或看 `fn_glue` 是否有解。
-- **沃羅比約夫定理與語境性**（`vorobev.mbt`）：語境 C 帶邊緣 μ_C，問是否存在聯合分佈。
+- **29j 沃羅比約夫定理與語境性**（`vorobev.mbt`）：語境 C 帶邊緣 μ_C，問是否存在聯合分佈。
   - **T4-vorobev-1**：有連結樹時兩兩相容即有聯合；沒有時可能兩兩相容而無聯合（三角環）。
   - **T4-vorobev-2（團樹化約）**：把語境族三角化，團族必有連結樹，故「聯合存在」等價於
     「存在團邊緣 q_K ≥ 0，沿樹兩兩相容，且限制到各語境為 μ_C」。這是線性可行性問題，
@@ -363,12 +371,13 @@ eDSL：`fep/edsl.mbt`，語法表見 [catalog.md](catalog.md) §1；範疇4 見 
     *證*：把每個團的對偶不等式相加，分離集乘子兩兩抵銷。`bell_violation` 獨立驗算；
     CHSH 情境的門檻恰為 E = 1/2。
   - **T4-vorobev-4（最小衝突核）**：聯合存在對取子集封閉，故 `conflict_contexts` 以
-    QuickXplain 給出極小的矛盾語境集——下一輪查證只需看這幾個來源。
-- **條件獨立黏合／最大熵提升**（`ci.mbt`）：p* 必為吉布斯形式 ∏_k θ_k(x_k)，故 `ipfp` 只存
+    QuickXplain 給出極小的矛盾語境集——下一輪查證只需看這幾個來源；`repair_contexts`
+    給出撤回代價最小、其餘即有聯合的語境集（T-fk-3，§33）。
+- **29k 條件獨立黏合／最大熵提升**（`ci.mbt`）：p* 必為吉布斯形式 ∏_k θ_k(x_k)，故 `ipfp` 只存
   θ_k，每步 θ_k ← θ_k·μ_k/p_k 的邊緣 p_k 由 `sum_product` 求得，不展開 2ⁿ 的表。
   有連結樹時依樹序掃一遍即精確（T4-ci-2）。最大熵 `maxent_witness`（KL(q‖p*) ≥ 0），
   奇偶 q 見證嚴格小（H = ln4 < ln8）。
-- **精度加權層擴散**（`diffusion.mbt`）：頂點莖 R^{d_v}，連結 e = (u,v) 主張
+- **29l 精度加權層擴散**（`diffusion.mbt`）：頂點莖 R^{d_v}，連結 e = (u,v) 主張
   F_u x_u − F_v x_v = b_e，對角精度 Γ_e ≥ 0；單端連結 `Link::pin` 即一筆證據。
   E(x) = ½‖δx − b‖²_Γ，流 ẋ = −δᵀΓ(δx − b)。函式層鬆弛而 H¹ = 0，量不出矛盾；E 可以。
   - **T4-dif-1（隱式步無條件穩定）**：y = (I + hL)⁻¹(x + hδᵀΓb)、L = δᵀΓδ 滿足
@@ -380,13 +389,17 @@ eDSL：`fep/edsl.mbt`，語法表見 [catalog.md](catalog.md) §1；範疇4 見 
   - **T4-dif-3（高斯等價）**：極限是 p(x) ∝ e^{−E(x)} 的眾數；單一頂點時 x* = ΣΓb/ΣΓ，
     即 T3-prec-1 的最優精度加權。
   - **T4-dif-4（障礙即憑證）**：ω = Γ(δx* − b) 滿足 δᵀω = 0 且 −⟨ω,b⟩ = 2E*。故 E* > 0 時
-    不存在滿足所有主張的截面，而 ω 的支撐已是一組互相矛盾的連結；`conflict` 再縮到極小。
+    不存在滿足所有主張的截面，而 ω 的支撐已是一組互相矛盾的連結；`conflict` 再縮到極小，`repair` 給出
+    撤回代價最小的連結集。
+  - **T4-dif-5（矛盾與單位無關）**：{x : δx = b} 是否為空只看 δ 與 b，不看 Γ > 0 的大小，
+    故以 Γ = 1 判定。此時 E*/E(0) = sin²∠(b, im δ) ∈ [0, 1] 無量綱，b 整體縮放不改變它；
+    門檻取夾角 1e-10，不必隨資料的單位調整。極限（T4-dif-2）同樣與 Γ 的整體倍數無關。
   - **求解**：線性系統用最小度序的 LDLᵀ（`edsl_low/ldl.mbt`）。樹無填充、線性時間
     （T-low-ldl-2）；後向誤差不隨條件數增長（T-low-ldl-1）。共軛梯度在精度跨 6–8 個
     數量級時失準，故不採用。
-- **時間區間行為層**（`behaviour.mbt`）：區間遮罩、`behaviour_functorial_residual = 0`、
+- **29m 時間區間行為層**（`behaviour.mbt`）：區間遮罩、`behaviour_functorial_residual = 0`、
   相容黏合復原軌跡、不相容無黏合。
-- **底層三件套**（`edsl_low/sparse.mbt`）：**BSR** 分塊壓縮（`bsr_residual = 0`、省存儲）、
+- **29n 底層三件套**（`edsl_low/sparse.mbt`）：**BSR** 分塊壓縮（`bsr_residual = 0`、省存儲）、
   **髒標記局部影響域擴散**（拓撲序增量 = 全量 `dirty_equivalence_residual = 0`、
   髒集合 = 影響域閉包 `dirty_closure_residual = 0`）、
   **zero-copy 視圖**（切片/複合/別名 `ZView`，底層變更即時可見）。
@@ -397,67 +410,73 @@ eDSL：`sheaf/edsl.mbt`，語法表見 [catalog.md](catalog.md) §1。
 
 ## 30. 範疇5 · 操作元與線路圖及動力系統（`ops/`）
 
-**公理沿用**：馬可夫範疇公理（§1 局部可執行公理套件）；12 結構自抽象中、
-計算中、推論出、參透出定理與算法——全部以 `*_residual` 可執行見證：
+**公理沿用**：馬可夫範疇公理（§0 局部可執行公理套件）。以下各結構的定律都以
+`*_residual` 執行驗證：
 
-1. **有型操作元/對稱多範疇**（`typed.mbt`）：`TypedOp(inn~, out~, m)` 建構時檢查維度；
-   交換律 `(f′⊗g′)∘(f⊗g) = (f′∘f)⊗(g′∘g)`、對稱 `swap∘swap = id`、
-   自然性 `swap∘(f⊗g) = (g⊗f)∘swap`、單位 `f∘id = f`。
-2. **線路圖操作元**（`circuit.mbt`）：鏈/層語意、串聯融合重寫
-   （邊界融合 + 結合律）、恆等線插入（頭/中/尾）語意不變。
-3. **操作元代數**（`opalg.mbt`）：馬可夫核複合封閉（行歸一保持）、
-   伴隨反同態 `(g∘f)† = f†∘g†`、張量相容、†對合、秩一馬可夫投影冪等。
-4. **跡么半範疇與延遲保護**（`traced.mbt`）：曳尾 `Tr(τ) = id`、
-   消去律 II `Tr^{X⊗Y} = Tr^X∘Tr^Y`、自然性（dinaturality，指標映射）、
-   延遲保護 `|b|<1` 級數收斂至固定點、無守衛 `b=1` 線性發散見證
-   （`y_n/(n|a|) → 1`）。
-5. **多項式函子範疇**（`poly.mbt`）：`P = Σ_s X^{I_s}` 複合、arity 多重集、
-   `poly_equiv` 單位/結合律、`map` 恆等與複合函子性。
-6. **動態組織範疇**（`dynorg.mbt`）：態射 = 嵌入（保邊映射）、
-   複合封閉、單位嵌入、輸送函子性 `transport(g∘f) = transport(g)∘transport(f)`。
-7. **開放動力系統/介面餘代數**（`odsys.mbt`）：狀態×輸入×輸出×介面，
-   串聯結合律 `(s₁∘s₂)∘s₃ = s₁∘(s₂∘s₃)`、恆等介線單位律（閉合煤炭序列）
-   —— 行為 = `behavior(s, x0, us)` 輸出序列（§24 之動態透鏡同構）。
-8. **切叢與廣義座標流**（`tangent.mbt`）：`expm` 泰勒、流半群
-   `φ_s∘φ_t = φ_{s+t}`、切映射函子性 `J(g∘f) = J(g)·J(f)`、
-   切 lift `(q,v) ↦ (f(q), J·v)`、線性系統雅可比驗證。
-9. **動力系統雙範疇**（`dyncat.mbt`）：1-胞 = 系統同型態射、
-   2-胞 = 交換方塊 `S∘A = A′∘S`；垂直/水平複合封閉、單位、
-   交換律（`interchange_law_residual = 0`，Jordan 塊與對角見證）。
-10. **互模擬與半共軛**（`bisim.mbt`）：`greatest_bisim` 逐步精化（觀測相容 +
-    步進相容）得最大互模擬 = 等價關係（自反/對稱/傳遞性殘差）；
-    商映射 `h` 證半共軛 `h∘f = g∘h`。
-11. **隨機動力系統**（`sds.mbt`）：`kernel_pow`、Chapman–Kolmogorov
-    `P^k·P^m = P^{k+m}`、不動分佈 `πP = π`（邊緣收斂 + 兩初值同極限
-    遍歷性）、二態遍歷核見證。
-12. **行為函子**（`behavior.mbt`）：`behavior = 輸入→(狀態*,輸出*)`、
-    恆等系統行為 = 恆等流、串聯複合 `B(s₂∘s₁) = B(s₂)∘B(s₁)`、
-    座標共軛不變 `B(h s h⁻¹) = h·B(s)`。
+- **30a 有型操作元/對稱多範疇**（`typed.mbt`）：`TypedOp(inn~, out~, m)` 建構時檢查維度；
+  交換律 `(f′⊗g′)∘(f⊗g) = (f′∘f)⊗(g′∘g)`、對稱 `swap∘swap = id`、
+  自然性 `swap∘(f⊗g) = (g⊗f)∘swap`、單位 `f∘id = f`。
+- **30b 線路圖操作元**（`circuit.mbt`）：鏈/層語意、串聯融合重寫
+  （邊界融合 + 結合律）、恆等線插入（頭/中/尾）語意不變。
+- **30c 操作元代數**（`opalg.mbt`）：馬可夫核複合封閉（行歸一保持）、
+  伴隨反同態 `(g∘f)† = f†∘g†`、張量相容、†對合、秩一馬可夫投影冪等。
+- **30d 跡么半範疇與延遲保護**（`traced.mbt`）：曳尾 `Tr(τ) = id`、
+  消去律 II `Tr^{X⊗Y} = Tr^X∘Tr^Y`、自然性（dinaturality，指標映射）、
+  延遲保護 `|b|<1` 級數收斂至固定點、無守衛 `b=1` 線性發散見證
+  （`y_n/(n|a|) → 1`）。
+- **30e 多項式函子範疇**（`poly.mbt`）：`P = Σ_s X^{I_s}` 複合、arity 多重集、
+  `poly_equiv` 單位/結合律、`map` 恆等與複合函子性。
+- **30f 動態組織範疇**（`dynorg.mbt`）：態射 = 嵌入（保邊映射）、
+  複合封閉、單位嵌入、輸送函子性 `transport(g∘f) = transport(g)∘transport(f)`；
+  非單射或破壞邊的映射會被 `is_org_embedding` 拒絕。
+- **30g 開放動力系統/介面餘代數**（`odsys.mbt`）：狀態×輸入×輸出×介面，
+  串聯結合律 `(s₁∘s₂)∘s₃ = s₁∘(s₂∘s₃)`、恆等介線單位律（閉合餘代數序列）
+  —— 行為 = `behavior(s, x0, us)` 輸出序列（§24 之動態透鏡同構）。
+- **30h 切叢與廣義座標流**（`tangent.mbt`）：`expm` 泰勒、流半群
+  `φ_s∘φ_t = φ_{s+t}`、切映射函子性 `J(g∘f) = J(g)·J(f)`、
+  切 lift `(q,v) ↦ (f(q), J·v)`、線性系統雅可比驗證。
+- **30i 動力系統雙範疇**（`dyncat.mbt`）：1-胞 = 系統同型態射、
+  2-胞 = 交換方塊 `S∘A = A′∘S`；垂直/水平複合封閉、單位、
+  交換律（`interchange_law_residual = 0`，Jordan 塊與對角見證）。
+- **30j 互模擬與半共軛**（`bisim.mbt`）：`greatest_bisim` 逐步精化（觀測相容 +
+  步進相容）得最大互模擬 = 等價關係（自反/對稱/傳遞性殘差）；
+  商映射 `h` 證半共軛 `h∘f = g∘h`。
+- **30k 隨機動力系統**（`sds.mbt`）：`kernel_pow`、Chapman–Kolmogorov
+  `P^k·P^m = P^{k+m}`、不動分佈 `πP = π`（邊緣收斂 + 兩初值同極限
+  遍歷性）、二態遍歷核見證。
+- **30l 行為函子**（`behavior.mbt`）：`behavior = 輸入→(狀態*,輸出*)`、
+  恆等系統行為 = 恆等流、串聯複合 `B(s₂∘s₁) = B(s₂)∘B(s₁)`、
+  座標共軛不變 `B(h s h⁻¹) = h·B(s)`。
+- **30m 衍生演算法與跨範疇橋接**：以上結構與範疇 1–4 的對應，皆為可執行的轉換。
+  - **Cat 1 ↔ Cat 5**：`TypedOp` 直接委派 `@markov` 矩陣／張量／編織／伴隨，並透過協變函子
+    `op_from_markov(k) = kᵀ` 與編譯器 `circuit_from_markov_expr` 銜接 `@markov.Expr`；
+    `Circuit` 真實操作元 AST（含 `CTrace`）衍生不動點代數優化器 `circuit_optimize` 與
+    第一同構低秩瓶頸壓縮 `circuit_compress_rank`（入口強制形狀驗證＋最優 Kronecker 分階收縮 `circuit_flops`，`T5-typed-4a/b/c`、`T5-circuit-34`、`T5-br-1`）。
+  - **有跡單範疇與回饋解算**：`trace_vanishing_residual` 是兩次 `partial_trace` 的複合，
+    反自然性對任意線性 `TypedOp` 成立（`trace_dinaturality_op`）；Elgot/Conway 矩陣回饋跡
+    `feedback_trace = A + B(I−D)⁻¹C` 與其 Neumann 收斂見證（`T5-trace-5a/b/c`）。
+  - **Cat 2 ↔ Cat 5**：`Poly` 有 Dirichlet 張量 `poly_tensor` 與真正態射 `PolyLens`（Yoneda 自然變換）
+    可編譯為 `@optics.DynLens`；`dyncat.mbt` 以連續定量殘差橋接 `@optics.action_hom_residual`；
+    `bisim.mbt` 橋接 `@optics.dyn_bisim`（`T5-br-2`）。
+  - **Cat 3 ↔ Cat 5**：`tangent.mbt` 實作一般光滑切叢 `TangentMap`、自適應早停 `expm`、橋接 `@fep.motion_shift`/`motion_expmv_matrix`，
+    並以 `markov_generator_flow` 連結連續時間馬可夫生成元流與 `sds.mbt`（O(log k) 快速冪＋`@fep.stationary` 橋接）；
+    `dyncat.mbt` 置換纏繞子（重用 `org_embedding_op(h, n).adjoint()`）橋接 `@fep.sync_residual`（`T5-br-3`）。
+  - **Cat 4 ↔ Cat 5 & 完整 Kalman 極小實現**：`OpenSys` 有並聯 `opensys_parallel`、閉迴路 `opensys_feedback`、
+    對偶 `opensys_dual`、一般可逆共軛 `opensys_conjugate`，
+    由 `@markov.orth_factor(O)` 與 Kalman 對偶雙趟正交投影衍生**完整 Kalman 極小實現 `opensys_minimize`**（同時消除不可觀測與不可控狀態、零損失降維，`T5-odsys-4a/b/c`）；
+    多通道輸出軌跡橋接 `@sheaf.behaviour_glue` 時間區間層黏合，且確定性雙模擬精確等價於 `coarsen` 強可聚併性（`T5-br-4`）。
 
 **底層四件套**（`edsl_low/tile.mbt`）：**SRAM 暫存器駐留**（存取省 >0、
 全駐留零 DRAM）、**算子融合**（融合前後語意相等、寫流量省 n）、
-**Tile 分塊**（分塊乘 = 朴素乘、搬運 O(n³/√c)）、**PIM 存算一體**
+**Tile 分塊**（分塊乘 = 樸素乘、搬運 O(n³/√c)）、**PIM 存算一體**
 （部分和 = 全和、搬運 k < n）。
 
 eDSL：`ops/edsl.mbt`，語法表見 [catalog.md](catalog.md) §1。
 矩陣一律行主序 flat `Array[Double]`（`idx = i·cols + j`，`mat_mul_flat` 共用）。
 
-**審查輪（錯誤/缺失/多餘/隱患 + 恆真永綠修正）**：
-- 恆真修正：寫流量改由**實際物化長度量測**（`fuse_write_traffic` 返回
-  [未融合 2n, 融合 n]，取代一個恆等函式）；
-  刪除永真斷言 `saved ≤ naive`（由減法構造恆真）；空序列/banks≥n 邊界補測。
-- 負見證（可證偽性）：`is_org_embedding` 補非單射與破壞邊兩個證偽用例
-  ——正向見證之外，檢測器必須能拒絕壞輸入。
-- 隱患守衛：`pin_hot`/`org_transport`/`org_compose` 越界 abort（附訊息）、
-  `matmul_naive/tiled` 維度檢查、`pim_partial_sums` 放寬 banks≥n（空 bank
-  總和不變）、`behavior_conjugacy_residual` 維度、`ergodic_kernel2` 0<r<1。
-- 去重減債：死恆等函式移除。
-
 ---
 
-## 30b. 第二輪擴充：第一同構定理特化 · 因果截斷 · 動態毯 · 弦/樹/超圖 · 商壓縮
-
-### 30b.1 第一同構定理與三種空間特化（`linalg.mbt`）
+## 31. 第一同構定理與三種空間特化（`linalg.mbt`）
 
 **普適定理**：任意矩陣 f : X → Y 有典範分解 f = m ∘ e，e 滿（epi）、m 單（mono），
 rank = dim(X/ker f)；RREF 構造性證明（左變換 V、RREF R = V·f、
@@ -472,12 +491,13 @@ e = V⁻¹[:, :r]、m = R[:r, :] 皆零複製子核切片）。
   V⁻¹·R = f；rank-nullity（rows = r + dim ker）。
 - **T-lin-5**：正交解 `orth_solve`（正規方程）給相容系統 uF = v 之極小範數解。
 
-### 30b.2 因果干預截斷與反事實孿生圖（`causal.mbt`）
+## 32. 因果干預截斷與反事實孿生圖（`causal.mbt`）
 
 - **T-cf-1**：截斷＝圖手術：CPD 衰減（父列為常量）與刪入邊同聯合
   （`do_truncation_residual = 0`）；`graph_surgery` 只刪入邊、保留出邊。
 - **T-cf-2**：後門調整 P(y|do(x)) = Σ_z P(y|x,z)P(z)（以截斷模型比對）；
-  混淆例有偏差（naive ≠ do）、無混淆例退化。
+  混淆例有偏差（naive ≠ do）、無混淆例退化。若某層 P(x,z) = 0 而 P(z) > 0，則 P(y|x,z)
+  不可觀測，該層只貢獻 [0, P(z)]：結果是夾住真值的區間（部分識別），不是漏算該層的點值。
 - **T-cf-3**：孿生圖一致：共享外生 u 之逆 CDF 機制下，孿生聯合之事實邊緣 = 原 BN 聯合、
   反事實邊緣 = 截斷模型聯合。`twin_joint`（2^{2n} 格）只作 n ≤ 6 的稠密對照。
 - **T-cf-4**：`cf_query(dag, cpds, y, pin=, given=, rules=)` 同一函式回答三層問題：
@@ -488,7 +508,7 @@ e = V⁻¹[:, :r]、m = R[:r, :] 皆零複製子核切片）。
 - **T-cf-6（貧節點）**：只需保留查詢與證據的祖先，其餘求和得 1。
   兩者合用後成本只取決於剩餘圖的誘導寬度：100 節點鏈、60 節點混淆網路皆精確求解。
 
-### 30b.2b 因式化推論與衝突核（`potential.mbt`、`farkas.mbt`）
+## 33. 因式化推論、衝突核與最省修復（`potential.mbt`、`farkas.mbt`）
 
 分佈一律以 p(x) ∝ Π_f φ_f(x_f) 表示；變數是編號而非位元遮罩，故節點數沒有 32 的上限。
 
@@ -496,23 +516,31 @@ e = V⁻¹[:, :r]、m = R[:r, :] 皆零複製子核切片）。
 - **T-ve-2（微桶夾擠）**：合併範圍超過 `width` 時把桶拆成 B₁..B_k。φ ≥ 0，故
   `(ΣΠB₁)·Π_{i>1} min_v ΠB_i ≤ Σ_v ΠB ≤ (ΣΠB₁)·Π_{i>1} max_v ΠB_i` 逐格成立。
   每格帶 [lo, hi]，結果必夾住真值；沒有拆桶時 lo、hi 是同一陣列，即精確解。
-  寬度不足時用它而不退回 Bethe：Bethe 在有環圖上沒有誤差保證。
+  寬度不足時用它而不退回 Bethe：Bethe 在有環圖上沒有誤差保證。`width` 上限 28，
+  單張表因此不超過 2²⁸ 格。
 - **T-ve-3（條件機率）**：Z₁/(Z₀+Z₁) 對 Z₁ 增、對 Z₀ 減，故 [l₁/(l₁+h₀), h₁/(h₁+l₀)] 夾住真值。
 - **T-ve-4（連結樹）**：集合族有連結樹 ⟺ 以交集大小為權的最大生成樹滿足 running
   intersection；O(m²) 判定，不必窮舉次序。
 - **T-fk-1（二擇一）**：∃x ≥ 0: Ax = b，或 ∃y: yᵀA ≤ 0 且 yᵀb > 0，恰有一者。第一階段單純形
-  同時給出兩邊的憑證。
+  同時給出兩邊的憑證。求解前先平衡列、行與右端：R·A·C·x′ = βR·b 與原題同解
+  （x = C·x′/β、y = R·y′），故判定不受單位影響。
 - **T-fk-2（最小衝突核）**：相容性對取子集封閉時，`conflict_core` 以 O(k·log(n/k)) 次判定
-  回傳去掉任一項即相容的子集。規則、語境、層連結三處共用。
+  回傳去掉任一項即相容的子集。
+- **T-fk-3（最省修復 = 最省碰集）**：R 是修復（移除後其餘相容）⟺ R 與每個衝突核相交。
+  *證*：若其餘項不相容，其中就有一個與 R 不交的核；反之，與 R 不交的核仍留在其餘項裡。∎
+  所以最省修復是全體核的最省碰集。核可能有指數多個，但不必枚舉：只取部分核 K 時，K 的
+  最省碰集成本是下界，它一旦可行即為最優；否則其餘項中必有一個未被碰到的核，加入 K 再解。
+  `cheapest_repair` 每輪以 T-zdd-10 求 K 的最省碰集。
+- 規則（T-lg-3、4）、語境（T4-vorobev-4）、層連結（T4-dif-4）共用同一組函式。
 
-### 30b.3 馬可夫毯動態重劃分（`blanket.mbt` 擴充）
+## 34. 馬可夫毯動態重劃分（`blanket.mbt`）
 
 - **T-ca-4**：增邊 u→w 後自 `blanket` 重算：新毯 ⊇ 舊毯、w 之子/共父閉合，
   局部馬可夫性 CMI ≈ 0 在新結構上仍成立；
 - **T-ca-5**：毯最小性：抽掉任一毯節點則 CMI > 0（全支援 CPD 例）；
 - **T-ca-6**：重劃分可逆：增邊後刪同邊則毯集合復原（不漂移）。
 
-### 30b.4 弦圖・樹分解・超圖・超圖餘層黏合（`sheaf/` 新 4 模組）
+## 35. 弦圖、樹分解、超圖與餘層黏合（`sheaf/`）
 
 - **T4-ch-1/2**（`chordal.mbt`）：MCS 序之逆為 PEO；三角化後弦且邊單調增；
   非弦 C4/C5 的 PEO 判準給出反例；極大團 = PEO 袋之極大。
@@ -523,7 +551,7 @@ e = V⁻¹[:, :r]、m = R[:r, :] 皆零複製子核切片）。
 - **T4-coh-1..3**（`cosheaf.mbt`）：餘層黏合 Z 消去法 = 直接法；
   邊緣保真（rank/全域編碼正確對齊）；因子乘積結合律。
 
-### 30b.5 有界損失商圖壓縮（`ops/coarsen.mbt`）
+## 36. 有界損失商圖壓縮（`ops/coarsen.mbt`）
 
 - **商算子代數**：P : n×k（推前）、U : k×n（類均勻抬升，`U·P = I_k`）、
   Π = P·U 對任意等長／不等長分割恆滿足 `Π² = Π, Πᵀ = Π`、
@@ -538,11 +566,7 @@ e = V⁻¹[:, :r]、m = R[:r, :] 皆零複製子核切片）。
   （三角不等式保證直徑 ≤ `tol` ⟹ 至類平均 `L¹ ≤ tol`）並輔以最大偏離狀態剝離後備，
   嚴格保證收斂至 `coarsening_residual ≤ tol`（確定性核 `tol = 0` 與 `bisim.mbt` 最大雙模擬一致）。
 
-## 30c. 第三輪擴充：ZDD · c-component 分解 · 列生成 · 編碼重構
-
-在既有五範疇內（**不另開範疇**）加入三項數學結構清除技術債，並重構編碼系統：
-
-### 30c.1 零抑制二元決策圖（`zdd.mbt`，cat1）
+## 37. 零抑制二元決策圖（`zdd.mbt`）
 
 零抑制規則：hi 分支為 ⊥ 的節點即消去（`zdd_node(v, lo, hi=0) = lo`）；
 唯一表共用節點（正準形式）。變數由小至大自根向下（root 為最小 var）。
@@ -556,6 +580,15 @@ e = V⁻¹[:, :r]、m = R[:r, :] 皆零複製子核切片）。
   `wmc_posterior` 一次編譯得全部節點，與逐點的 `cf_query(rules=)` 同值。
 - **T-zdd-9（一次掃描得全部後驗）**：W(F) 對每個 w_v 為一次式，故
   Σ_{S∈F, v∈S} 權重 = w_v·∂W/∂w_v；由下而上得 W、由上而下得所有偏導，總成本 O(n·|ZDD|)。
+- **T-zdd-10（碰集對偶）**：b(F) 為與 F 每個成員都相交的極小集合族。以變數 v 分解，
+  F₀、F₁ 為 lo、hi 分支：
+
+      b(F) = b(F₀∪F₁) ⊔ v·(b(F₀) ∖ b(F₀∪F₁)),   b(∅) = {∅},   ∅ ∈ F ⇒ b(F) = ∅
+
+  *證*：不含 v 的碰集須碰到 F₀∪F₁ 的每個成員；含 v 者只須再碰到 F₀。T ∈ b(F₀) 若包含某
+  R ∈ b(F₀∪F₁)，則 R 碰到 F₀ 而 T 極小，故 T = R；所以相減即除盡非極小者。∎
+  b(b(F)) 是 F 的極小成員，衝突核族與修復族互為對偶。圖的大小一般沒有多項式上界，但不取決於成員數：
+  1000 個互斥三元組有 3¹⁰⁰⁰ 個極小碰集，圖只有 3000 節點；`zdd_cheapest` 一次掃描取最省者。
 - 唯一表以雜湊實作、集合運算以 (a, b) 記憶化，節點數與時間皆 ≤ |F|·|G|，與 2ⁿ 無關；
   變數上限 4096。`zdd_count` 以 `Int64` 計數（n ≤ 62）。
 - 三空間特化（普適定理置換）：
@@ -565,33 +598,7 @@ e = V⁻¹[:, :r]、m = R[:r, :] 皆零複製子核切片）。
   **T-zdd-8 商空間** `zdd_quotient`（沿超平面 v=1 之商族，`zdd_quotient_witness`
   商映射保成員）。
 
-### 30c.2 c-component 分解（`ccfactor.mbt`，cat1）
-
-Tian–Pearl c-factorization：DAG 之 c-component（雙向固定外生父集之連通分量）
-以 union-find 分割（`ccomponents`／`ccomponent_sets`）。
-- **T-cc-8（因子化求值）**：`c_factor(m, group, v)` =
-  Σ_u Π_{i∈S} P(v_i|pa_i)·Π_{u∈U_S} P(u|pa_u)，U_S 為 S 的潛在祖先。觀測值全部代入，只需消去
-  潛在變數，成本取決於潛在圖的寬度而非 |V|；S 取全體觀測節點即得 P(v)。
-- **T-cc-1..4**：c-component 分割為分割（`ccomponent_partition_witness`）、
-  c-factorization 殘差（front-door 模型 err 1.39e-17）、c-factor 歸一化
-  （∀ 其餘纖維 Σ_{v_S} Q_S(v_S|t)=1，`c_factor_normalization_residual`）、
-  鏈式分解（`c_factor_chain_residual`）、單元/共享潛變數（`cc_shared_latent`）。
-- 三空間特化：**T-cc-5 正交空間** `cc_orth_marginal_residual`（邊緣化正交投影）、
-  **T-cc-6 對偶空間** `cc_dual_pairing_witness`（對偶配對）、
-  **T-cc-7 商空間** `cc_quotient_factor_witness`（商因子每條其餘纖維歸一）。
-
-### 30c.3 列生成（`ops/colgen.mbt`，cat5）
-
-`Lp{m,n,a,b,c}`（min cᵀx, Ax = b, x ≥ 0）；revised simplex `cg_solve`
-（`init_basis` 起始基、Bland 平手規則抗循環、`CgResult{x,y,obj,iters,optimal,unbounded,added}`）。
-- **T-cg-1**：最優性憑證（primal/dual 可行 + 對偶間隙 < 1e-9，`cg_duality_gap`）。
-- **T-cg-2**：與全基枚舉 `cg_brute_opt2`（m ≤ 3, n ≤ 7，委派 `@markov.rank_k` 去重）最優值一致。
-- **T-cg-3 正交空間**：`cg_orth_price_residual`（對真實最優基底矩陣 `A_B` 以 `@markov.orth_factor(A_Bᵀ)`
-  建立正交標架 Q，同時驗證 `‖QQᵀ − I_m‖` 與標架定價等值，修正舊版對 `I_m` 做 GS 之恆真缺陷）。
-- **T-cg-4 對偶空間**：`cg_dual_witness`（對偶變數 y 之定價與互補鬆弛憑證）。
-- **T-cg-5**：結構界 `cg_structure_witness`（含對偶可行與強對偶）+ 商空間 `cg_quotient_opt` + 機率極射線 δ_v 特化。
-
-### 30c.3b 命題規則（`logic.mbt`，cat1）
+## 38. 命題規則（`logic.mbt`）
 
 規則 `Clause(body, head)` 讀作 ⋀body → ⋁head；head 空為約束，body 空為事實或選言。
 一階規則的接地就是對論域每組代入各產生一條 `Clause`；論域與規則由呼叫端以資料傳入。
@@ -600,41 +607,47 @@ Tian–Pearl c-factorization：DAG 之 c-component（雙向固定外生父集之
   圖小而誘導寬度大時用前者，原子之間有機率相依時用後者。
 - **T-lg-2（規則即證據）**：以規則條件化等於貝氏更新；單元規則退化為觀測。
 - **T-lg-3（最小衝突規則）**：`rule_conflict` 給出去掉任一條即可滿足的核。
+- **T-lg-4（最省修復）**：`rule_repair` 給出撤回代價最小、其餘即可滿足的規則集（T-fk-3），
+  規則集與模型族都不展開。`Rules` 遇到矛盾時在 `IllFormed` 訊息中同時列出兩者。
 
-### 30c.4 編碼重構（`edsl_low/encoding.mbt`）
+## 39. c-component 分解（`ccfactor.mbt`）
 
-見「編碼約定（第四代）」章：廢除全域位元遮罩；保留主序乘積、緊密 rank 打包、
-函式層點世界；新增 TwinSeq、Arena、Strided 與 TAG_* 編碼標籤 + `recode_zero_copy`；
-zero-copy 原地運算（`zc_sum`、`zc_pack_into` 等）（T-enc-1..5、T-zc-6/7）。
+Tian–Pearl c-factorization。觀測節點 i 的**潛在祖先** U_i，是只經潛在節點即可走到 i 的潛在節點；
+潛在節點可以有父節點。c-component 是「U_i 與 U_j 相交」生成的連通分量（`ccomponents`、`ccomponent_sets`）。
 
-### 30c.6 範疇5 結構重構與深層審計：消除孤島、衍生演算法與跨範疇橋接（2026-12-23）
+- **T-cc-1（分解）**：P(v) = Π_S Q_S(v)，S 走遍各分量（`c_factorization_residual`）。
+  *證*：U_S = ∪_{i∈S} U_i 兩兩不交，且不屬任何 U_S 的潛在節點求和得 1，故 Σ_u 逐塊分解。∎
+- **T-cc-2（分量分割）**：以相交而非「共同的潛在父節點」定義：u → w → A、u → B 中 A、B 共用
+  u 的求和，必須同塊；A ← w₁ → x ← w₂ → B 的潛在節點 x 沒有觀測後代，求和得 1，A、B 分屬兩塊。
+  沒有混淆時分量皆為單點。
+- **T-cc-3（鏈式化約）**：全部節點皆觀測時退化為 BN 鏈式法則（`c_factor_chain_residual`；
+  有潛在節點時此式沒有意義，呼叫即中止）。
+- **T-cc-4（歸一）**：∀ 其餘纖維 t，Σ_{v_S} Q_S(v_S | t) = 1（`c_factor_normalization_residual`）。
+- 三空間特化：**T-cc-5 正交空間** `cc_orth_marginal_residual`（邊緣化正交投影）、
+  **T-cc-6 對偶空間** `cc_dual_pairing_witness`（對偶配對）、
+  **T-cc-7 商空間** `cc_quotient_factor_witness`（商因子每條其餘纖維歸一）。
+- **T-cc-8（因子化求值）**：`c_factor(m, group, v)` =
+  Σ_u Π_{i∈S} P(v_i|pa_i)·Π_{u∈U_S} P(u|pa_u)。觀測值全部代入，只需消去潛在變數，成本取決於
+  潛在圖的寬度而非 |V|；S 取全體觀測節點即得 P(v)。
 
-以 MoonBit `v1.0.0-rc3` 現代語法（`#derive(Eq, Debug)`、`pub(open) trait OperadMorphism` / `operad_shape` / `impl ... with fn`、`guard`、列表推導 `[for ... => ...]`）
-重寫範疇5 結構基底，使定理與演算法皆直接由已實作的數學結構與範疇 1–4 推演而出：
+## 40. 列生成（`ops/colgen.mbt`）
 
-1. **Cat 1 ↔ Cat 5**：`TypedOp` 直接委派 `@markov` 矩陣／張量／編織／伴隨，並透過協變函子
-   `op_from_markov(k) = kᵀ` 與編譯器 `circuit_from_markov_expr` 銜接 `@markov.Expr`；
-   `Circuit` 真實操作元 AST（含 `CTrace`）衍生不動點代數優化器 `circuit_optimize` 與
-   第一同構低秩瓶頸壓縮 `circuit_compress_rank`（入口強制形狀驗證＋最優 Kronecker 分階收縮 `circuit_flops`，`T5-typed-4a/b/c`、`T5-circuit-34`、`T5-br-1`）。
-2. **有跡單範疇與回饋解算**：修正 `trace_vanishing_residual` 為真兩次 `partial_trace` 複合、
-   將反自然性推廣至任意線性 `TypedOp`（`trace_dinaturality_op`），並實作 Elgot/Conway 矩陣回饋跡
-   `feedback_trace = A + B(I−D)⁻¹C` 與 Neumann 收斂見證（`T5-trace-5a/b/c`）。
-3. **Cat 2 ↔ Cat 5**：`Poly` 補全 Dirichlet 張量 `poly_tensor` 與真正態射 `PolyLens`（Yoneda 自然變換）
-   並編譯為 `@optics.DynLens`；`dyncat.mbt` 改為連續定量殘差並橋接 `@optics.action_hom_residual`；
-   `bisim.mbt` 橋接 `@optics.dyn_bisim`（`T5-br-2`）。
-4. **Cat 3 ↔ Cat 5**：`tangent.mbt` 實作一般光滑切叢 `TangentMap`、自適應早停 `expm`、橋接 `@fep.motion_shift`/`motion_expmv_matrix`，
-   並以 `markov_generator_flow` 連結連續時間馬可夫生成元流與 `sds.mbt`（O(log k) 快速冪＋`@fep.stationary` 橋接）；
-   `dyncat.mbt` 置換纏繞子（重用 `org_embedding_op(h, n).adjoint()`）橋接 `@fep.sync_residual`（`T5-br-3`）。
-5. **Cat 4 ↔ Cat 5 & 完整 Kalman 極小實現**：`OpenSys` 補全並聯 `opensys_parallel`、閉迴路 `opensys_feedback`、
-   對偶 `opensys_dual`、一般可逆共軛 `opensys_conjugate`，
-   由 `@markov.orth_factor(O)` 與 Kalman 對偶雙趟正交投影衍生**完整 Kalman 極小實現 `opensys_minimize`**（同時消除不可觀測與不可控狀態、零損失降維，`T5-odsys-4a/b/c`）；
-   多通道輸出軌跡橋接 `@sheaf.behaviour_glue` 時間區間層黏合，且確定性雙模擬精確等價於 `coarsen` 強可聚併性（`T5-br-4`）。
+`Lp{m,n,a,b,c}`（min cᵀx, Ax = b, x ≥ 0）；revised simplex `cg_solve`
+（`init_basis` 起始基、Bland 平手規則抗循環、`CgResult{x,y,obj,iters,optimal,unbounded,added}`）。
+- **T-cg-1**：最優性憑證（primal/dual 可行 + 對偶間隙 < 1e-9，`cg_duality_gap`）。
+- **T-cg-2**：與全基枚舉 `cg_brute_opt2`（m ≤ 3, n ≤ 7，委派 `@markov.rank_k` 去重）最優值一致。
+- **T-cg-3 正交空間**：`cg_orth_price_residual`（對真實最優基底矩陣 `A_B` 以 `@markov.orth_factor(A_Bᵀ)`
+  建立正交標架 Q，同時驗證 `‖QQᵀ − I_m‖` 與標架定價等值）。
+- **T-cg-4 對偶空間**：`cg_dual_witness`（對偶變數 y 之定價與互補鬆弛憑證）。
+- **T-cg-5**：結構界 `cg_structure_witness`（含對偶可行與強對偶）+ 商空間 `cg_quotient_opt` + 機率極射線 δ_v 特化。
 
-## 30e. 第六輪擴充：神經張量融合層 NTF（`ntf.mbt` 等 6 檔，+7 eDSL → 100）
+---
 
-### 30e.0 定位與動機（不另開範疇）
+## 41. 神經張量融合層 NTF（`optics/ntf.mbt` 等）
 
-NTF 屬**範疇2（參數化態射／雙向光學）**，不新增範疇；它新增的是一條通道：
+### 41a 定位與動機
+
+NTF 屬**範疇2（參數化態射／雙向光學）**。它是一條由學習到儲存的通道：
 
 ```
    觀測張量 K ──(1) 譜分解──► 譜 (σ, u, v)
@@ -655,7 +668,7 @@ NTF 屬**範疇2（參數化態射／雙向光學）**，不新增範疇；它�
 自由能學習結果投影到正交基上儲存，即同時取得**學習速度**與**容量守恆**
 （投影後 ρ = 1）。這正是「自由能容量不足」之解。
 
-### 30e.1 定理 T-ntf-1（強凸自由能譜）
+### 41b 定理 T-ntf-1（強凸自由能譜）
 
 $$F(\sigma)=\tfrac12(\sigma-a)^2+\lambda\ln(\sigma+w),\quad \sigma\ge0,\qquad w=\max(\varepsilon,\sqrt{2\lambda}).$$
 
@@ -672,7 +685,7 @@ $$\sigma^*=\begin{cases}\tfrac12\big[(a-w)+\sqrt{(a+w)^2-4\lambda}\,\big] & a>\l
 
 測試以格點搜尋核對全域極小，並在舊臨界點附近量 Lipschitz 常數。
 
-### 30e.2 定理 T-ntf-2（等變補全）
+### 41c 定理 T-ntf-2（等變補全）
 
 群 O(m)×O(n) 以 K ↦ AKBᵀ 作用。
 
@@ -687,14 +700,15 @@ $$\sigma^*=\begin{cases}\tfrac12\big[(a-w)+\sqrt{(a+w)^2-4\lambda}\,\big] & a>\l
 Var⟨x, Δy⟩ = E/((m−r)(n−r)) · ‖P_L⊥x‖² ‖P_R⊥y‖²
 ```
 
-期望張量不動、E‖K̂ + Δ‖² = ‖K̂‖² + E，整個分佈等變。能量存在 `NtfLayer::slack`；
+r 是**非零**模態數。期望張量不動、E‖K̂ + Δ‖² = ‖K̂‖² + E，整個分佈等變。能量存在 `NtfLayer::slack`；
 `TCore` 以 ‖x‖² − Σ⟨u_t,x⟩² 一類的投影殘餘直接求值（T-ntf-tcore-6），從不產生補方向。
 左右張成空間相同時另提供 α(I − UUᵀ) 的二次型 `tcore_residual`。
 
 > **工程註記**：譜分解用單側 Jacobi，σ 直接由欄範數得到而非 √(特徵值)，近零模態不受 √ 放大；
-> 零模態的方向沒有定義，故不給。
+> 零模態的方向沒有定義，故不給；σ = 0 的占位模態也不佔補空間。零矩陣因此沒有任何方向，
+> 能量均分到整個 m×n 空間。
 
-### 30e.3 定理 T-ntf-3／T-ntf-4（正交投影儲存與容量恢復）
+### 41d 定理 T-ntf-3／T-ntf-4（正交投影儲存與容量恢復）
 
 設 Q 為 r×n 行正交基（修正 Gram–Schmidt，經兩輪正交化抑制漂移），
 P = QᵀQ。則
@@ -709,7 +723,7 @@ P = QᵀQ。則
 投影儲存 K_P = PK 滿足 ρ_P = 1、κ_P = 0（rank K ≤ r 時）。
 兩者之差即 NTF 的價值：**自由能負責「快」，投影負責「不漏」**。
 
-### 30e.4 定理 T-ntf-5（張量網絡維度選擇）
+### 41e 定理 T-ntf-5（張量網絡維度選擇）
 
 對 d 模態張量 T ∈ ℝ^{n_1×…×n_d}，第 k 展開矩陣 T_{(k)} 之秩 r_k 為 TT bond
 維度之下界（展開秩引理）：r_k ≥ rank(T_{(k)})，等號可達。
@@ -723,21 +737,21 @@ $$\#\mathrm{TT}=\sum_{k=1}^{d} r_{k-1}\,n_k\,r_k \;\ll\; \prod_k n_k=\#\mathrm{d
 （例：n = (4,4,4)、r = (2,2) ⇒ 32 vs 64）。融合層句柄 `NtfLayer` 以
 (dims, bonds, u, q, sigma, λ) 記錄此選擇，`ntf_layer_params` 給出計數。
 
-### 30e.5 三種空間 → 三種演算法（定理的計算機抽象）
+### 41f 三種空間 → 三種演算法
 
 沿用 `linalg.mbt` 第一同構定理 f = m∘e 之三種特化，將其套用於「學習→儲存」：
 
 | 空間 | 演算法 | 數學內容 | 定理 |
 |------|--------|----------|------|
-| **正交空間** | A1 `ntf_orth_store` | 修正 Gram–Schmidt 建 Q，投影 P = QᵀQ 儲存；極小範數性質 | T-ntf-3 |
-| **對偶空間** | A2 `ntf_dual_step` | 誤差梯度 E = K − T 在伴隨空間回投 PE = P·E；最優步長 η* = ⟨PE,E⟩/‖PE‖² | T-ntf-6 |
+| **正交空間** | A1 `ntf_project_store` | 修正 Gram–Schmidt 建 Q，投影 P = QᵀQ 儲存；極小範數性質 | T-ntf-3 |
+| **對偶空間** | A2 `ntf_dual_step` | 誤差梯度 E = K − T 在伴隨空間回投，PE 記 E·P；最優步長 η* = ⟨PE,E⟩/‖PE‖² | T-ntf-6 |
 | **商空間** | A3 `ntf_quot_compress` | 譜截斷 = 商映射 K ↠ K_r（核之補空間被商掉）；Eckart–Young 精確 | T-ntf-7 |
 
 **T-ntf-6（對偶伴隨步）**：P 自伴且冪等 ⇒
 ⟨PE, E⟩ = ⟨E, PᵀE⟩ = ⟨E, PE⟩ = ‖PE‖²（配對恆等式）。
 最小化 φ(η) = ‖E − ηPE‖² 得 η* = ⟨PE,E⟩/‖PE‖²，且
-‖E'‖² = ‖E‖² − ⟨PE,E⟩²/‖PE‖² ≤ ‖E‖²（Cauchy–Schwarz 取等 ⇔ E ∈ range(P)），
-故**單調下降**、且 E ∈ range(P) 時**一步歸零**。
+‖E'‖² = ‖E‖² − ⟨PE,E⟩²/‖PE‖² ≤ ‖E‖²（等號 ⇔ PE = 0），
+故**單調不增**、且 E ∈ range(P) 時**一步歸零**。
 
 **T-ntf-7（商空間壓縮）**：rank-r 截斷之丟棄能量
 ‖K − K_r‖²_F = Σ_{i>r}σ_i²（精確等式，非不等式）；K ↦ K_r 即
@@ -747,7 +761,11 @@ X ↠ X/ker 之商映射代表，限制於觀測模態即 T-ntf-sec-1 之左逆�
 （差 < 1e-12）——正交 A1 給 K·P、對偶 A2 由零張量一步給 K、商 A3 給 K_r，
 三者於 rank ≤ r 時同為 K。
 
-### 30e.6 定理 T-ntf-9（底層：V128 f64x2 FMA 與 Tile 分塊）
+§42–§44 沿用同一分法：正交空間的補空間只留各向同性變異數，且因式層直接求值（`NtfTail`、`NtfTcore`）；
+對偶空間的快變量是對資料的自由能梯度流，慢變量只從快變量吸收（`Slave`）；商空間被截去的子空間留下
+解析殘項，不丟棄能量（`NtfTail`）。各支共用 `ntf_spectrum_prime` 作譜前處理。
+
+### 41g 定理 T-ntf-9（V128 融合乘加與分塊）
 
 - **硬體加速**：內積與軸加以 `f64x2`（128-bit、2 lane、雙精度）與
   `f64x2.relaxed_madd`（融合乘加）實作；奇數長度以純量尾段補齊。
@@ -756,7 +774,7 @@ X ↠ X/ker 之商映射代表，限制於觀測模態即 T-ntf-sec-1 之左逆�
 - **Tile 分塊**：`ntf_block_project(k, q, bs)` 以列塊 bs 計算座標 C = K·Qᵀ 再
   回投 C·Q，與 naive 投影逐元素等值（< 1e-12）；工作集 = min(bs, rows)。
 
-### 30e.7 分配到既有範疇之三條新語法
+### 41h 在其他範疇的語法
 
 - **範疇2 `NtfLens`**（`optics/ntf_lens.mbt`）：融合層即貝氏透鏡
   get : K ↦ K·Qᵀ、put : C ↦ C·Q；T-ntf-lens-1 put∘get = id（r ≥ rank K）；
@@ -770,36 +788,10 @@ X ↠ X/ker 之商映射代表，限制於觀測模態即 T-ntf-sec-1 之左逆�
 - **底層 `NtfSched`**（`edsl_low/fma.mbt`）：T-ntf-9 之排程面
   （等值、lane 覆蓋率、工作集上界）。
 
-### 30e.9 內部整頓（去重 · 清死碼 · 除錯）
+## 42. 幾何尾巴：守恆、二分、下溢（`optics/ntf_tail.mbt`）
 
-- **去重**：對偶步（`fep/ntf_free.mbt` → `@optics.ntf_dual_step`）、
-  自由能收縮儲存（`optics/ntf_lens.mbt` → `ntf_fe_store`，同套件）、
-  分塊投影（`@edsl_low.ntf_block_project`）皆委派單一實作；
-- **除錯（術語）**：coalgebra 誤譯「煤炭數」→「餘代數」、`linalg.mbt`
-  「Colesky–Jordan」→「Gauss–Jordan」、「駻留／學取」→「駐留／存取」；
-- **數值缺陷修正**：奇異值改以 ‖Kᵀu‖ 量測（見 §30e.2 工程註記）。
-
-## 30f. 第七輪擴充：幾何尾巴 · tcore 不物化 · 快慢奴役（+3 eDSL → 103）
-
-### 30f.0 定位：三個缺口，三個模組（仍不另開範疇）
-
-第六輪的 NTF 層把「自由能學習 → 正交投影 → 張量網絡儲存」打通，留下三個缺口：
-
-1. **被截掉的尾巴沒有數學身分**。δ-截斷在 r 處切一刀，`Σ_{i>r} σ_i²` 的能量憑空消失，
-   「容量守恆」無從談起——這正是使用者所說「自由能容量不足」的第二個來源。
-   第七輪改以**幾何尾巴** `σ̂_{r+j} = c·σ_r·ρ^j` 補齊（`ntf_tail.mbt`）。它只是能量的
-   譜包絡，不指派方向（T-ntf-2）。
-2. **投影路徑仍會物化 rows×cols 的 K̂**。融合投影 `Qᵀ(σ̂ ⊙ (Uᵀ x))` 的兩次收縮若能全程
-   只讀打包因式，則從頭到尾不存在 dense 張量——省下的是**搬運**而非僅是乘法
-   （`edsl_low/tcore.mbt`）。
-3. **「自由能快、儲存慢」只是口號**。融合層有兩個時間尺度：自由能最小化（快變量，
-   速率 α_f）與張量網絡儲存（慢變量，僅序參數，速率 α_s）。第六輪只有一個更新率，
-   等於假設 α_f = α_s；第七輪把兩者分離（`ntf_slave.mbt`）。
-
-三支各配一條定理鏈，並依「定理 → 正交／對偶／商三空間」慣例登記到既有五範疇：
-`NtfTail`（範疇2 高階）、`NtfTcore`（範疇2 底層）、`Slave`（範疇3 高階）。
-
-### 30f.1 幾何尾巴：守恆、二分、下溢（T-ntf-tail-1..4）
+δ-截斷在 r 處切一刀，Σ_{i>r} σ_i² 的能量若直接丟棄，容量就不守恆。幾何尾巴
+`σ̂_{r+j} = c·σ_r·ρ^j` 以兩個參數保存這筆能量。它只是能量的譜包絡，不指派方向（T-ntf-2）。
 
 **模型**。固定 `c > 0`（呼叫者給定，預設 1），令 `a = c·σ_r`（σ_r 為最後一個保留奇異值），
 尾巴譜為 `σ̂_{r+j} = a·ρ^j (j ≥ 1)`。尾巴能量
@@ -809,28 +801,30 @@ E(ρ) = Σ_{j≥1} (a ρ^j)² = a²ρ² / (1 − ρ²),   ρ ∈ [0,1)
 ```
 
 **T-ntf-tail-1（存在唯一與二分收斂）**。`E'(ρ) = 2a²ρ/(1−ρ²)² > 0`（ρ>0），
-`E(0)=0`、`E(ρ)→+∞ (ρ→1⁻)`，故對任意 `E_tail := Σ_{i≥r} σ_i² > 0`
+`E(0)=0`、`E(ρ)→+∞ (ρ→1⁻)`，故對任意 `E_tail := Σ_{i>r} σ_i² > 0`
 存在唯一根 `ρ* ∈ (0,1)`。反解得**閉式證書**
 
 ```
 ρ* = √( E_tail / (E_tail + a²) )
 ```
 
-二分法維持不變量 `E(lo) ≤ E_tail ≤ E(hi)`，每步把區間減半（T-ntf-tail-2），
-殘差 `|E(ρ_k) − E_tail| / max(1, E_tail) ≤ 2^{−k}`。實作以閉式證書交叉核對二分結果
+二分法維持不變量 `E(lo) ≤ E_tail ≤ E(hi)`，每步把區間減半，故 `|ρ_k − ρ*| ≤ 2^{−k}`，
+守恆殘差 `|E(ρ_k) − E_tail| / max(1, E_tail)` 以同一速率下降（T-ntf-tail-2）。實作以閉式證書交叉核對二分結果
 （`geo_rho_closed` vs `geo_rho_bisect`，殘差 < 1e-9），二者互為獨立路徑，
 不是由構造恆等的比較。
 
 **T-ntf-tail-3（數值下溢截斷）**。只計 `σ̂_{r+j} ≥ uf` 的項：`J = ⌊ln(uf/a)/ln ρ⌋`。
 尾巴不佔用方向，故 J 不受可用方向數限制；恆有 `aρ^{J+1} < uf`，餘項
-`R = (aρ^{J+1})²/(1−ρ²) < uf²/(1−ρ²)`。舊版把尾巴掛在補方向上，J 被方向數截住時此界不成立。
+`R = (aρ^{J+1})²/(1−ρ²) < uf²/(1−ρ²)`。
 
 **T-ntf-tail-4（能量守恆）**。λ = 0 且不補全時 `E‖K̂ + Δ‖² = ‖K̂_core‖² + E_tail = ‖K‖²`，
 對任意形狀與截斷點成立。
 
 **T-ntf-tail-5（端到端）**。`NtfTail` 回報公比、項數（`Int64`）與守恆殘差。
 
-### 30f.2 tcore：打包、雙緩衝、不物化 FMA（T-ntf-tcore-1..6）
+## 43. tcore：打包、雙緩衝、不物化（`edsl_low/tcore.mbt`）
+
+融合投影 `Qᵀ(σ̂ ⊙ (Uᵀx))` 的兩次收縮全程只讀打包因式，從不產生稠密張量；省下的是**搬運**，不只是乘法。
 
 **佈局**。把 TT 因式打包為單一連續緩衝 `buf = [σ:n][u:n×rows][q:n×cols]`（行主序），
 雙緩衝即 `TCore{buf, buf2, active, pending}`（`pending` 記錄哪塊緩衝持有未發布的暫存寫入）。
@@ -859,11 +853,17 @@ E(ρ) = Σ_{j≥1} (a ρ^j)² = a²ρ² / (1 − ρ²),   ρ ∈ [0,1)
 **T-ntf-tcore-4（下溢沖零誤差界）**。把 `σ̂_k < uf` 沖 0 造成的能量差
 `≤ Σ_k (σ̂_k)² < n·uf²`，實作以 `uf²·n` 檢驗且沖零計數 ≤ n。
 
+**T-ntf-tcore-6（補空間）**。未觀測能量 E 只以一個純量存放，⟨x, Δy⟩ 的變異數（§41c）由
+‖x‖² − Σ⟨u_t,x⟩² 與 ‖y‖² − Σ⟨q_t,y⟩² 求得，t 只走遍 σ_t ≠ 0 的模態：σ_t = 0 的模態沒有內容，
+其方向屬於補空間。
+
 **V128 FMA**。`dot_range_v128(x,xo,y,yo,n)` 為全庫唯一的 FMA 內積核
 （`f64x2_splat` + `f64x2_replace_lane` 組 lane、`f64x2_relaxed_madd` 融合乘加、
-奇數尾段走純量）；`dot_v128` 已改為**委派**它（見 30f.5 之去重）。
+奇數尾段走純量）；`dot_v128` 委派它。
 
-### 30f.3 快學慢存：兩時間尺度學習（T-ntf-2ts-1..5）
+## 44. 快學慢存：兩時間尺度學習（`optics/ntf_slave.mbt`）
+
+融合層有兩個時間尺度：自由能最小化是快變量（速率 α_f），張量網絡儲存是慢變量（速率 α_s，只存序參數）。
 
 a_i 為資料譜，f_i 為自由能端的快變量，s_i 為張量網絡儲存的慢變量，只存前 r 個模態（序參數）：
 
@@ -893,32 +893,13 @@ i ≥ r :  ḟ_i = α_f (a_i − f_i),                   s_i ≡ 0
 - **T-ntf-2ts-5（不變流形）**：e_f = κe_s、κ = γ/(A − λ₁) 是**精確**的慢流形，不是 O(ε) 近似；
   偏離量以 e^{−λ₂t} 衰減。
 
-### 30f.4 定理 → 三種演算法 → eDSL 落點
+---
 
-| 空間 | 演算法 | 幾何尾巴／tcore／奴役之對應 | eDSL |
-|---|---|---|---|
-| 正交 | A1 正交投影儲存 | 補空間只留各向同性變異數（T-ntf-2）；tcore 不物化等值（T-ntf-tcore-1） | `NtfTail`、`NtfTcore` |
-| 對偶 | A2 對偶空間自由能步 | 快變量 = 對資料的自由能梯度流；慢變量 = 只從快變量吸收的儲存 | `Slave` |
-| 商 | A3 商空間壓縮 | 幾何尾巴 = 商掉被截子空間後的**解析殘項**（不再丟棄能量） | `NtfTail`（`share`/`J`） |
-
-三者共用 `ntf_spectrum_prime` 這一個譜前處理（觀測判定＋自由能收縮＋未觀測能量），
-不另立第二條真實來源。
-
-### 30f.5 本輪審核（摘要；全文見 [archive/AUDIT-第七輪.md](archive/AUDIT-第七輪.md)）
-
-- **修正 1、2** 與尾巴補方向有關；補方向已整個取消（T-ntf-2），兩項不再適用。
-- **修正 3**：`fe_stationary_residual` 原在「有正駐點但被夾到 0」時回報 0（把 KKT 缺口
-  藏起來），現只在真正湮滅（`disc ≤ 0`）時回 0。
-- **修正 4**：`dot_v128` 與 `dot_range_v128` 是同一 FMA 核的兩份實作 → 前者改為委派。
-- **修正 5**：`slave_from_layer` 原寫死 `r = n`（恆無役使），現顯式接收 `r`。
-- **去重**：tcore staging 的複製迴圈抽成單一實作。
-- **死碼**：新增三檔之 `pub fn` 全部有呼叫端（測試/定理報告）或為 eDSL 匯出。
-
-## 31. 線路圖圖解（Mermaid）
+## 45. 線路圖圖解（Mermaid）
 
 對應 §30 之線路圖操作元與跡公理；以 Mermaid 繪製（GitHub 原生渲染）。
 
-### 交換律（interchange）：兩條路徑同型
+### 45a 交換律（interchange）：兩條路徑同型
 
 ```mermaid
 flowchart TB
@@ -935,7 +916,7 @@ flowchart TB
     L ===|"殘差 = 0"| R
 ```
 
-### 融合重寫與恆等線（fuse / id-wire）：插入 id 與邊界融合不變語意
+### 45b 融合重寫與恆等線（fuse / id-wire）：插入 id 與邊界融合不變語意
 
 ```mermaid
 flowchart LR
@@ -955,7 +936,7 @@ flowchart LR
     S2 ===|"融合重寫"| S3
 ```
 
-### 跡公理：曳尾（yanking）與消去 II（vanishing）
+### 45c 跡公理：曳尾（yanking）與消去 II（vanishing）
 
 ```mermaid
 flowchart LR
@@ -972,7 +953,7 @@ flowchart LR
     end
 ```
 
-### 層語意 vs 鏈語意（layer / chain）：單元素層退化為鏈
+### 45d 層語意 vs 鏈語意（layer / chain）：單元素層退化為鏈
 
 ```mermaid
 flowchart LR
@@ -984,36 +965,28 @@ flowchart LR
         direction LR
         l1["L₁ = id ⊗ f"] --> l2["L₂ = g ⊗ id"] --> l3["L₃ = h"]
     end
-    CH ===|"單元素層：L_i ≅ 鏊段"| LY
+    CH ===|"單元素層：L_i ≅ 鏈段"| LY
 ```
 
 ---
 
-## 編碼約定（第四代：三保留 + 三新增，`edsl_low/encoding.mbt`；全域位元遮罩已廢除）
+## 46. 編碼約定（`edsl_low/encoding.mbt`）
 
-第三輪編碼重構（`encoding.mbt` 檔頭有完整規格）：
-**已廢除全域位元遮罩**（洞位恒 0 的 2^{maxbit+1} 編碼）——原 `mask_size(m)=2^{最高位+1}`
-與「洞位恒 0」語意已全面替換為**緊密 rank 打包**；presheaf/blanket/causal/sheaf 之
-所有邊緣表皆為 2^{|m|} 緊密表（`mask_size(m) = 2^{|m|}`）。
+邊緣表一律是 2^{|m|} 格的緊密表，沒有洞位。標籤記錄緩衝用的是哪一種編碼。
 
-保留三套：
-1. **主序乘積編碼**（kproduct 的 marginal/indep/kl）：`col = x·|Y| + y`（TAG_PROD）。
-2. **緊密 rank 打包**（bn_joint CPD、ci_glue 的 K_B/K_C、`collect_marg/restrict/glue2`；
-   變數多於 31 個時改用 `Potential` 的編號陣列）：`mask_size(m) = 2^{|m|}`、
-   `rank = Σ 2^{遮罩內位序}`；跨界經 `rank_of(key, mask)`/`expand_key(t, mask)` 互轉
-   （白箱測試固定 `rank_of(5,5)=3`、`rank_of(4,6)=2`；T-enc-1 證互逆）（TAG_RANK）。
-3. **函式層/點世界**（`sheaf/` 之 site/descent/stalk/sheafify/geom/behaviour）：
-   截面 = 長 n 向量（`fn_restrict` 外點清零）、開集 = 遮罩、
-   恆等檢查 `fn_eq`；與分佈世界（緊密 rank 表、`collect_marg` 投影）分檔不混用。
-
-新增三套 + 標籤：
-4. **雙生序列節點序**（TwinSeq，TAG_TWIN）：二部孿生圖之 2n 位元序列節點排序，
-   事實副本在前（0..n−1）、反事實副本在後（n..2n−1）；`causal.twin_joint` 的
-   col 編碼即此序，與 `twinseq_col(fact, cf)` 一致（T-enc-5 見證）。
-5. **CSR 競技場**（Arena，TAG_ARENA）：一次性配置的共享池，切片視圖零拷貝；
-   `Kernel::view` 由其切出（T-enc-3：physical_equal 且與獨立建構同值）。
-6. **通用多維步長**（Strided，TAG_STRIDED）：任意維度 `dims + strides` 視圖，
-   支援任意軸置換／切片／重讀零拷貝（T-enc-2：`at` 計算正確、切片/置換組合封閉）。
+- **46a 主序乘積**（`TAG_PROD`；kproduct 的 marginal/indep/kl）：`col = x·|Y| + y`。
+- **46b 緊密 rank 打包**（`TAG_RANK`；bn_joint CPD、ci_glue 的 K_B/K_C、`collect_marg/restrict/glue2`）：
+  `mask_size(m) = 2^{|m|}`、`rank = Σ 2^{遮罩內位序}`；跨界經 `rank_of(key, mask)`/`expand_key(t, mask)`
+  互轉（T-enc-1 證互逆）。變數多於 31 個時改用 `Potential` 的編號陣列（§33）。
+- **46c 函式層點世界**（無標籤；`sheaf/` 之 site/descent/stalk/sheafify/geom/behaviour）：
+  截面 = 長 n 向量（`fn_restrict` 外點清零）、開集 = 遮罩、恆等檢查 `fn_eq`；與分佈世界分檔不混用。
+- **46d 通用多維步長**（`TAG_STRIDED`，`Strided`）：任意維度 `dims + strides` 視圖，
+  軸置換／切片／重讀皆零拷貝（T-enc-2：`at` 計算正確、切片/置換組合封閉）。
+- **46e 雙生序列節點序**（`TAG_TWIN`，`TwinSeq`）：二部孿生圖的 2n 位元序列，
+  事實副本在前（0..n−1）、反事實副本在後（n..2n−1）；`causal.twin_joint` 的
+  col 編碼即此序，與 `twinseq_col(fact, cf)` 一致（T-enc-5）。
+- **46f CSR 競技場**（`TAG_ARENA`，`Arena`）：一次性配置的共享池，切片視圖零拷貝；
+  `Kernel::view` 由其切出（T-enc-3：physical_equal 且與獨立建構同值）。
 
 **編碼標籤**（`Kernel.tag : Int32`，`TAG_NONE=0`..`TAG_ARENA=5`）與
 `recode_zero_copy`：任意編碼間轉換以「換視圖不改資料」完成（`zcast` 檢標籤、
@@ -1025,7 +998,7 @@ zc_max_diff_into` 直接讀寫呼叫端共享視圖（零配置，T-zc-6/7）。
 測試常用位元位：`j3 = (y·2+y′)·2+p`（Y=bit2, Y′=bit1, P=bit0）；
 CI 點黏合 A=bit0, B=bit1, C=bit2。
 
-## 驗證策略（邏輯閉環自洽）
+## 47. 驗證策略
 
 - **黑盒** `*_test.mbt`：只走公開 API；輔助函式為 `check_close`/`check_kernel`（範疇1）、
   `check_close2`/`check_kernel2`（範疇2）、`close3`（範疇3）、`close4`（範疇4）、

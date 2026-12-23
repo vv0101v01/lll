@@ -64,10 +64,10 @@ test "T-ca-4 動態重劃分：增邊 u→w 改變 w 之毯並閉合" {
   })
   let j = @markov.bn_joint(d2, [cpds[0], cpds[1], cpds[2], pw])
   // 非退化閉合：MB(0) = {1,2}（子 X、子 Y 與共父 1），餘 {3}：I(0;3|{1,2}) = 0
-  let cmi0 = @markov.blanket_cmi(j, d2, 0, @markov.blanket_wo(d2, 0))
+  let cmi0 = @markov.blanket_cmi(j, d2, 0, @markov.blanket(d2, 0))
   check_close(cmi0, 0.0, 1.0e-9)
   // MB(3) = {2}，餘 {0,1}：I(3;0|2) = I(3;1|2) = 0
-  let cmi3 = @markov.blanket_cmi(j, d2, 3, @markov.blanket_wo(d2, 3))
+  let cmi3 = @markov.blanket_cmi(j, d2, 3, @markov.blanket(d2, 3))
   check_close(cmi3, 0.0, 1.0e-9)
 }
 
@@ -76,7 +76,7 @@ test "T-ca-5 毯最小性：抽掉任一毯節點 → CMI > 0" {
   let (dag, cpds) = mb_model()
   let j = @markov.bn_joint(dag, cpds)
   // 節點 2 的毯 = {0,1}；全毯下 CMI(2;3|{0,1}) = 0（3 孤立）
-  let mb = @markov.blanket_wo(dag, 2)
+  let mb = @markov.blanket(dag, 2)
   check_close(@markov.blanket_cmi(j, dag, 2, mb), 0.0, 1.0e-9)
   // 抽掉 0：給定 {1} 下 2 與 0 相依（CMI > 0）
   let partial = mb ^ (1 << 0)

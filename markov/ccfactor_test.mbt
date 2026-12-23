@@ -191,7 +191,7 @@ fn confounded_chain(n : Int32) -> @markov.SmModel {
 test "T-cc-8 因子化求值 = 稠密 do 分佈" {
   let m = confounded_chain(7)
   for group in @markov.ccomponent_sets(m) {
-    let mask = group.fold(init=0, (acc, i) => acc | (1 << i))
+    let mask = @markov.mask_of(group)
     for t in 0..<(1 << 7) {
       let dense = @markov.restrict(@markov.sm_do(m, 127 ^ mask, t), 127, mask)
       check_close(

@@ -2,7 +2,7 @@
 
 > 本檔是**深度目錄**：給需要查表的讀者。入門從 [README.md](../README.md) 開始；
 > 數學正文見 [theory.md](theory.md)；記號約定見 [notation.md](notation.md)。
-> 計數基準（2026-12-24）：eDSL **107** 種、cmd 定理 **201** 項、測試 **463** 條
+> 計數基準（2026-12-24）：eDSL **107** 種、cmd 定理 **206** 項、測試 **487** 條
 > （四後端相同）。
 
 ## 一、eDSL 語法目錄（107 種）
@@ -32,8 +32,8 @@
 | 14 | `migrate` | markov | T-zc-4 | k[1:+2, 1:+2] | 成立 |
 | 15 | `twin` | causal | T-cf-1..4 | P(V, V′ \| do({0}=1, {}=0)) | 成立 |
 | 16 | `counter` | causal | T-cf-4..6 | P(x2′ \| do(x0=1), x2=0), w≤20 | 成立 |
-| 17 | `zdd` | zdd | T-zdd-1..9 | (F2 ∪ F1) ⊆ 2^3 | 成立 |
-| 18 | `rules` | logic | T-lg-1..3 | P(x \| 2 rules), \|x\|=4 | 成立 |
+| 17 | `zdd` | zdd | T-zdd-1..10 | (F2 ∪ F1) ⊆ 2^3 | 成立 |
+| 18 | `rules` | logic | T-lg-1..4 | P(x \| 2 rules), \|x\|=4 | 成立 |
 | 19 | `cfactor` | ccfactor | T-cc-1..8 | P(v) = ∏ Q_S, \|V\|=2/2 | 成立 |
 
 ### 範疇2 雙向光學（`optics/`） · 18 種
@@ -94,7 +94,7 @@
 | 9 | `laplacian` | laplacian | T4-lap-1 | ⟨x, Lx⟩ = ‖δx‖² + ‖δᵀx‖² | 成立 |
 | 10 | `cech` | cech | T4-cech-1..2 | Ȟ⁰(𝒰), \|𝒰\|=2, \|X\|=4 | 成立 |
 | 11 | `vorobev` | vorobev | T4-vorobev-1a | ∃ join tree over 2 contexts | 成立 |
-| 12 | `diffuse` | diffusion | T4-dif-1..4 | ẋ = −δᵀΓ(δx − b), 3 links | 成立 |
+| 12 | `diffuse` | diffusion | T4-dif-1..5 | ẋ = −δᵀΓ(δx − b), 3 links | 成立 |
 | 13 | `contexts` | vorobev | T4-vorobev-2..4 | ∃p ∀C : p\|_C = μ_C, 3 contexts | 成立 |
 | 14 | `ci` | ci | T4-ci-1..2 | IPFP(2 margs → Δ(2^3)) ×50 | 成立 |
 | 15 | `maxent` | ci | T4-maxent-1 | H(p*) ≥ H(q), 同 3 個邊緣 | 成立 |
@@ -164,12 +164,12 @@
 | `param.mbt` / `indexed.mbt` / `coalgebra.mbt` | 參數族；狀態索引範疇與貝氏透鏡；隨機餘代數與熵率 |
 | `presheaf.mbt` / `blanket.mbt` | 邊緣預層與 CI 點黏合；因果馬可夫毯、d-分離、`Dag`、稠密 `bn_joint` |
 | `potential.mbt` | **因式化推論**：`Potential`、`sum_product`（變數消去；超寬時給夾住真值的上下界 `Interval`）、連結樹、團覆蓋（T-ve-1..4） |
-| `farkas.mbt` | **二擇一與最小衝突核**：`farkas` 回傳可行解或無解憑證；`conflict_core`（T-fk-1、2） |
+| `farkas.mbt` | **二擇一、最小衝突核與最省修復**：`farkas` 回傳可行解或無解憑證；`conflict_core`、`cheapest_repair`（T-fk-1..3） |
 | `causal.mbt` | 圖手術、孿生圖；`cf_query` 以同一函式回答觀測、介入、反事實，不展開聯合表（T-cf-1..6） |
 | `ccfactor.mbt` | c-component 分解；`c_factor` 只消去潛在祖先（T-cc-1..8） |
 | `blackwell.mbt` | 布萊克威爾序的完整判定：粗化核或決策問題憑證（T-bl-1..5） |
-| `zdd.mbt` | 零抑制決策圖：雜湊唯一表、記憶化集合代數、計數、加權計數、一次掃描得全部邊際（T-zdd-1..9） |
-| `logic.mbt` | 命題規則：編譯成決策圖或勢表、`rule_conflict`、`wmc_posterior`（T-lg-1..3、T-zdd-5） |
+| `zdd.mbt` | 零抑制決策圖：雜湊唯一表、記憶化集合代數、計數、加權計數、一次掃描得全部邊際、極小碰集 `zdd_blocker` 與最省成員（T-zdd-1..10） |
+| `logic.mbt` | 命題規則：編譯成決策圖或勢表、`rule_conflict`、`rule_repair`、`wmc_posterior`（T-lg-1..4、T-zdd-5） |
 | `notation.mbt` / `refined.mbt` / `edsl.mbt` | eDSL 底座（`Notation`、`Syntax`、`Sign`、`Cat`、`Verdict`、`Sheet`）；精化型別（`Stoch`、`Law`、`Vars`）；19 種語法 |
 
 ### `edsl_low/` 底層（只依賴 `markov` 與 core）
@@ -215,8 +215,8 @@
 | `order.mbt` / `section.mbt` / `site.mbt` | 偏序態射、函式層截面、景（J1／J2／J3） |
 | `descent.mbt` / `stalk.mbt` / `sheafify.mbt` / `geom.mbt` | 下降黏合、莖與芽、層化、拉回與前推 |
 | `cellular.mbt` / `laplacian.mbt` / `cech.mbt` | 胞腔層與上邊界、層拉普拉斯、切赫上同調 |
-| `diffusion.mbt` | **任意圖上的精度加權層擴散**：`GraphSheaf`、`Link`、能量、極限、障礙憑證、最小衝突核（T4-dif-1..4） |
-| `vorobev.mbt` | **聯合分佈的存在判定**：`glue_marginals`、`bell_violation`、`conflict_contexts`（T4-vorobev-1..4） |
+| `diffusion.mbt` | **任意圖上的精度加權層擴散**：`GraphSheaf`、`Link`、能量、極限、障礙憑證、最小衝突核與最省修復（T4-dif-1..5） |
+| `vorobev.mbt` | **聯合分佈的存在判定**：`glue_marginals`、`bell_violation`、`conflict_contexts`、`repair_contexts`（T4-vorobev-1..4） |
 | `ci.mbt` / `behaviour.mbt` | 因子化 IPFP 與最大熵 `Gibbs`、時間區間行為層 |
 | `chordal.mbt` / `junction.mbt` / `hypergraph.mbt` / `cosheaf.mbt` | 弦圖與極大團、團樹、超圖、餘層黏合 |
 | `ntf_section.mbt` / `edsl.mbt` | 部分張量的截面黏合（T-ntf-sec-1..3）；21 種語法 |
@@ -242,7 +242,7 @@
 | `{optics,fep,sheaf}/hctx.mbt` | 層級上下文定理 T-hctx-2..10 的檢查函式 |
 
 
-## 三、定理目錄（`cmd/main` 201 項）
+## 三、定理目錄（`cmd/main` 206 項）
 
 以 `moon run cmd/main` 執行，逐條印 ✓／✗，末行為合計；有任何一條不成立即以非零狀態結束。
 內容分 **14 個分區**（`id: "——"` 的標題列，不計入定理數）。報告的 id 是定理編號或族名
@@ -259,10 +259,10 @@
 | 範疇1 語法所依賴的數值核心 | 3 | T-dsl、T-wb |
 | 範疇2 | 17 | T2-* |
 | 範疇3 | 16 | T3-* |
-| 範疇4 | 19 | T4-* |
+| 範疇4 | 20 | T4-* |
 | 範疇5 與底層語法 | 17 | T5-*、T-low |
-| 線性特化、因果、因式化推論、動態毯、弦／樹／超圖、商壓縮 | 18 | T-lin、T-cf、T-ve、T-fk、T-ca、T4-ch、T4-jt、T4-hg、T4-coh、T5-qc、T-zc |
-| ZDD、規則、c-component、列生成、編碼系統 | 8 | T-zdd、T-lg、T-cc、T-cg、T-enc、T-zc |
+| 線性特化、因果、因式化推論、動態毯、弦／樹／超圖、商壓縮 | 20 | T-lin、T-cf、T-ve、T-fk、T-ca、T4-ch、T4-jt、T4-hg、T4-coh、T5-qc、T-zc |
+| ZDD、規則、c-component、列生成、編碼系統 | 10 | T-zdd、T-lg、T-cc、T-cg、T-enc、T-zc |
 | 神經張量融合層 | 16 | T-ntf、T-dsl |
 | 幾何尾巴、tcore、快學慢存、層級上下文 | 23 | T-ntf-tail、T-ntf-tcore、T-ntf-2ts、T-hctx |
 | 範疇5 三空間、衍生演算法與橋接（見 3.2） | 14 | T5-typed、T5-trace、T5-odsys、T5-circuit、T5-br |
@@ -278,17 +278,17 @@
 | Cat 1–4 ↔ Cat 5 橋接 | `ops/{typed,circuit,poly,dyncat,bisim,tangent,sds,behavior}.mbt` | `T5-br-1/2/3/4` | `ops/bridge_and_algo_test.mbt` |
 | 範疇5 永久回歸測試 | `ops/{coarsen,dyncat,traced,colgen,odsys,circuit}.mbt`、`edsl_low/tile.mbt` | `REG-1`..`REG-9` | `ops/regression_test.mbt` |
 
-## 四、測試目錄（463 條）
+## 四、測試目錄（487 條）
 
 四後端（wasm／wasm-gc／js／native）數目相同，debug 與 release 皆全過。
 
 | 套件 | 條數 |
 |---|---|
-| `markov/` | 131 |
+| `markov/` | 147 |
 | `edsl_low/` | 80 |
-| `optics/` | 76 |
+| `optics/` | 77 |
 | `fep/` | 37 |
-| `sheaf/` | 64 |
+| `sheaf/` | 71 |
 | `ops/` | 75 |
 
 - 命名：定理測試的標題以定理 id 開頭（`T-kp-5 …`）；回歸測試用 `REG-n` 或「回歸：…」；

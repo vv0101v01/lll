@@ -13,8 +13,7 @@ pub fn interval_mask(a : Int32, b : Int32) -> Int32 {
   if a < 0 || b < a {
     abort("interval_mask: need 0 ≤ a ≤ b")
   }
-  // (2^{b+1} − 1) XOR (2^a − 1)
-  (1 << (b + 1)) - 1 - ((1 << a) - 1)
+  @markov.mask_of(Array::makei(b - a + 1, i => a + i))
 }
 
 ///|

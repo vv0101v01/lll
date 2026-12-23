@@ -8,8 +8,8 @@
 測試與定理報告支撐。
 
 **現況（2026-12-24）**：
-`moon check --deny-warn` 0 警告 · `moon test --target all` 四後端各 **463** 項全過
-（debug + release）· `moon run cmd/main` **201/201** 全綠。
+`moon check --deny-warn` 0 警告 · `moon test --target all` 四後端各 **487** 項全過
+（debug + release）· `moon run cmd/main` **206/206** 全綠。
 
 ## eDSL 一分鐘
 
@@ -45,6 +45,10 @@ let net = @markov.Vars([0, 1]) | @markov.Vars([3])
 // 多個來源的邊緣能否同時成立？不能時給出極小的矛盾來源
 @sheaf.Contexts(margs, over=[ab, bc, ca]).run()   // Some([0, 1, 2])
 
+// 證據互相矛盾時，最少要撤回哪些？cost 是撤回各條的代價（Contexts、GraphSheaf 同樣有修復函式）
+@markov.rule_repair(n, rules, cost=trust)
+@sheaf.repair_contexts(contexts, cost=trust)
+
 // 依可信度求最小衝突共識
 @sheaf.Diffuse([1], links=[
   @sheaf.Link::pin(0, [0.0], prec=[3.0]),
@@ -69,7 +73,7 @@ let net = @markov.Vars([0, 1]) | @markov.Vars([3])
 | 2026-12-23 | **eDSL v2**：103 種語法改為描述值＋執行分離、不變量進型別、五範疇名錄可稽核；修 Čech 執行層 |
 | 2026-12-23 | **殘差與報告可信度**：NaN 不再被取大與門檻判定吞掉；定理報告、語法目錄有失敗即非零退出並納入 CI |
 | 2026-12-23 | **收斂為五範疇核心**：移除五個周邊套件與 14 族 ×3 的三空間特化；CI 改用 Linux（x64、arm64）與 Windows |
-| 2026-12-24 | **因子化與數學修正**：`markov/`、`edsl_low/` 兩個資料夾；快學慢存、強凸譜、等變補全；推論不再展開 2ⁿ；規則推理與精度加權層擴散（eDSL→107） |
+| 2026-12-24 | **因子化與數學修正**：`markov/`、`edsl_low/` 兩個資料夾；快學慢存、強凸譜、等變補全；推論不再展開 2ⁿ；規則推理、精度加權層擴散與最省修復（eDSL→107）；theory 章節重編為 §0–§47 |
 
 ## 五範疇總覽
 

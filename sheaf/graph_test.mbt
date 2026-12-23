@@ -195,3 +195,21 @@ test "T4-jt-3 不連續遮罩：每個位元位置的消去皆等於直接邊緣
   assert_eq(e.lo[0], f.lo[0] + f.lo[2])
   assert_eq(e.lo[3], f.lo[5] + f.lo[7])
 }
+
+///|
+test "panic 回歸：34 個頂點的團樹拒絕，袋不繞回" {
+  let path = @sheaf.Graph(n=34, Array::makei(33, i => (i, i + 1)))
+  ignore(@sheaf.junction_tree(path))
+}
+
+///|
+test "panic 回歸：超圖以遮罩表示，頂點數至多 31" {
+  ignore(@sheaf.Hypergraph(n=40, [3, 6]))
+}
+
+///|
+test "回歸：31 個孤立頂點的分割函數為 2³¹，不溢位成負數" {
+  let h = @sheaf.Hypergraph(n=31, [1])
+  let c = @sheaf.Cosheaf(h, [@markov.Potential([0], [1.0, 1.0])])
+  assert_eq(@sheaf.partition_elimination(c), 2147483648.0)
+}

@@ -103,7 +103,7 @@ pub(open) trait Syntax : Notation {
 | twin | `Twin(dag, cpds~, pin~, to~)` | `Kernel` | 列隨機且一致性 |
 | counter | `Counter(dag, cpds~, y~, pin?, given?, width?=20)` | `Interval` | 區間精確，且介入值與事實相同時等於條件機率 |
 | zdd | `SetFam(n~, masks)` ＋ `\| & -`，n ≤ 16 | `(Zdd, Int32)` | 計數 = 逐集合清點 |
-| rules | `Rules([Clause(body, head)], prior~)` | `Array[Double]` | 決策圖後驗 = 變數消去 |
+| rules | `Rules([Clause(body, head)], prior~)` | `Array[Double]` | 決策圖後驗 = 變數消去；規則矛盾即拒絕建構，並列出最小衝突核與最省修復 |
 | cfactor | `SmModel(dag, cpds~, observed~)` | `Double` | c-分解鏈式律 |
 
 ### 範疇2（`optics/`，18，含神經張量 4）

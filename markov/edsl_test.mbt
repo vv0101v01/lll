@@ -99,6 +99,11 @@ test "建構期拒絕：違反不變量的描述寫不出來" {
     ("reblanket", () => ignore(@markov.Reblanket(chain, at=0, edge=(2, 0)))),
     // 增邊重複
     ("reblanket", () => ignore(@markov.Reblanket(chain, at=0, edge=(0, 1)))),
+    // 毯以遮罩表示
+    (
+      "reblanket",
+      () => ignore(@markov.Reblanket(@markov.Dag(n=31, []), at=0, edge=(0, 1))),
+    ),
     ("migrate", () => ignore(@markov.Migrate(size=(3, 1)).run(@markov.idn(2)))),
     (
       "twin",

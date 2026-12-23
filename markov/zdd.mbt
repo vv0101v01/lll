@@ -179,7 +179,7 @@ fn zdd_enum(
     return
   }
   if cur == 1 {
-    out.push(buf.fold(init=0, fn(acc, v) { acc | (1 << v) }))
+    out.push(mask_of(buf))
     return
   }
   let v = z.nvar[cur]

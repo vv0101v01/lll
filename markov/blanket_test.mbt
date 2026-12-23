@@ -232,3 +232,35 @@ test "回歸：CPD 列依父節點升序解讀，與加邊次序無關" {
   let t2 = @markov.twin_joint(desc, [a, b, c], 0b001, 0b001)
   check_close(@markov.max_diff(t1, t2), 0.0, 1.0e-15)
 }
+
+///|
+test "回歸：d_separate 不限圖的大小，節點編號不繞回 32" {
+  // 鏈 3 → 36 → 37：條件於 5 時仍相依（5 + 32 = 37）
+  let g = @markov.Dag(n=40, [(3, 36), (36, 37), (7, 38), (8, 38), (38, 2)])
+  assert_true(!@markov.d_separate(g, 3, 37, 1 << 5))
+  assert_true(!@markov.d_separate(g, 3, 37, 1 << 4))
+  assert_true(@markov.d_separate(g, 3, 38, 0))
+  // 撞點 7 → 38 ← 8：條件於其後代 2 才相依
+  assert_true(@markov.d_separate(g, 7, 8, 0))
+  assert_true(!@markov.d_separate(g, 7, 8, 1 << 2))
+}
+
+///|
+test "mask_of 為 mask_bits 之逆，可亂序、可重複" {
+  assert_eq(@markov.mask_of([30, 0, 2, 0]), (1 << 30) + 5)
+  assert_eq(@markov.mask_of([]), 0)
+  for m in [0, 1, 0x2a, 0x7fffffff] {
+    assert_eq(@markov.mask_of(@markov.mask_bits(m)), m)
+  }
+}
+
+///|
+test "panic 回歸：毯含編號 33 時拒絕，不繞回成編號 1" {
+  ignore(@markov.blanket(@markov.Dag(n=40, [(33, 35)]), 35))
+}
+
+///|
+test "panic 回歸：33 個節點的聯合表拒絕，不繞回成 2 格" {
+  let cpds = Array::makei(33, _ => @markov.Kernel(rows=1, cols=2, (_, _) => 0.5))
+  ignore(@markov.bn_joint(@markov.Dag(n=33, []), cpds))
+}

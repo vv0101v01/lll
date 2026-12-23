@@ -25,7 +25,7 @@ using @markov {
 /// 保住容量（投影後模態能量精確守恆），並以 δ-截斷給出「恰當的張量網絡
 /// 維度」。
 ///
-/// 計算機抽象導出的定理（證明與討論見 docs/theory.md §30e）：
+/// 計算機抽象導出的定理（證明與討論見 docs/theory.md §41）：
 ///   T-ntf-1【強凸自由能譜】
 ///     F(σ) = ½(σ − a)² + λ ln(σ + w)，σ ≥ 0，寬度 w = max(ε, √(2λ))。
 ///     F″ = 1 − λ/(σ+w)² ≥ ½，故極小唯一且為全域極小：
@@ -61,7 +61,7 @@ using @markov {
 ///     （相對），且分塊融合投影與 naive 投影等值。
 ///
 /// 三種空間 → 三種演算法（計算機抽象：定理的正交／對偶／商特化）：
-///   A1 正交空間 orth_store —— 修正 Gram–Schmidt + 投影儲存（ntf_project_store）
+///   A1 正交空間 project_store —— 修正 Gram–Schmidt + 投影儲存（ntf_project_store）
 ///   A2 對偶空間 dual_step  —— 伴隨回投 + 最優步長（ntf_dual_step）
 ///   A3 商空間   quot_compress —— 譜截斷 = 商化（ntf_quot_compress）
 

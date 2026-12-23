@@ -56,7 +56,7 @@ test "REG-2 dyncat: intertwiner 殘差須為連續矩陣範數（非離散 0/1�
 }
 
 ///|
-test "REG-3 perf5: matmul_tiled 支援 n % bs != 0 一般方陣" {
+test "REG-3 tile: matmul_tiled 支援 n % bs != 0 一般方陣" {
   let n = 5
   let a = Array::makei(n * n, fn(idx) { ((idx * 3 + 1) % 7).to_double() * 0.25 })
   let b = Array::makei(n * n, fn(idx) { ((idx * 5 + 2) % 7).to_double() * 0.25 })

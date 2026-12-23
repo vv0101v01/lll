@@ -190,7 +190,7 @@ pub fn c_factorization_residual(m : SmModel) -> Double {
 pub fn c_factor_normalization_residual(m : SmModel) -> Double {
   let groups = ccomponent_sets(m)
   let mut z = 0.0
-  for v in 0..<(1 << m.n_obs) {
+  for v in 0..<cells(m.n_obs) {
     z = z + c_factor_product(m, groups, bits(v, m.n_obs))
   }
   (z - 1.0).abs()
@@ -256,7 +256,7 @@ pub fn cc_orth_marginal_residual(m : SmModel) -> Double {
   let groups = ccomponent_sets(m)
   let mut d = 0.0
   for g in groups {
-    let s_mask = g.fold(init=0, (acc, i) => acc | (1 << i))
+    let s_mask = mask_of(g)
     let sz = mask_size(s_mask)
     let got = Array::make(sz, 0.0)
     for v in 0..<(1 << m.n_obs) {
@@ -305,10 +305,10 @@ pub fn cc_dual_pairing_witness(m : SmModel) -> Bool {
 /// T-cc-7 商特化見證：c-factor Q_S 為「V\S → Δ(S)」纖維族：
 /// 對每個纖維 t（V\S 之賦值）Σ_{v_S} Q_S(v_S | t) = 1。
 pub fn cc_quotient_factor_witness(m : SmModel) -> Bool {
-  let obs_mask = (1 << m.n_obs) - 1
+  let obs_mask = cells(m.n_obs) - 1
   let groups = ccomponent_sets(m)
   for g in groups {
-    let s_mask = g.fold(init=0, (acc, i) => acc | (1 << i))
+    let s_mask = mask_of(g)
     let rest = obs_mask ^ s_mask
     let ns = mask_size(s_mask)
     let nr = mask_size(rest)
