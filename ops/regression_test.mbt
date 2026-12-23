@@ -60,7 +60,7 @@ test "REG-3 perf5: matmul_tiled 支援 n % bs != 0 一般方陣" {
   let n = 5
   let a = Array::makei(n * n, fn(idx) { ((idx * 3 + 1) % 7).to_double() * 0.25 })
   let b = Array::makei(n * n, fn(idx) { ((idx * 5 + 2) % 7).to_double() * 0.25 })
-  let r = @ops.tile_residual(a, b, n, 2)
+  let r = @edsl_low.tile_residual(a, b, n, 2)
   assert_true(r < 1.0e-12, msg="tiled 5x5 with bs=2 matches naive")
 }
 

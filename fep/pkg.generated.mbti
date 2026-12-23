@@ -1,14 +1,13 @@
 // Generated file, DON'T EDIT IT
 package "markov/fep"
 
+import {
+  "markov/edsl_low",
+  "markov/markov",
+}
+
 // Values
 pub fn accuracy(VarFree, @markov.Kernel, Int32) -> Double
-
-pub fn axpy_into(Double, Array[Double], Array[Double]) -> Unit
-
-pub fn axpy_ref(Double, Array[Double], Array[Double]) -> Array[Double]
-
-pub fn axpy_scratch_residual(Double, Array[Double], Array[Double], Bool) -> Double
 
 pub fn bethe_beliefs(BetheChain, Array[Double], Array[Double]) -> (Array[Double], Array[Double], Array[Double], Array[Double], Array[Double])
 
@@ -62,19 +61,13 @@ pub fn helmholtz_grad(Array[Array[Double]]) -> (Array[Array[Double]], Array[Arra
 
 pub fn helmholtz_phi(Array[Array[Double]], Array[Array[Double]], Int32) -> Array[Array[Double]]
 
-pub fn iface_glue(@markov.Envelope) -> VarFree
+pub fn iface_glue(@edsl_low.Envelope) -> VarFree
 
-pub fn iface_release(VarFree) -> @markov.Envelope
+pub fn iface_release(VarFree) -> @edsl_low.Envelope
 
 pub fn inv2(Array[Double]) -> Array[Double]
 
 pub fn joint_marginal_x(@markov.Kernel, Int32, Int32) -> @markov.Kernel
-
-pub fn logtab_error_bound(LogTab) -> Double
-
-pub fn logtab_eval(LogTab, Double) -> Double
-
-pub fn logtab_max_error(LogTab) -> Double
 
 pub fn mmul(Array[Double], Array[Double], Int32) -> Array[Double]
 
@@ -156,14 +149,6 @@ pub fn swe(Array[Double], Array[Double]) -> Double
 
 pub fn sync_residual(Array[Int32], @markov.Kernel, @markov.Kernel) -> Double
 
-pub fn sypack_len(Int32) -> Int32
-
-pub fn sypack_matvec(Array[Double], Int32, Array[Double]) -> Array[Double]
-
-pub fn sypack_matvec_residual(Array[Double], Int32, Array[Double]) -> Double
-
-pub fn sypack_pack(Array[Double], Int32) -> Array[Double]
-
 pub fn t_hctx_10_check() -> Bool
 
 pub fn t_hctx_2_check() -> Bool
@@ -244,16 +229,6 @@ pub fn Gfe::run(Self) -> Double
 pub impl @markov.Notation for Gfe
 pub impl @markov.Syntax for Gfe
 
-pub struct LogTab {
-  lo : Double
-  h : Double
-  tab : Array[Double]
-}
-pub fn LogTab::LogTab(lo~ : Double, hi~ : Double, n~ : Int32) -> Self
-pub fn LogTab::run(Self, Double) -> Double raise @markov.IllFormed
-pub impl @markov.Notation for LogTab
-pub impl @markov.Syntax for LogTab
-
 type Ness
 pub fn Ness::Ness(@markov.Stoch, at~ : @markov.Law) -> Self raise @markov.IllFormed
 pub fn Ness::run(Self) -> Double
@@ -287,12 +262,6 @@ pub fn PredCoding::run(Self) -> Double
 pub impl @markov.Notation for PredCoding
 pub impl @markov.Syntax for PredCoding
 
-type Scratch
-pub fn Scratch::Scratch(Double) -> Self
-pub fn Scratch::run(Self, Array[Double], into~ : Array[Double]) -> Unit raise @markov.IllFormed
-pub impl @markov.Notation for Scratch
-pub impl @markov.Syntax for Scratch
-
 type Slave
 pub fn Slave::Slave(Array[Double], rank~ : Int32, fast? : Double, slow? : Double, dt? : Double, steps? : Int32) -> Self raise @markov.IllFormed
 pub fn Slave::run(Self) -> (Double, Double, Double)
@@ -304,12 +273,6 @@ pub fn Surprise::Surprise(@markov.Law, at~ : Int32) -> Self raise @markov.IllFor
 pub fn Surprise::run(Self) -> Double
 pub impl @markov.Notation for Surprise
 pub impl @markov.Syntax for Surprise
-
-type SyPack
-pub fn SyPack::SyPack(Array[Double]) -> Self raise @markov.IllFormed
-pub fn SyPack::run(Self, Array[Double]) -> Array[Double] raise @markov.IllFormed
-pub impl @markov.Notation for SyPack
-pub impl @markov.Syntax for SyPack
 
 type Sync
 pub fn Sync::Sync(@markov.Stoch, onto~ : @markov.Stoch) -> Self raise @markov.IllFormed

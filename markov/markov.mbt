@@ -117,6 +117,27 @@ pub fn Kernel::view(
 }
 
 ///|
+/// 零複製步長視圖：元素 (i, j) 位於 buf[off + i·rs + j·cs]。
+/// 每個元素都須落在緩衝內，故越界的佈局無法建構。
+pub fn Kernel::strided(
+  rows~ : Int32,
+  cols~ : Int32,
+  rs~ : Int32,
+  cs~ : Int32,
+  off~ : Int32 = 0,
+  tag~ : Int32 = 0,
+  buf : Array[Double],
+) -> Kernel {
+  if rows < 1 || cols < 1 || rs < 1 || cs < 1 || off < 0 {
+    abort("Kernel::strided: shape and strides must be positive")
+  }
+  if off + (rows - 1) * rs + (cols - 1) * cs >= buf.length() {
+    abort("Kernel::strided: layout out of range")
+  }
+  { rows, cols, buf, off, rs, cs, tag, }
+}
+
+///|
 /// 連續佈局判定：rs = cols 且 cs = 1（列主序無跨距，可直接平面讀寫）。
 pub fn is_contiguous(k : Kernel) -> Bool {
   k.cs == 1 && k.rs == k.cols

@@ -115,5 +115,5 @@ pub fn ntf_section_capacity_gain(
   tau : Double,
 ) -> Double {
   let (glued, _) = ntf_section_glue(s, lambda, eps, tau)
-  @optics.fro2(glued) - @optics.fro2(s)
+  @markov.fro2(glued) - @markov.fro2(s)
 }

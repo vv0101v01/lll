@@ -105,7 +105,7 @@ test "T5-behav-3 共軛不變：座標變換下行為相同" {
 ///|
 test "回歸：ops 差量度遇 NaN 須傳播；零縮放共軛不得回報 0" {
   let nan = 0.0 / 0.0
-  assert_true(@ops.vec_max_diff([nan, 1.0], [0.0, 1.0]).is_nan())
+  assert_true(@edsl_low.vec_max_diff([nan, 1.0], [0.0, 1.0]).is_nan())
   assert_true(@ops.stream_max_diff([[nan]], [[0.0]]).is_nan())
   let s = @ops.OpenSys(
     ns=2,

@@ -7,7 +7,7 @@ test "T2-pf-1 Cache Line：行主序命中率 > stride 遊走" {
   for i in 0..<16 {
     row_major[i] = (i * 8).to_double()
   }
-  let (rm_hit, rm_miss) = @optics.cl_stats(row_major, 4, 4)
+  let (rm_hit, rm_miss) = @edsl_low.cl_stats(row_major, 4, 4)
   assert_true(
     rm_hit + rm_miss > 0.999 && rm_hit + rm_miss < 1.001,
     msg="率和 = 1",
@@ -18,7 +18,7 @@ test "T2-pf-1 Cache Line：行主序命中率 > stride 遊走" {
   for i in 0..<8 {
     strided[i] = (i * 4 * 8).to_double()
   }
-  let (st_hit, st_miss) = @optics.cl_stats(strided, 4, 1)
+  let (st_hit, st_miss) = @edsl_low.cl_stats(strided, 4, 1)
   assert_true(
     st_hit < 1.0e-9 && st_miss > 0.999,
     msg="stride 跨 line 全未命中",
@@ -33,7 +33,7 @@ test "T2-pf-2 DMA 分段：分段搬運 = 直接複製（等價性）" {
     src[i] = (i * 3).to_double()
   }
   let staging = Array::make(5, -1.0)
-  let out = @optics.dma_stage(src, 3, 11, staging, 4)
+  let out = @edsl_low.dma_stage(src, 3, 11, staging, 4)
   assert_true(out.length() == 11, msg="長度一致")
   let mut ok = true
   for i in 0..<11 {
@@ -46,16 +46,16 @@ test "T2-pf-2 DMA 分段：分段搬運 = 直接複製（等價性）" {
 
 ///|
 test "T2-pf-3 雙緩衝：front 寫入、swap 零拷貝切換" {
-  let b = @optics.DblBuf(4)
-  @optics.write_active(b, 0, 7.5)
-  check_close2(b.front[0], 7.5, 1.0e-12)
-  check_close2(b.back[0], 0.0, 1.0e-12)
-  @optics.swap_buf(b)
+  let b = @edsl_low.DblBuf(4)
+  @edsl_low.write_active(b, 0, 7.5)
+  check_close(b.front[0], 7.5, 1.0e-12)
+  check_close(b.back[0], 0.0, 1.0e-12)
+  @edsl_low.swap_buf(b)
   // 切換後：舊 front 成為 back（值保留 = 引用交換、零拷貝）
-  check_close2(b.back[0], 7.5, 1.0e-12)
-  check_close2(b.front[0], 0.0, 1.0e-12)
+  check_close(b.back[0], 7.5, 1.0e-12)
+  check_close(b.front[0], 0.0, 1.0e-12)
   // 新活躍面寫入不影響背面
-  @optics.write_active(b, 1, 3.25)
-  check_close2(b.front[1], 3.25, 1.0e-12)
-  check_close2(b.back[1], 0.0, 1.0e-12)
+  @edsl_low.write_active(b, 1, 3.25)
+  check_close(b.front[1], 3.25, 1.0e-12)
+  check_close(b.back[1], 0.0, 1.0e-12)
 }

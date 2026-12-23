@@ -182,7 +182,7 @@ test "T-ntf-6 對偶空間：伴隨配對恆等式與最優步長單調下降" {
     @markov.Kernel(rows=4, cols=5, fn(_, _) { 0.0 }),
     qf,
   )
-  check_close2(b2, @optics.fro2(k).sqrt(), 1.0e-10)
+  check_close2(b2, @markov.fro2(k).sqrt(), 1.0e-10)
   check_close2(a2, 0.0, 1.0e-10)
   // 最優步長 = ⟨PE,E⟩/‖PE‖² 且恰為 1（E 已在值域內）
   let e = k
@@ -223,12 +223,12 @@ test "T-ntf-8 三演算法同構：正交/對偶/商 三路徑重建一致" {
 test "T-ntf-9 底層等值：V128 FMA 內積與分塊融合投影" {
   let x = [0.5, -1.25, 3.0, 0.75, -0.5, 2.0, 1.0]
   let y = [1.0, 0.25, -2.0, 1.5, 0.5, -0.75, 3.0]
-  check_close2(@optics.v128_dot_residual(x, y), 0.0, 1.0e-12)
+  check_close2(@edsl_low.v128_dot_residual(x, y), 0.0, 1.0e-12)
   // 軸加：V128 版與純量版一致
   let a = Array::makei(7, fn(i) { i.to_double() })
   let b = Array::makei(7, fn(i) { 2.0 * i.to_double() - 1.0 })
   let b2 = Array::makei(7, fn(i) { 2.0 * i.to_double() - 1.0 })
-  @optics.axpy_v128(0.5, a, b)
+  @edsl_low.axpy_v128(0.5, a, b)
   for i in 0..<7 {
     b2[i] = b2[i] + 0.5 * a[i]
   }
@@ -243,8 +243,8 @@ test "T-ntf-9 底層等值：V128 FMA 內積與分塊融合投影" {
   // 分塊融合投影 = naive 投影
   let k = @markov.random_kernel(5, 6, 708)
   let (_, q) = @optics.ntf_project_store(k, 3)
-  check_close2(@optics.block_project_residual(k, q, 2), 0.0, 1.0e-12)
-  check_close2(@optics.block_project_residual(k, q, 1), 0.0, 1.0e-12)
+  check_close2(@edsl_low.block_project_residual(k, q, 2), 0.0, 1.0e-12)
+  check_close2(@edsl_low.block_project_residual(k, q, 1), 0.0, 1.0e-12)
 }
 
 ///|
@@ -263,9 +263,9 @@ test "T-ntf-10 融合層端到端：學習→投影→讀出之損失有界且�
   let d = @markov.Kernel(rows=8, cols=8, fn(i, j) {
     @markov.at(k, i, j) - @markov.at(read, i, j)
   })
-  let tail = @optics.fro2(d)
+  let tail = @markov.fro2(d)
   assert_true(
-    tail <= 1.0e-12 * @optics.fro2(k) + 1.0e-9,
+    tail <= 1.0e-12 * @markov.fro2(k) + 1.0e-9,
     msg="截斷誤差須受 δ·‖K‖² 界控",
   )
   assert_true(

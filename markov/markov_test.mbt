@@ -90,12 +90,6 @@ test "回歸：殘差度量遇 NaN 須傳播（不得回報 0）" {
   assert_true(@markov.max_diff(a, b).is_nan(), msg="max_diff")
   assert_true(@markov.max_diff(b, a).is_nan(), msg="max_diff 對稱")
   assert_true(@markov.ae_gap(a, b, mu).is_nan(), msg="ae_gap")
-  assert_true(@markov.zc_max_abs(a).is_nan(), msg="zc_max_abs")
-  let cell = [0.0]
-  assert_true(
-    @markov.zc_max_diff_into(cell, a, b).is_nan(),
-    msg="zc_max_diff_into",
-  )
 }
 
 ///|

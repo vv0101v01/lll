@@ -7,40 +7,11 @@
 /// 五範疇全程不搬移資料。
 
 ///|
-/// 五範疇；宣告順序即名錄順序。
-#derive(Eq, Debug)
-pub(all) enum Cat {
-  Markov
-  Optics
-  Fep
-  Sheaf
-  Ops
-}
-
-///|
 /// 端口：五範疇之一，或外部。
 #derive(Eq, Debug)
 pub(all) enum Port {
   In(Cat)
   External
-}
-
-///|
-/// 五範疇名錄。
-pub fn Cat::all() -> Array[Cat] {
-  [Markov, Optics, Fep, Sheaf, Ops]
-}
-
-///|
-/// 範疇編號 1..5。
-pub fn Cat::index(self : Cat) -> Int32 {
-  match self {
-    Markov => 1
-    Optics => 2
-    Fep => 3
-    Sheaf => 4
-    Ops => 5
-  }
 }
 
 ///|
@@ -119,7 +90,7 @@ pub fn iface_glue(env : Envelope) -> Kernel {
   match env.layout {
     Dense(rows, cols) => Kernel::view(rows~, cols~, off=env.off, env.values)
     Stepped(rows~, cols~, rs~, cs~) =>
-      { rows, cols, buf: env.values, off: env.off, rs, cs, tag: 0, }
+      Kernel::strided(rows~, cols~, rs~, cs~, off=env.off, env.values)
   }
 }
 

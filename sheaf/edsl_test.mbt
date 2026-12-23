@@ -22,9 +22,9 @@ fn parity(even : Bool) -> @markov.Law raise {
 }
 
 ///|
-test "gallery：22 種語法、名稱相異、主張全部成立" {
+test "gallery：19 種語法、名稱相異、主張全部成立" {
   let rows = @markov.audit(@sheaf.gallery())
-  assert_eq(rows.length(), 22)
+  assert_eq(rows.length(), 19)
   let names : Array[String] = []
   for r in rows {
     assert_true(r.verdict.ok, msg="\{r.sign.name} 缺口 \{r.verdict.gap}")
@@ -32,7 +32,7 @@ test "gallery：22 種語法、名稱相異、主張全部成立" {
     assert_false(names.contains(r.sign.name), msg="重名 \{r.sign.name}")
     names.push(r.sign.name)
   }
-  assert_eq(rows.filter(r => r.sign.tier == Low).length(), 3)
+  assert_true(rows.all(r => r.sign.tier == High))
 }
 
 ///|
@@ -61,18 +61,6 @@ test "主張不成立時 judge 必須回 false" {
   let uniform = @markov.Law(@markov.uniform(8))
   assert_false(
     claim(parity(true) |> @sheaf.MaxEnt(rival=uniform, over=[ab, bc, ca])),
-  )
-  // 現值不是前向計算的結果，增量更新補不回來
-  assert_false(
-    claim(
-      [[], [0], []]
-      |> @sheaf.Dirty(
-        weight=[[], [1.0], []],
-        bias=[0.0, 0.0, 1.0],
-        value=[0.0, 0.0, 5.0],
-        set=(0, 1.0),
-      ),
-    ),
   )
   // 秩不足以復原觀測
   let k = @markov.Kernel::flat(rows=2, cols=2, [3.0, 0.0, 0.0, 1.0])
@@ -128,31 +116,6 @@ test "建構期拒絕" {
     ("maxent", () => ignore(@sheaf.MaxEnt(coin, rival=differ, over=[]))),
     ("maxent", () => ignore(@sheaf.MaxEnt(coin, rival=coin, over=[ab]))),
     ("behaviour", () => ignore(@sheaf.Behaviour(5))),
-    ("bsr", () => ignore(@sheaf.BlockSparse(v, n=2, block=1))),
-    ("bsr", () => ignore(@sheaf.BlockSparse([1.0], n=1, block=2))),
-    ("bsr", () => ignore(@sheaf.BlockSparse([1.0], n=1, block=1).run(v))),
-    // 前驅編號不小於節點：不是拓撲序
-    (
-      "dirty",
-      () => {
-        ignore(
-          @sheaf.Dirty(
-            [[0]],
-            weight=[[1.0]],
-            bias=[0.0],
-            value=[0.0],
-            set=(0, 1.0),
-          ),
-        )
-      },
-    ),
-    ("zview", () => ignore(@sheaf.ZSlice(at=-1, len=1))),
-    (
-      "zview",
-      () => {
-        ignore(@sheaf.ZSlice(at=2, len=2).run(@sheaf.ZView(v, off=0, len=3)))
-      },
-    ),
     ("ntf_section", () => ignore(@sheaf.NtfSection(@markov.idn(2), rank=-1))),
   ]
   for i, c in cases {
@@ -194,25 +157,4 @@ test "T4-DSL1 高階語法的 run 語意" {
     Factor(mask=0b110, [0.5, 1.5, 2.5, 3.5]),
   ]).run()
   assert_true(@markov.is_stochastic(p))
-}
-
-///|
-test "T4-DSL1 底層語法的 run 語意" {
-  let full = [
-    1.0, 2.0, 0.0, 0.0, 3.0, 4.0, 0.0, 0.0, 0.0, 0.0, 5.0, 6.0, 0.0, 0.0, 7.0, 8.0,
-  ]
-  let y = @sheaf.BlockSparse(full, n=4, block=2).run([1.0, 2.0, 3.0, 4.0])
-  assert_eq(y, [5.0, 11.0, 39.0, 53.0])
-  let out = @sheaf.Dirty(
-    [[], [0], [1]],
-    weight=[[], [2.0], [3.0]],
-    bias=[1.0, 0.5, -1.0],
-    value=[1.0, 2.5, 6.5],
-    set=(1, 4.0),
-  ).run()
-  assert_eq(out, [1.0, 4.0, 11.0])
-  let v = @sheaf.ZView([1.0, 2.0, 3.0, 4.0], off=0, len=3)
-  let sub = @sheaf.ZSlice(at=1, len=2).run(v)
-  assert_true(physical_equal(sub.base, v.base))
-  assert_eq(@sheaf.zview_get(sub, 0), 2.0)
 }

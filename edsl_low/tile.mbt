@@ -102,18 +102,8 @@ pub fn fuse_write_traffic(
 }
 
 ///|
-/// 朴素方陣乘法（直接委派 `prim.mbt::mat_mul_flat`，消除重複迴圈）。
-pub fn matmul_naive(
-  a : Array[Double],
-  b : Array[Double],
-  n : Int32,
-) -> Array[Double] {
-  mat_mul_flat(a, n, n, b, n, n)
-}
-
-///|
 /// 一般矩形／方陣分塊乘法（支援任意 bs ≥ 1，自動處理尾塊 n % bs != 0）。
-fn matmul_tiled_rect(
+pub fn matmul_tiled_rect(
   a : Array[Double],
   ra : Int32,
   ca : Int32,
@@ -169,19 +159,6 @@ pub fn matmul_tiled(
 }
 
 ///|
-/// `TypedOp` 分塊複合（將硬體 Tile 優化直接橋接至範疇5 核心算子代數）。
-pub fn op_compose_tiled(f : TypedOp, g : TypedOp, bs : Int32) -> TypedOp {
-  guard f.inn == g.out else { abort("op_compose_tiled: shape mismatch") }
-  let a = @markov.contiguous_buf(f.m)
-  let b = @markov.contiguous_buf(g.m)
-  TypedOp(
-    inn=g.inn,
-    out=f.out,
-    matmul_tiled_rect(a, f.out, f.inn, b, g.inn, bs),
-  )
-}
-
-///|
 /// T5-tile-1 分塊等值殘差：‖matmul_naive − matmul_tiled‖。
 pub fn tile_residual(
   a : Array[Double],
@@ -189,7 +166,7 @@ pub fn tile_residual(
   n : Int32,
   bs : Int32,
 ) -> Double {
-  vec_max_diff(matmul_naive(a, b, n), matmul_tiled(a, b, n, bs))
+  vec_max_diff(mat_mul_flat(a, n, n, b, n, n), matmul_tiled(a, b, n, bs))
 }
 
 ///|

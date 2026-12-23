@@ -1,0 +1,471 @@
+// Generated file, DON'T EDIT IT
+package "markov/edsl_low"
+
+import {
+  "markov/markov",
+  "moonbitlang/core/debug",
+  "moonbitlang/core/ref",
+}
+
+// Values
+pub const TAG_ARENA : Int32 = 5
+
+pub const TAG_NONE : Int32 = 0
+
+pub const TAG_PROD : Int32 = 1
+
+pub const TAG_RANK : Int32 = 2
+
+pub const TAG_STRIDED : Int32 = 3
+
+pub const TAG_TWIN : Int32 = 4
+
+pub fn arena_alloc(Arena, Int32, Int32) -> @markov.Kernel
+
+pub fn arena_reset(Arena) -> Unit
+
+pub fn arena_used(Arena) -> Int32
+
+pub fn arena_zero(Arena, Int32, Int32) -> @markov.Kernel
+
+pub fn axpy_into(Double, Array[Double], Array[Double]) -> Unit
+
+pub fn axpy_ref(Double, Array[Double], Array[Double]) -> Array[Double]
+
+pub fn axpy_scratch_residual(Double, Array[Double], Array[Double], Bool) -> Double
+
+pub fn axpy_v128(Double, Array[Double], Array[Double]) -> Unit
+
+pub fn block_project_residual(@markov.Kernel, @markov.Kernel, Int32) -> Double
+
+pub fn bsr_matvec(Bsr, Array[Double]) -> Array[Double]
+
+pub fn bsr_residual(Array[Double], Int32, Int32, Array[Double]) -> Double
+
+pub fn bsr_saves_storage(Array[Double], Int32, Int32) -> Bool
+
+pub fn cl_stats(Array[Double], Int32, Int32) -> (Double, Double)
+
+pub fn compose_into(Array[Double], @markov.Kernel, @markov.Kernel) -> Array[Double]
+
+pub fn ctz(Int32) -> Int32
+
+pub fn dirty_closure_residual(Array[Array[Int32]], Int32) -> Double
+
+pub fn dirty_compute(Array[Array[Int32]], Array[Array[Double]], Array[Double]) -> Array[Double]
+
+pub fn dirty_equivalence_residual(Array[Array[Int32]], Array[Array[Double]], Array[Double], Array[Double], Int32, Double) -> Double
+
+pub fn dirty_recompute(Array[Array[Int32]], Array[Array[Double]], Array[Double], Array[Double], Int32) -> Array[Double]
+
+pub fn dma_stage(Array[Double], Int32, Int32, Array[Double], Int32) -> Array[Double]
+
+pub fn dot_range_v128(Array[Double], Int32, Array[Double], Int32, Int32) -> Double
+
+pub fn dot_v(Array[Double], Array[Double]) -> Double
+
+pub fn dot_v128(Array[Double], Array[Double]) -> Double
+
+pub fn dram_accesses_naive(Array[Int32]) -> Int32
+
+pub fn dram_accesses_pinned(Array[Int32], Array[Bool]) -> Int32
+
+pub fn eval(Expr) -> @markov.Kernel
+
+pub fn expr_size(Expr) -> Int32
+
+pub fn fuse_residual((Double) -> Double, (Double) -> Double, Array[Double]) -> Double
+
+pub fn fuse_write_traffic((Double) -> Double, (Double) -> Double, Array[Double]) -> Array[Int32]
+
+pub fn gallery() -> Array[&@markov.Syntax] raise @markov.IllFormed
+
+pub fn iface_glue(Envelope) -> @markov.Kernel
+
+pub fn iface_release(@markov.Kernel) -> Envelope
+
+pub fn infer(Expr) -> (Int32, Int32) raise @markov.IllFormed
+
+pub fn influence_domain(Array[Array[Int32]], Int32) -> Array[Bool]
+
+pub fn kernel_has_tag(@markov.Kernel, Int32) -> Bool
+
+pub fn logtab_error_bound(LogTab) -> Double
+
+pub fn logtab_eval(LogTab, Double) -> Double
+
+pub fn logtab_max_error(LogTab) -> Double
+
+pub fn mat_add_flat(Array[Double], Array[Double]) -> Array[Double]
+
+pub fn mat_block_diag(Array[Double], Int32, Int32, Array[Double], Int32, Int32) -> Array[Double]
+
+pub fn mat_identity_flat(Int32) -> Array[Double]
+
+pub fn mat_mul_flat(Array[Double], Int32, Int32, Array[Double], Int32, Int32) -> Array[Double]
+
+pub fn mat_scale_flat(Array[Double], Double) -> Array[Double]
+
+pub fn mat_sub_flat(Array[Double], Array[Double]) -> Array[Double]
+
+pub fn mat_transpose_flat(Array[Double], Int32, Int32) -> Array[Double]
+
+pub fn mat_vec_flat(Array[Double], Int32, Int32, Array[Double]) -> Array[Double]
+
+pub fn matmul_tiled(Array[Double], Array[Double], Int32, Int32) -> Array[Double]
+
+pub fn matmul_tiled_rect(Array[Double], Int32, Int32, Array[Double], Int32, Int32) -> Array[Double]
+
+pub fn naive_moves(Int32) -> Int32
+
+pub fn ntf_block_project(@markov.Kernel, @markov.Kernel, Int32) -> @markov.Kernel
+
+pub fn ntf_sched_lane_coverage(Int32) -> Double
+
+pub fn ntf_sched_residual(@markov.Kernel, @markov.Kernel, Int32) -> Double
+
+pub fn ntf_sched_working_set(Int32, Int32) -> Int32
+
+pub fn optimize(Expr) -> Expr
+
+pub fn pim_moves(Int32, Int32) -> Int32
+
+pub fn pim_partial_sums(Array[Double], Int32) -> Array[Double]
+
+pub fn pim_sum_residual(Array[Double], Int32) -> Double
+
+pub fn pin_hot(Array[Int32], Int32, Int32) -> Array[Bool]
+
+pub fn prod_decode(Int32, y_size~ : Int32) -> (Int32, Int32)
+
+pub fn prod_encode(Int32, Int32, y_size~ : Int32) -> Int32
+
+pub fn recode_zero_copy(@markov.Kernel, Int32, Int32, Int32) -> @markov.Kernel
+
+pub fn shape(Expr) -> (Int32, Int32)
+
+pub fn sram_saved_accesses(Array[Int32], Int32, Int32) -> Int32
+
+pub fn strided_at(Strided, Array[Int32]) -> Double
+
+pub fn strided_index(Strided, Array[Int32]) -> Int32
+
+pub fn strided_of_kernel(@markov.Kernel) -> Strided
+
+pub fn strided_ok(Strided) -> Bool
+
+pub fn strided_permute(Strided, Array[Int32]) -> Strided
+
+pub fn strided_set(Strided, Array[Int32], Double) -> Unit
+
+pub fn strided_slice(Strided, Int32, Int32) -> Strided
+
+pub fn strided_to_kernel(Strided) -> @markov.Kernel
+
+pub fn strided_transpose(Strided) -> Strided
+
+pub fn swap_buf(DblBuf) -> Unit
+
+pub fn sypack_len(Int32) -> Int32
+
+pub fn sypack_matvec(Array[Double], Int32, Array[Double]) -> Array[Double]
+
+pub fn sypack_matvec_residual(Array[Double], Int32, Array[Double]) -> Double
+
+pub fn sypack_pack(Array[Double], Int32) -> Array[Double]
+
+pub fn tag_name(Int32) -> String
+
+pub fn tcore_active(TCore) -> Array[Double]
+
+pub fn tcore_dense_traffic(TCore) -> Int32
+
+pub fn tcore_energy(TCore) -> Double
+
+pub fn tcore_energy_residual(TCore, @markov.Kernel) -> Double
+
+pub fn tcore_flush_underflow(TCore, Double) -> (TCore, Int32)
+
+pub fn tcore_materialize(TCore) -> @markov.Kernel
+
+pub fn tcore_quad(TCore, Array[Double], Array[Double]) -> Double
+
+pub fn tcore_quad_residual(TCore, @markov.Kernel, Array[Double], Array[Double]) -> Double
+
+pub fn tcore_stage_sigma(TCore, Int32, Double) -> TCore
+
+pub fn tcore_swap(TCore) -> TCore
+
+pub fn tcore_traffic(TCore) -> Int32
+
+pub fn tcore_traffic_ratio(TCore) -> Double
+
+pub fn tile_residual(Array[Double], Array[Double], Int32, Int32) -> Double
+
+pub fn transpose_into(Array[Double], @markov.Kernel) -> Array[Double]
+
+pub fn twinseq_col(TwinSeq, Int32, Int32) -> Int32
+
+pub fn twinseq_label(TwinSeq, Int32) -> String
+
+pub fn twinseq_split(TwinSeq, Int32) -> (Int32, Int32)
+
+pub fn v128_dot_residual(Array[Double], Array[Double]) -> Double
+
+pub fn vec_max_diff(Array[Double], Array[Double]) -> Double
+
+pub fn write_active(DblBuf, Int32, Double) -> Unit
+
+pub fn zc_linc_into(Array[Double], Double, @markov.Kernel, Double, @markov.Kernel) -> @markov.Kernel
+
+pub fn zc_matmul_into(Array[Double], @markov.Kernel, @markov.Kernel) -> @markov.Kernel
+
+pub fn zc_max_abs(@markov.Kernel) -> Double
+
+pub fn zc_max_diff_into(Array[Double], @markov.Kernel, @markov.Kernel) -> Double
+
+pub fn zc_pack_into(Array[Double], Int32, @markov.Kernel) -> @markov.Kernel
+
+pub fn zc_sum(@markov.Kernel) -> Double
+
+pub fn zcast(@markov.Kernel, Int32, Int32) -> @markov.Kernel
+
+pub fn zget(ZView, Int32) -> Double
+
+pub fn zrow(@markov.Kernel, Int32) -> ZView
+
+pub fn zset(ZView, Int32, Double) -> Unit
+
+pub fn zshare_witness(Envelope) -> Bool
+
+pub fn zslide(@markov.Kernel, Int32, Int32, Int32, Int32) -> @markov.Kernel
+
+pub fn zsub(ZView, Int32, Int32, Int32) -> ZView
+
+pub fn zview_alias_witness(ZView, Int32, Double) -> Bool
+
+pub fn zview_compose_residual(ZView, Int32, Int32) -> Double
+
+pub fn zview_readslice_residual(ZView) -> Double
+
+pub fn zwire(Array[Double], @markov.Kernel, @markov.Kernel) -> @markov.Kernel
+
+// Errors
+
+// Types and methods
+pub struct Arena {
+  pool : Array[Double]
+  mut top : Int32
+}
+pub fn Arena::Arena(Int32) -> Self
+
+type BlockSparse
+pub fn BlockSparse::BlockSparse(Array[Double], n~ : Int32, block~ : Int32) -> Self raise @markov.IllFormed
+pub fn BlockSparse::run(Self, Array[Double]) -> Array[Double] raise @markov.IllFormed
+pub impl @markov.Notation for BlockSparse
+pub impl @markov.Syntax for BlockSparse
+
+pub struct Bsr {
+  n : Int32
+  bs : Int32
+  row_ptr : Array[Int32]
+  col_idx : Array[Int32]
+  vals : Array[Double]
+}
+pub fn Bsr::Bsr(Array[Double], n~ : Int32, block~ : Int32) -> Self
+
+type CacheLine
+pub fn CacheLine::CacheLine(Array[Double], lines~ : Int32, window? : Int32) -> Self raise @markov.IllFormed
+pub fn CacheLine::run(Self) -> (Double, Double)
+pub impl @markov.Notation for CacheLine
+pub impl @markov.Syntax for CacheLine
+
+pub struct DblBuf {
+  mut front : Array[Double]
+  mut back : Array[Double]
+}
+pub fn DblBuf::DblBuf(Int32) -> Self
+
+type Dirty
+pub fn Dirty::Dirty(Array[Array[Int32]], weight~ : Array[Array[Double]], bias~ : Array[Double], value~ : Array[Double], set~ : (Int32, Double)) -> Self raise @markov.IllFormed
+pub fn Dirty::run(Self) -> Array[Double]
+pub impl @markov.Notation for Dirty
+pub impl @markov.Syntax for Dirty
+
+type Dma
+pub fn Dma::Dma(off? : Int32, len~ : Int32, stage~ : Int32) -> Self raise @markov.IllFormed
+pub fn Dma::run(Self, Array[Double], staging~ : Array[Double]) -> Array[Double] raise @markov.IllFormed
+pub impl @markov.Notation for Dma
+pub impl @markov.Syntax for Dma
+
+type DoubleBuffer
+pub fn DoubleBuffer::DoubleBuffer(Int32) -> Self raise @markov.IllFormed
+pub fn DoubleBuffer::run(Self) -> DblBuf
+pub impl @markov.Notation for DoubleBuffer
+pub impl @markov.Syntax for DoubleBuffer
+
+pub struct Envelope {
+  port : Port
+  values : Array[Double]
+  layout : Layout
+  off : Int32
+}
+pub fn Envelope::Envelope(Array[Double], layout~ : Layout, port? : Port, off? : Int32) -> Self
+pub fn Envelope::dense(Self) -> (Int32, Int32, Array[Double], Int32)
+pub fn Envelope::of_kernel(@markov.Kernel, port~ : Port, layout~ : Layout) -> Self
+pub fn Envelope::run(Self) -> Bool
+pub impl @markov.Notation for Envelope
+pub impl @markov.Syntax for Envelope
+
+pub(all) enum Expr {
+  EId(Int32)
+  EAtom(@markov.Kernel)
+  EComp(Expr, Expr)
+  EPar(Expr, Expr)
+  EFork(Expr, Expr)
+  EDup(Int32)
+  EDisc(Int32)
+}
+pub impl @markov.Notation for Expr
+pub impl BitAnd for Expr
+pub impl BitXOr for Expr
+pub impl Mul for Expr
+
+type Fuse
+pub fn Fuse::Fuse((Double) -> Double, after~ : (Double) -> Double, probe? : Array[Double]) -> Self raise @markov.IllFormed
+pub fn Fuse::run(Self, Array[Double]) -> Array[Double]
+pub impl @markov.Notation for Fuse
+pub impl @markov.Syntax for Fuse
+
+#derive(Eq, @debug.Debug)
+pub(all) enum Layout {
+  Dense(Int32, Int32)
+  Stepped(rows~ : Int32, cols~ : Int32, rs~ : Int32, cs~ : Int32)
+}
+
+pub struct LogTab {
+  lo : Double
+  h : Double
+  tab : Array[Double]
+}
+pub fn LogTab::LogTab(lo~ : Double, hi~ : Double, n~ : Int32) -> Self
+pub fn LogTab::run(Self, Double) -> Double raise @markov.IllFormed
+pub impl @markov.Notation for LogTab
+pub impl @markov.Syntax for LogTab
+
+type NtfPack
+pub fn NtfPack::NtfPack(@markov.Kernel, onto~ : @markov.Kernel, tile? : Int32) -> Self raise @markov.IllFormed
+pub fn NtfPack::run(Self) -> Double
+pub impl @markov.Notation for NtfPack
+pub impl @markov.Syntax for NtfPack
+
+type NtfSched
+pub fn NtfSched::NtfSched(@markov.Kernel, onto~ : @markov.Kernel, tile? : Int32) -> Self raise @markov.IllFormed
+pub fn NtfSched::run(Self) -> (Double, Double)
+pub impl @markov.Notation for NtfSched
+pub impl @markov.Syntax for NtfSched
+
+type NtfTcore
+pub fn NtfTcore::NtfTcore(TCore, x~ : Array[Double], y~ : Array[Double]) -> Self raise @markov.IllFormed
+pub fn NtfTcore::run(Self) -> (Double, Double)
+pub impl @markov.Notation for NtfTcore
+pub impl @markov.Syntax for NtfTcore
+
+type Pim
+pub fn Pim::Pim(Int32) -> Self raise @markov.IllFormed
+pub fn Pim::run(Self, Array[Double]) -> Array[Double]
+pub impl @markov.Notation for Pim
+pub impl @markov.Syntax for Pim
+
+#derive(Eq, @debug.Debug)
+pub(all) enum Port {
+  In(@markov.Cat)
+  External
+}
+pub fn Port::name(Self) -> String
+pub fn Port::parse(String) -> Self?
+
+type Reinterpret
+pub fn Reinterpret::Reinterpret(rows~ : Int32, cols~ : Int32) -> Self raise @markov.IllFormed
+pub fn Reinterpret::run(Self, @markov.Kernel) -> @markov.Kernel raise @markov.IllFormed
+pub impl @markov.Notation for Reinterpret
+pub impl @markov.Syntax for Reinterpret
+
+type Rewrite
+pub fn Rewrite::Rewrite(Expr) -> Self raise @markov.IllFormed
+pub fn Rewrite::run(Self) -> Expr
+pub impl @markov.Notation for Rewrite
+pub impl @markov.Syntax for Rewrite
+
+type Scratch
+pub fn Scratch::Scratch(Double) -> Self
+pub fn Scratch::run(Self, Array[Double], into~ : Array[Double]) -> Unit raise @markov.IllFormed
+pub impl @markov.Notation for Scratch
+pub impl @markov.Syntax for Scratch
+
+type Sram
+pub fn Sram::Sram(Array[Int32], addrs~ : Int32, cap~ : Int32) -> Self raise @markov.IllFormed
+pub fn Sram::run(Self) -> Int32
+pub impl @markov.Notation for Sram
+pub impl @markov.Syntax for Sram
+
+pub struct Strided {
+  buf : Array[Double]
+  off : Int32
+  dims : Array[Int32]
+  strides : Array[Int32]
+  tag : Int32
+}
+pub fn Strided::Strided(Array[Int32], Array[Double]) -> Self
+
+type SyPack
+pub fn SyPack::SyPack(Array[Double]) -> Self raise @markov.IllFormed
+pub fn SyPack::run(Self, Array[Double]) -> Array[Double] raise @markov.IllFormed
+pub impl @markov.Notation for SyPack
+pub impl @markov.Syntax for SyPack
+
+pub struct TCore {
+  rows : Int32
+  cols : Int32
+  n : Int32
+  buf : Array[Double]
+  buf2 : Array[Double]
+  active : Int32
+  pending : @ref.Ref[Int32]
+}
+pub fn TCore::TCore(Array[Double], u~ : @markov.Kernel, q~ : @markov.Kernel) -> Self
+
+type Tile
+pub fn Tile::Tile(Int32) -> Self raise @markov.IllFormed
+pub fn Tile::run(Self, Array[Double], Array[Double], n~ : Int32) -> Array[Double] raise @markov.IllFormed
+pub impl @markov.Notation for Tile
+pub impl @markov.Syntax for Tile
+
+pub struct TwinSeq {
+  n : Int32
+}
+pub fn TwinSeq::TwinSeq(Int32) -> Self
+
+type View
+pub fn View::View(row~ : Int32) -> Self raise @markov.IllFormed
+pub fn View::run(Self, @markov.Kernel) -> ZView raise @markov.IllFormed
+pub impl @markov.Notation for View
+pub impl @markov.Syntax for View
+
+type ZSlice
+pub fn ZSlice::ZSlice(at~ : Int32, len~ : Int32) -> Self raise @markov.IllFormed
+pub fn ZSlice::run(Self, ZView) -> ZView raise @markov.IllFormed
+pub impl @markov.Notation for ZSlice
+pub impl @markov.Syntax for ZSlice
+
+pub struct ZView {
+  buf : Array[Double]
+  off : Int32
+  len : Int32
+  stride : Int32
+}
+pub fn ZView::ZView(Array[Double], off~ : Int32, len~ : Int32, stride? : Int32) -> Self
+
+// Type aliases
+
+// Traits

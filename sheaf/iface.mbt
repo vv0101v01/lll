@@ -3,16 +3,16 @@
 
 ///|
 /// 黏合（入向，零拷貝）：回傳共享 (base, off, len) 視圖與其遮罩。
-pub fn iface_glue(env : @markov.Envelope) -> (ZView, Int32) {
+pub fn iface_glue(env : @edsl_low.Envelope) -> (@edsl_low.ZView, Int32) {
   let (mask, len, buf, off) = env.dense()
-  (ZView(buf, off~, len~), mask)
+  (@edsl_low.ZView(buf, off~, len~), mask)
 }
 
 ///|
 /// 黏合（出向，零拷貝）：共享 base 與 off。
-pub fn iface_release(sec : ZView, mask : Int32) -> @markov.Envelope {
-  @markov.Envelope(
-    sec.base,
+pub fn iface_release(sec : @edsl_low.ZView, mask : Int32) -> @edsl_low.Envelope {
+  @edsl_low.Envelope(
+    sec.buf,
     layout=Dense(mask, sec.len),
     port=In(Sheaf),
     off=sec.off,

@@ -83,22 +83,6 @@ pub fn bsr_matvec(a : Bsr, x : Array[Double]) -> Array[Double] {
 }
 
 ///|
-/// 稠密 matvec 參考。
-pub fn dense_matvec(
-  full : Array[Double],
-  n : Int32,
-  x : Array[Double],
-) -> Array[Double] {
-  Array::makei(n, fn(i) {
-    let mut s = 0.0
-    for j in 0..<n {
-      s = s + full[i * n + j] * x[j]
-    }
-    s
-  })
-}
-
-///|
 /// T4-pf-1 殘差：BSR vs 稠密。
 pub fn bsr_residual(
   full : Array[Double],
@@ -108,7 +92,7 @@ pub fn bsr_residual(
 ) -> Double {
   let a = Bsr(full, n~, block=bs)
   let y1 = bsr_matvec(a, x)
-  let y2 = dense_matvec(full, n, x)
+  let y2 = mat_vec_flat(full, n, n, x)
   let mut mx = 0.0
   for i in 0..<n {
     let d = (y1[i] - y2[i]).abs()
@@ -288,66 +272,32 @@ pub fn dirty_closure_residual(
   bad
 }
 
-// ————— zero-copy 視圖 —————
-
-///|
-pub struct ZView {
-  base : Array[Double]
-  off : Int32
-  len : Int32
-}
-
-///|
-pub fn ZView::ZView(base : Array[Double], off~ : Int32, len~ : Int32) -> ZView {
-  if off < 0 || len < 0 || off + len > base.length() {
-    abort("ZView: out of range")
-  }
-  ZView::{ base, off, len, }
-}
-
-///|
-pub fn zview_get(v : ZView, i : Int32) -> Double {
-  if i < 0 || i >= v.len {
-    abort("zview_get: out of range")
-  }
-  v.base[v.off + i]
-}
-
-///|
-/// 視圖複合：sub(v, i, m) 偏移相加（零拷貝）。
-pub fn zview_sub(v : ZView, i : Int32, m : Int32) -> ZView {
-  if i < 0 || m < 0 || i + m > v.len {
-    abort("zview_sub: out of range")
-  }
-  ZView::{ base: v.base, off: v.off + i, len: m, }
-}
+// ————— zero-copy 視圖（`ZView` 定義於 zerocopy.mbt） —————
 
 ///|
 /// T4-pf-3a：視圖讀值 = 底層切片。
 pub fn zview_readslice_residual(v : ZView) -> Double {
   let mut mx = 0.0
   for i in 0..<v.len {
-    let d = (zview_get(v, i) - v.base[v.off + i]).abs()
-    mx = @markov.max_err(mx, d)
+    mx = @markov.max_err(mx, (zget(v, i) - v.buf[v.off + i * v.stride]).abs())
   }
   mx
 }
 
 ///|
-/// T4-pf-3b：複合偏移：zview_get(sub(v,i,m), j) = zview_get(v, i+j)。
+/// T4-pf-3b：複合偏移：zget(sub(v, i, m), j) = zget(v, i+j)。
 pub fn zview_compose_residual(v : ZView, i : Int32, m : Int32) -> Double {
-  let s = zview_sub(v, i, m)
+  let s = zsub(v, i, m, 1)
   let mut mx = 0.0
   for j in 0..<m {
-    let d = (zview_get(s, j) - zview_get(v, i + j)).abs()
-    mx = @markov.max_err(mx, d)
+    mx = @markov.max_err(mx, (zget(s, j) - zget(v, i + j)).abs())
   }
   mx
 }
 
 ///|
-/// T4-pf-3c：零拷貝——改底層即時反映於視圖（同一緩衝）。
+/// T4-pf-3c：零拷貝——直接改底層緩衝，視圖即時可見。
 pub fn zview_alias_witness(v : ZView, i : Int32, new_val : Double) -> Bool {
-  v.base[v.off + i] = new_val
-  (zview_get(v, i) - new_val).abs() < 1.0e-12
+  v.buf[v.off + i * v.stride] = new_val
+  (zget(v, i) - new_val).abs() < 1.0e-12
 }

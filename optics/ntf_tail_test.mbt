@@ -89,7 +89,7 @@ test "T-ntf-tail-4 融合層擴展：方向正交、能量可加、核心前綴�
   // 正交性 + 能量可加
   check_close2(@optics.geo_orthogonality_residual(layer, r_core), 0.0, 1.0e-10)
   // 能量 = 核心能量 + 尾巴能量（正交基下可加）
-  let read_e = @optics.fro2(@optics.ntf_read(layer))
+  let read_e = @markov.fro2(@optics.ntf_read(layer))
   let mut expect = 0.0
   for s in layer.sigma {
     expect = expect + s * s

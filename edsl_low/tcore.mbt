@@ -3,7 +3,7 @@
 /// 張量核心打包（TCore）· 雙緩衝 · 不物化 V128 FMA
 /// ---------------------------------------------------------------
 /// 融合層的真正成本不在算術，而在**搬運**：把 rows×cols 的張量物化一次，
-/// 就要 rows·cols·8 bytes 的寫入 + 讀回。本模組把 NtfLayer 的**因式**
+/// 就要 rows·cols·8 bytes 的寫入 + 讀回。本模組把融合層的**因式**
 /// （σ、u、q）打包成單一連續緩衝（tcore），此後所有量測——能量、二次型、
 /// 投影殘差——都在**因式層**以 V128 f64x2 融合乘加直接算出，
 /// **永不構造 rows×cols 的張量**。
@@ -21,7 +21,7 @@
 ///   T-ntf-tcore-3【搬運節省】打包長度 n(1 + rows + cols) < rows·cols
 ///     （當 n 小於調和量級時嚴格節省），且不物化路徑之寫入流量 = 0。
 ///   T-ntf-tcore-4【下溢截斷】打包譜中 σ < uf 之項沖為 0，能量變化 ≤ uf²·n。
-/// 對應 eDSL：NtfTcore（optics/edsl_ntf.mbt，底層）。
+/// 對應 eDSL：NtfTcore。
 
 ///|
 /// 張量核心（因式打包 + 雙緩衝）。
@@ -36,22 +36,24 @@ pub struct TCore {
 }
 
 ///|
-/// 核心打包：NtfLayer → 連續因式緩衝（n(1+rows+cols) 個 Double）。
-pub fn TCore::TCore(layer : NtfLayer) -> TCore {
-  let rows = layer.dims[0]
-  let cols = layer.dims[1]
-  let n = layer.sigma.length()
+/// 核心打包：因式 (u, σ, q) → 連續緩衝（n(1+rows+cols) 個 Double）。
+/// `u` 為 rows×n（欄為左模態）、`q` 為 n×cols（列為右模態）。
+pub fn TCore::TCore(sigma : Array[Double], u~ : Kernel, q~ : Kernel) -> TCore {
+  let (rows, cols, n) = (u.rows, q.cols, sigma.length())
+  if u.cols != n || q.rows != n {
+    abort("TCore: factor shape mismatch")
+  }
   let len = n + n * rows + n * cols
   let buf = Array::make(len, 0.0)
   for t in 0..<n {
-    buf[t] = layer.sigma[t]
+    buf[t] = sigma[t]
   }
   for t in 0..<n {
     for i in 0..<rows {
-      buf[n + t * rows + i] = at(layer.u, i, t)
+      buf[n + t * rows + i] = at(u, i, t)
     }
     for c in 0..<cols {
-      buf[n + n * rows + t * cols + c] = at(layer.q, t, c)
+      buf[n + n * rows + t * cols + c] = at(q, t, c)
     }
   }
   let buf2 = Array::make(len, 0.0)
@@ -133,45 +135,6 @@ fn tcore_q_off(t : TCore, mode : Int32) -> Int32 {
 }
 
 ///|
-/// T-ntf-tcore-1 帶偏移之 V128 f64x2 融合乘加內積（**不複製、不物化**）：
-/// Σ_{k<n} x[xo+k]·y[yo+k]，雙 lane FMA 累加 + 純量尾段。
-#warnings("-alert_experimental")
-pub fn dot_range_v128(
-  x : Array[Double],
-  xo : Int32,
-  y : Array[Double],
-  yo : Int32,
-  n : Int32,
-) -> Double {
-  if xo < 0 || yo < 0 || xo + n > x.length() || yo + n > y.length() {
-    abort("dot_range_v128: range out of bounds")
-  }
-  let mut acc = @simd.f64x2_splat(0.0)
-  let mut i = 0
-  while i + 1 < n {
-    let vx = @simd.f64x2_replace_lane(
-      @simd.f64x2_splat(x[xo + i]),
-      x[xo + i + 1],
-      1,
-    )
-    let vy = @simd.f64x2_replace_lane(
-      @simd.f64x2_splat(y[yo + i]),
-      y[yo + i + 1],
-      1,
-    )
-    acc = @simd.f64x2_relaxed_madd(vx, vy, acc)
-    i = i + 2
-  }
-  let mut s = @simd.f64x2_extract_lane(acc, 0) +
-    @simd.f64x2_extract_lane(acc, 1)
-  while i < n {
-    s = s + x[xo + i] * y[yo + i]
-    i = i + 1
-  }
-  s
-}
-
-///|
 /// T-ntf-tcore-1 不物化二次型 ⟨x, K̂ y⟩ = Σ_t σ_t (u_t·x)(q_t·y)。
 /// 全程只讀打包緩衝與 x、y；K̂ 從未物化。
 #warnings("-alert_experimental")
@@ -215,33 +178,40 @@ pub fn tcore_energy(t : TCore) -> Double {
 }
 
 ///|
-/// T-ntf-tcore-1 等值殘差：|tcore_quad − 物化參考| / max(1, |參考|)。
-/// 物化參考以 ntf_read 造出 rows×cols 張量後直算（僅測試/稽核用）。
+/// 物化參考 K̂ = Σ_t σ_t u_t q_tᵀ（僅測試／稽核用；量測路徑不呼叫）。
+pub fn tcore_materialize(t : TCore) -> Kernel {
+  let buf = tcore_active(t)
+  @markov.Kernel(rows=t.rows, cols=t.cols, (i, j) => {
+    let mut s = 0.0
+    for k in 0..<t.n {
+      s = s + buf[k] * buf[tcore_u_off(t, k) + i] * buf[tcore_q_off(t, k) + j]
+    }
+    s
+  })
+}
+
+///|
+/// T-ntf-tcore-1 等值殘差：|tcore_quad − xᵀ·K̂·y| / max(1, |參考|)，K̂ 為外部給定的物化參考。
 pub fn tcore_quad_residual(
   t : TCore,
-  layer : NtfLayer,
+  dense : Kernel,
   x : Array[Double],
   y : Array[Double],
 ) -> Double {
-  let d = ntf_read(layer)
   let mut refv = 0.0
-  for i in 0..<d.rows {
-    let xi = x[i]
-    for j in 0..<d.cols {
-      refv = refv + xi * at(d, i, j) * y[j]
+  for i in 0..<dense.rows {
+    for j in 0..<dense.cols {
+      refv = refv + x[i] * at(dense, i, j) * y[j]
     }
   }
-  let a = tcore_quad(t, x, y)
-  let den = if refv.abs() > 1.0 { refv.abs() } else { 1.0 }
-  (a - refv).abs() / den
+  (tcore_quad(t, x, y) - refv).abs() / @markov.max_err(refv.abs(), 1.0)
 }
 
 ///|
 /// T-ntf-tcore-1 能量等值殘差：|tcore_energy − ‖K̂‖²_F| / max(1, ‖K̂‖²_F)。
-pub fn tcore_energy_residual(t : TCore, layer : NtfLayer) -> Double {
-  let refv = fro2(ntf_read(layer))
-  let den = if refv > 1.0 { refv } else { 1.0 }
-  (tcore_energy(t) - refv).abs() / den
+pub fn tcore_energy_residual(t : TCore, dense : Kernel) -> Double {
+  let refv = @markov.fro2(dense)
+  (tcore_energy(t) - refv).abs() / @markov.max_err(refv, 1.0)
 }
 
 ///|

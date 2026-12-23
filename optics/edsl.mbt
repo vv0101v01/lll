@@ -1,5 +1,5 @@
 ///|
-/// 範疇2 eDSL：23 種語法（17 種光學與底層 + 6 種神經張量；決策表見 docs/edsl.md §3）。
+/// 範疇2 eDSL（決策表見 docs/edsl.md §3；底層語法在 `edsl_low/`）。
 /// `CoendData`、`FiberLens`、`ExactBayes`、`ParamLens`、`FeedbackLoop` 本身就是
 /// 領域型別，直接實作 `Syntax`。
 
@@ -508,134 +508,6 @@ pub impl Syntax for Dyn with fn judge(d) {
 }
 
 ///|
-/// 快取行走訪：位址序列、每行元素數、LRU 窗口。
-struct CacheLine {
-  trace : Array[Double]
-  lines : Int32
-  window : Int32
-}
-
-///|
-pub fn CacheLine::CacheLine(
-  trace : Array[Double],
-  lines~ : Int32,
-  window~ : Int32 = 1,
-) -> CacheLine raise IllFormed {
-  let by = "cl"
-  require(trace.length() >= 1, by~, "走訪序列非空")
-  require(lines >= 1 && window >= 1, by~, "行大小與窗口須 ≥ 1")
-  { trace: trace.copy(), lines, window, }
-}
-
-///|
-/// （命中率, 未命中率）。
-pub fn CacheLine::run(self : CacheLine) -> (Double, Double) {
-  cl_stats(self.trace, self.lines, self.window)
-}
-
-///|
-pub impl Notation for CacheLine with fn notate(d, s) {
-  s <+ "walk(\{d.trace.length()}) / line \{d.lines} × LRU \{d.window}"
-}
-
-///|
-pub impl Syntax for CacheLine with fn sign(_) {
-  Sign("cl", cat=Optics, tier=Low, home="perf", theorems="T2-pf-1")
-}
-
-///|
-pub impl Syntax for CacheLine with fn judge(d) {
-  let (hit, miss) = d.run()
-  Verdict::holds(hit >= 0.0 && miss >= 0.0) &
-  Verdict::within((hit + miss - 1.0).abs())
-}
-
-///|
-/// 分段搬運的形狀；來源與暫存在 `run` 才出現。
-struct Dma {
-  off : Int32
-  len : Int32
-  stage : Int32
-}
-
-///|
-pub fn Dma::Dma(
-  off~ : Int32 = 0,
-  len~ : Int32,
-  stage~ : Int32,
-) -> Dma raise IllFormed {
-  require(off >= 0 && len >= 0, by="dma", "搬運範圍須非負")
-  require(stage >= 1, by="dma", "分段長度須 ≥ 1")
-  { off, len, stage, }
-}
-
-///|
-pub fn Dma::run(
-  self : Dma,
-  src : Array[Double],
-  staging~ : Array[Double],
-) -> Array[Double] raise IllFormed {
-  require(self.off + self.len <= src.length(), by="dma", "範圍超出來源")
-  require(staging.length() >= self.stage, by="dma", "暫存短於分段長度")
-  dma_stage(src, self.off, self.len, staging, self.stage)
-}
-
-///|
-pub impl Notation for Dma with fn notate(d, s) {
-  s <+ "src[\{d.off}:+\{d.len}] ⇢ staging \{d.stage}"
-}
-
-///|
-pub impl Syntax for Dma with fn sign(_) {
-  Sign("dma", cat=Optics, tier=Low, home="perf", theorems="T2-pf-2")
-}
-
-///|
-/// 在探針來源上與直接複製逐元素相等。
-pub impl Syntax for Dma with fn judge(d) {
-  let src = Array::makei(d.off + d.len, i => i.to_double())
-  let staging = Array::make(d.stage, -1.0)
-  let out = dma_stage(src, d.off, d.len, staging, d.stage)
-  Verdict::holds(out == src[d.off:].to_owned())
-}
-
-///|
-/// 雙緩衝的規格；每次 `run` 給出一組獨立緩衝。
-struct DoubleBuffer {
-  n : Int32
-}
-
-///|
-pub fn DoubleBuffer::DoubleBuffer(n : Int32) -> DoubleBuffer raise IllFormed {
-  require(n >= 1, by="db", "緩衝非空")
-  { n, }
-}
-
-///|
-pub fn DoubleBuffer::run(self : DoubleBuffer) -> DblBuf {
-  DblBuf(self.n)
-}
-
-///|
-pub impl Notation for DoubleBuffer with fn notate(d, s) {
-  s <+ "front ⇄ back [\{d.n}]"
-}
-
-///|
-pub impl Syntax for DoubleBuffer with fn sign(_) {
-  Sign("db", cat=Optics, tier=Low, home="perf", theorems="T2-pf-3")
-}
-
-///|
-/// 交換只換指標：兩側緩衝互換身分，內容不搬。
-pub impl Syntax for DoubleBuffer with fn judge(d) {
-  let b = d.run()
-  let (front, back) = (b.front, b.back)
-  swap_buf(b)
-  Verdict::holds(physical_equal(b.back, front) && physical_equal(b.front, back))
-}
-
-///|
 /// 一個語法樣本所需的全部主張都成立的 `gallery`；`length()` 即語法種數。
 pub fn gallery() -> Array[&Syntax] raise IllFormed {
   let mu = Law::of([0.2, 0.5, 0.3])
@@ -677,14 +549,9 @@ pub fn gallery() -> Array[&Syntax] raise IllFormed {
     carrying,
     FeedbackLoop(exact, guess=guess.kernel()),
     sys |> Dyn(against=sys, depth=3),
-    [0.0, 8.0, 16.0, 24.0] |> CacheLine(lines=2, window=2),
-    Dma(off=1, len=6, stage=4),
-    DoubleBuffer(3),
     k |> NtfLens(read=q),
     NtfFill(k),
     k |> NtfProject(rank=2),
-    k |> NtfPack(onto=q),
     k |> NtfTail(fe=FreeEnergy(delta=0.05)),
-    NtfFill(k).run() |> NtfTcore(x=[1.0, 0.0, 0.0, 0.0], y=[0.0, 1.0, 0.0, 0.0]),
   ]
 }

@@ -208,7 +208,7 @@ pub fn geo_trunc_bound(t : GeoTail) -> Double {
 /// 幾何尾巴之實際（截斷後）能量 Σ_{j=1..J} σ̂_j²。
 pub fn geo_tail_energy_actual(t : GeoTail) -> Double {
   let v = geo_tail_values(t)
-  dot_v(v, v)
+  @edsl_low.dot_v(v, v)
 }
 
 ///|

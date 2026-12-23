@@ -2,6 +2,8 @@
 package "markov/sheaf"
 
 import {
+  "markov/edsl_low",
+  "markov/markov",
   "markov/optics",
 }
 
@@ -11,12 +13,6 @@ pub fn behaviour_compatible(Array[Double], Array[Double]) -> Bool
 pub fn behaviour_functorial_residual(Int32) -> Double
 
 pub fn behaviour_glue(Array[Double], Array[Double], Int32) -> (Array[Double], Bool)
-
-pub fn bsr_matvec(Bsr, Array[Double]) -> Array[Double]
-
-pub fn bsr_residual(Array[Double], Int32, Int32, Array[Double]) -> Double
-
-pub fn bsr_saves_storage(Array[Double], Int32, Int32) -> Bool
 
 pub fn cech_cover_ok(Array[Int32], Int32) -> Bool
 
@@ -47,16 +43,6 @@ pub fn cosheaf_edge_residual(Cosheaf, Int32) -> Double
 pub fn cosheaf_glue_residual(Cosheaf) -> Double
 
 pub fn counit_identity(Array[Double], Int32) -> Bool
-
-pub fn dense_matvec(Array[Double], Int32, Array[Double]) -> Array[Double]
-
-pub fn dirty_closure_residual(Array[Array[Int32]], Int32) -> Double
-
-pub fn dirty_compute(Array[Array[Int32]], Array[Array[Double]], Array[Double]) -> Array[Double]
-
-pub fn dirty_equivalence_residual(Array[Array[Int32]], Array[Array[Double]], Array[Double], Array[Double], Int32, Double) -> Double
-
-pub fn dirty_recompute(Array[Array[Int32]], Array[Array[Double]], Array[Double], Array[Double], Int32) -> Array[Double]
 
 pub fn dual_hypergraph(Hypergraph) -> Hypergraph
 
@@ -114,11 +100,9 @@ pub fn hypergraph_glue(Hypergraph, Array[@markov.Kernel], Int32) -> @markov.Kern
 
 pub fn hypergraph_glue_residual(@markov.Kernel, Hypergraph, Array[@markov.Kernel]) -> Double
 
-pub fn iface_glue(@markov.Envelope) -> (ZView, Int32)
+pub fn iface_glue(@edsl_low.Envelope) -> (@edsl_low.ZView, Int32)
 
-pub fn iface_release(ZView, Int32) -> @markov.Envelope
-
-pub fn influence_domain(Array[Array[Int32]], Int32) -> Array[Bool]
+pub fn iface_release(@edsl_low.ZView, Int32) -> @edsl_low.Envelope
 
 pub fn interval_mask(Int32, Int32) -> Int32
 
@@ -224,16 +208,6 @@ pub fn triangulation_witness(Graph) -> (Bool, Bool)
 
 pub fn unit_natural_residual(Array[Double], Int32, Int32, Int32) -> Double
 
-pub fn zview_alias_witness(ZView, Int32, Double) -> Bool
-
-pub fn zview_compose_residual(ZView, Int32, Int32) -> Double
-
-pub fn zview_get(ZView, Int32) -> Double
-
-pub fn zview_readslice_residual(ZView) -> Double
-
-pub fn zview_sub(ZView, Int32, Int32) -> ZView
-
 // Errors
 
 // Types and methods
@@ -242,21 +216,6 @@ pub fn Behaviour::Behaviour(Int32) -> Self raise @markov.IllFormed
 pub fn Behaviour::run(Self) -> Double
 pub impl @markov.Notation for Behaviour
 pub impl @markov.Syntax for Behaviour
-
-type BlockSparse
-pub fn BlockSparse::BlockSparse(Array[Double], n~ : Int32, block~ : Int32) -> Self raise @markov.IllFormed
-pub fn BlockSparse::run(Self, Array[Double]) -> Array[Double] raise @markov.IllFormed
-pub impl @markov.Notation for BlockSparse
-pub impl @markov.Syntax for BlockSparse
-
-pub struct Bsr {
-  n : Int32
-  bs : Int32
-  row_ptr : Array[Int32]
-  col_idx : Array[Int32]
-  vals : Array[Double]
-}
-pub fn Bsr::Bsr(Array[Double], n~ : Int32, block~ : Int32) -> Self
 
 type Cech
 pub fn Cech::Cech(Array[@markov.Vars], n~ : Int32) -> Self raise @markov.IllFormed
@@ -300,12 +259,6 @@ pub fn Descent::Descent(left~ : Array[Double], u~ : @markov.Vars, right~ : Array
 pub fn Descent::run(Self) -> (Array[Double], Bool)
 pub impl @markov.Notation for Descent
 pub impl @markov.Syntax for Descent
-
-type Dirty
-pub fn Dirty::Dirty(Array[Array[Int32]], weight~ : Array[Array[Double]], bias~ : Array[Double], value~ : Array[Double], set~ : (Int32, Double)) -> Self raise @markov.IllFormed
-pub fn Dirty::run(Self) -> Array[Double]
-pub impl @markov.Notation for Dirty
-pub impl @markov.Syntax for Dirty
 
 pub struct Factor {
   mask : Int32
@@ -409,19 +362,6 @@ pub fn Vorobev::Vorobev(Array[@markov.Vars]) -> Self raise @markov.IllFormed
 pub fn Vorobev::run(Self) -> Bool
 pub impl @markov.Notation for Vorobev
 pub impl @markov.Syntax for Vorobev
-
-type ZSlice
-pub fn ZSlice::ZSlice(at~ : Int32, len~ : Int32) -> Self raise @markov.IllFormed
-pub fn ZSlice::run(Self, ZView) -> ZView raise @markov.IllFormed
-pub impl @markov.Notation for ZSlice
-pub impl @markov.Syntax for ZSlice
-
-pub struct ZView {
-  base : Array[Double]
-  off : Int32
-  len : Int32
-}
-pub fn ZView::ZView(Array[Double], off~ : Int32, len~ : Int32) -> Self
 
 // Type aliases
 

@@ -218,15 +218,15 @@ pub fn strided_to_kernel(s : Strided) -> Kernel {
   if s.dims.length() != 2 {
     abort("strided_to_kernel: need rank-2 view")
   }
-  Kernel::{
-    rows: s.dims[0],
-    cols: s.dims[1],
-    buf: s.buf,
-    off: s.off,
-    rs: s.strides[0],
-    cs: s.strides[1],
-    tag: s.tag,
-  }
+  Kernel::strided(
+    rows=s.dims[0],
+    cols=s.dims[1],
+    rs=s.strides[0],
+    cs=s.strides[1],
+    off=s.off,
+    tag=s.tag,
+    s.buf,
+  )
 }
 
 ///|
@@ -271,15 +271,15 @@ pub fn arena_alloc(arena : Arena, rows : Int32, cols : Int32) -> Kernel {
   if arena.top + n > arena.pool.length() {
     abort("arena_alloc: arena exhausted")
   }
-  let k = Kernel::{
-    rows,
-    cols,
-    buf: arena.pool,
-    off: arena.top,
-    rs: cols,
-    cs: 1,
-    tag: TAG_ARENA,
-  }
+  let k = Kernel::strided(
+    rows~,
+    cols~,
+    rs=cols,
+    cs=1,
+    off=arena.top,
+    tag=TAG_ARENA,
+    arena.pool,
+  )
   arena.top = arena.top + n
   k
 }
@@ -363,18 +363,12 @@ pub fn kernel_has_tag(k : Kernel, tag : Int32) -> Bool {
     // 緊密 rank：表大小必為 2 的冪
     let n = k.rows * k.cols
     n > 0 && (n & (n - 1)) == 0
-  } else if tag == TAG_STRIDED {
-    // 步長視圖：任何合法 (off, rs, cs) 皆可（含轉置 rs < cols）；末元素須在緩衝內
-    k.off >= 0 &&
-    k.rs >= 1 &&
-    k.cs >= 1 &&
-    k.off + (k.rows - 1) * k.rs + (k.cols - 1) * k.cs < k.buf.length()
   } else if tag == TAG_TWIN {
     // 雙生序：cols = 2^{2n}（偶次冪）
     let c = k.cols
     c >= 4 && (c & (c - 1)) == 0 && c.popcnt() == 1 && ctz(c) % 2 == 0
   } else {
-    true
+    true // 步長視圖：`Kernel` 的建構子已保證每個元素都在緩衝內
   }
 }
 
@@ -406,5 +400,5 @@ pub fn recode_zero_copy(
   if !is_contiguous(k) {
     abort("recode_zero_copy: layout must be contiguous")
   }
-  Kernel::{ rows, cols, buf: k.buf, off: k.off, rs: cols, cs: 1, tag, }
+  Kernel::strided(rows~, cols~, rs=cols, cs=1, off=k.off, tag~, k.buf)
 }

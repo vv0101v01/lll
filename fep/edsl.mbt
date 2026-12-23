@@ -1,6 +1,6 @@
 ///|
-/// 範疇3 eDSL：18 種語法（15 高階 + 3 底層；決策表見 docs/edsl.md §3）。
-/// `BetheChain` 與 `LogTab` 本身就是領域型別，直接實作 `Syntax`。
+/// 範疇3 eDSL（決策表見 docs/edsl.md §3；底層語法在 `edsl_low/`）。
+/// `BetheChain` 本身就是領域型別，直接實作 `Syntax`。
 
 ///|
 using @markov {
@@ -550,121 +550,6 @@ pub impl Syntax for BetheChain with fn judge(c) {
 }
 
 ///|
-/// 就地 y ← a·x + y；緩衝在 `run` 才出現。
-struct Scratch {
-  a : Double
-}
-
-///|
-pub fn Scratch::Scratch(a : Double) -> Scratch {
-  { a, }
-}
-
-///|
-pub fn Scratch::run(
-  self : Scratch,
-  x : Array[Double],
-  into~ : Array[Double],
-) -> Unit raise IllFormed {
-  require(x.length() == into.length(), by="scratch", "x 與輸出面須同長")
-  axpy_into(self.a, x, into)
-}
-
-///|
-pub impl Notation for Scratch with fn notate(d, s) {
-  s <+ "y += \{d.a}·x"
-}
-
-///|
-pub impl Syntax for Scratch with fn sign(_) {
-  Sign("scratch", cat=Fep, tier=Low, home="perf", theorems="T3-pf-1")
-}
-
-///|
-/// 就地 = 參考；x 與 y 為同一陣列時亦然。
-pub impl Syntax for Scratch with fn judge(d) {
-  let (x, y) = ([1.0, -2.0, 0.5], [3.0, 0.25, -1.0])
-  Verdict::within(axpy_scratch_residual(d.a, x, y, false)) &
-  Verdict::within(axpy_scratch_residual(d.a, x, x, true))
-}
-
-///|
-/// 查表求 ln x。
-pub fn LogTab::run(self : LogTab, x : Double) -> Double raise IllFormed {
-  require(x > 0.0, by="logtab", "對數定義域為正實數")
-  logtab_eval(self, x)
-}
-
-///|
-pub impl Notation for LogTab with fn notate(t, s) {
-  s <+ "ln on [\{t.lo}, \{logtab_hi(t)}] / \{t.tab.length()}"
-}
-
-///|
-pub impl Syntax for LogTab with fn sign(_) {
-  Sign("logtab", cat=Fep, tier=Low, home="perf", theorems="T3-pf-2")
-}
-
-///|
-/// 實測誤差不超過理論界 h²/(8a²)；缺口為超出量。
-pub impl Syntax for LogTab with fn judge(t) {
-  Verdict::within(logtab_max_error(t) - logtab_error_bound(t), tol=1.0e-12)
-}
-
-///|
-/// 對稱矩陣的下三角列優先半存儲；階數由長度推得。
-struct SyPack {
-  packed : Array[Double]
-  n : Int32
-}
-
-///|
-pub fn SyPack::SyPack(packed : Array[Double]) -> SyPack raise IllFormed {
-  let mut n = 1
-  while sypack_len(n) < packed.length() {
-    n = n + 1
-  }
-  require(
-    sypack_len(n) == packed.length(),
-    by="sypack",
-    "長度須為三角數 n(n+1)/2",
-  )
-  { packed: packed.copy(), n, }
-}
-
-///|
-pub fn SyPack::run(
-  self : SyPack,
-  x : Array[Double],
-) -> Array[Double] raise IllFormed {
-  require(x.length() == self.n, by="sypack", "向量長度須等於階數")
-  sypack_matvec(self.packed, self.n, x)
-}
-
-///|
-pub impl Notation for SyPack with fn notate(d, s) {
-  s <+ "Sym(\{d.n})·x"
-}
-
-///|
-pub impl Syntax for SyPack with fn sign(_) {
-  Sign("sypack", cat=Fep, tier=Low, home="perf", theorems="T3-pf-3")
-}
-
-///|
-/// 展開成稠密矩陣再打包，與稠密 matvec 等值。
-pub impl Syntax for SyPack with fn judge(d) {
-  let full = Array::makei(d.n * d.n, t => {
-    let (i, j) = (t / d.n, t % d.n)
-    let (hi, lo) = if i >= j { (i, j) } else { (j, i) }
-    d.packed[sypack_len(hi) + lo]
-  })
-  let probe = Array::makei(d.n, i => 1.0 - 0.5 * i.to_double())
-  Verdict::holds(sypack_pack(full, d.n) == d.packed) &
-  Verdict::within(sypack_matvec_residual(full, d.n, probe))
-}
-
-///|
 /// 融合層在對偶空間的一步：儲存 store 沿 onto 的列空間最速下降。
 struct NtfFree {
   k : Kernel
@@ -802,9 +687,6 @@ pub fn gallery() -> Array[&Syntax] raise IllFormed {
     cycle |> Sync(onto=Stoch(conjugate(cycle.kernel(), [1, 2, 0]))),
     PCParams(m0=1.0, p0=2.0, a=0.8, q=1.5, r=0.5) |> PredCoding(y=2.5),
     BetheChain(u0=[1.0, 2.0], u1=[1.0, 1.0], u2=[0.5, 1.0], p01=flat, p12=flat),
-    Scratch(0.5),
-    LogTab(lo=1.0, hi=2.0, n=64),
-    SyPack([1.0, 0.5, 2.0]),
     k |> NtfFree(store=Kernel(rows=4, cols=4, (_, _) => 0.0), onto=basis),
     [2.0, 1.0, 0.5, 0.25] |> Slave(rank=2),
   ]

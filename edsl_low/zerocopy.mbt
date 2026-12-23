@@ -23,7 +23,7 @@ pub fn zcast(k : Kernel, rows : Int32, cols : Int32) -> Kernel {
   if k.cs != 1 || k.rs != k.cols {
     abort("zcast: layout not contiguous (cannot reinterpret)")
   }
-  Kernel::{ rows, cols, buf: k.buf, off: k.off, rs: cols, cs: 1, tag: k.tag, }
+  Kernel::strided(rows~, cols~, rs=cols, cs=1, off=k.off, tag=k.tag, k.buf)
 }
 
 ///|
@@ -58,6 +58,23 @@ pub struct ZView {
   off : Int32
   len : Int32
   stride : Int32
+}
+
+///|
+/// 緩衝切片視圖；越界的範圍無法建構。
+pub fn ZView::ZView(
+  buf : Array[Double],
+  off~ : Int32,
+  len~ : Int32,
+  stride~ : Int32 = 1,
+) -> ZView {
+  if off < 0 || len < 0 || stride < 1 {
+    abort("ZView: bad range")
+  }
+  if len > 0 && off + (len - 1) * stride >= buf.length() {
+    abort("ZView: out of range")
+  }
+  { buf, off, len, stride, }
 }
 
 ///|

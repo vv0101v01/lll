@@ -173,46 +173,6 @@ pub impl Syntax for NtfProject with fn judge(d) {
 }
 
 ///|
-/// 分塊融合投影（tile×tile）。
-struct NtfPack {
-  k : Kernel
-  q : Kernel
-  tile : Int32
-}
-
-///|
-pub fn NtfPack::NtfPack(
-  k : Kernel,
-  onto~ : Kernel,
-  tile~ : Int32 = 4,
-) -> NtfPack raise IllFormed {
-  require(onto.cols == k.cols, by="ntf_pack", "基底須為 r×cols")
-  require(tile >= 1, by="ntf_pack", "分塊大小須 ≥ 1")
-  { k: k.snapshot(), q: onto.snapshot(), tile, }
-}
-
-///|
-/// 分塊與樸素投影的最大差。
-pub fn NtfPack::run(self : NtfPack) -> Double {
-  block_project_residual(self.k, self.q, self.tile)
-}
-
-///|
-pub impl Notation for NtfPack with fn notate(d, s) {
-  s <+ "K·QᵀQ / \{d.tile}×\{d.tile}, K : \{d.k}"
-}
-
-///|
-pub impl Syntax for NtfPack with fn sign(_) {
-  Sign("ntf_pack", cat=Optics, tier=Low, home="ntf", theorems="T-ntf-9")
-}
-
-///|
-pub impl Syntax for NtfPack with fn judge(d) {
-  Verdict::within(d.run())
-}
-
-///|
 /// 幾何尾巴：以等比級數補齊被截去的譜，能量守恆。
 struct NtfTail {
   k : Kernel
@@ -259,54 +219,4 @@ pub impl Syntax for NtfTail with fn sign(_) {
 ///|
 pub impl Syntax for NtfTail with fn judge(d) {
   Verdict::within(d.run().2.abs(), tol=1.0e-6)
-}
-
-///|
-/// 不物化張量，直接在因式層算 xᵀK̂y。
-struct NtfTcore {
-  layer : NtfLayer
-  x : Array[Double]
-  y : Array[Double]
-}
-
-///|
-pub fn NtfTcore::NtfTcore(
-  layer : NtfLayer,
-  x~ : Array[Double],
-  y~ : Array[Double],
-) -> NtfTcore raise IllFormed {
-  require(
-    x.length() == layer.dims[0] && y.length() == layer.dims[1],
-    by="ntf_tcore",
-    "x、y 長度須為 rows、cols",
-  )
-  { layer, x: x.copy(), y: y.copy(), }
-}
-
-///|
-/// （與物化參考的相對差, 搬運量比）。
-pub fn NtfTcore::run(self : NtfTcore) -> (Double, Double) {
-  let t = TCore(self.layer)
-  (tcore_quad_residual(t, self.layer, self.x, self.y), tcore_traffic_ratio(t))
-}
-
-///|
-pub impl Notation for NtfTcore with fn notate(d, s) {
-  s <+ "xᵀ(U·Σ·Q)y, dims [\{d.layer.dims}], bond [\{d.layer.bonds}]"
-}
-
-///|
-pub impl Syntax for NtfTcore with fn sign(_) {
-  Sign(
-    "ntf_tcore",
-    cat=Optics,
-    tier=Low,
-    home="ntf_tcore",
-    theorems="T-ntf-tcore-1..4",
-  )
-}
-
-///|
-pub impl Syntax for NtfTcore with fn judge(d) {
-  Verdict::within(d.run().0)
 }

@@ -233,8 +233,8 @@ fn t2_pf1() -> Bool {
   for i in 0..<8 {
     st[i] = (i * 4 * 8).to_double()
   }
-  let (h1, m1) = @optics.cl_stats(rm, 4, 4)
-  let (h2, m2) = @optics.cl_stats(st, 4, 1)
+  let (h1, m1) = @edsl_low.cl_stats(rm, 4, 4)
+  let (h2, m2) = @edsl_low.cl_stats(st, 4, 1)
   h1 > h2 && approx(h1 + m1, 1.0) && approx(h2 + m2, 1.0)
 }
 
@@ -244,7 +244,7 @@ fn t2_pf2() -> Bool {
   for i in 0..<10 {
     src[i] = (i * 7).to_double()
   }
-  let out = @optics.dma_stage(src, 2, 6, Array::make(4, -1.0), 3)
+  let out = @edsl_low.dma_stage(src, 2, 6, Array::make(4, -1.0), 3)
   if out.length() != 6 {
     return false
   }
@@ -259,14 +259,14 @@ fn t2_pf2() -> Bool {
 
 ///|
 fn t2_pf3() -> Bool {
-  let b = @optics.DblBuf(3)
-  @optics.write_active(b, 0, 9.5)
-  @optics.swap_buf(b)
+  let b = @edsl_low.DblBuf(3)
+  @edsl_low.write_active(b, 0, 9.5)
+  @edsl_low.swap_buf(b)
   approx(b.back[0], 9.5) && approx(b.front[0], 0.0)
 }
 
 ///|
-/// 五範疇的範例集，依範疇 1–5 排列。
+/// 各套件的範例集：範疇 1–5 的高階語法，最後是底層。
 fn everything() -> Array[Array[&@markov.Syntax]] raise @markov.IllFormed {
   [
     @markov.gallery(),
@@ -274,6 +274,7 @@ fn everything() -> Array[Array[&@markov.Syntax]] raise @markov.IllFormed {
     @fep.gallery(),
     @sheaf.gallery(),
     @ops.gallery(),
+    @edsl_low.gallery(),
   ]
 }
 
@@ -420,7 +421,7 @@ fn t3_scratch() -> Bool {
   let xs = [1.0, 2.0, 3.0]
   let ys = [0.5, -1.0, 4.0]
   let expect = Array::makei(3, fn(i) { 2.0 * xs[i] + ys[i] })
-  @fep.axpy_into(2.0, xs, ys)
+  @edsl_low.axpy_into(2.0, xs, ys)
   let mut ok = true
   for i in 0..<3 {
     ok = ok && approx(ys[i], expect[i])
@@ -430,9 +431,9 @@ fn t3_scratch() -> Bool {
 
 ///|
 fn t3_logtab() -> Bool {
-  let lt = @fep.LogTab(lo=0.5, hi=4.0, n=512)
-  @fep.logtab_max_error(lt) <= @fep.logtab_error_bound(lt) + 1.0e-15 &&
-  approx(@fep.logtab_eval(lt, 2.0), @math.ln(2.0))
+  let lt = @edsl_low.LogTab(lo=0.5, hi=4.0, n=512)
+  @edsl_low.logtab_max_error(lt) <= @edsl_low.logtab_error_bound(lt) + 1.0e-15 &&
+  approx(@edsl_low.logtab_eval(lt, 2.0), @math.ln(2.0))
 }
 
 ///|
@@ -445,7 +446,7 @@ fn t3_sypack() -> Bool {
     }
   }
   let x4 = [1.0, -2.0, 0.5]
-  z(@fep.sypack_matvec_residual(full, n4, x4))
+  z(@edsl_low.sypack_matvec_residual(full, n4, x4))
 }
 
 // ————— 範疇4 條目（層論與黏合原理）—————
@@ -624,14 +625,14 @@ fn t4_bsr() -> Bool {
   let full = [
     1.0, 2.0, 0.0, 0.0, 3.0, 4.0, 0.0, 0.0, 0.0, 0.0, 5.0, 6.0, 0.0, 0.0, 7.0, 8.0,
   ]
-  z(@sheaf.bsr_residual(full, 4, 2, [1.0, -2.0, 0.5, 3.0])) &&
-  @sheaf.bsr_saves_storage(full, 4, 2)
+  z(@edsl_low.bsr_residual(full, 4, 2, [1.0, -2.0, 0.5, 3.0])) &&
+  @edsl_low.bsr_saves_storage(full, 4, 2)
 }
 
 ///|
 fn t4_dirty() -> Bool {
   z(
-    @sheaf.dirty_equivalence_residual(
+    @edsl_low.dirty_equivalence_residual(
       [[], [0], [1]],
       [[0.0], [2.0], [3.0]],
       [1.0, 0.5, -1.0],
@@ -640,16 +641,16 @@ fn t4_dirty() -> Bool {
       4.0,
     ),
   ) &&
-  z(@sheaf.dirty_closure_residual([[], [0], [1]], 0))
+  z(@edsl_low.dirty_closure_residual([[], [0], [1]], 0))
 }
 
 ///|
 fn t4_zview() -> Bool {
   let base = [10.0, 20.0, 30.0, 40.0]
-  let v = @sheaf.ZView(base, off=1, len=3)
-  z(@sheaf.zview_readslice_residual(v)) &&
-  z(@sheaf.zview_compose_residual(v, 1, 2)) &&
-  @sheaf.zview_alias_witness(v, 0, 99.0)
+  let v = @edsl_low.ZView(base, off=1, len=3)
+  z(@edsl_low.zview_readslice_residual(v)) &&
+  z(@edsl_low.zview_compose_residual(v, 1, 2)) &&
+  @edsl_low.zview_alias_witness(v, 0, 99.0)
 }
 
 ///|
@@ -825,21 +826,21 @@ fn t5_behav() -> Bool {
 ///|
 fn t5_perf() -> Bool {
   let seq : Array[Int32] = [0, 1, 0, 2, 0, 1, 0, 3, 0, 1]
-  let saved = @ops.sram_saved_accesses(seq, 4, 2)
+  let saved = @edsl_low.sram_saved_accesses(seq, 4, 2)
   let x = [1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0]
   let a4 = Array::makei(16, fn(t) { (t % 4).to_double() })
   let b4 = Array::makei(16, fn(t) { ((t + 1) % 4).to_double() })
   saved > 0 &&
   z(
-    @ops.fuse_residual(
+    @edsl_low.fuse_residual(
       fn(v : Double) -> Double { v * v },
       fn(v : Double) -> Double { 2.0 * v + 1.0 },
       [1.0, -2.0, 0.5],
     ),
   ) &&
-  z(@ops.tile_residual(a4, b4, 4, 2)) &&
-  z(@ops.pim_sum_residual(x, 3)) &&
-  @ops.pim_moves(8, 3) == 3
+  z(@edsl_low.tile_residual(a4, b4, 4, 2)) &&
+  z(@edsl_low.pim_sum_residual(x, 3)) &&
+  @edsl_low.pim_moves(8, 3) == 3
 }
 
 ///|
@@ -878,12 +879,12 @@ fn t5_circuit_algo() -> Bool {
 fn t5_bridge_cat1() -> Bool {
   let f = @markov.random_kernel(2, 3, 51)
   let g = @markov.random_kernel(3, 2, 52)
-  let expr : @markov.Expr = @markov.EComp(
-    @markov.EFork(
-      @markov.EAtom(f),
-      @markov.EAtom(@markov.random_kernel(2, 2, 53)),
+  let expr : @edsl_low.Expr = @edsl_low.EComp(
+    @edsl_low.EFork(
+      @edsl_low.EAtom(f),
+      @edsl_low.EAtom(@markov.random_kernel(2, 2, 53)),
     ),
-    @markov.EPar(@markov.EAtom(g), @markov.EDisc(2)),
+    @edsl_low.EPar(@edsl_low.EAtom(g), @edsl_low.EDisc(2)),
   )
   z(@ops.op_markov_functor_residual(f, g)) &&
   z(@ops.circuit_markov_bridge_residual(expr))
@@ -1102,12 +1103,12 @@ fn t5_qc() -> Bool {
 ///|
 fn tzc_migrate() -> Bool {
   let k = @markov.random_kernel(2, 6, 175)
-  let r = @markov.zcast(k, 3, 4)
-  let s = @markov.zslide(k, 0, 1, 2, 3)
+  let r = @edsl_low.zcast(k, 3, 4)
+  let s = @edsl_low.zslide(k, 0, 1, 2, 3)
   let f = @markov.random_kernel(3, 2, 176)
   let g = @markov.random_kernel(2, 4, 177)
   let out = Array::make(12, 0.0)
-  let w = @markov.zwire(out, g, f)
+  let w = @edsl_low.zwire(out, g, f)
   physical_equal(r.buf, k.buf) &&
   physical_equal(s.buf, k.buf) &&
   physical_equal(w.buf, out) &&
@@ -1126,10 +1127,10 @@ fn tca_reblanket() -> Bool {
 ///|
 fn tzc_share() -> Bool {
   let k = @markov.random_kernel(3, 2, 701)
-  let env = @markov.iface_release(k)
-  @markov.zshare_witness(env) &&
-  physical_equal(@markov.iface_glue(env).buf, k.buf) &&
-  physical_equal(@markov.iface_glue(@markov.iface_release(k)).buf, k.buf)
+  let env = @edsl_low.iface_release(k)
+  @edsl_low.zshare_witness(env) &&
+  physical_equal(@edsl_low.iface_glue(env).buf, k.buf) &&
+  physical_equal(@edsl_low.iface_glue(@edsl_low.iface_release(k)).buf, k.buf)
 }
 
 ///|
@@ -1216,50 +1217,50 @@ fn tencoding() -> Bool {
   (0b1011 & 0b1101) &&
   // 多維步長
   ({
-    let s = @markov.Strided(
+    let s = @edsl_low.Strided(
       [2, 3, 4],
       Array::makei(24, fn(t) { t.to_double() }),
     )
-    let p = @markov.strided_permute(s, [2, 0, 1])
-    (@markov.strided_at(p, [3, 1, 2]) - 23.0).abs() <= 0.0
+    let p = @edsl_low.strided_permute(s, [2, 0, 1])
+    (@edsl_low.strided_at(p, [3, 1, 2]) - 23.0).abs() <= 0.0
   }) &&
   // CSR 競技場
   ({
-    let ar = @markov.Arena(16)
-    let a = @markov.arena_alloc(ar, 2, 2)
-    let b = @markov.arena_alloc(ar, 2, 2)
+    let ar = @edsl_low.Arena(16)
+    let a = @edsl_low.arena_alloc(ar, 2, 2)
+    let b = @edsl_low.arena_alloc(ar, 2, 2)
     physical_equal(a.buf, ar.pool) && b.off == 4
   }) &&
   // 雙生序列節點序
   ({
-    let ts = @markov.TwinSeq(3)
-    let col = @markov.twinseq_col(ts, 0b101, 0b010)
-    let (f, c) = @markov.twinseq_split(ts, col)
+    let ts = @edsl_low.TwinSeq(3)
+    let col = @edsl_low.twinseq_col(ts, 0b101, 0b010)
+    let (f, c) = @edsl_low.twinseq_split(ts, col)
     f == 0b101 && c == 0b010
   }) &&
   // 編碼標籤
-  @markov.tag_name(@markov.TAG_TWIN) == "twinseq" &&
+  @edsl_low.tag_name(@edsl_low.TAG_TWIN) == "twinseq" &&
   ({
     let k = @markov.Kernel::flat(
       rows=2,
       cols=3,
       Array::makei(6, fn(t) { t.to_double() }),
     )
-    let kp = @markov.recode_zero_copy(k, 3, 2, @markov.TAG_STRIDED)
-    physical_equal(kp.buf, k.buf) && kp.tag == @markov.TAG_STRIDED
+    let kp = @edsl_low.recode_zero_copy(k, 3, 2, @edsl_low.TAG_STRIDED)
+    physical_equal(kp.buf, k.buf) && kp.tag == @edsl_low.TAG_STRIDED
   })
 }
 
 ///|
 fn tzc_ops() -> Bool {
   let k = @markov.random_kernel(4, 4, 951)
-  let a = @markov.zslide(k, 1, 1, 2, 2)
+  let a = @edsl_low.zslide(k, 1, 1, 2, 2)
   let b = @markov.random_kernel(2, 2, 952)
   let out = Array::make(4, 0.0)
-  let r = @markov.zc_matmul_into(out, b, a)
+  let r = @edsl_low.zc_matmul_into(out, b, a)
   physical_equal(r.buf, out) &&
-  z(@markov.zc_max_diff_into(Array::make(1, 0.0), r, @markov.compose(b, a))) &&
-  (@markov.zc_sum(a) -
+  z(@edsl_low.zc_max_diff_into(Array::make(1, 0.0), r, @markov.compose(b, a))) &&
+  (@edsl_low.zc_sum(a) -
   ({
     let mut s = 0.0
     for i in 0..<2 {
@@ -1274,8 +1275,9 @@ fn tzc_ops() -> Bool {
 
 ///|
 fn main {
+  let sizes = everything().map(g => g.length()) catch { _ => [] }
   println(
-    "════ 馬可夫範疇 · 定理報告（eDSL：21 + 23 + 18 + 22 + 19 = 103 種；定理閉環）════",
+    "════ 馬可夫範疇 · 定理報告（eDSL：\{sizes.map(n => n.to_string()).join(" + ")} = \{sizes.fold(init=0, (a, b) => a + b)} 種；定理閉環）════",
   )
   let thms = [
     // —— 公理層（局部可執行公理套件；不公設 copy 自然性）——
@@ -2301,43 +2303,43 @@ fn main {
       id: "T-rw-1/2",
       name: "圖重寫保義 + 單位冗餘嚴格下降",
       ok: {
-        let a = @markov.EAtom(@markov.random_kernel(3, 2, 201))
-        let b = @markov.EAtom(@markov.random_kernel(2, 4, 202))
-        let e = @markov.EComp(
-          @markov.EComp(@markov.EId(3), a),
-          @markov.EComp(b, @markov.EId(4)),
+        let a = @edsl_low.EAtom(@markov.random_kernel(3, 2, 201))
+        let b = @edsl_low.EAtom(@markov.random_kernel(2, 4, 202))
+        let e = @edsl_low.EComp(
+          @edsl_low.EComp(@edsl_low.EId(3), a),
+          @edsl_low.EComp(b, @edsl_low.EId(4)),
         )
-        let o = @markov.optimize(e)
-        keq(@markov.eval(o), @markov.eval(e)) &&
-        @markov.expr_size(o) == 1 &&
-        @markov.expr_size(o) < @markov.expr_size(e)
+        let o = @edsl_low.optimize(e)
+        keq(@edsl_low.eval(o), @edsl_low.eval(e)) &&
+        @edsl_low.expr_size(o) == 1 &&
+        @edsl_low.expr_size(o) < @edsl_low.expr_size(e)
       },
     },
     Thm::{
       id: "T-rw-4",
       name: "複製推送 Δ;(f⊗g) → ⟨f,g⟩ 與 (!⊗!)∘Δ → !",
       ok: {
-        let f = @markov.EAtom(@markov.random_kernel(2, 2, 211))
-        let g = @markov.EAtom(@markov.random_kernel(2, 3, 212))
-        let e1 = @markov.EComp(@markov.EDup(2), @markov.EPar(f, g))
-        let o1 = @markov.optimize(e1)
-        let e2 = @markov.EComp(
-          @markov.EDup(3),
-          @markov.EPar(@markov.EDisc(3), @markov.EDisc(3)),
+        let f = @edsl_low.EAtom(@markov.random_kernel(2, 2, 211))
+        let g = @edsl_low.EAtom(@markov.random_kernel(2, 3, 212))
+        let e1 = @edsl_low.EComp(@edsl_low.EDup(2), @edsl_low.EPar(f, g))
+        let o1 = @edsl_low.optimize(e1)
+        let e2 = @edsl_low.EComp(
+          @edsl_low.EDup(3),
+          @edsl_low.EPar(@edsl_low.EDisc(3), @edsl_low.EDisc(3)),
         )
-        let o2 = @markov.optimize(e2)
+        let o2 = @edsl_low.optimize(e2)
         let is_fork = match o1 {
-          @markov.EFork(_, _) => true
+          @edsl_low.EFork(_, _) => true
           _ => false
         }
         let is_disc = match o2 {
-          @markov.EDisc(_) => true
+          @edsl_low.EDisc(_) => true
           _ => false
         }
         is_fork &&
         is_disc &&
-        keq(@markov.eval(o1), @markov.eval(e1)) &&
-        keq(@markov.eval(o2), @markov.eval(e2))
+        keq(@edsl_low.eval(o1), @edsl_low.eval(e1)) &&
+        keq(@edsl_low.eval(o2), @edsl_low.eval(e2))
       },
     },
     Thm::{
@@ -2345,8 +2347,8 @@ fn main {
       name: "zero-copy 視圖別名（視圖寫入 = 原核寫入）",
       ok: {
         let k = @markov.random_kernel(3, 4, 171)
-        let v = @markov.zrow(k, 1)
-        @markov.zset(v, 0, 0.123)
+        let v = @edsl_low.zrow(k, 1)
+        @edsl_low.zset(v, 0, 0.123)
         approx(@markov.at(k, 1, 0), 0.123)
       },
     },
@@ -2357,7 +2359,7 @@ fn main {
         let f = @markov.random_kernel(3, 2, 172)
         let g = @markov.random_kernel(2, 4, 173)
         let out = Array::make(12, 0.0)
-        let r = @markov.compose_into(out, g, f)
+        let r = @edsl_low.compose_into(out, g, f)
         physical_equal(r, out) &&
         keq(@markov.Kernel::flat(rows=3, cols=4, r), @markov.compose(g, f))
       },
@@ -2368,11 +2370,11 @@ fn main {
       ok: {
         let buf = Array::make(6, 0.5)
         let k = @markov.Kernel::flat(rows=2, cols=3, buf)
-        let v = @markov.zrow(k, 0)
+        let v = @edsl_low.zrow(k, 0)
         physical_equal(k.buf, buf) &&
         physical_equal(v.buf, buf) &&
         ({
-          @markov.zset(v, 2, 0.999)
+          @edsl_low.zset(v, 2, 0.999)
           approx(buf[2], 0.999)
         })
       },
@@ -2431,14 +2433,14 @@ fn main {
       id: "T-dsl-2",
       name: "底層 2：rewrite（圖重寫）/ view（zero-copy 視圖）",
       ok: {
-        let e = @markov.EComp(
-          @markov.EId(3),
-          @markov.EAtom(@markov.random_kernel(3, 2, 186)),
+        let e = @edsl_low.EComp(
+          @edsl_low.EId(3),
+          @edsl_low.EAtom(@markov.random_kernel(3, 2, 186)),
         )
-        let eo = @markov.optimize(e)
-        let v = @markov.zrow(@markov.random_kernel(2, 5, 187), 1)
-        keq(@markov.eval(eo), @markov.eval(e)) &&
-        @markov.expr_size(eo) == 1 &&
+        let eo = @edsl_low.optimize(e)
+        let v = @edsl_low.zrow(@markov.random_kernel(2, 5, 187), 1)
+        keq(@edsl_low.eval(eo), @edsl_low.eval(e)) &&
+        @edsl_low.expr_size(eo) == 1 &&
         v.len == 5
       },
     },
@@ -2541,8 +2543,8 @@ fn main {
     },
     Thm::{
       id: "T2-edsl",
-      name: "範疇2 eDSL 23 種語法：逐一主張成立",
-      ok: upheld(@optics.gallery, 23),
+      name: "範疇2 eDSL 18 種高階語法：逐一主張成立",
+      ok: upheld(@optics.gallery, 18),
     },
     // —— 範疇3（自由能原理與主動推論；一 eDSL 一條）——
     Thm::{
@@ -2791,8 +2793,13 @@ fn main {
     },
     Thm::{
       id: "T5-edsl",
-      name: "範疇5 eDSL 19 種語法：逐一主張成立",
-      ok: upheld(@ops.gallery, 19),
+      name: "範疇5 eDSL 14 種高階語法：逐一主張成立",
+      ok: upheld(@ops.gallery, 14),
+    },
+    Thm::{
+      id: "T-low-edsl",
+      name: "底層 eDSL 20 種語法：逐一主張成立",
+      ok: upheld(@edsl_low.gallery, 20),
     },
     Thm::{
       id: "——",
@@ -3025,12 +3032,12 @@ fn main {
         let k = @markov.random_kernel(5, 6, 816)
         let (_, q) = @optics.ntf_project_store(k, 3)
         z(
-          @optics.v128_dot_residual([0.5, -1.25, 3.0, 0.75, 0.5], [
+          @edsl_low.v128_dot_residual([0.5, -1.25, 3.0, 0.75, 0.5], [
             1.0, 0.25, -2.0, 1.5, 0.5,
           ]),
         ) &&
-        z(@optics.block_project_residual(k, q, 2)) &&
-        approx(@ops.ntf_sched_lane_coverage(6), 1.0)
+        z(@edsl_low.block_project_residual(k, q, 2)) &&
+        approx(@edsl_low.ntf_sched_lane_coverage(6), 1.0)
       },
     },
     Thm::{
@@ -3048,7 +3055,7 @@ fn main {
           @markov.at(k, i, j) - @markov.at(read, i, j)
         })
         l.bonds[0] == 3 &&
-        @optics.fro2(d) <= 1.0e-9 &&
+        @markov.fro2(d) <= 1.0e-9 &&
         @optics.ntf_layer_params(l) == 51 &&
         @optics.dense_param_count(l.dims) == 64
       },
@@ -3102,31 +3109,38 @@ fn main {
       ok: {
         let k = @markov.random_kernel(5, 6, 818)
         let (_, q) = @optics.ntf_project_store(k, 3)
-        z(@ops.ntf_sched_residual(k, q, 2)) &&
-        @ops.ntf_sched_working_set(5, 2) == 2 &&
-        @ops.ntf_sched_working_set(5, 9) == 5
+        z(@edsl_low.ntf_sched_residual(k, q, 2)) &&
+        @edsl_low.ntf_sched_working_set(5, 2) == 2 &&
+        @edsl_low.ntf_sched_working_set(5, 9) == 5
       },
     },
     Thm::{
       id: "T-dsl-4",
-      name: "eDSL 103 種 = 21+23+18+22+19（由範例集清點，非手寫常數）",
+      name: "eDSL 103 種 = 17+18+15+19+14 高階 + 20 底層（由範例集清點，非手寫常數）",
       ok: {
         let all = everything() catch { _ => [] }
-        all.map(items => items.length()) == [21, 23, 18, 22, 19]
+        all.map(items => items.length()) == [17, 18, 15, 19, 14, 20]
       },
     },
     Thm::{
       id: "T-dsl-5",
-      name: "eDSL 主張稽核：103 種逐一成立、範疇歸屬正確、名稱全域不重複",
+      name: "eDSL 主張稽核：103 種逐一成立、分層與範疇歸屬正確、名稱全域不重複",
       ok: {
         let all = everything() catch { _ => [] }
+        let cats = @markov.Cat::all()
         let names : Set[String] = Set([])
         let mut good = true
         for c, items in all {
           for a in @markov.audit(items) {
+            // 前五組為各範疇的高階語法，末組為底層
+            let placed = if c < cats.length() {
+              a.sign.tier == High && a.sign.cat == cats[c]
+            } else {
+              a.sign.tier == Low
+            }
             good = good &&
               a.verdict.ok &&
-              a.sign.cat == @markov.Cat::all()[c] &&
+              placed &&
               !names.contains(a.sign.name)
             names.insert(a.sign.name)
           }
@@ -3193,7 +3207,7 @@ fn main {
           e = e + v * v
         }
         z(@optics.geo_orthogonality_residual(layer, r_core)) &&
-        approx(@optics.fro2(@optics.ntf_read(layer)), e)
+        approx(@markov.fro2(@optics.ntf_read(layer)), e)
       },
     },
     Thm::{
@@ -3207,13 +3221,16 @@ fn main {
           -1.0,
           1.0e-6,
         )
-        let t = @optics.TCore(layer)
+        let t = layer.core()
         z(
-          @optics.tcore_quad_residual(t, layer, [0.5, -1.25, 2.0, 0.75, -0.5], [
-            1.0, -0.25, 0.5, 2.0,
-          ]),
+          @edsl_low.tcore_quad_residual(
+            t,
+            @optics.ntf_read(layer),
+            [0.5, -1.25, 2.0, 0.75, -0.5],
+            [1.0, -0.25, 0.5, 2.0],
+          ),
         ) &&
-        z(@optics.tcore_energy_residual(t, layer))
+        z(@edsl_low.tcore_energy_residual(t, @optics.ntf_read(layer)))
       },
     },
     Thm::{
@@ -3229,13 +3246,15 @@ fn main {
           -1.0,
           1.0e-9,
         )
-        let t = @optics.TCore(layer)
-        let e0 = @optics.tcore_energy(t)
-        let staged = @optics.tcore_stage_sigma(t, 0, 99.0)
-        approx(@optics.tcore_energy(staged), e0) &&
-        @optics.tcore_energy(@optics.tcore_swap(staged)) > e0 &&
+        let t = layer.core()
+        let e0 = @edsl_low.tcore_energy(t)
+        let staged = @edsl_low.tcore_stage_sigma(t, 0, 99.0)
+        approx(@edsl_low.tcore_energy(staged), e0) &&
+        @edsl_low.tcore_energy(@edsl_low.tcore_swap(staged)) > e0 &&
         approx(
-          @optics.tcore_energy(@optics.tcore_swap(@optics.tcore_swap(staged))),
+          @edsl_low.tcore_energy(
+            @edsl_low.tcore_swap(@edsl_low.tcore_swap(staged)),
+          ),
           e0,
         )
       },
@@ -3248,11 +3267,9 @@ fn main {
           (i.to_double() + 1.0) * (j.to_double() - 1.0) +
           (2.0 - i.to_double()) * (j.to_double() + 0.5)
         })
-        let t = @optics.TCore(
-          @optics.ntf_fuse(lowrank, 0.0, 1.0e-3, -1.0, 1.0e-12),
-        )
-        @optics.tcore_traffic(t) < @optics.tcore_dense_traffic(t) &&
-        @optics.tcore_traffic_ratio(t) < 1.0
+        let t = @optics.ntf_fuse(lowrank, 0.0, 1.0e-3, -1.0, 1.0e-12).core()
+        @edsl_low.tcore_traffic(t) < @edsl_low.tcore_dense_traffic(t) &&
+        @edsl_low.tcore_traffic_ratio(t) < 1.0
       },
     },
     Thm::{
@@ -3266,10 +3283,10 @@ fn main {
           1.0e-9,
           0.0,
         )
-        let t = @optics.TCore(layer)
-        let e0 = @optics.tcore_energy(t)
-        let (t2, cnt) = @optics.tcore_flush_underflow(t, 1.0e-6)
-        let e1 = @optics.tcore_energy(t2)
+        let t = layer.core()
+        let e0 = @edsl_low.tcore_energy(t)
+        let (t2, cnt) = @edsl_low.tcore_flush_underflow(t, 1.0e-6)
+        let e1 = @edsl_low.tcore_energy(t2)
         cnt <= t.n &&
         e1 <= e0 + 1.0e-18 &&
         e0 - e1 <= 1.0e-12 * t.n.to_double() + 1.0e-18

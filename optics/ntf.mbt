@@ -2,6 +2,8 @@
 using @markov {
   type Kernel,
   at,
+  fro2,
+  inner_m,
   matmul,
   max_diff,
   orth_factor,
@@ -55,48 +57,6 @@ using @markov {
 ///   A1 正交空間 orth_store —— 修正 Gram–Schmidt + 投影儲存（ntf_project_store）
 ///   A2 對偶空間 dual_step  —— 伴隨回投 + 最優步長（ntf_dual_step）
 ///   A3 商空間   quot_compress —— 譜截斷 = 商化（ntf_quot_compress）
-
-///|
-/// ---------- 0. 數值原語 ----------
-/// Frobenius 平方範數 ‖K‖²_F = Σ_ij K_ij²。
-pub fn fro2(k : Kernel) -> Double {
-  let mut s = 0.0
-  for i in 0..<k.rows {
-    for j in 0..<k.cols {
-      let v = at(k, i, j)
-      s = s + v * v
-    }
-  }
-  s
-}
-
-///|
-/// 歐氏內積 ⟨x, y⟩ = Σ_i x_i·y_i（等長前提；測試與定理殘差用）。
-pub fn dot_v(x : Array[Double], y : Array[Double]) -> Double {
-  if x.length() != y.length() {
-    abort("dot_v: length mismatch")
-  }
-  let mut s = 0.0
-  for i in 0..<x.length() {
-    s = s + x[i] * y[i]
-  }
-  s
-}
-
-///|
-/// 兩矩陣之元素內積 ⟨A, B⟩ = Σ_ij A_ij·B_ij（形狀須相同）。
-pub fn inner_m(a : Kernel, b : Kernel) -> Double {
-  if a.rows != b.rows || a.cols != b.cols {
-    abort("inner_m: shape mismatch")
-  }
-  let mut s = 0.0
-  for i in 0..<a.rows {
-    for j in 0..<a.cols {
-      s = s + at(a, i, j) * at(b, i, j)
-    }
-  }
-  s
-}
 
 ///|
 /// ---------- 1. 譜分解（對稱 Jacobi 旋轉 + 譜排序） ----------
@@ -406,6 +366,12 @@ pub struct NtfLayer {
   q : Kernel // r×cols 右正交基（行正交，P = qᵀq）
   sigma : Array[Double] // 融合譜（長度 r）
   lambda : Double // 自由能溫度
+}
+
+///|
+/// 因式打包為連續緩衝；量測不物化 rows×cols 張量。
+pub fn NtfLayer::core(self : NtfLayer) -> @edsl_low.TCore {
+  @edsl_low.TCore(self.sigma, u=self.u, q=self.q)
 }
 
 ///|
@@ -756,87 +722,4 @@ pub fn ntf_algo_agreement_residual(k : Kernel, r : Int32) -> Double {
   m = @markov.max_err(m, d2)
   m = @markov.max_err(m, d3)
   m
-}
-
-///|
-/// ---------- 6. 底層：V128 f64x2 FMA 加速與分塊融合（T-ntf-9） ----------
-/// 內積之 V128（f64x2）實作：委派 `dot_range_v128`（單一真實來源，含
-/// 雙通道 FMA 累加與純量尾段）。硬體加速語意：每迭代 2 個 lane 之乘加，
-/// 映射到 wasm/native 之 `f64x2.relaxed_madd`（融合乘加）。
-#warnings("-alert_experimental")
-pub fn dot_v128(x : Array[Double], y : Array[Double]) -> Double {
-  if x.length() != y.length() {
-    abort("dot_v128: length mismatch")
-  }
-  dot_range_v128(x, 0, y, 0, x.length())
-}
-
-///|
-/// 軸加 y ← y + a·x 之 V128 實作（就地；回傳 y 之指標語意以零複製視圖體現）。
-#warnings("-alert_experimental")
-pub fn axpy_v128(a : Double, x : Array[Double], y : Array[Double]) -> Unit {
-  let n = x.length()
-  if n != y.length() {
-    abort("axpy_v128: length mismatch")
-  }
-  let va = @simd.f64x2_splat(a)
-  let mut i = 0
-  while i + 1 < n {
-    let vx = @simd.f64x2_replace_lane(@simd.f64x2_splat(x[i]), x[i + 1], 1)
-    let vy = @simd.f64x2_replace_lane(@simd.f64x2_splat(y[i]), y[i + 1], 1)
-    let acc = @simd.f64x2_relaxed_madd(va, vx, vy)
-    y[i] = @simd.f64x2_extract_lane(acc, 0)
-    y[i + 1] = @simd.f64x2_extract_lane(acc, 1)
-    i = i + 2
-  }
-  while i < n {
-    y[i] = y[i] + a * x[i]
-    i = i + 1
-  }
-}
-
-///|
-/// 分塊融合投影（底層優化）：store = K·Qᵀ·Q 以 Tile 分塊 + V128 內積計算，
-/// 與 naive 投影語意等值。bs 為列分塊大小。
-pub fn ntf_block_project(k : Kernel, q : Kernel, bs : Int32) -> Kernel {
-  let r = q.rows
-  let cols = k.cols
-  let block = if bs < 1 { 1 } else { bs }
-  // 先算座標 C = K·Qᵀ（rows×r）
-  let coords = Array::make(k.rows * r, 0.0)
-  let mut i0 = 0
-  while i0 < k.rows {
-    let i1 = if i0 + block < k.rows { i0 + block } else { k.rows }
-    for i in i0..<i1 {
-      let row = Array::makei(cols, fn(c) { at(k, i, c) })
-      for t in 0..<r {
-        let qrow = Array::makei(cols, fn(c) { at(q, t, c) })
-        coords[i * r + t] = dot_v128(row, qrow)
-      }
-    }
-    i0 = i1
-  }
-  @markov.Kernel(rows=k.rows, cols~, fn(i, c) {
-    let mut acc = 0.0
-    for t in 0..<r {
-      acc = acc + coords[i * r + t] * at(q, t, c)
-    }
-    acc
-  })
-}
-
-///|
-/// T-ntf-9 V128 內積等值殘差：|dot_v128 − 純量 dot_v| / max(1, |dot_v|)。
-pub fn v128_dot_residual(x : Array[Double], y : Array[Double]) -> Double {
-  let a = dot_v128(x, y)
-  let b = dot_v(x, y)
-  let den = if b.abs() > 1.0 { b.abs() } else { 1.0 }
-  (a - b).abs() / den
-}
-
-///|
-/// T-ntf-9 分塊融合投影等值殘差：max |block_project − naive_project|。
-pub fn block_project_residual(k : Kernel, q : Kernel, bs : Int32) -> Double {
-  let naive = matmul(matmul(k, transpose(q)), q)
-  max_diff(ntf_block_project(k, q, bs), naive)
 }

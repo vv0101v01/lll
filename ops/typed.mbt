@@ -281,3 +281,16 @@ pub fn op_quot_check() -> Bool {
   let fact_cost = r * (op.inn + op.out)
   r == 2 && recon < 1.0e-10 && fact_cost < dense_cost
 }
+
+///|
+/// `TypedOp` 分塊複合（將硬體 Tile 優化直接橋接至範疇5 核心算子代數）。
+pub fn op_compose_tiled(f : TypedOp, g : TypedOp, bs : Int32) -> TypedOp {
+  guard f.inn == g.out else { abort("op_compose_tiled: shape mismatch") }
+  let a = @markov.contiguous_buf(f.m)
+  let b = @markov.contiguous_buf(g.m)
+  TypedOp(
+    inn=g.inn,
+    out=f.out,
+    @edsl_low.matmul_tiled_rect(a, f.out, f.inn, b, g.inn, bs),
+  )
+}

@@ -82,6 +82,35 @@ pub impl Notation for Kernel with fn notate(k, s) {
 }
 
 ///|
+/// 五範疇；宣告順序即名錄順序。
+#derive(Eq, Debug)
+pub(all) enum Cat {
+  Markov
+  Optics
+  Fep
+  Sheaf
+  Ops
+}
+
+///|
+/// 五範疇名錄。
+pub fn Cat::all() -> Array[Cat] {
+  [Markov, Optics, Fep, Sheaf, Ops]
+}
+
+///|
+/// 範疇編號 1..5。
+pub fn Cat::index(self : Cat) -> Int32 {
+  match self {
+    Markov => 1
+    Optics => 2
+    Fep => 3
+    Sheaf => 4
+    Ops => 5
+  }
+}
+
+///|
 /// 語法層級：高階邏輯，或底層加速（零拷貝、排程、分塊）。
 #derive(Eq, Debug)
 pub(all) enum Tier {

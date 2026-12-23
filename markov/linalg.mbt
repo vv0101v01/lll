@@ -419,3 +419,31 @@ pub fn quot_residual(f : Kernel) -> Double {
   mx = max_err(mx, n3)
   mx
 }
+
+///|
+/// Frobenius 平方範數 ‖K‖²_F = Σ_ij K_ij²。
+pub fn fro2(k : Kernel) -> Double {
+  let mut s = 0.0
+  for i in 0..<k.rows {
+    for j in 0..<k.cols {
+      let v = at(k, i, j)
+      s = s + v * v
+    }
+  }
+  s
+}
+
+///|
+/// 兩矩陣之元素內積 ⟨A, B⟩ = Σ_ij A_ij·B_ij（形狀須相同）。
+pub fn inner_m(a : Kernel, b : Kernel) -> Double {
+  if a.rows != b.rows || a.cols != b.cols {
+    abort("inner_m: shape mismatch")
+  }
+  let mut s = 0.0
+  for i in 0..<a.rows {
+    for j in 0..<a.cols {
+      s = s + at(a, i, j) * at(b, i, j)
+    }
+  }
+  s
+}

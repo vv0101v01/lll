@@ -1,19 +1,24 @@
 ///|
-/// 範疇1 eDSL：21 種語法（決策表見 docs/edsl.md §3）。
+/// 範疇1 eDSL（決策表見 docs/edsl.md §3；底層語法在 `edsl_low/`）。
 ///
 /// 每種語法三段：`T(...)` 只檢查與快照、`run` 才計算、`judge` 裁決主張。
 /// 數值核心（`bayes`、`ci_glue`、`zdd_union`…）是執行層，不認識描述值。
-/// `Lens`、`SmModel`、`Envelope` 本身就是領域型別，直接實作 `Syntax`。
+/// `Lens`、`SmModel` 本身就是領域型別，直接實作 `Syntax`。
 
 ///|
 /// 固定探針核：k(i, j) = 100·i + j。窗口型語法以它驗證對位與別名。
-fn probe(rows~ : Int32, cols~ : Int32) -> Kernel {
+pub fn probe(rows~ : Int32, cols~ : Int32) -> Kernel {
   Kernel(rows~, cols~, (i, j) => (100 * i + j).to_double())
 }
 
 ///|
 /// 探針上的位置讀值是否相符。
-fn probed(k : Kernel, i : Int32, j : Int32, source : (Int32, Int32)) -> Bool {
+pub fn probed(
+  k : Kernel,
+  i : Int32,
+  j : Int32,
+  source : (Int32, Int32),
+) -> Bool {
   (at(k, i, j) - (100 * source.0 + source.1).to_double()).abs() < 0.5
 }
 
@@ -527,79 +532,6 @@ pub impl Syntax for Det with fn judge(d) {
 }
 
 ///|
-/// 圖重寫：對已通過型別推導的表達式套用保義規則至不動點。
-struct Rewrite {
-  e : Expr
-}
-
-///|
-/// 型別推導失敗（合成不接、配對輸入不同）即拒絕建構。
-pub fn Rewrite::Rewrite(e : Expr) -> Rewrite raise IllFormed {
-  ignore(infer(e))
-  { e, }
-}
-
-///|
-pub fn Rewrite::run(self : Rewrite) -> Expr {
-  optimize(self.e)
-}
-
-///|
-pub impl Notation for Rewrite with fn notate(d, s) {
-  s <+ "⟦\{d.e}⟧"
-}
-
-///|
-pub impl Syntax for Rewrite with fn sign(_) {
-  Sign("rewrite", cat=Markov, tier=Low, home="rewrite", theorems="T-rw-1..3")
-}
-
-///|
-pub impl Syntax for Rewrite with fn judge(d) {
-  let out = d.run()
-  Verdict::within(max_diff(eval(out), eval(d.e))) &
-  Verdict::holds(expr_size(out) <= expr_size(d.e))
-}
-
-///|
-/// 零拷貝列視圖的窗口形狀；緩衝在 `run(k)` 才出現。
-struct View {
-  row : Int32
-}
-
-///|
-pub fn View::View(row~ : Int32) -> View raise IllFormed {
-  require(row >= 0, by="view", "列號須 ≥ 0")
-  { row, }
-}
-
-///|
-pub fn View::run(self : View, k : Kernel) -> ZView raise IllFormed {
-  require(self.row < k.rows, by="view", "列號超出核的列數")
-  zrow(k, self.row)
-}
-
-///|
-pub impl Notation for View with fn notate(d, s) {
-  s <+ "k[\{d.row}, ·]"
-}
-
-///|
-pub impl Syntax for View with fn sign(_) {
-  Sign("view", cat=Markov, tier=Low, home="zerocopy", theorems="T-zc-1..3")
-}
-
-///|
-/// 在探針核上：經視圖寫入，原核同一格立即可見。
-pub impl Syntax for View with fn judge(d) {
-  let k = probe(rows=d.row + 1, cols=3)
-  let v = zrow(k, d.row)
-  zset(v, 2, -1.0)
-  Verdict::holds(physical_equal(v.buf, k.buf) && v.len == k.cols) &
-  Verdict::within((at(k, d.row, 2) + 1.0).abs())
-}
-
-///|
 /// 馬可夫毯動態重劃分：對邊 u→w 施以 `edit` 後，節點 `at` 的新毯。
 struct Reblanket {
   dag : Dag
@@ -694,7 +626,7 @@ pub fn Migrate::run(self : Migrate, k : Kernel) -> Kernel raise IllFormed {
     by="migrate",
     "窗口須落在核內",
   )
-  zslide(k, self.at.0, self.at.1, self.size.0, self.size.1)
+  subkernel(k, self.at.0, self.at.1, self.size.0, self.size.1)
 }
 
 ///|
@@ -704,14 +636,14 @@ pub impl Notation for Migrate with fn notate(d, s) {
 
 ///|
 pub impl Syntax for Migrate with fn sign(_) {
-  Sign("migrate", cat=Markov, home="zerocopy", theorems="T-zc-4")
+  Sign("migrate", cat=Markov, home="markov", theorems="T-zc-4")
 }
 
 ///|
 pub impl Syntax for Migrate with fn judge(d) {
   let ((r, c), (rows, cols)) = (d.at, d.size)
   let k = probe(rows=r + rows, cols=c + cols)
-  let w = zslide(k, r, c, rows, cols)
+  let w = subkernel(k, r, c, rows, cols)
   Verdict::holds(
     physical_equal(w.buf, k.buf) &&
     probed(w, 0, 0, (r, c)) &&
@@ -772,79 +704,6 @@ pub impl Syntax for Twin with fn judge(d) {
   Verdict::within(
     twin_consistency_residual(d.dag, d.cpds, d.pin.mask, d.to.mask),
   )
-}
-
-///|
-/// 零分配重讀：同一緩衝換一種形狀。
-struct Reinterpret {
-  rows : Int32
-  cols : Int32
-}
-
-///|
-pub fn Reinterpret::Reinterpret(
-  rows~ : Int32,
-  cols~ : Int32,
-) -> Reinterpret raise IllFormed {
-  require(rows >= 1 && cols >= 1, by="reinterpret", "形狀非空")
-  { rows, cols, }
-}
-
-///|
-pub fn Reinterpret::run(
-  self : Reinterpret,
-  k : Kernel,
-) -> Kernel raise IllFormed {
-  require(
-    k.rows * k.cols == self.rows * self.cols,
-    by="reinterpret",
-    "元素個數須相同",
-  )
-  require(is_contiguous(k), by="reinterpret", "來源須為連續佈局")
-  zcast(k, self.rows, self.cols)
-}
-
-///|
-pub impl Notation for Reinterpret with fn notate(d, s) {
-  s <+ "k ⇒ \{d.rows}×\{d.cols}"
-}
-
-///|
-pub impl Syntax for Reinterpret with fn sign(_) {
-  Sign("reinterpret", cat=Markov, tier=Low, home="zerocopy", theorems="T-zc-4")
-}
-
-///|
-pub impl Syntax for Reinterpret with fn judge(d) {
-  let n = d.rows * d.cols
-  let k = probe(rows=1, cols=n)
-  let r = zcast(k, d.rows, d.cols)
-  Verdict::holds(
-    physical_equal(r.buf, k.buf) &&
-    probed(r, 0, 0, (0, 0)) &&
-    probed(r, d.rows - 1, d.cols - 1, (0, n - 1)),
-  )
-}
-
-///|
-/// release → glue 全程是否同一緩衝。
-pub fn Envelope::run(self : Envelope) -> Bool {
-  zshare_witness(self)
-}
-
-///|
-pub impl Notation for Envelope with fn notate(e, s) {
-  s <+ "\{e.port.name()} ⇄ [\{e.off}:]"
-}
-
-///|
-pub impl Syntax for Envelope with fn sign(_) {
-  Sign("zshare", cat=Markov, tier=Low, home="envelope", theorems="T-zc-5")
-}
-
-///|
-pub impl Syntax for Envelope with fn judge(e) {
-  Verdict::holds(e.run())
 }
 
 ///|
@@ -1001,13 +860,9 @@ pub fn gallery() -> Array[&Syntax] raise IllFormed {
     projection_lens(3, 2),
     f |> Evolve(out=2, steps=3),
     [0, 1, 1] |> Det(cod=2),
-    Rewrite(EId(4) * EAtom(f.k)),
-    View(row=1),
     Dag(n=4, [(0, 2), (0, 1), (1, 2)]) |> Reblanket(at=2, edge=(2, 3)),
     Migrate(at=(1, 1), size=(2, 2)),
     Twin(edge, cpds=[coin, flip], pin=Vars([0]), to=Vars([0])),
-    Reinterpret(rows=3, cols=4),
-    iface_release(random_kernel(2, 3, 189)),
     SetFam(n=3, [Vars([0]), Vars([1])]) | SetFam(n=3, [Vars([0, 1])]),
     SmModel(edge, cpds=[coin.k, flip.k], observed=2),
   ]

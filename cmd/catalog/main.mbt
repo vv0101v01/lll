@@ -37,11 +37,12 @@ fn table(title : String, items : Array[&@markov.Syntax]) -> (Int32, Int32) {
 ///|
 fn main raise {
   let groups : Array[(String, Array[&@markov.Syntax])] = [
-    ("範疇1 馬可夫範疇（根套件）", @markov.gallery()),
+    ("範疇1 馬可夫範疇（`markov/`）", @markov.gallery()),
     ("範疇2 雙向光學（`optics/`）", @optics.gallery()),
     ("範疇3 自由能（`fep/`）", @fep.gallery()),
     ("範疇4 層論（`sheaf/`）", @sheaf.gallery()),
     ("範疇5 操作元（`ops/`）", @ops.gallery()),
+    ("底層（`edsl_low/`）", @edsl_low.gallery()),
   ]
   println("<!-- 以下由 `moon run cmd/catalog` 產生，請勿手改 -->")
   let mut total = 0

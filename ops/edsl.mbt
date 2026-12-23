@@ -1,5 +1,5 @@
 ///|
-/// 範疇5 eDSL：19 種語法（14 高階 + 5 底層；決策表見 docs/edsl.md §3）。
+/// 範疇5 eDSL（決策表見 docs/edsl.md §3；底層語法在 `edsl_low/`）。
 /// `Poly` 本身就是領域型別，直接實作 `Syntax`；線路用 `*`、`&` 組圖，再交給 `Plan` 定型。
 
 ///|
@@ -512,175 +512,6 @@ pub impl Syntax for Behav with fn judge(d) {
 }
 
 ///|
-/// 熱點駐留：把存取最頻繁的 cap 個位址留在片上。
-struct Sram {
-  seq : Array[Int32]
-  addrs : Int32
-  cap : Int32
-}
-
-///|
-pub fn Sram::Sram(
-  seq : Array[Int32],
-  addrs~ : Int32,
-  cap~ : Int32,
-) -> Sram raise IllFormed {
-  require(addrs >= 1 && cap >= 0, by="sram", "須有位址，且容量非負")
-  require(seq.all(a => a >= 0 && a < addrs), by="sram", "位址須在範圍內")
-  { seq: seq.copy(), addrs, cap, }
-}
-
-///|
-/// 省下的 DRAM 存取數。
-pub fn Sram::run(self : Sram) -> Int32 {
-  sram_saved_accesses(self.seq, self.addrs, self.cap)
-}
-
-///|
-pub impl Notation for Sram with fn notate(d, s) {
-  s <+ "pin\{d.cap} / \{d.addrs}, |trace|=\{d.seq.length()}"
-}
-
-///|
-pub impl Syntax for Sram with fn sign(_) {
-  Sign("sram", cat=Ops, tier=Low, home="perf5", theorems="T5-sram-1")
-}
-
-///|
-/// 節省量等於前 cap 高頻次之和，即任何靜態駐留方案的上界。
-pub impl Syntax for Sram with fn judge(d) {
-  let freq = Array::make(d.addrs, 0)
-  for a in d.seq {
-    freq[a] += 1
-  }
-  freq.sort_by((a, b) => b.compare(a))
-  let best = freq.iter().take(d.cap).fold(init=0, (s, x) => s + x)
-  Verdict::holds(d.run() == best)
-}
-
-///|
-/// 算子融合：g∘f 逐元素只掃一趟，不物化中間結果。
-struct Fuse {
-  f : (Double) -> Double
-  g : (Double) -> Double
-  probe : Array[Double]
-}
-
-///|
-/// 在 `probe` 上比對兩趟與一趟；探針須落在 f、g 的定義域。
-pub fn Fuse::Fuse(
-  f : (Double) -> Double,
-  after~ : (Double) -> Double,
-  probe~ : Array[Double] = [0.5, 1.0, 2.0, 3.0],
-) -> Fuse raise IllFormed {
-  require(probe.length() >= 1, by="fuse", "至少一個探針")
-  { f, g: after, probe: probe.copy(), }
-}
-
-///|
-pub fn Fuse::run(self : Fuse, x : Array[Double]) -> Array[Double] {
-  x.map(v => (self.g)((self.f)(v)))
-}
-
-///|
-pub impl Notation for Fuse with fn notate(d, s) {
-  s <+ "map(g∘f) = map g ∘ map f, |probe|=\{d.probe.length()}"
-}
-
-///|
-pub impl Syntax for Fuse with fn sign(_) {
-  Sign("fuse", cat=Ops, tier=Low, home="perf5", theorems="T5-fuse-1")
-}
-
-///|
-/// 融合改變求值順序，故 f、g 帶共享狀態時不成立。
-pub impl Syntax for Fuse with fn judge(d) {
-  Verdict::within(fuse_residual(d.f, d.g, d.probe))
-}
-
-///|
-/// 分塊矩陣乘。
-struct Tile {
-  block : Int32
-}
-
-///|
-pub fn Tile::Tile(block : Int32) -> Tile raise IllFormed {
-  require(block >= 1, by="tile", "塊邊長須 ≥ 1")
-  { block, }
-}
-
-///|
-/// n×n 平面列主序矩陣的乘積 a·b。
-pub fn Tile::run(
-  self : Tile,
-  a : Array[Double],
-  b : Array[Double],
-  n~ : Int32,
-) -> Array[Double] raise IllFormed {
-  require(
-    n >= 1 && a.length() == n * n && b.length() == n * n,
-    by="tile",
-    "兩矩陣須為 n×n",
-  )
-  matmul_tiled(a, b, n, self.block)
-}
-
-///|
-pub impl Notation for Tile with fn notate(d, s) {
-  s <+ "A·B / \{d.block}×\{d.block}"
-}
-
-///|
-pub impl Syntax for Tile with fn sign(_) {
-  Sign("tile", cat=Ops, tier=Low, home="perf5", theorems="T5-tile-1")
-}
-
-///|
-/// 探針取 2·block+1 階，必有尾塊；階數上限 33，再大的塊退化為整塊乘。
-pub impl Syntax for Tile with fn judge(d) {
-  let n = if d.block < 16 { 2 * d.block + 1 } else { 33 }
-  let a = Array::makei(n * n, i => (i % 7 - 3).to_double())
-  let b = Array::makei(n * n, i => (i % 5 - 2).to_double())
-  Verdict::within(tile_residual(a, b, n, d.block))
-}
-
-///|
-/// 近存計算：各 bank 先就地求部分和。
-struct Pim {
-  banks : Int32
-}
-
-///|
-pub fn Pim::Pim(banks : Int32) -> Pim raise IllFormed {
-  require(banks >= 1 && banks <= 1 << 20, by="pim", "bank 數須在 1..2²⁰")
-  { banks, }
-}
-
-///|
-/// 各 bank 的部分和；加總即全和。
-pub fn Pim::run(self : Pim, x : Array[Double]) -> Array[Double] {
-  pim_partial_sums(x, self.banks)
-}
-
-///|
-pub impl Notation for Pim with fn notate(d, s) {
-  s <+ "Σx = Σ_{b<\{d.banks}} Σ x_b"
-}
-
-///|
-pub impl Syntax for Pim with fn sign(_) {
-  Sign("pim", cat=Ops, tier=Low, home="perf5", theorems="T5-pim-1")
-}
-
-///|
-/// 探針比 2·banks 多一個元素，故各 bank 負載不均；值為整數，加法無捨入。
-pub impl Syntax for Pim with fn judge(d) {
-  let x = Array::makei(2 * d.banks + 1, i => (i % 9 - 3).to_double())
-  Verdict::within(pim_sum_residual(x, d.banks))
-}
-
-///|
 /// 沿分割把鏈壓成商鏈，主張缺陷不超過 tol。
 struct Coarsen {
   k : Kernel
@@ -781,49 +612,6 @@ pub impl Syntax for ColGen with fn judge(d) {
 }
 
 ///|
-/// 融合投影 K·QᵀQ 的排程：分塊加 V128 融合乘加。
-struct NtfSched {
-  k : Kernel
-  q : Kernel
-  tile : Int32
-}
-
-///|
-pub fn NtfSched::NtfSched(
-  k : Kernel,
-  onto~ : Kernel,
-  tile~ : Int32 = 4,
-) -> NtfSched raise IllFormed {
-  require(onto.cols == k.cols, by="ntf_sched", "基底須為 r×cols")
-  require(tile >= 1, by="ntf_sched", "分塊大小須 ≥ 1")
-  { k: k.snapshot(), q: onto.snapshot(), tile, }
-}
-
-///|
-/// （與樸素投影的最大差, V128 lane 覆蓋率）。
-pub fn NtfSched::run(self : NtfSched) -> (Double, Double) {
-  (
-    ntf_sched_residual(self.k, self.q, self.tile),
-    ntf_sched_lane_coverage(self.k.cols),
-  )
-}
-
-///|
-pub impl Notation for NtfSched with fn notate(d, s) {
-  s <+ "V128(K·QᵀQ) / \{d.tile}, K : \{d.k}"
-}
-
-///|
-pub impl Syntax for NtfSched with fn sign(_) {
-  Sign("ntf_sched", cat=Ops, tier=Low, home="ntf_sched", theorems="T-ntf-sch-1")
-}
-
-///|
-pub impl Syntax for NtfSched with fn judge(d) {
-  Verdict::within(d.run().0)
-}
-
-///|
 /// 主張成立的樣本，每種語法一個；`length()` 即語法種數。
 pub fn gallery() -> Array[&Syntax] raise IllFormed {
   let f = TypedOp(inn=2, out=3, [1.0, 0.5, 0.0, 2.0, 1.0, 0.0])
@@ -840,7 +628,6 @@ pub fn gallery() -> Array[&Syntax] raise IllFormed {
       0.3,
     ]),
   )
-  let k = @markov.random_kernel(4, 4, 19)
   [
     Interchange(f~, g~, f2~, g2~),
     Plan((CBox(f2) * (CWire(3) * CBox(f))) & CTrace(2, CSwap(2, 2))),
@@ -859,13 +646,8 @@ pub fn gallery() -> Array[&Syntax] raise IllFormed {
     [1, 0, 3, 2] |> Bisim(obs=[0, 0, 1, 1]),
     Stoch(ergodic_kernel2(0.3)) |> Sds(s=2, t=3),
     Behav([[1.0, 0.0], [0.0, 1.0]]),
-    [0, 1, 0, 1, 1] |> Sram(addrs=2, cap=1),
-    Fuse(x => x + 1.0, after=x => x * 2.0),
-    Tile(2),
-    Pim(2),
     lumpable |> Coarsen(by=Partition([0, 0, 1, 1])),
     Lp(a=[1.0, 1.0, 0.0, 0.0, 1.0, 1.0], b=[1.0, 1.0], c=[2.0, 1.0, 3.0])
     |> ColGen(basis=[0, 1]),
-    k |> NtfSched(onto=@markov.orth_factor(k).1, tile=2),
   ]
 }

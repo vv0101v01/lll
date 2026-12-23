@@ -1,36 +1,16 @@
 // Generated file, DON'T EDIT IT
-package "markov"
+package "markov/markov"
 
 import {
   "moonbitlang/core/debug",
 }
 
 // Values
-pub const TAG_ARENA : Int32 = 5
-
-pub const TAG_NONE : Int32 = 0
-
-pub const TAG_PROD : Int32 = 1
-
-pub const TAG_RANK : Int32 = 2
-
-pub const TAG_STRIDED : Int32 = 3
-
-pub const TAG_TWIN : Int32 = 4
-
 pub fn ae_eq(Kernel, Kernel, Kernel) -> Bool
 
 pub fn ae_gap(Kernel, Kernel, Kernel) -> Double
 
 pub fn ancestors(Dag, Int32) -> Int32
-
-pub fn arena_alloc(Arena, Int32, Int32) -> Kernel
-
-pub fn arena_reset(Arena) -> Unit
-
-pub fn arena_used(Arena) -> Int32
-
-pub fn arena_zero(Arena, Int32, Int32) -> Kernel
 
 pub fn assoc_l(Int32, Int32, Int32) -> Kernel
 
@@ -104,8 +84,6 @@ pub fn collect_marg(Kernel, Int32) -> Array[Double]
 
 pub fn compose(Kernel, Kernel) -> Kernel
 
-pub fn compose_into(Array[Double], Kernel, Kernel) -> Array[Double]
-
 pub fn cond_mi(Kernel, Int32, Int32, Int32) -> Double
 
 pub fn contiguous_buf(Kernel) -> Array[Double]
@@ -113,8 +91,6 @@ pub fn contiguous_buf(Kernel) -> Array[Double]
 pub fn copy(Int32) -> Kernel
 
 pub fn cpd_truncate(Array[Kernel], Int32, Int32) -> Array[Kernel]
-
-pub fn ctz(Int32) -> Int32
 
 pub fn d_separate(Dag, Int32, Int32, Int32) -> Bool
 
@@ -144,13 +120,9 @@ pub fn entropy_rate(Kernel, Kernel) -> Double
 
 pub fn equiv_classes(Int32, Array[(Int32, Int32)]) -> Array[Int32]
 
-pub fn eval(Expr) -> Kernel
-
 pub fn eval_wiring(Wiring) -> Kernel
 
 pub fn expand_key(Int32, Int32) -> Int32
-
-pub fn expr_size(Expr) -> Int32
 
 pub fn fam_id(Int32, Int32) -> Family
 
@@ -167,6 +139,8 @@ pub fn fiber_seq(FiberMap, FiberMap) -> FiberMap
 pub fn first_iso(Kernel) -> Factor
 
 pub fn first_iso_residual(Kernel) -> Double
+
+pub fn fro2(Kernel) -> Double
 
 pub fn fst(Int32, Int32) -> Kernel
 
@@ -186,11 +160,7 @@ pub fn graph_surgery(Dag, Int32) -> Dag
 
 pub fn idn(Int32) -> Kernel
 
-pub fn iface_glue(Envelope) -> Kernel
-
-pub fn iface_release(Kernel) -> Envelope
-
-pub fn infer(Expr) -> (Int32, Int32) raise IllFormed
+pub fn inner_m(Kernel, Kernel) -> Double
 
 pub fn invert_square(Kernel) -> Kernel
 
@@ -207,8 +177,6 @@ pub fn is_stochastic(Kernel) -> Bool
 pub fn is_stochastic_iso(Kernel) -> Bool
 
 pub fn keep_marg(Kernel, Int32) -> Kernel
-
-pub fn kernel_has_tag(Kernel, Int32) -> Bool
 
 pub fn kl(Kernel, Kernel) -> Double
 
@@ -262,8 +230,6 @@ pub fn mutual_info(Kernel, Int32) -> Double
 
 pub fn normalize_rows(Kernel) -> Kernel
 
-pub fn optimize(Expr) -> Expr
-
 pub fn orth_factor(Kernel) -> (Kernel, Kernel)
 
 pub fn orth_residual(Kernel) -> Double
@@ -276,9 +242,9 @@ pub fn poly_system(Array[Double], Int32, Kernel) -> Kernel
 
 pub fn preserves_copy(Kernel) -> Bool
 
-pub fn prod_decode(Int32, y_size~ : Int32) -> (Int32, Int32)
+pub fn probe(rows~ : Int32, cols~ : Int32) -> Kernel
 
-pub fn prod_encode(Int32, Int32, y_size~ : Int32) -> Int32
+pub fn probed(Kernel, Int32, Int32, (Int32, Int32)) -> Bool
 
 pub fn projection_lens(Int32, Int32) -> Lens
 
@@ -294,8 +260,6 @@ pub fn rank_k(Kernel) -> Int32
 
 pub fn rank_of(Int32, Int32) -> Int32
 
-pub fn recode_zero_copy(Kernel, Int32, Int32, Int32) -> Kernel
-
 pub fn reconstruct(Disintegration, Int32) -> Kernel
 
 pub fn redivide_blankets(Dag, Edit, Int32, Int32) -> Array[Int32]
@@ -307,8 +271,6 @@ pub fn refines(Array[Int32], Array[Int32]) -> Bool
 pub fn require(Bool, by~ : String, String) -> Unit raise IllFormed
 
 pub fn restrict(Kernel, Int32, Int32) -> Kernel
-
-pub fn shape(Expr) -> (Int32, Int32)
 
 pub fn shared_param(Family, Family) -> Kernel
 
@@ -324,61 +286,19 @@ pub fn step(Kernel, Int32) -> Kernel
 
 pub fn strength(Kernel, Kernel) -> Kernel
 
-pub fn strided_at(Strided, Array[Int32]) -> Double
-
-pub fn strided_index(Strided, Array[Int32]) -> Int32
-
-pub fn strided_of_kernel(Kernel) -> Strided
-
-pub fn strided_ok(Strided) -> Bool
-
-pub fn strided_permute(Strided, Array[Int32]) -> Strided
-
-pub fn strided_set(Strided, Array[Int32], Double) -> Unit
-
-pub fn strided_slice(Strided, Int32, Int32) -> Strided
-
-pub fn strided_to_kernel(Strided) -> Kernel
-
-pub fn strided_transpose(Strided) -> Strided
-
 pub fn subkernel(Kernel, Int32, Int32, Int32, Int32) -> Kernel
 
 pub fn swap(Int32, Int32) -> Kernel
-
-pub fn tag_name(Int32) -> String
 
 pub fn tensor(Kernel, Kernel) -> Kernel
 
 pub fn transpose(Kernel) -> Kernel
 
-pub fn transpose_into(Array[Double], Kernel) -> Array[Double]
-
 pub fn twin_consistency_residual(Dag, Array[Kernel], Int32, Int32) -> Double
 
 pub fn twin_joint(Dag, Array[Kernel], Int32, Int32) -> Kernel
 
-pub fn twinseq_col(TwinSeq, Int32, Int32) -> Int32
-
-pub fn twinseq_label(TwinSeq, Int32) -> String
-
-pub fn twinseq_split(TwinSeq, Int32) -> (Int32, Int32)
-
 pub fn uniform(Int32) -> Kernel
-
-pub fn zc_linc_into(Array[Double], Double, Kernel, Double, Kernel) -> Kernel
-
-pub fn zc_matmul_into(Array[Double], Kernel, Kernel) -> Kernel
-
-pub fn zc_max_abs(Kernel) -> Double
-
-pub fn zc_max_diff_into(Array[Double], Kernel, Kernel) -> Double
-
-pub fn zc_pack_into(Array[Double], Int32, Kernel) -> Kernel
-
-pub fn zc_sum(Kernel) -> Double
-
-pub fn zcast(Kernel, Int32, Int32) -> Kernel
 
 pub fn zdd_count(Zdd, Int32) -> Int32
 
@@ -414,20 +334,6 @@ pub fn zdd_union(Zdd, Int32, Int32) -> Int32
 
 pub fn zdd_weighted(Zdd, Int32, Array[Double]) -> Double
 
-pub fn zget(ZView, Int32) -> Double
-
-pub fn zrow(Kernel, Int32) -> ZView
-
-pub fn zset(ZView, Int32, Double) -> Unit
-
-pub fn zshare_witness(Envelope) -> Bool
-
-pub fn zslide(Kernel, Int32, Int32, Int32, Int32) -> Kernel
-
-pub fn zsub(ZView, Int32, Int32, Int32) -> ZView
-
-pub fn zwire(Array[Double], Kernel, Kernel) -> Kernel
-
 // Errors
 #derive(@debug.Debug)
 pub(all) suberror IllFormed {
@@ -440,12 +346,6 @@ pub fn AlmostSure::AlmostSure(Stoch, Stoch, under~ : Law) -> Self raise IllForme
 pub fn AlmostSure::run(Self) -> Bool
 pub impl Notation for AlmostSure
 pub impl Syntax for AlmostSure
-
-pub struct Arena {
-  pool : Array[Double]
-  mut top : Int32
-}
-pub fn Arena::Arena(Int32) -> Self
 
 pub struct Audit {
   sign : Sign
@@ -499,38 +399,11 @@ pub(all) enum Edit {
   Cut
 }
 
-pub struct Envelope {
-  port : Port
-  values : Array[Double]
-  layout : Layout
-  off : Int32
-}
-pub fn Envelope::Envelope(Array[Double], layout~ : Layout, port? : Port, off? : Int32) -> Self
-pub fn Envelope::dense(Self) -> (Int32, Int32, Array[Double], Int32)
-pub fn Envelope::of_kernel(Kernel, port~ : Port, layout~ : Layout) -> Self
-pub fn Envelope::run(Self) -> Bool
-pub impl Notation for Envelope
-pub impl Syntax for Envelope
-
 type Evolve
 pub fn Evolve::Evolve(Stoch, out~ : Int32, steps? : Int32) -> Self raise IllFormed
 pub fn Evolve::run(Self) -> Kernel
 pub impl Notation for Evolve
 pub impl Syntax for Evolve
-
-pub(all) enum Expr {
-  EId(Int32)
-  EAtom(Kernel)
-  EComp(Expr, Expr)
-  EPar(Expr, Expr)
-  EFork(Expr, Expr)
-  EDup(Int32)
-  EDisc(Int32)
-}
-pub impl Notation for Expr
-pub impl BitAnd for Expr
-pub impl BitXOr for Expr
-pub impl Mul for Expr
 
 pub struct Factor {
   epi : Kernel
@@ -581,6 +454,7 @@ pub fn Kernel::det(Array[Int32], cod~ : Int32) -> Self
 pub fn Kernel::dist(Int32, (Int32) -> Double) -> Self
 pub fn Kernel::flat(rows~ : Int32, cols~ : Int32, Array[Double]) -> Self
 pub fn Kernel::snapshot(Self) -> Self
+pub fn Kernel::strided(rows~ : Int32, cols~ : Int32, rs~ : Int32, cs~ : Int32, off? : Int32, tag? : Int32, Array[Double]) -> Self
 pub fn Kernel::view(rows~ : Int32, cols~ : Int32, off? : Int32, Array[Double]) -> Self
 pub impl Notation for Kernel
 
@@ -590,12 +464,6 @@ pub fn Law::kernel(Self) -> Kernel
 pub fn Law::of(Array[Double]) -> Self raise IllFormed
 pub fn Law::size(Self) -> Int32
 pub impl Notation for Law
-
-#derive(Eq, @debug.Debug)
-pub(all) enum Layout {
-  Dense(Int32, Int32)
-  Stepped(rows~ : Int32, cols~ : Int32, rs~ : Int32, cs~ : Int32)
-}
 
 pub struct Lens {
   s : Int32
@@ -626,14 +494,6 @@ pub fn Order::run(Self) -> Kernel?
 pub impl Notation for Order
 pub impl Syntax for Order
 
-#derive(Eq, @debug.Debug)
-pub(all) enum Port {
-  In(Cat)
-  External
-}
-pub fn Port::name(Self) -> String
-pub fn Port::parse(String) -> Self?
-
 type Query
 pub fn Query::Query(Dag, v~ : Int32, w~ : Int32, given? : Vars) -> Self raise IllFormed
 pub fn Query::run(Self) -> Bool
@@ -645,18 +505,6 @@ pub fn Reblanket::Reblanket(Dag, at~ : Int32, edge~ : (Int32, Int32), edit? : Ed
 pub fn Reblanket::run(Self) -> Vars
 pub impl Notation for Reblanket
 pub impl Syntax for Reblanket
-
-type Reinterpret
-pub fn Reinterpret::Reinterpret(rows~ : Int32, cols~ : Int32) -> Self raise IllFormed
-pub fn Reinterpret::run(Self, Kernel) -> Kernel raise IllFormed
-pub impl Notation for Reinterpret
-pub impl Syntax for Reinterpret
-
-type Rewrite
-pub fn Rewrite::Rewrite(Expr) -> Self raise IllFormed
-pub fn Rewrite::run(Self) -> Expr
-pub impl Notation for Rewrite
-pub impl Syntax for Rewrite
 
 type SetFam
 pub fn SetFam::SetFam(n~ : Int32, Array[Vars]) -> Self raise IllFormed
@@ -700,15 +548,6 @@ pub fn Stoch::dom(Self) -> Int32
 pub fn Stoch::kernel(Self) -> Kernel
 pub impl Notation for Stoch
 
-pub struct Strided {
-  buf : Array[Double]
-  off : Int32
-  dims : Array[Int32]
-  strides : Array[Int32]
-  tag : Int32
-}
-pub fn Strided::Strided(Array[Int32], Array[Double]) -> Self
-
 #derive(Eq, @debug.Debug)
 pub(all) enum Tier {
   High
@@ -720,11 +559,6 @@ pub fn Twin::Twin(Dag, cpds~ : Array[Stoch], pin~ : Vars, to~ : Vars) -> Self ra
 pub fn Twin::run(Self) -> Kernel
 pub impl Notation for Twin
 pub impl Syntax for Twin
-
-pub struct TwinSeq {
-  n : Int32
-}
-pub fn TwinSeq::TwinSeq(Int32) -> Self
 
 #derive(Eq, @debug.Debug)
 pub struct Vars {
@@ -750,25 +584,12 @@ pub fn Verdict::holds(Bool) -> Self
 pub fn Verdict::within(Double, tol? : Double) -> Self
 pub impl BitAnd for Verdict
 
-type View
-pub fn View::View(row~ : Int32) -> Self raise IllFormed
-pub fn View::run(Self, Kernel) -> ZView raise IllFormed
-pub impl Notation for View
-pub impl Syntax for View
-
 pub struct Wiring {
   sizes : Array[Int32]
   layers : Array[Array[Kernel]]
   perms : Array[Array[Int32]]
 }
 pub fn Wiring::Wiring(sizes~ : Array[Int32], layers~ : Array[Array[Kernel]], perms~ : Array[Array[Int32]]) -> Self
-
-pub struct ZView {
-  buf : Array[Double]
-  off : Int32
-  len : Int32
-  stride : Int32
-}
 
 pub struct Zdd {
   n : Int32
