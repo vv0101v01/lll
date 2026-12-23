@@ -125,7 +125,7 @@
 
 ## CI 與門禁
 
-CI 目前執行（三作業系統、PR 與 push `main`／`plan2`；見 `.github/workflows/stable_check.yml`）：
+CI 目前執行（Linux x64、Linux arm64、Windows；PR 與 push `main`／`plan2`；見 `.github/workflows/stable_check.yml`）：
 
 1. `moon check --deny-warn`；
 2. `moon fmt && git diff --exit-code`；
