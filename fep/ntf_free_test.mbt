@@ -48,10 +48,10 @@ test "T-ntf-free-3 最優步長：η* 使二次型取極小" {
   assert_true(f(eta) <= f(eta * 0.5), msg="η* 為極小（左）")
   assert_true(f(eta) <= f(eta * 1.5), msg="η* 為極小（右）")
   // eDSL 語法
-  let (_, before, after) = @fep.e_ntf_free(
+  let (_, before, after) = @fep.NtfFree(
     k,
-    @markov.Kernel(rows=3, cols=4, fn(_, _) { 0.0 }),
-    q,
-  )
+    store=@markov.Kernel(rows=3, cols=4, fn(_, _) { 0.0 }),
+    onto=q,
+  ).run()
   assert_true(after <= before, msg="eDSL 對偶步單調")
 }

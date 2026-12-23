@@ -57,7 +57,7 @@ test "T-ntf-sec-3 模態計數：r_obs 與滿維黏合" {
   assert_eq(glued.rows, 3)
   assert_eq(glued.cols, 4)
   // eDSL 語法回報 (限制—黏合殘差, 容量增益)
-  let (res, gain) = @sheaf.e_ntf_section(k, 0.0, 1.0e-3, 1.0e-9, 2)
+  let (res, gain) = @sheaf.NtfSection(k, rank=2, fe=FreeEnergy(tau=1.0e-9)).run()
   assert_true(res < 1.0e-10, msg="eDSL 限制—黏合律成立")
   assert_true(gain > 0.0, msg="eDSL 容量增益為正")
 }

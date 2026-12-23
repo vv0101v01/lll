@@ -1,7 +1,7 @@
 ///|
-test "T-ntf-2ts-6 eDSL 十八：e_ntf_slave 端到端（絕熱界＋Lyapunov）" {
+test "T-ntf-2ts-6 Slave 端到端（絕熱界＋Lyapunov）" {
   let a = [2.0, 1.0, 0.5, 0.25]
-  let (err, bound, viol) = @fep.e_ntf_slave(a, 2, 50.0, 0.5, 1.0e-3, 3000)
+  let (err, bound, viol) = @fep.Slave(a, rank=2).run()
   assert_true(
     err <= bound + 1.0e-12,
     msg="絕熱界須控制役使誤差（err=\{err} bound=\{bound}）",

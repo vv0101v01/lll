@@ -36,7 +36,7 @@ pub fn FreeEnergy::lossless() -> FreeEnergy {
 
 ///|
 /// 執行層以負門檻表示停用補全。
-fn FreeEnergy::threshold(self : FreeEnergy) -> Double {
+pub fn FreeEnergy::threshold(self : FreeEnergy) -> Double {
   self.tau.unwrap_or(-1.0)
 }
 
