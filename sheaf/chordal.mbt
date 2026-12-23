@@ -13,22 +13,22 @@
 
 ///|
 /// 無向簡單圖：n 頂點、adj 對稱無自環（n×n 展平布林）。
-pub(all) struct Graph {
+pub struct Graph {
   n : Int32
   adj : Array[Bool]
 }
 
 ///|
 /// 由邊列表建圖（無向；重邊吸收；自環禁止）。
-pub fn mk_graph(n : Int32, edges : Array[(Int32, Int32)]) -> Graph {
+pub fn Graph::Graph(n~ : Int32, edges : Array[(Int32, Int32)]) -> Graph {
   if n < 1 {
-    abort("mk_graph: empty graph")
+    abort("Graph: empty graph")
   }
   let adj = Array::make(n * n, false)
   for e in edges {
     let (u, v) = e
     if u < 0 || u >= n || v < 0 || v >= n || u == v {
-      abort("mk_graph: bad edge")
+      abort("Graph: bad edge")
     }
     adj[u * n + v] = true
     adj[v * n + u] = true

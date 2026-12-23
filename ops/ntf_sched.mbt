@@ -10,17 +10,7 @@
 ///               尾段以純量補齊（故恆等值）。
 ///   T-ntf-sch-3【工作集】分塊後單次活動列數 = bs ≤ rows（Tile 上界）。
 ///
-/// 對應 eDSL 語法：e_ntf_sched（ops/edsl5.mbt 語法十九）。
-
-///|
-/// T-ntf-sch-1 分塊＋V128 融合投影：與 naive 投影等值之張量儲存。
-pub fn ntf_sched_block(
-  k : @markov.Kernel,
-  q : @markov.Kernel,
-  bs : Int32,
-) -> @markov.Kernel {
-  @optics.ntf_block_project(k, q, bs)
-}
+/// 對應 eDSL 語法：`NtfSched`。
 
 ///|
 /// T-ntf-sch-1 等值殘差：max |block_project − naive_project|。

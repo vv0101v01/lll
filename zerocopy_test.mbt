@@ -3,7 +3,7 @@
 ///|
 test "T-zc-1 視圖別名：經視圖寫入立即可見於原核" {
   let k = @markov.random_kernel(3, 4, 171)
-  let v = @markov.view(k, 1)
+  let v = @markov.zrow(k, 1)
   @markov.zset(v, 0, 0.123)
   check_close(@markov.at(k, 1, 0), 0.123, 1.0e-15)
   // 子視圖共享
@@ -19,19 +19,27 @@ test "T-zc-2 compose_into：回傳同一緩衝且等值於 compose" {
   let out = Array::make(12, 0.0)
   let r = @markov.compose_into(out, g, f)
   assert_true(physical_equal(r, out), msg="回傳同一緩衝（零分配）")
-  check_kernel(@markov.mk_flat(3, 4, r), @markov.compose(g, f), 1.0e-12)
+  check_kernel(
+    @markov.Kernel::flat(rows=3, cols=4, r),
+    @markov.compose(g, f),
+    1.0e-12,
+  )
   // 就地轉置（f : 3×2 → 6 元）
   let t = Array::make(6, 0.0)
   let rt = @markov.transpose_into(t, f)
   assert_true(physical_equal(rt, t), msg="轉置回傳同一緩衝")
-  check_kernel(@markov.mk_flat(2, 3, rt), @markov.transpose(f), 1.0e-12)
+  check_kernel(
+    @markov.Kernel::flat(rows=2, cols=3, rt),
+    @markov.transpose(f),
+    1.0e-12,
+  )
 }
 
 ///|
-test "T-zc-3 mk_flat 與列視圖共享底層 Array" {
+test "T-zc-3 Kernel::flat 與列視圖共享底層 Array" {
   let buf = Array::make(6, 0.5)
-  let k = @markov.mk_flat(2, 3, buf)
-  assert_true(physical_equal(k.buf, buf), msg="mk_flat 不複製緩衝")
+  let k = @markov.Kernel::flat(rows=2, cols=3, buf)
+  assert_true(physical_equal(k.buf, buf), msg="Kernel::flat 不複製緩衝")
   let v = @markov.zrow(k, 0)
   assert_true(physical_equal(v.buf, buf), msg="列視圖共享緩衝")
   @markov.zset(v, 2, 0.999)
@@ -158,7 +166,7 @@ test "panic T-zc 回歸：zc_linc_into 讀取落後於寫入" {
   // x = buf 的轉置視圖：x[1,0] 讀 buf[1]，但該格已在上一步被覆寫
   let x = @markov.strided_to_kernel(
     @markov.strided_transpose(
-      @markov.strided_of_kernel(@markov.mk_flat(2, 2, buf)),
+      @markov.strided_of_kernel(@markov.Kernel::flat(rows=2, cols=2, buf)),
     ),
   )
   let _ = @markov.zc_linc_into(buf, 1.0, x, 0.0, x)
@@ -167,33 +175,41 @@ test "panic T-zc 回歸：zc_linc_into 讀取落後於寫入" {
 ///|
 test "panic T-zc 回歸：zc_pack_into 向後搬移蓋掉尚未讀取的元素" {
   let buf = [1.0, 2.0, 3.0, 4.0, 0.0]
-  let _ = @markov.zc_pack_into(buf, 1, @markov.mk_view(2, 2, buf, 0))
+  let _ = @markov.zc_pack_into(
+    buf,
+    1,
+    @markov.Kernel::view(rows=2, cols=2, off=0, buf),
+  )
 }
 
 ///|
 test "T-zc 回歸：安全的別名仍可原地運算" {
-  // 同佈局原地更新（world 的 θ ← θ − η·d 用法）
+  // 同佈局原地更新（θ ← θ − η·d）
   let pool = [1.0, 2.0, 3.0, 9.0, 9.0]
-  let theta = @markov.mk_view(1, 3, pool, 0)
-  let step = @markov.mk_flat(1, 3, [0.5, 0.5, 0.5])
+  let theta = @markov.Kernel::view(rows=1, cols=3, off=0, pool)
+  let step = @markov.Kernel::flat(rows=1, cols=3, [0.5, 0.5, 0.5])
   let _ = @markov.zc_linc_into(pool, 1.0, theta, -1.0, step)
   assert_eq(pool, [0.5, 1.5, 2.5, 9.0, 9.0])
   // 向前緊縮：來源在寫入位置之後
   let buf = [0.0, 1.0, 2.0, 3.0, 4.0]
-  let _ = @markov.zc_pack_into(buf, 0, @markov.mk_view(2, 2, buf, 1))
+  let _ = @markov.zc_pack_into(
+    buf,
+    0,
+    @markov.Kernel::view(rows=2, cols=2, off=1, buf),
+  )
   assert_eq(buf, [1.0, 2.0, 3.0, 4.0, 4.0])
   // 轉置視圖原地「轉置」= 位置不變
   let sq = [1.0, 2.0, 3.0, 4.0]
   let tv = @markov.strided_to_kernel(
     @markov.strided_transpose(
-      @markov.strided_of_kernel(@markov.mk_flat(2, 2, sq)),
+      @markov.strided_of_kernel(@markov.Kernel::flat(rows=2, cols=2, sq)),
     ),
   )
   let _ = @markov.transpose_into(sq, tv)
   assert_eq(sq, [1.0, 2.0, 3.0, 4.0])
   // 同一緩衝中不重疊的區段（輸入在寫入區之後）
   let arena = [0.0, 0.0, 0.0, 0.0, 0.9, 0.1, 0.2, 0.8]
-  let h = @markov.mk_view(2, 2, arena, 4)
+  let h = @markov.Kernel::view(rows=2, cols=2, off=4, arena)
   let r = @markov.zc_matmul_into(arena, h, h)
   check_kernel(r, @markov.compose(h, h), 1.0e-15)
 }

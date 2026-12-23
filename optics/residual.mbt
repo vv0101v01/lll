@@ -7,22 +7,17 @@
 ///   T2-rs-2 貝氏恆等式逐點（與範疇1 T-bayes-1 跨模組閉環）。
 
 ///|
-pub(all) struct Ctx {
+pub struct Ctx {
   mu : @markov.Kernel // 1×X 先驗
   f : @markov.Kernel // X→Y 似然（記憶主體）
 }
 
 ///|
-pub fn remember(mu : @markov.Kernel, f : @markov.Kernel) -> Ctx {
-  if mu.rows != 1 || mu.cols != f.rows {
-    abort("remember: mu must be a Dist on the domain of f")
+pub fn Ctx::Ctx(f : @markov.Kernel, prior~ : @markov.Kernel) -> Ctx {
+  if prior.rows != 1 || prior.cols != f.rows {
+    abort("Ctx: prior must be a Dist on the domain of f")
   }
-  Ctx::{ mu, f, }
-}
-
-///|
-pub fn recall(c : Ctx) -> @markov.Kernel {
-  c.mu
+  { mu: prior, f, }
 }
 
 ///|
@@ -44,7 +39,7 @@ pub fn update(c : Ctx, y : Int32) -> Ctx {
   if z <= 1.0e-15 {
     abort("update: impossible observation (zero likelihood mass)")
   }
-  let mu2 = @markov.mk_dist(c.f.rows, fn(x) {
+  let mu2 = @markov.Kernel::dist(c.f.rows, fn(x) {
     @markov.at(c.mu, 0, x) * @markov.at(c.f, x, y) / z
   })
   Ctx::{ mu: mu2, f: c.f, }
@@ -55,7 +50,7 @@ pub fn update(c : Ctx, y : Int32) -> Ctx {
 pub fn total_probability_residual(c : Ctx) -> Double {
   let nu = predict(c)
   let x = c.f.rows
-  let acc = @markov.mk_kernel(1, x, fn(_, j) {
+  let acc = @markov.Kernel(rows=1, cols=x, fn(_, j) {
     let mut s = 0.0
     for y in 0..<c.f.cols {
       let w = @markov.at(nu, 0, y)
@@ -81,9 +76,7 @@ pub fn bayes_identity_residual(c : Ctx) -> Double {
       for x in 0..<c.f.rows {
         let e = (w * @markov.at(post.mu, 0, x) -
         @markov.at(c.mu, 0, x) * @markov.at(c.f, x, y)).abs()
-        if e > d || e.is_nan() {
-          d = e
-        }
+        d = @markov.max_err(d, e)
       }
     }
   }

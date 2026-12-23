@@ -4,9 +4,15 @@
 /// front-door 半馬可夫模型：0=X、1=M、2=Y 觀測；3=U 潛在。
 /// 邊：U→X、X→M、M→Y、U→Y。c-component = {X,Y}（共享 U）、{M}。
 fn frontdoor_sm() -> @markov.SmModel {
-  let dag = @markov.mk_dag(4, [(3, 0), (0, 1), (1, 2), (3, 2)])
-  let pu = @markov.mk_kernel(1, 2, fn(_, v) { if v == 0 { 0.5 } else { 0.5 } })
-  let px = @markov.mk_kernel(2, 2, fn(r, v) {
+  let dag = @markov.Dag(n=4, [(3, 0), (0, 1), (1, 2), (3, 2)])
+  let pu = @markov.Kernel(rows=1, cols=2, fn(_, v) {
+    if v == 0 {
+      0.5
+    } else {
+      0.5
+    }
+  })
+  let px = @markov.Kernel(rows=2, cols=2, fn(r, v) {
     let p = if r == 0 { 0.8 } else { 0.2 }
     if v == 1 {
       p
@@ -14,7 +20,7 @@ fn frontdoor_sm() -> @markov.SmModel {
       1.0 - p
     }
   })
-  let pm = @markov.mk_kernel(2, 2, fn(r, v) {
+  let pm = @markov.Kernel(rows=2, cols=2, fn(r, v) {
     let p = if r == 0 { 0.9 } else { 0.1 }
     if v == 1 {
       p
@@ -23,7 +29,7 @@ fn frontdoor_sm() -> @markov.SmModel {
     }
   })
   // Y | (M, U)：父升序 [1, 3] → row = m + 2u
-  let py = @markov.mk_kernel(4, 2, fn(r, v) {
+  let py = @markov.Kernel(rows=4, cols=2, fn(r, v) {
     let m = r % 2
     let u = r / 2
     let p = 0.1 + 0.5 * m.to_double() + 0.3 * u.to_double()
@@ -33,7 +39,7 @@ fn frontdoor_sm() -> @markov.SmModel {
       1.0 - p
     }
   })
-  @markov.mk_sm(3, dag, [px, pm, py, pu])
+  @markov.SmModel(dag, cpds=[px, pm, py, pu], observed=3)
 }
 
 ///|
@@ -55,9 +61,15 @@ test "T-cc-2 分量分割：union-find 與 BFS 雙向一致；無混淆 → 單�
   assert_true(cls[0] == cls[2], msg="X 與 Y 同分量（共享 U）")
   assert_true(cls[1] != cls[0], msg="M 自成一塊")
   // 無混淆：鏈 X0→X1→X2 觀測全節點
-  let dag = @markov.mk_dag(3, [(0, 1), (1, 2)])
-  let c0 = @markov.mk_kernel(1, 2, fn(_, v) { if v == 0 { 0.3 } else { 0.7 } })
-  let c1 = @markov.mk_kernel(2, 2, fn(r, v) {
+  let dag = @markov.Dag(n=3, [(0, 1), (1, 2)])
+  let c0 = @markov.Kernel(rows=1, cols=2, fn(_, v) {
+    if v == 0 {
+      0.3
+    } else {
+      0.7
+    }
+  })
+  let c1 = @markov.Kernel(rows=2, cols=2, fn(r, v) {
     let p = if r == 0 { 0.2 } else { 0.8 }
     if v == 1 {
       p
@@ -65,7 +77,7 @@ test "T-cc-2 分量分割：union-find 與 BFS 雙向一致；無混淆 → 單�
       1.0 - p
     }
   })
-  let c2 = @markov.mk_kernel(2, 2, fn(r, v) {
+  let c2 = @markov.Kernel(rows=2, cols=2, fn(r, v) {
     let p = if r == 0 { 0.4 } else { 0.6 }
     if v == 1 {
       p
@@ -73,7 +85,7 @@ test "T-cc-2 分量分割：union-find 與 BFS 雙向一致；無混淆 → 單�
       1.0 - p
     }
   })
-  let m2 = @markov.mk_sm(3, dag, [c0, c1, c2])
+  let m2 = @markov.SmModel(dag, cpds=[c0, c1, c2], observed=3)
   assert_true(
     @markov.ccomponent_singleton_witness(m2),
     msg="無混淆單點分量",
@@ -83,9 +95,15 @@ test "T-cc-2 分量分割：union-find 與 BFS 雙向一致；無混淆 → 單�
 
 ///|
 test "T-cc-3 無混淆：c-factor 乘積 = BN 鏈式聯合" {
-  let dag = @markov.mk_dag(3, [(0, 1), (1, 2), (0, 2)])
-  let c0 = @markov.mk_kernel(1, 2, fn(_, v) { if v == 0 { 0.3 } else { 0.7 } })
-  let c1 = @markov.mk_kernel(2, 2, fn(r, v) {
+  let dag = @markov.Dag(n=3, [(0, 1), (1, 2), (0, 2)])
+  let c0 = @markov.Kernel(rows=1, cols=2, fn(_, v) {
+    if v == 0 {
+      0.3
+    } else {
+      0.7
+    }
+  })
+  let c1 = @markov.Kernel(rows=2, cols=2, fn(r, v) {
     let p = if r == 0 { 0.2 } else { 0.8 }
     if v == 1 {
       p
@@ -94,7 +112,7 @@ test "T-cc-3 無混淆：c-factor 乘積 = BN 鏈式聯合" {
     }
   })
   // X2 | (X0, X1)：row = x0 + 2x1
-  let c2 = @markov.mk_kernel(4, 2, fn(r, v) {
+  let c2 = @markov.Kernel(rows=4, cols=2, fn(r, v) {
     let x0 = r % 2
     let x1 = r / 2
     let p = 0.1 + 0.3 * x0.to_double() + 0.5 * x1.to_double()
@@ -104,7 +122,7 @@ test "T-cc-3 無混淆：c-factor 乘積 = BN 鏈式聯合" {
       1.0 - p
     }
   })
-  let m = @markov.mk_sm(3, dag, [c0, c1, c2])
+  let m = @markov.SmModel(dag, cpds=[c0, c1, c2], observed=3)
   check_close(@markov.c_factor_chain_residual(m), 0.0, 1.0e-12)
   check_close(@markov.c_factorization_residual(m), 0.0, 1.0e-12)
 }
@@ -130,9 +148,15 @@ test "T-cc-5/6/7 三空間特化：正交分量邊際、對偶配對、商纖維
   // 商：Q_S 沿 V\S 纖維常值
   assert_true(@markov.cc_quotient_factor_witness(m), msg="商纖維常值")
   // 無混淆模型同樣成立
-  let dag = @markov.mk_dag(2, [(0, 1)])
-  let c0 = @markov.mk_kernel(1, 2, fn(_, v) { if v == 0 { 0.4 } else { 0.6 } })
-  let c1 = @markov.mk_kernel(2, 2, fn(r, v) {
+  let dag = @markov.Dag(n=2, [(0, 1)])
+  let c0 = @markov.Kernel(rows=1, cols=2, fn(_, v) {
+    if v == 0 {
+      0.4
+    } else {
+      0.6
+    }
+  })
+  let c1 = @markov.Kernel(rows=2, cols=2, fn(r, v) {
     let p = if r == 0 { 0.3 } else { 0.7 }
     if v == 1 {
       p
@@ -140,7 +164,7 @@ test "T-cc-5/6/7 三空間特化：正交分量邊際、對偶配對、商纖維
       1.0 - p
     }
   })
-  let m2 = @markov.mk_sm(2, dag, [c0, c1])
+  let m2 = @markov.SmModel(dag, cpds=[c0, c1], observed=2)
   check_close(@markov.cc_orth_marginal_residual(m2), 0.0, 1.0e-12)
   assert_true(@markov.cc_dual_pairing_witness(m2), msg="無混淆對偶")
   assert_true(@markov.cc_quotient_factor_witness(m2), msg="無混淆商")

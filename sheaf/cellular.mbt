@@ -8,22 +8,22 @@
 ///   T4-cell-1 相容映射下 δ¹δ⁰ = 0（殘差 0）；破壞一個 γ → 見證 ≠ 0。
 
 ///|
-pub(all) struct CellSheaf {
+pub struct CellSheaf {
   alpha : Array[Double] // α_e：e01, e12, e02
   beta : Array[Double] // β_e：同上
   gamma : Array[Double] // γ_e：同上（面映射）
 }
 
 ///|
-pub fn mk_cell(
-  alpha : Array[Double],
-  beta : Array[Double],
-  gamma : Array[Double],
+pub fn CellSheaf::CellSheaf(
+  alpha~ : Array[Double],
+  beta~ : Array[Double],
+  gamma~ : Array[Double],
 ) -> CellSheaf {
   if alpha.length() != 3 || beta.length() != 3 || gamma.length() != 3 {
-    abort("mk_cell: need 3 edges")
+    abort("CellSheaf: need 3 edges")
   }
-  CellSheaf::{ alpha, beta, gamma, }
+  { alpha, beta, gamma, }
 }
 
 ///|
@@ -146,9 +146,7 @@ pub fn coboundary_residual(c : CellSheaf) -> Double {
   for k in 0..<3 {
     let e = Array::makei(3, fn(i) { if i == k { 1.0 } else { 0.0 } })
     let d = cell_delta1(c, cell_delta0(c, e)).abs()
-    if d > mx || d.is_nan() {
-      mx = d
-    }
+    mx = @markov.max_err(mx, d)
   }
   mx
 }

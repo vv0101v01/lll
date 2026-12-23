@@ -1,15 +1,15 @@
 ///|
 /// ---------------- 範疇4：效能層語法（3 種底層優化） ----------------
-/// e_bsr   — 分塊稀疏行（Block Sparse Row）：row_ptr/col_idx/vals 三陣列
-/// e_dirty — 髒標記與局部影響域擴散：只在影響域內重算
-/// e_zview — zero-copy 視圖：偏移+長度切片（共享底層緩衝）
+/// bsr   — 分塊稀疏行（Block Sparse Row）：row_ptr/col_idx/vals 三陣列
+/// dirty — 髒標記與局部影響域擴散：只在影響域內重算
+/// zview — zero-copy 視圖：偏移+長度切片（共享底層緩衝）
 /// 定理：
 ///   T4-pf-1 BSR matvec = 稠密 matvec（等值）；稀疏模式存儲 < 稠密。
 ///   T4-pf-2 髒擴散：增量結果 = 全量重算；觸發節點 = 影響域（不多不少）。
 ///   T4-pf-3 視圖：讀值 = 底層切片；視圖複合偏移相加；底層變更即時可見。
 
 ///|
-pub(all) struct Bsr {
+pub struct Bsr {
   n : Int32 // 方陣 n×n
   bs : Int32 // 分塊邊長
   row_ptr : Array[Int32] // 長 n/bs+1
@@ -19,9 +19,10 @@ pub(all) struct Bsr {
 
 ///|
 /// 從稠密矩陣構造 BSR（跳過全零塊）。
-pub fn bsr_from_dense(full : Array[Double], n : Int32, bs : Int32) -> Bsr {
+pub fn Bsr::Bsr(full : Array[Double], n~ : Int32, block~ : Int32) -> Bsr {
+  let bs = block
   if bs < 1 || n % bs != 0 || full.length() != n * n {
-    abort("bsr_from_dense: shape mismatch (bs must be >= 1 and divide n)")
+    abort("Bsr: shape mismatch (block must be >= 1 and divide n)")
   }
   let nb = n / bs
   let row_ptr = Array::make(nb + 1, 0)
@@ -105,15 +106,13 @@ pub fn bsr_residual(
   bs : Int32,
   x : Array[Double],
 ) -> Double {
-  let a = bsr_from_dense(full, n, bs)
+  let a = Bsr(full, n~, block=bs)
   let y1 = bsr_matvec(a, x)
   let y2 = dense_matvec(full, n, x)
   let mut mx = 0.0
   for i in 0..<n {
     let d = (y1[i] - y2[i]).abs()
-    if d > mx || d.is_nan() {
-      mx = d
-    }
+    mx = @markov.max_err(mx, d)
   }
   mx
 }
@@ -121,7 +120,7 @@ pub fn bsr_residual(
 ///|
 /// 稀疏存儲優勢：vals+idx+ptr 長度 < n²（對嚴格稀疏模式）。
 pub fn bsr_saves_storage(full : Array[Double], n : Int32, bs : Int32) -> Bool {
-  let a = bsr_from_dense(full, n, bs)
+  let a = Bsr(full, n~, block=bs)
   a.vals.length() + a.col_idx.length() + a.row_ptr.length() < n * n
 }
 
@@ -250,9 +249,7 @@ pub fn dirty_equivalence_residual(
   let mut mx = 0.0
   for i in 0..<n {
     let d = (full[i] - inc[i]).abs()
-    if d > mx || d.is_nan() {
-      mx = d
-    }
+    mx = @markov.max_err(mx, d)
   }
   mx
 }
@@ -294,16 +291,16 @@ pub fn dirty_closure_residual(
 // ————— zero-copy 視圖 —————
 
 ///|
-pub(all) struct ZView {
+pub struct ZView {
   base : Array[Double]
   off : Int32
   len : Int32
 }
 
 ///|
-pub fn zview(base : Array[Double], off : Int32, len : Int32) -> ZView {
+pub fn ZView::ZView(base : Array[Double], off~ : Int32, len~ : Int32) -> ZView {
   if off < 0 || len < 0 || off + len > base.length() {
-    abort("zview: out of range")
+    abort("ZView: out of range")
   }
   ZView::{ base, off, len, }
 }
@@ -331,9 +328,7 @@ pub fn zview_readslice_residual(v : ZView) -> Double {
   let mut mx = 0.0
   for i in 0..<v.len {
     let d = (zview_get(v, i) - v.base[v.off + i]).abs()
-    if d > mx || d.is_nan() {
-      mx = d
-    }
+    mx = @markov.max_err(mx, d)
   }
   mx
 }
@@ -345,9 +340,7 @@ pub fn zview_compose_residual(v : ZView, i : Int32, m : Int32) -> Double {
   let mut mx = 0.0
   for j in 0..<m {
     let d = (zview_get(s, j) - zview_get(v, i + j)).abs()
-    if d > mx || d.is_nan() {
-      mx = d
-    }
+    mx = @markov.max_err(mx, d)
   }
   mx
 }

@@ -61,12 +61,12 @@ test "A5 謹慎宣告：copy 自然性不成立於隨機態射、成立於確定
     @markov.law_copy_naturality(stoch) > 1.0e-9,
     msg="隨機態射必破壞 copy 自然性（否則塌縮為確定性範疇）",
   )
-  let det = @markov.mk_det(2, [0, 1, 1, 0])
+  let det = @markov.Kernel::det([0, 1, 1, 0], cod=2)
   check_close(@markov.law_copy_naturality(det), 0.0, 1.0e-9)
 }
 
 ///|
-test "建構不變量：random_kernel/mk_dist 皆列隨機" {
+test "建構不變量：random_kernel/Kernel::dist 皆列隨機" {
   assert_true(
     @markov.is_stochastic(@markov.random_kernel(4, 5, 51)),
     msg="random_kernel",
@@ -75,7 +75,7 @@ test "建構不變量：random_kernel/mk_dist 皆列隨機" {
   assert_true(@markov.is_stochastic(@markov.dirac(3, 2)), msg="dirac")
   check_kernel(
     @markov.pushforward(@markov.dirac(3, 1), @markov.random_kernel(3, 2, 52)),
-    @markov.mk_kernel(1, 2, fn(_, j) {
+    @markov.Kernel(rows=1, cols=2, fn(_, j) {
       @markov.at(@markov.random_kernel(3, 2, 52), 1, j)
     }),
     1.0e-12,
@@ -84,9 +84,9 @@ test "建構不變量：random_kernel/mk_dist 皆列隨機" {
 
 ///|
 test "回歸：殘差度量遇 NaN 須傳播（不得回報 0）" {
-  let a = @markov.mk_flat(1, 2, [0.0 / 0.0, 0.5])
-  let b = @markov.mk_flat(1, 2, [0.5, 0.5])
-  let mu = @markov.mk_flat(1, 1, [1.0])
+  let a = @markov.Kernel::flat(rows=1, cols=2, [0.0 / 0.0, 0.5])
+  let b = @markov.Kernel::flat(rows=1, cols=2, [0.5, 0.5])
+  let mu = @markov.Kernel::flat(rows=1, cols=1, [1.0])
   assert_true(@markov.max_diff(a, b).is_nan(), msg="max_diff")
   assert_true(@markov.max_diff(b, a).is_nan(), msg="max_diff 對稱")
   assert_true(@markov.ae_gap(a, b, mu).is_nan(), msg="ae_gap")
@@ -109,13 +109,25 @@ test "回歸：任意種子之 random_kernel 皆為列隨機" {
 ///|
 test "回歸：資訊量遇 NaN 須傳播（不得當作 0 質量略過）" {
   let nan = 0.0 / 0.0
-  let p = @markov.mk_flat(1, 2, [nan, 0.5])
-  let q = @markov.mk_flat(1, 2, [0.5, 0.5])
+  let p = @markov.Kernel::flat(rows=1, cols=2, [nan, 0.5])
+  let q = @markov.Kernel::flat(rows=1, cols=2, [0.5, 0.5])
   assert_true(@markov.kl(p, q).is_nan(), msg="kl p")
   assert_true(@markov.kl(q, p).is_nan(), msg="kl q")
   assert_true(@markov.entropy(p).is_nan(), msg="entropy")
-  let j = @markov.mk_flat(1, 4, [nan, 0.25, 0.25, 0.25])
+  let j = @markov.Kernel::flat(rows=1, cols=4, [nan, 0.25, 0.25, 0.25])
   assert_true(@markov.cond_mi(j, 1, 2, 0).is_nan(), msg="cond_mi")
-  let k = @markov.mk_flat(2, 2, [nan, 0.5, 0.5, 0.5])
+  let k = @markov.Kernel::flat(rows=2, cols=2, [nan, 0.5, 0.5, 0.5])
   assert_true(@markov.entropy_rate(k, q).is_nan(), msg="entropy_rate")
+}
+
+///|
+test "回歸：多項殘差取最大與列比對遇 NaN 須傳播" {
+  let nan = 0.0 / 0.0
+  let f = @markov.idn(2)
+  let g = @markov.Kernel::flat(rows=2, cols=2, [nan, 0.5, 0.5, 0.5])
+  // 反同態項為 NaN、對合項為 0：取大不得回報 0
+  assert_true(@markov.dual_chain_residual(f, g).is_nan(), msg="dual_chain")
+  // 含 NaN 的列不與任何列相等
+  let e = @markov.Kernel::flat(rows=2, cols=2, [nan, 1.0, 0.0, 1.0])
+  assert_eq(@markov.fiber_class(e), [0, 1])
 }

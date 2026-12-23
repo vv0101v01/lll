@@ -44,7 +44,7 @@ fn gen(i : Int32, o : Int32, depth : Int32, salt : Int32) -> @markov.Expr {
 test "T-rw-1/2 保義性與節點單調（隨機表達式性質測試）" {
   for salt in 0..<40 {
     let e = gen(2, 3, 3, salt)
-    let o = @markov.rewrite(e)
+    let o = @markov.optimize(e)
     check_kernel(@markov.eval(o), @markov.eval(e), 1.0e-9)
     assert_true(
       @markov.expr_size(o) <= @markov.expr_size(e),
@@ -62,7 +62,7 @@ test "T-rw-2 單位冗餘與原子折疊嚴格下降" {
     @markov.EComp(@markov.EId(3), a),
     @markov.EComp(b, @markov.EId(4)),
   )
-  let o = @markov.rewrite(e)
+  let o = @markov.optimize(e)
   assert_true(@markov.expr_size(o) == 1, msg="折疊為單一原子")
   check_kernel(@markov.eval(o), @markov.eval(e), 1.0e-9)
   assert_true(@markov.expr_size(o) < @markov.expr_size(e), msg="嚴格下降")
@@ -74,7 +74,7 @@ test "T-rw-4 複製推送與餘單位重寫" {
   let f = @markov.EAtom(@markov.random_kernel(2, 2, 211))
   let g = @markov.EAtom(@markov.random_kernel(2, 3, 212))
   let e1 = @markov.EComp(@markov.EDup(2), @markov.EPar(f, g))
-  let o1 = @markov.rewrite(e1)
+  let o1 = @markov.optimize(e1)
   match o1 {
     @markov.EFork(_, _) => ()
     _ => assert_true(false, msg="應重寫為 EFork")
@@ -85,7 +85,7 @@ test "T-rw-4 複製推送與餘單位重寫" {
     @markov.EDup(3),
     @markov.EPar(@markov.EDisc(3), @markov.EDisc(3)),
   )
-  let o2 = @markov.rewrite(e2)
+  let o2 = @markov.optimize(e2)
   match o2 {
     @markov.EDisc(_) => ()
     _ => assert_true(false, msg="應重寫為 EDisc")
@@ -96,7 +96,7 @@ test "T-rw-4 複製推送與餘單位重寫" {
     @markov.EDup(2),
     @markov.EPar(@markov.EId(2), @markov.EDisc(2)),
   )
-  let o3 = @markov.rewrite(e3)
+  let o3 = @markov.optimize(e3)
   match o3 {
     @markov.EId(_) => ()
     _ => assert_true(false, msg="應重寫為 EId")
@@ -112,7 +112,7 @@ test "T-rw-5 餘單位吸收：(f⊗g)∘! = !_{dom(f⊗g)}" {
   let e = @markov.EComp(@markov.EPar(f, g), @markov.EDisc(6))
   let (di, do_) = @markov.shape(e)
   assert_true(di == 4 && do_ == 1, msg="原式形狀應為 4→1")
-  let o = @markov.rewrite(e)
+  let o = @markov.optimize(e)
   match o {
     @markov.EDisc(n) =>
       assert_true(
@@ -151,7 +151,7 @@ test "T-rw-3 回歸：長左結合鏈須化到不動點（不受固定輪數限�
   for i in 1..<21 {
     e = @markov.EComp(e, leaf(i))
   }
-  let o = @markov.rewrite(e)
+  let o = @markov.optimize(e)
   assert_true(is_right_assoc(o), msg="須完全右結合")
   assert_eq(@markov.expr_size(o), @markov.expr_size(e))
   check_kernel(@markov.eval(o), @markov.eval(e), 1.0e-9)
@@ -163,7 +163,7 @@ test "T-rw-2 回歸：右結合鏈中相鄰的原子亦須折疊" {
   let b = @markov.EAtom(@markov.random_kernel(2, 2, 432))
   // a;(b;Δ) → (a;b);Δ
   let e = @markov.EComp(a, @markov.EComp(b, @markov.EDup(2)))
-  let o = @markov.rewrite(e)
+  let o = @markov.optimize(e)
   assert_eq(@markov.expr_size(o), 3)
   check_kernel(@markov.eval(o), @markov.eval(e), 1.0e-9)
 }
@@ -178,7 +178,7 @@ test "T-rw-4/5 回歸：右結合鏈中相鄰的 Δ;(f⊗g)、(p⊗q);! 亦須�
   )
   // Δ;((f⊗g);h) → ⟨f,g⟩;h
   let e1 = @markov.EComp(@markov.EDup(2), @markov.EComp(@markov.EPar(f, g), h))
-  let o1 = @markov.rewrite(e1)
+  let o1 = @markov.optimize(e1)
   match o1 {
     @markov.EComp(@markov.EFork(_, _), _) => ()
     _ => assert_true(false, msg="鏈頭 Δ;(f⊗g) 應重寫為 ⟨f,g⟩")
@@ -187,7 +187,7 @@ test "T-rw-4/5 回歸：右結合鏈中相鄰的 Δ;(f⊗g)、(p⊗q);! 亦須�
   // (f⊗g);(!;a) → !;a
   let a = @markov.EAtom(@markov.random_kernel(1, 3, 444))
   let e2 = @markov.EComp(@markov.EPar(f, g), @markov.EComp(@markov.EDisc(6), a))
-  let o2 = @markov.rewrite(e2)
+  let o2 = @markov.optimize(e2)
   match o2 {
     @markov.EComp(@markov.EDisc(n), _) => assert_eq(n, 4)
     _ => assert_true(false, msg="鏈頭 (f⊗g);! 應吸收為 !")
@@ -207,7 +207,7 @@ test "T-rw-2 回歸：右結合鏈中相鄰的張量亦須融合（R3）" {
     @markov.EPar(a, b),
     @markov.EComp(@markov.EPar(c, d), tail),
   )
-  let o = @markov.rewrite(e)
+  let o = @markov.optimize(e)
   match o {
     @markov.EComp(
       @markov.EPar(@markov.EAtom(_), @markov.EAtom(_)),

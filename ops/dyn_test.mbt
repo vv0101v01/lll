@@ -61,17 +61,17 @@ test "T5-dynorg-2 輸送涵子性 transport(g∘f) = transport(g)∘transport(f)
 
 ///|
 fn o1() -> @ops.OpenSys {
-  @ops.mk_opensys(1, 1, 1, [0.5], [1.0], [1.0], [0.0])
+  @ops.OpenSys(ns=1, ni=1, no=1, a=[0.5], b=[1.0], c=[1.0], d=[0.0])
 }
 
 ///|
 fn o2() -> @ops.OpenSys {
-  @ops.mk_opensys(1, 1, 1, [0.3], [1.0], [1.0], [0.5])
+  @ops.OpenSys(ns=1, ni=1, no=1, a=[0.3], b=[1.0], c=[1.0], d=[0.5])
 }
 
 ///|
 fn o3() -> @ops.OpenSys {
-  @ops.mk_opensys(1, 1, 1, [0.2], [1.0], [1.0], [0.0])
+  @ops.OpenSys(ns=1, ni=1, no=1, a=[0.2], b=[1.0], c=[1.0], d=[0.0])
 }
 
 ///|

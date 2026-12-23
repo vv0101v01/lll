@@ -27,32 +27,73 @@ pub(all) enum Expr {
 ///|
 /// 型別形狀 (輸入, 輸出)；不合即中止。
 pub fn shape(e : Expr) -> (Int32, Int32) {
+  infer(e) catch {
+    IllFormed(by~, rule~) => abort("\{by}: \{rule}")
+  }
+}
+
+///|
+/// 型別推導 (輸入, 輸出)；合成不接或配對輸入不同即 `IllFormed`。
+pub fn infer(e : Expr) -> (Int32, Int32) raise IllFormed {
   match e {
-    EId(n) => (n, n)
+    EId(n) => {
+      require(n >= 1, by="rewrite", "空間至少一點")
+      (n, n)
+    }
     EAtom(k) => (k.rows, k.cols)
     EComp(f, g) => {
-      let (fi, fo) = shape(f)
-      let (gi, go) = shape(g)
-      if fo != gi {
-        abort("shape: EComp mismatch")
-      }
+      let ((fi, fo), (gi, go)) = (infer(f), infer(g))
+      require(fo == gi, by="rewrite", "合成 g∘f 須 cod f = dom g")
       (fi, go)
     }
     EPar(f, g) => {
-      let (fi, fo) = shape(f)
-      let (gi, go) = shape(g)
+      let ((fi, fo), (gi, go)) = (infer(f), infer(g))
       (fi * gi, fo * go)
     }
     EFork(f, g) => {
-      let (fi, fo) = shape(f)
-      let (gi, go) = shape(g)
-      if fi != gi {
-        abort("shape: EFork common input required")
-      }
+      let ((fi, fo), (gi, go)) = (infer(f), infer(g))
+      require(fi == gi, by="rewrite", "配對 ⟨f,g⟩ 須共用輸入")
       (fi, fo * go)
     }
-    EDup(n) => (n, n * n)
-    EDisc(n) => (n, 1)
+    EDup(n) => {
+      require(n >= 1, by="rewrite", "空間至少一點")
+      (n, n * n)
+    }
+    EDisc(n) => {
+      require(n >= 1, by="rewrite", "空間至少一點")
+      (n, 1)
+    }
+  }
+}
+
+///|
+/// `g * f` = g∘f（f 先行）。運算子只組樹，不檢查；合法性由 `infer` 判定。
+pub impl Mul for Expr with fn mul(g, f) {
+  EComp(f, g)
+}
+
+///|
+/// `f & g` = f ⊗ g。
+pub impl BitAnd for Expr with fn land(f, g) {
+  EPar(f, g)
+}
+
+///|
+/// `f ^ g` = ⟨f, g⟩。
+pub impl BitXOr for Expr with fn lxor(f, g) {
+  EFork(f, g)
+}
+
+///|
+pub impl Notation for Expr with fn notate(e, s) {
+  match e {
+    EId(n) => s <+ "id\{n}"
+    EAtom(k) => s <+ "\{k}"
+    EComp(f, g) => s <+ "(\{g} ∘ \{f})"
+    EPar(f, g) => s <+ "(\{f} ⊗ \{g})"
+    EFork(f, g) => s <+ "⟨\{f}, \{g}⟩"
+    EDup(n) => s <+ "Δ\{n}"
+    EDisc(n) => s <+ "!\{n}"
   }
 }
 

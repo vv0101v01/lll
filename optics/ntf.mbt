@@ -4,8 +4,6 @@ using @markov {
   at,
   matmul,
   max_diff,
-  mk_flat,
-  mk_kernel,
   orth_factor,
   subkernel,
   transpose,
@@ -15,7 +13,7 @@ using @markov {
 /// ================================================================
 /// 神經張量融合層（Neural Tensor Fusion Layer, NTF）
 /// ---------------------------------------------------------------
-/// 定位：本層**屬於既有五範疇的範疇1（馬可夫範疇核心張量）**，不另開新範疇。
+/// 定位：本層屬於**範疇2（雙向光學）**，不另開新範疇。
 /// 它新增的是一條「學習 → 儲存」通道：
 ///     自由能最小化在低維譜上快速高效學習（收縮、補全）
 ///       → 奇異值自動補全後正交投影（orthogonal projection）
@@ -25,7 +23,7 @@ using @markov {
 /// 保住容量（投影後模態能量精確守恆），並以 δ-截斷給出「恰當的張量網絡
 /// 維度」。
 ///
-/// 計算機抽象導出的定理（證明與討論見 docs/theory.md §NTF）：
+/// 計算機抽象導出的定理（證明與討論見 docs/theory.md §30e）：
 ///   T-ntf-1【自由能譜駐點】
 ///     譜泛函 F(σ) = ½ Σ_i (σ_i − a_i)² + λ Σ_i ln(σ_i + ε)，
 ///     其駐點有閉式解 σ_i* = ½[(a_i − ε) + √((a_i + ε)² − 4λ)]；
@@ -154,14 +152,17 @@ fn jacobi_sym(a0 : Kernel, sweeps : Int32) -> (Array[Double], Kernel) {
       }
     }
   }
-  (Array::makei(n, fn(i) { a[i * n + i] }), mk_flat(n, n, v))
+  (
+    Array::makei(n, fn(i) { a[i * n + i] }),
+    @markov.Kernel::flat(rows=n, cols=n, v),
+  )
 }
 
 ///|
 /// 譜（奇異值分解）之緊緻載體：K = U·diag(s)·Vᵀ，
 /// u : rows×k（欄為左奇異向量）、vt : k×cols（列為右奇異向量）、
 /// s 已降冪排序。
-pub(all) struct Spectrum {
+pub struct Spectrum {
   s : Array[Double]
   u : Kernel
   vt : Kernel
@@ -194,7 +195,7 @@ pub fn svd_small(k : Kernel, sweeps : Int32) -> Spectrum {
       order[best] = t
     }
   }
-  let u = mk_kernel(m, kk, fn(i, j) { at(v0, i, order[j]) })
+  let u = @markov.Kernel(rows=m, cols=kk, fn(i, j) { at(v0, i, order[j]) })
   // σ_j 直接由 ‖Kᵀu_j‖ 量測（而非 √特徵值）：對近零模態避免 √ 放大捨入誤差
   let s = Array::makei(kk, fn(j) {
     let mut acc = 0.0
@@ -211,9 +212,7 @@ pub fn svd_small(k : Kernel, sweeps : Int32) -> Spectrum {
   // 之 Kᵀu_j 多為捨入雜訊，正交化後塌縮即視為零模態）；零模態稍後補全
   let mut smax = 0.0
   for x in s {
-    if x > smax || x.is_nan() {
-      smax = x
-    }
+    smax = @markov.max_err(smax, x)
   }
   let tol = 1.0e-12 * smax
   let vt = Array::make(kk * n, 0.0)
@@ -292,7 +291,7 @@ pub fn svd_small(k : Kernel, sweeps : Int32) -> Spectrum {
       }
     }
   }
-  Spectrum::{ s, u, vt: mk_flat(kk, n, vt), }
+  Spectrum::{ s, u, vt: @markov.Kernel::flat(rows=kk, cols=n, vt), }
 }
 
 ///|
@@ -304,7 +303,7 @@ pub fn spectrum_rebuild(
   cols : Int32,
 ) -> Kernel {
   let rr = if r < 0 { 0 } else if r > sp.s.length() { sp.s.length() } else { r }
-  mk_kernel(rows, cols, fn(i, c) {
+  @markov.Kernel(rows~, cols~, fn(i, c) {
     let mut acc = 0.0
     for t in 0..<rr {
       acc = acc + sp.s[t] * at(sp.u, i, t) * at(sp.vt, t, c)
@@ -400,7 +399,7 @@ pub fn fe_fill_spectrum(
 /// ---------- 3. 神經張量融合層（儲存與讀出） ----------
 /// 融合層句柄：張量維度 dims、TT bond 維度 bonds、左／右正交基、
 /// 融合譜 sigma 與自由能溫度 lambda。儲存量 = Σ_i (rows + cols + 1)·r。
-pub(all) struct NtfLayer {
+pub struct NtfLayer {
   dims : Array[Int32] // 模態維度（2 模態：(rows, cols)）
   bonds : Array[Int32] // TT bond 維度（長度 = dims.length − 1）
   u : Kernel // rows×r 左正交基（T-ntf-3：行正交）
@@ -547,7 +546,7 @@ pub fn ntf_read(layer : NtfLayer) -> Kernel {
   let r = layer.sigma.length()
   let rows = layer.dims[0]
   let cols = layer.dims[1]
-  mk_kernel(rows, cols, fn(i, c) {
+  @markov.Kernel(rows~, cols~, fn(i, c) {
     let mut acc = 0.0
     for t in 0..<r {
       acc = acc + layer.sigma[t] * at(layer.u, i, t) * at(layer.q, t, c)
@@ -578,11 +577,7 @@ pub fn projector_residual(q : Kernel) -> Double {
   let p = matmul(transpose(q), q)
   let a = max_diff(matmul(p, p), p)
   let b = max_diff(transpose(p), p)
-  if a > b {
-    a
-  } else {
-    b
-  }
+  @markov.max_err(a, b)
 }
 
 ///|
@@ -590,7 +585,9 @@ pub fn projector_residual(q : Kernel) -> Double {
 pub fn orthogonality_residual(k : Kernel, q : Kernel) -> Double {
   let p = matmul(transpose(q), q)
   let pk = matmul(k, p)
-  let resid = mk_kernel(k.rows, k.cols, fn(i, j) { at(k, i, j) - at(pk, i, j) })
+  let resid = @markov.Kernel(rows=k.rows, cols=k.cols, fn(i, j) {
+    at(k, i, j) - at(pk, i, j)
+  })
   let ip = inner_m(resid, pk).abs()
   let den = if fro2(k) > 1.0 { fro2(k) } else { 1.0 }
   ip / den
@@ -672,15 +669,19 @@ pub fn ntf_dual_step(
     abort("ntf_dual_step: shape mismatch")
   }
   let p = matmul(transpose(q), q)
-  let e = mk_kernel(k.rows, k.cols, fn(i, j) { at(k, i, j) - at(t, i, j) })
+  let e = @markov.Kernel(rows=k.rows, cols=k.cols, fn(i, j) {
+    at(k, i, j) - at(t, i, j)
+  })
   let pe = matmul(e, p)
   let num = inner_m(pe, e)
   let den = fro2(pe)
   let eta = if den <= 1.0e-300 { 0.0 } else { num / den }
-  let t2 = mk_kernel(t.rows, t.cols, fn(i, j) {
+  let t2 = @markov.Kernel(rows=t.rows, cols=t.cols, fn(i, j) {
     at(t, i, j) + eta * at(pe, i, j)
   })
-  let e2 = mk_kernel(k.rows, k.cols, fn(i, j) { at(k, i, j) - at(t2, i, j) })
+  let e2 = @markov.Kernel(rows=k.rows, cols=k.cols, fn(i, j) {
+    at(k, i, j) - at(t2, i, j)
+  })
   (t2, fro2(e).sqrt(), fro2(e2).sqrt())
 }
 
@@ -717,7 +718,9 @@ pub fn dual_optimal_eta(e : Kernel, q : Kernel) -> Double {
 pub fn ntf_quot_compress(k : Kernel, r : Int32) -> (Kernel, Double) {
   let sp = svd_small(k, 64)
   let kr = spectrum_rebuild(sp, r, k.rows, k.cols)
-  let d = mk_kernel(k.rows, k.cols, fn(i, j) { at(k, i, j) - at(kr, i, j) })
+  let d = @markov.Kernel(rows=k.rows, cols=k.cols, fn(i, j) {
+    at(k, i, j) - at(kr, i, j)
+  })
   (kr, fro2(d))
 }
 
@@ -742,7 +745,7 @@ pub fn eckart_young_residual(k : Kernel, r : Int32) -> Double {
 pub fn ntf_algo_agreement_residual(k : Kernel, r : Int32) -> Double {
   let (kr, _) = ntf_quot_compress(k, r)
   let (a1, _) = ntf_orth_store(k, r)
-  let zero = mk_kernel(k.rows, k.cols, fn(_, _) { 0.0 })
+  let zero = @markov.Kernel(rows=k.rows, cols=k.cols, fn(_, _) { 0.0 })
   let (_, qall) = orth_factor(k)
   let rq = if r < qall.rows { r } else { qall.rows } // r 超過秩時取全部行基
   let (a2, _, _) = ntf_dual_step(kr, zero, subkernel(qall, 0, 0, rq, k.cols))
@@ -750,12 +753,8 @@ pub fn ntf_algo_agreement_residual(k : Kernel, r : Int32) -> Double {
   let d2 = max_diff(a1, a2)
   let d3 = max_diff(a2, kr)
   let mut m = d1
-  if d2 > m || d2.is_nan() {
-    m = d2
-  }
-  if d3 > m || d3.is_nan() {
-    m = d3
-  }
+  m = @markov.max_err(m, d2)
+  m = @markov.max_err(m, d3)
   m
 }
 
@@ -817,7 +816,7 @@ pub fn ntf_block_project(k : Kernel, q : Kernel, bs : Int32) -> Kernel {
     }
     i0 = i1
   }
-  mk_kernel(k.rows, cols, fn(i, c) {
+  @markov.Kernel(rows=k.rows, cols~, fn(i, c) {
     let mut acc = 0.0
     for t in 0..<r {
       acc = acc + coords[i * r + t] * at(q, t, c)

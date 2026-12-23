@@ -10,7 +10,7 @@
 ///   T4-fn-1 函式層限制：trunc∘trunc = trunc（限制結合）、trunc = id（同開集）。
 
 ///|
-pub(all) struct RestrictionSystem {
+pub struct RestrictionSystem {
   poset : Poset
   m : Int32 // 纖維維度
   res : Array[Array[Double]] // 稠密 n×n 槽：res[i*n+j] = m×m（row-major），i>j 者為空
@@ -18,23 +18,23 @@ pub(all) struct RestrictionSystem {
 
 ///|
 /// 構造限制系統：稠密 n×n 槽位表——i ≤ j 為 m×m 矩陣、i > j 必須為空 Array。
-pub fn mk_restriction(
+pub fn RestrictionSystem::RestrictionSystem(
   poset : Poset,
-  m : Int32,
+  m~ : Int32,
   res_full : Array[Array[Double]],
 ) -> RestrictionSystem {
   if m < 1 || res_full.length() != poset.n * poset.n {
-    abort("mk_restriction: shape mismatch")
+    abort("RestrictionSystem: shape mismatch")
   }
   for i in 0..<poset.n {
     for j in 0..<poset.n {
       let slot = res_full[i * poset.n + j]
       if poset_le(poset, i, j) {
         if slot.length() != m * m {
-          abort("mk_restriction: i≤j slot must be m×m")
+          abort("RestrictionSystem: i≤j slot must be m×m")
         }
       } else if slot.length() != 0 {
-        abort("mk_restriction: i>j slot must be empty")
+        abort("RestrictionSystem: i>j slot must be empty")
       }
     }
   }
@@ -94,12 +94,10 @@ pub fn functorial_residual(f : RestrictionSystem) -> Double {
       }
     })
     let d = @markov.max_diff(
-      @markov.mk_flat(m, m, f.res[i * n + i]),
-      @markov.mk_flat(m, m, id),
+      @markov.Kernel::flat(rows=m, cols=m, f.res[i * n + i]),
+      @markov.Kernel::flat(rows=m, cols=m, id),
     )
-    if d > mx || d.is_nan() {
-      mx = d
-    }
+    mx = @markov.max_err(mx, d)
   }
   for i in 0..<n {
     for j in 0..<n {
@@ -110,12 +108,10 @@ pub fn functorial_residual(f : RestrictionSystem) -> Double {
             let lhs = f.res[i * n + k]
             let rhs = mat_mul(f.res[i * n + j], f.res[j * n + k], m)
             let d = @markov.max_diff(
-              @markov.mk_flat(m, m, lhs),
-              @markov.mk_flat(m, m, rhs),
+              @markov.Kernel::flat(rows=m, cols=m, lhs),
+              @markov.Kernel::flat(rows=m, cols=m, rhs),
             )
-            if d > mx || d.is_nan() {
-              mx = d
-            }
+            mx = @markov.max_err(mx, d)
           }
         }
       }

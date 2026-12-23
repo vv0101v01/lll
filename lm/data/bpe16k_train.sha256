@@ -1,4 +1,0 @@
-# P2 train-only 16k BPE 決定性指紋（moon run lm/audit --release --target native -- bpe16k）
-# 訊息來源：pool_a train split 93 檔 → bpe_word_freq → bpe_train_freq(merges_for_vocab(16384))
-# 序列化：bpe_merges_fingerprint = sha256("BPEMRG1" ‖ n ‖ merges(a,b) ‖ scores ‖ specials)
-ebb1587ab2ae728c0b4f9931edf7c5e37be3adaf025f233fc2285e6ea139269f

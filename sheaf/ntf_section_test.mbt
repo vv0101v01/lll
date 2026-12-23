@@ -3,7 +3,7 @@
 ///|
 test "T-ntf-sec-1 限制—黏合律：λ = 0 時 restrict_r(glue(s)) = s" {
   // 秩 1 截面（遮罩取全）
-  let k = @markov.mk_kernel(3, 3, fn(i, j) {
+  let k = @markov.Kernel(rows=3, cols=3, fn(i, j) {
     let ui = if i == 0 { 1.0 } else if i == 1 { 2.0 } else { 0.5 }
     let vj = if j == 0 { 1.0 } else if j == 1 { 2.0 } else { 0.5 }
     1.5 * ui * vj
@@ -30,7 +30,7 @@ test "T-ntf-sec-1 限制—黏合律：λ = 0 時 restrict_r(glue(s)) = s" {
 
 ///|
 test "T-ntf-sec-2 容量單調：黏合只增能量" {
-  let k = @markov.mk_kernel(4, 4, fn(i, j) {
+  let k = @markov.Kernel(rows=4, cols=4, fn(i, j) {
     (i.to_double() + 1.0) * (j.to_double() - 2.0)
   })
   let s = @sheaf.ntf_section_mask(k, Array::make(16, true))
@@ -43,7 +43,7 @@ test "T-ntf-sec-2 容量單調：黏合只增能量" {
 
 ///|
 test "T-ntf-sec-3 模態計數：r_obs 與滿維黏合" {
-  let k = @markov.mk_kernel(3, 4, fn(i, j) {
+  let k = @markov.Kernel(rows=3, cols=4, fn(i, j) {
     (i + 1).to_double() * (j + 1).to_double() +
     (1.0 - i.to_double()) * (j.to_double() + 0.5)
   })
@@ -57,7 +57,7 @@ test "T-ntf-sec-3 模態計數：r_obs 與滿維黏合" {
   assert_eq(glued.rows, 3)
   assert_eq(glued.cols, 4)
   // eDSL 語法回報 (限制—黏合殘差, 容量增益)
-  let (res, gain) = @sheaf.e_ntf_section(k, 0.0, 1.0e-3, 1.0e-9, 2)
+  let (res, gain) = @sheaf.NtfSection(k, rank=2, fe=FreeEnergy(tau=1.0e-9)).run()
   assert_true(res < 1.0e-10, msg="eDSL 限制—黏合律成立")
   assert_true(gain > 0.0, msg="eDSL 容量增益為正")
 }

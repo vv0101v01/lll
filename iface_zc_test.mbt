@@ -10,7 +10,7 @@ test "T-zc-5 五範疇接口零拷貝：release → glue 共享物理緩衝" {
     physical_equal(@markov.iface_glue(e1).buf, k.buf),
     msg="cat1 glue 共享",
   )
-  assert_true(@markov.zshare(e1), msg="cat1 zshare")
+  assert_true(@markov.zshare_witness(e1), msg="cat1 zshare")
   // 帶 offset 視圖：切片核共享同一緩衝，off 正確傳遞
   let s = @markov.zslide(k, 1, 1, 2, 2)
   let es = @markov.iface_release(s)
@@ -31,22 +31,23 @@ test "T-zc-5 五範疇接口零拷貝：release → glue 共享物理緩衝" {
 
 ///|
 test "回歸：步長視圖（轉置）經接口出入向往返保值" {
-  let k = @markov.mk_flat(2, 3, [1.0, 2.0, 3.0, 4.0, 5.0, 6.0])
+  let k = @markov.Kernel::flat(rows=2, cols=3, [1.0, 2.0, 3.0, 4.0, 5.0, 6.0])
   let t = @markov.strided_to_kernel(
     @markov.strided_transpose(@markov.strided_of_kernel(k)),
   )
   let back = @markov.iface_glue(@markov.iface_release(t))
   assert_eq(back.rows, 3)
   assert_eq(back.cols, 2)
-  assert_true(@markov.max_diff(back, t) == 0.0)
+  assert_true(@markov.max_diff(back, t) <= 0.0)
   // 切片視圖：仍零拷貝，且全部元素正確（不只 (0,0)）
   let big = @markov.random_kernel(3, 4, 901)
   let s = @markov.zslide(big, 1, 1, 2, 2)
   let es = @markov.iface_release(s)
   assert_true(physical_equal(es.values, big.buf))
-  assert_true(@markov.max_diff(@markov.iface_glue(es), s) == 0.0)
+  assert_true(@markov.max_diff(@markov.iface_glue(es), s) <= 0.0)
   assert_true(@markov.zshare_witness(es))
-  let c = @markov.envelope_compact(es)
-  assert_eq(c.marks, [2, 2])
-  assert_true(@markov.max_diff(@markov.iface_glue(c), s) == 0.0)
+  let (rows, cols, buf, off) = es.dense()
+  assert_eq((rows, cols, off), (2, 2, 0))
+  let c = @markov.Kernel::flat(rows~, cols~, buf)
+  assert_true(@markov.max_diff(c, s) <= 0.0)
 }

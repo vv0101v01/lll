@@ -6,7 +6,7 @@
 ///   T2-po-2 重參數化保律：參數同構 u : P≅P′ 光學化後三律殘差不變。
 
 ///|
-pub(all) struct ParamLens {
+pub struct ParamLens {
   s : Int32
   a : Int32
   p : Int32
@@ -15,23 +15,19 @@ pub(all) struct ParamLens {
 }
 
 ///|
-pub fn mk_popt(
-  s : Int32,
-  a : Int32,
-  p : Int32,
-  get : @markov.Kernel,
-  put : @markov.Kernel,
+pub fn ParamLens::ParamLens(
+  p~ : Int32,
+  get~ : @markov.Kernel,
+  put~ : @markov.Kernel,
 ) -> ParamLens {
-  if s < 1 ||
-    a < 1 ||
-    p < 1 ||
-    get.rows != s * p ||
-    get.cols != a ||
-    put.rows != s * p * a ||
-    put.cols != s * p {
-    abort("mk_popt: shape mismatch ((s*p)→a, (s*p*a)→(s*p))")
+  let a = get.cols
+  if p < 1 ||
+    get.rows % p != 0 ||
+    put.rows != get.rows * a ||
+    put.cols != get.rows {
+    abort("ParamLens: need get : S×P → A and put : S×P×A → S×P")
   }
-  ParamLens::{ s, a, p, get, put, }
+  { s: get.rows / p, a, p, get, put, }
 }
 
 ///|
@@ -56,48 +52,4 @@ pub fn p_law_putput(l : ParamLens) -> Double {
 /// 三律殘差最大值（0 ⇔ 合法）。
 pub fn popt_law_max(l : ParamLens) -> Double {
   max3(p_law_getput(l), p_law_putget(l), p_law_putput(l))
-}
-
-///|
-/// 重參數化：u : P≅P′（與其逆），get′ = get∘(id⊗u)、put′ = (id⊗u⁻¹)∘put∘(id⊗u⊗id)。
-pub fn repar_popt(
-  u : @markov.Kernel,
-  uinv : @markov.Kernel,
-  l : ParamLens,
-) -> ParamLens {
-  if !@markov.is_stochastic_iso(u) || u.rows != l.p || u.cols != l.p {
-    abort("repar_popt: u must be a permutation of P")
-  }
-  if !(@markov.max_diff(@markov.compose(uinv, u), @markov.idn(l.p)) <= 1.0e-9) {
-    abort("repar_popt: uinv must invert u")
-  }
-  let pp = l.p
-  let get2 = @markov.compose(l.get, @markov.tensor(@markov.idn(l.s), u)) // (s*p')→a
-  // pre : (s*p'*a) → (s*p*a)：以 u 推進 p
-  let pre = @markov.mk_kernel(l.s * pp * l.a, l.s * pp * l.a, fn(r, c) {
-    let s1 = r / (pp * l.a)
-    let p1 = r / l.a % pp
-    let a1 = r % l.a
-    let s2 = c / (pp * l.a)
-    let p2 = c / l.a % pp
-    let a2 = c % l.a
-    if s1 == s2 && a1 == a2 {
-      @markov.at(u, p1, p2)
-    } else {
-      0.0
-    }
-  })
-  let post = @markov.mk_kernel(l.s * pp, l.s * pp, fn(r, c) {
-    let s1 = r / pp
-    let p1 = r % pp
-    let s2 = c / pp
-    let p2 = c % pp
-    if s1 == s2 {
-      @markov.at(uinv, p1, p2)
-    } else {
-      0.0
-    }
-  })
-  let put2 = @markov.compose(post, @markov.compose(l.put, pre))
-  mk_popt(l.s, l.a, pp, get2, put2)
 }

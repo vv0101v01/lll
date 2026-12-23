@@ -3,7 +3,7 @@
 ///|
 test "T-ntf-lens-1 put∘get = id：r ≥ rank K 時往返無損" {
   // 秩 2 之 3×4 張量：Q 張滿列空間時 put(get(K)) = K
-  let k = @markov.mk_kernel(3, 4, fn(i, j) {
+  let k = @markov.Kernel(rows=3, cols=4, fn(i, j) {
     (i + 1).to_double() * (j + 2).to_double() +
     (2.0 - i.to_double()) * (j.to_double() - 1.0)
   })
@@ -31,14 +31,13 @@ test "T-ntf-lens-2 自由能收縮律：ρ ≤ 1、λ = 0 時 ρ = 1" {
   assert_true(rho < 1.0, msg="λ > 0 必收縮")
   assert_true(rho > 0.5, msg="小 λ 只輕微收縮")
   // 寫回張量之能量比與譜公式一致
-  let (out, rho2) = @optics.ntf_lens_put_free(k, 0.05, 1.0e-3)
+  let (out, rho2) = @optics.ntf_fe_store(k, 0.05, 1.0e-3)
   check_close2(rho2, @optics.fro2(out) / @optics.fro2(k), 1.0e-9)
   // eDSL 語法（回傳 put-get 律殘差與收縮律殘差）
-  let (r1, r2) = @optics.e_ntf_lens(
+  let (r1, r2) = @optics.NtfLens(
     k,
-    @optics.ntf_project_store(k, 4).1,
-    0.05,
-    1.0e-3,
-  )
+    read=@optics.ntf_project_store(k, 4).1,
+    fe=FreeEnergy(lambda=0.05),
+  ).run()
   assert_true(r1 >= 0.0 && r2 >= 0.0, msg="eDSL 回報非負殘差")
 }

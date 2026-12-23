@@ -1,6 +1,6 @@
 ///|
 /// ================================================================
-/// T-hctx/T-lkri 可執行定理檢查（P1 落地；源自 PLAN §9.3 區塊）
+/// T-hctx 層級上下文定理的可執行檢查
 /// ---------------------------------------------------------------
 /// T-hctx-4 跨層兩時間尺度奴役
 /// ================================================================
@@ -28,15 +28,15 @@ pub fn t_hctx_4_check() -> Bool {
   let as_ = 2.0
   // (1) 追蹤：長時間後前 r 分量 s→a、f→s；i ≥ r 恆 0
   let dt = 0.01
-  let mut st = slave_init(a, r, af, as_, dt)
+  let mut st = SlaveSys(a, rank=r, fast=af, slow=as_, dt~)
   for _ in 0..<2000 {
     st = slave_step(st)
   }
   for i in 0..<r {
-    if (st.slow[i] - a[i]).abs() > 1.0e-9 {
+    if !((st.slow[i] - a[i]).abs() <= 1.0e-9) {
       return false
     }
-    if (st.fast[i] - st.slow[i]).abs() > 1.0e-9 {
+    if !((st.fast[i] - st.slow[i]).abs() <= 1.0e-9) {
       return false
     }
   }

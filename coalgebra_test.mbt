@@ -13,7 +13,7 @@ test "T-co-1 行為 = 路徑和（n = 1,2,3）" {
   // 轉移邊緣一致性：pushforward(μ, step(c)) = 對 pushforward(μ, c) 按輸出因子求和
   let st = @markov.step(c, 2)
   assert_true(@markov.is_stochastic(st), msg="step 列隨機")
-  let mu = @markov.mk_dist(3, fn(x) { [0.2, 0.5, 0.3][x] })
+  let mu = @markov.Kernel::dist(3, fn(x) { [0.2, 0.5, 0.3][x] })
   let pc = @markov.pushforward(mu, c) // 1×(X×Y)
   let pst = @markov.pushforward(mu, st) // 1×X
   for xp in 0..<3 {
@@ -27,7 +27,7 @@ test "T-co-1 行為 = 路徑和（n = 1,2,3）" {
 
 ///|
 test "T-co-2 冪迭代求平穩分布（解析解 4/7, 3/7）" {
-  let p = @markov.mk_kernel(2, 2, fn(i, j) {
+  let p = @markov.Kernel(rows=2, cols=2, fn(i, j) {
     if i == 0 {
       if j == 0 {
         0.7
@@ -48,7 +48,7 @@ test "T-co-2 冪迭代求平穩分布（解析解 4/7, 3/7）" {
 ///|
 test "T-co-3 多項式系統：全混雜 ⇒ 平穩均勻、熵率 = ln m" {
   let m = 4
-  let noise = @markov.mk_kernel(m, m, fn(_, _) { 1.0 / m.to_double() })
+  let noise = @markov.Kernel(rows=m, cols=m, fn(_, _) { 1.0 / m.to_double() })
   // F(x) = round(1 + x) mod 4（coefs = [1, 1]）
   let sys = @markov.poly_system([1.0, 1.0], m, noise)
   assert_true(@markov.is_stochastic(sys), msg="系統列隨機")

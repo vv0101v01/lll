@@ -10,7 +10,7 @@
 ///   T2-pd-3 見證性：非交換方塊被殘差檢出（隨機反例）。
 
 ///|
-pub(all) struct Param1 {
+pub struct Param1 {
   x : Int32 // |X|
   y : Int32 // |Y|
   p : Int32 // |P|
@@ -18,17 +18,17 @@ pub(all) struct Param1 {
 }
 
 ///|
-pub fn mk_param1(x : Int32, y : Int32, p : Int32, f : @markov.Kernel) -> Param1 {
-  if x < 1 || y < 1 || p < 1 || f.rows != x * p || f.cols != y * p {
-    abort("mk_param1: f must be (x*p)→(y*p)")
+pub fn Param1::Param1(f : @markov.Kernel, p~ : Int32) -> Param1 {
+  if p < 1 || f.rows % p != 0 || f.cols % p != 0 {
+    abort("Param1: f must be X×P → Y×P")
   }
-  Param1::{ x, y, p, f, }
+  { x: f.rows / p, y: f.cols / p, p, f, }
 }
 
 ///|
 /// 恆等參數化態射：f = id_{X×P}（取 x = y）。
 pub fn param1_id(x : Int32, p : Int32) -> Param1 {
-  mk_param1(x, x, p, @markov.idn(x * p))
+  Param1(@markov.idn(x * p), p~)
 }
 
 ///|
@@ -67,5 +67,5 @@ pub fn repar1_via(v : @markov.Kernel, f : Param1) -> Param1 {
     @markov.compose(@markov.tensor(@markov.idn(f.y), v), f.f),
     @markov.tensor(@markov.idn(f.x), vinv),
   )
-  mk_param1(f.x, f.y, f.p, g)
+  Param1(g, p=f.p)
 }

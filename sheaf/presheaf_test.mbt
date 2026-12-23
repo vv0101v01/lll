@@ -23,7 +23,7 @@ test "T4-poset-1 子集格合法；單調映射判定" {
 test "T4-res-1 限制函子性：M_ii = I、M_ik = M_ij∘M_jk" {
   // 三物件鏈 0 ≤ 1 ≤ 2；限制 = 逐步縮放
   let le = [true, true, true, false, true, true, false, false, true]
-  let pos = @sheaf.mk_poset(3, le)
+  let pos = @sheaf.Poset(n=3, le)
   let m = 2
   // M_00 = M_11 = M_22 = I；M_01 = A、M_12 = B、M_00? M_02 = A∘B
   let id2 = [1.0, 0.0, 0.0, 1.0]
@@ -47,7 +47,7 @@ test "T4-res-1 限制函子性：M_ii = I、M_ik = M_ij∘M_jk" {
     Array::make(0, 0.0),
     id2, // 行 2
   ]
-  let f = @sheaf.mk_restriction(pos, m, slots)
+  let f = @sheaf.RestrictionSystem(pos, m~, slots)
   close4(@sheaf.functorial_residual(f), 0.0, 1.0e-12)
   // 施加限制
   let s = [3.0, 4.0]

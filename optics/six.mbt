@@ -6,27 +6,18 @@
 ///   T2-sx-2 忘卻索引：纖維族逐點給出總空間透鏡的律（接 T2-gr-3）。
 
 ///|
-pub(all) struct FiberLens {
+pub struct FiberLens {
   s : Array[Int32]
   a : Array[Int32]
   ls : Array[@markov.Lens] // ls[i] : s[i] → a[i]
 }
 
 ///|
-pub fn mk_fiber_lens(
-  s : Array[Int32],
-  a : Array[Int32],
-  ls : Array[@markov.Lens],
-) -> FiberLens {
-  if s.length() != a.length() || s.length() != ls.length() || s.length() < 1 {
-    abort("mk_fiber_lens: index sets must match and be non-empty")
+pub fn FiberLens::FiberLens(ls : Array[@markov.Lens]) -> FiberLens {
+  if ls.length() < 1 {
+    abort("FiberLens: index set must be non-empty")
   }
-  for i in 0..<s.length() {
-    if ls[i].s != s[i] || ls[i].a != a[i] {
-      abort("mk_fiber_lens: lens shape must match fiber sizes")
-    }
-  }
-  FiberLens::{ s, a, ls, }
+  { s: ls.map(l => l.s), a: ls.map(l => l.a), ls, }
 }
 
 ///|
@@ -35,9 +26,7 @@ pub fn fiber_lens_residual(fl : FiberLens) -> Double {
   let mut m = 0.0
   for l in fl.ls {
     let r = lens_law_max(l)
-    if r > m || r.is_nan() {
-      m = r
-    }
+    m = @markov.max_err(m, r)
   }
   m
 }

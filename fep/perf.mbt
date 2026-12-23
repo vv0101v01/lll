@@ -1,9 +1,9 @@
 ///|
 /// ---------------- 範疇3：效能層語法（3 種底層優化） ----------------
-/// e_scratch — 就地預分配循環（scratch 複用、無 per-step 分配）
-/// e_logtab  — 對數查表（預計算 ln 網格 + 線性插值；小端二冪約化，
+/// scratch — 就地預分配循環（scratch 複用、無 per-step 分配）
+/// logtab  — 對數查表（預計算 ln 網格 + 線性插值；小端二冪約化，
 ///             誤差 ≤ h²/(8a²)，a = max(lo, hi/2 − h)）
-/// e_sypack  — 對稱半存儲（packed 上三角）matvec（n(n+1)/2 存儲、O(n²/2) 算）
+/// sypack  — 對稱半存儲（packed 上三角）matvec（n(n+1)/2 存儲、O(n²/2) 算）
 /// 定理：
 ///   T3-pf-1 別名安全 axpy 就地版 = 逐元素參考（含別名 a≡y 見證）。
 ///   T3-pf-2 查表最大誤差 ≤ h²/(8·a²)（二階泰勒界；a 見 logtab_error_bound）。
@@ -55,9 +55,7 @@ pub fn axpy_scratch_residual(
   let mut m = 0.0
   for i in 0..<expect.length() {
     let d = (expect[i] - got[i]).abs()
-    if d > m || d.is_nan() {
-      m = d
-    }
+    m = @markov.max_err(m, d)
   }
   m
 }
@@ -71,9 +69,9 @@ pub struct LogTab {
 }
 
 ///|
-pub fn mk_logtab(lo : Double, hi : Double, n : Int32) -> LogTab {
+pub fn LogTab::LogTab(lo~ : Double, hi~ : Double, n~ : Int32) -> LogTab {
   if lo <= 0.0 || hi <= lo || n < 2 {
-    abort("mk_logtab: need 0 < lo < hi and n ≥ 2")
+    abort("LogTab: need 0 < lo < hi and n ≥ 2")
   }
   let h = (hi - lo) / (n - 1).to_double()
   LogTab::{
@@ -139,9 +137,7 @@ pub fn logtab_max_error(t : LogTab) -> Double {
   for k in 0..<1000 {
     let x = t.lo * @math.exp(ratio * (k.to_double() + 0.5) / 1000.0)
     let e = (logtab_eval(t, x) - @math.ln(x)).abs()
-    if e > m || e.is_nan() {
-      m = e
-    }
+    m = @markov.max_err(m, e)
   }
   m
 }
@@ -216,9 +212,7 @@ pub fn sypack_matvec_residual(
   let mut m = 0.0
   for i in 0..<n {
     let d = (a[i] - b[i]).abs()
-    if d > m || d.is_nan() {
-      m = d
-    }
+    m = @markov.max_err(m, d)
   }
   m
 }

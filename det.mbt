@@ -10,17 +10,17 @@
 
 ///|
 /// 由映射表建構確定態射：table[x] ∈ [0, y) 指定唯一像。
-pub fn mk_det(y : Int32, table : Array[Int32]) -> Kernel {
+pub fn Kernel::det(table : Array[Int32], cod~ : Int32) -> Kernel {
   let x = table.length()
-  if x < 1 || y < 1 {
-    abort("mk_det: empty object")
+  if x < 1 || cod < 1 {
+    abort("Kernel::det: empty object")
   }
   for t in table {
-    if t < 0 || t >= y {
-      abort("mk_det: table entry out of range")
+    if t < 0 || t >= cod {
+      abort("Kernel::det: table entry out of range")
     }
   }
-  mk_kernel(x, y, fn(i, j) { if table[i] == j { 1.0 } else { 0.0 } })
+  Kernel(rows=x, cols=cod, (i, j) => if table[i] == j { 1.0 } else { 0.0 })
 }
 
 ///|

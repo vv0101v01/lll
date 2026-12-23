@@ -128,9 +128,7 @@ pub fn motion_nilpotent_residual(n : Int32) -> Double {
   let mut m = 0.0
   for v in dn {
     let a = v.abs()
-    if a > m || a.is_nan() {
-      m = a
-    }
+    m = @markov.max_err(m, a)
   }
   m
 }
@@ -147,9 +145,7 @@ pub fn motion_expmv_agreement(
   let mut m = 0.0
   for i in 0..<n {
     let dr = (a[i] - b[i]).abs()
-    if dr > m || dr.is_nan() {
-      m = dr
-    }
+    m = @markov.max_err(m, dr)
   }
   m
 }

@@ -10,7 +10,7 @@
 ///   T-ntf-free-2【單調與一步歸零】‖E'‖ ≤ ‖E‖；且 E ∈ range(P) 時 ‖E'‖ = 0。
 ///   T-ntf-free-3【最優性】η* 使 ‖E − ηPE‖² 取極小（對 η 之駐點）。
 ///
-/// 對應 eDSL 語法：e_ntf_free（fep/edsl3.mbt 語法十七）。
+/// 對應 eDSL 語法：NtfFree（fep/edsl.mbt）。
 
 ///|
 /// 對偶空間自由能步：回傳 (更新後儲存、更新前誤差範數、更新後誤差範數)。
@@ -31,13 +31,6 @@ pub fn ntf_free_pairing_residual(
   q : @markov.Kernel,
 ) -> Double {
   @optics.dual_pairing_residual_n(e, q)
-}
-
-///|
-/// T-ntf-free-3 最優步長 η* = ⟨PE, E⟩/‖PE‖²（‖PE‖ = 0 時取 0）。
-/// 委派 `@optics.dual_optimal_eta`。
-pub fn ntf_free_optimal_eta(e : @markov.Kernel, q : @markov.Kernel) -> Double {
-  @optics.dual_optimal_eta(e, q)
 }
 
 ///|

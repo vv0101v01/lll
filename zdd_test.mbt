@@ -2,7 +2,7 @@
 
 ///|
 test "T-zdd-1 正準形式：不同建構路徑同節點 id；零抑制消去 hi=⊥" {
-  let z = @markov.zdd_new(4)
+  let z = @markov.Zdd(4)
   // {∅} ∪ {{0}} 之建構：先 union 兩單例 vs 直接 zdd_node(0, 1, 1)
   let a = @markov.zdd_node(z, 0, 1, 1) // lo={∅}, hi={∅} → {∅, {0}}
   let b = @markov.zdd_union(z, 1, @markov.zdd_of_mask(z, 0b0001))
@@ -19,7 +19,7 @@ test "T-zdd-1 正準形式：不同建構路徑同節點 id；零抑制消去 hi
 
 ///|
 test "T-zdd-2 計數：zdd_count = |F| 與顯式枚舉一致" {
-  let z = @markov.zdd_new(4)
+  let z = @markov.Zdd(4)
   let masks = [0b0001, 0b0010, 0b0011, 0b0111, 0b1000]
   let r = @markov.zdd_of_masks(z, masks)
   assert_eq(@markov.zdd_count(z, r), 5)
@@ -40,7 +40,7 @@ test "T-zdd-2 計數：zdd_count = |F| 與顯式枚舉一致" {
 
 ///|
 test "T-zdd-3 加權計數：ZDD 遞迴 = 顯式求和" {
-  let z = @markov.zdd_new(4)
+  let z = @markov.Zdd(4)
   let masks = [0b0001, 0b0101, 0b1001, 0b1111]
   let r = @markov.zdd_of_masks(z, masks)
   let w = [0.3, 0.7, 1.5, 2.0]
@@ -64,7 +64,7 @@ test "T-zdd-3 加權計數：ZDD 遞迴 = 顯式求和" {
 
 ///|
 test "T-zdd-4 布林代數：union/inter/diff 成員判定一致" {
-  let z = @markov.zdd_new(4)
+  let z = @markov.Zdd(4)
   let fa = @markov.zdd_of_masks(z, [0b0001, 0b0011, 0b0111])
   let fb = @markov.zdd_of_masks(z, [0b0011, 0b0010])
   let u = @markov.zdd_union(z, fa, fb)
@@ -91,9 +91,15 @@ test "T-zdd-4 布林代數：union/inter/diff 成員判定一致" {
 ///|
 test "T-zdd-5 支撐壓縮：BN 聯合之支撐族 ZDD 加權計數 = 1（機率和）" {
   // 3 節點鏈 X0→X1→X2，全支援 CPD → 支撐 = 全族（8 集合）
-  let dag = @markov.mk_dag(3, [(0, 1), (1, 2)])
-  let c0 = @markov.mk_kernel(1, 2, fn(_, v) { if v == 0 { 0.3 } else { 0.7 } })
-  let c1 = @markov.mk_kernel(2, 2, fn(r, v) {
+  let dag = @markov.Dag(n=3, [(0, 1), (1, 2)])
+  let c0 = @markov.Kernel(rows=1, cols=2, fn(_, v) {
+    if v == 0 {
+      0.3
+    } else {
+      0.7
+    }
+  })
+  let c1 = @markov.Kernel(rows=2, cols=2, fn(r, v) {
     let p = if r == 0 { 0.2 } else { 0.8 }
     if v == 1 {
       p
@@ -101,7 +107,7 @@ test "T-zdd-5 支撐壓縮：BN 聯合之支撐族 ZDD 加權計數 = 1（機率
       1.0 - p
     }
   })
-  let c2 = @markov.mk_kernel(2, 2, fn(r, v) {
+  let c2 = @markov.Kernel(rows=2, cols=2, fn(r, v) {
     let p = if r == 0 { 0.1 } else { 0.9 }
     if v == 1 {
       p
@@ -110,7 +116,7 @@ test "T-zdd-5 支撐壓縮：BN 聯合之支撐族 ZDD 加權計數 = 1（機率
     }
   })
   let j = @markov.bn_joint(dag, [c0, c1, c2])
-  let z = @markov.zdd_new(3)
+  let z = @markov.Zdd(3)
   // 支撐族 = 聯合之非零配置；權重 w_v = P(X_v=1|...) 依配置而異，
   // 故此處以因子分解權重檢驗：加權和取 w = [1,1,1] → |support|；
   // 且查 support 含所有 8 配置（全支援）
@@ -126,9 +132,27 @@ test "T-zdd-5 支撐壓縮：BN 聯合之支撐族 ZDD 加權計數 = 1（機率
   let ones = [1.0, 1.0, 1.0]
   check_close(@markov.zdd_weighted(z, r, ones), 8.0, 1.0e-12)
   // 稀疏族（確定 CPD）：支撐為單一配置，ZDD 節點數 ≤ n
-  let c0d = @markov.mk_kernel(1, 2, fn(_, v) { if v == 0 { 1.0 } else { 0.0 } })
-  let c1d = @markov.mk_kernel(2, 2, fn(_, v) { if v == 0 { 1.0 } else { 0.0 } })
-  let c2d = @markov.mk_kernel(2, 2, fn(_, v) { if v == 0 { 1.0 } else { 0.0 } })
+  let c0d = @markov.Kernel(rows=1, cols=2, fn(_, v) {
+    if v == 0 {
+      1.0
+    } else {
+      0.0
+    }
+  })
+  let c1d = @markov.Kernel(rows=2, cols=2, fn(_, v) {
+    if v == 0 {
+      1.0
+    } else {
+      0.0
+    }
+  })
+  let c2d = @markov.Kernel(rows=2, cols=2, fn(_, v) {
+    if v == 0 {
+      1.0
+    } else {
+      0.0
+    }
+  })
   let jd = @markov.bn_joint(dag, [c0d, c1d, c2d])
   let sup_d = Array::make(0, 0)
   for col in 0..<8 {
@@ -147,7 +171,7 @@ test "T-zdd-5 支撐壓縮：BN 聯合之支撐族 ZDD 加權計數 = 1（機率
 
 ///|
 test "T-zdd-6 正交特化：Shannon 分解互斥、計數可加、加權可加" {
-  let z = @markov.zdd_new(4)
+  let z = @markov.Zdd(4)
   let masks = [0b0001, 0b0011, 0b0101, 0b0111, 0b1001]
   let r = @markov.zdd_of_masks(z, masks)
   let w = [0.5, 1.5, 0.25, 2.0]
@@ -178,7 +202,7 @@ test "T-zdd-6 正交特化：Shannon 分解互斥、計數可加、加權可加"
 
 ///|
 test "T-zdd-7 對偶特化：對合、補數計數、容斥與配對補數恆等" {
-  let z = @markov.zdd_new(4)
+  let z = @markov.Zdd(4)
   let fa = @markov.zdd_of_masks(z, [0b0001, 0b0011, 0b0111])
   let fb = @markov.zdd_of_masks(z, [0b0011, 0b0010, 0b1111])
   assert_true(@markov.zdd_dual_witness(z, fa, fb), msg="對偶見證")
@@ -193,7 +217,7 @@ test "T-zdd-7 對偶特化：對合、補數計數、容斥與配對補數恆等
 
 ///|
 test "T-zdd-8 商特化：纖維界、投影性質、截面恆等" {
-  let z = @markov.zdd_new(4)
+  let z = @markov.Zdd(4)
   // F = {{0}, {0,1}, {0,1,2}}：含 v=1 者 {0,1}、{0,1,2}；不含者 {0}
   let r = @markov.zdd_of_masks(z, [0b0001, 0b0011, 0b0111])
   assert_true(@markov.zdd_quotient_witness(z, r, 1), msg="v=1 商見證")
@@ -219,7 +243,7 @@ fn family_masks(bits : Int32) -> Array[Int32] {
 
 ///|
 test "T-zdd-4 窮舉回歸：n=3 全部族對之 ∪ ∩ \\ 與顯式集合運算一致" {
-  let z = @markov.zdd_new(3)
+  let z = @markov.Zdd(3)
   let ids = Array::makei(256, fn(f) { @markov.zdd_of_masks(z, family_masks(f)) })
   for f in 0..<256 {
     for g in 0..<256 {
@@ -232,7 +256,7 @@ test "T-zdd-4 窮舉回歸：n=3 全部族對之 ∪ ∩ \\ 與顯式集合運�
 
 ///|
 test "T-zdd-4 回歸：宇宙外位元必不屬於任何成員" {
-  let z = @markov.zdd_new(3)
+  let z = @markov.Zdd(3)
   let r = @markov.zdd_of_masks(z, [0b100, 0b111])
   assert_true(@markov.zdd_member(z, r, 0b100))
   assert_false(@markov.zdd_member(z, r, 0b1100))
@@ -242,7 +266,7 @@ test "T-zdd-4 回歸：宇宙外位元必不屬於任何成員" {
 
 ///|
 test "T-zdd-2 回歸：zdd_to_masks 升冪" {
-  let z = @markov.zdd_new(3)
+  let z = @markov.Zdd(3)
   let r = @markov.zdd_of_masks(z, [0b100, 0b001, 0b111, 0b010, 0])
   assert_eq(@markov.zdd_to_masks(z, r), [0, 1, 2, 4, 7])
 }

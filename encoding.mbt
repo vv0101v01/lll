@@ -11,7 +11,7 @@
 ///   [新增] 雙生序列節點序（twinseq：二部孿生圖之 2n 位元序列節點排序，
 ///          事實副本在前、反事實副本在後；causal.twin_joint 對應）
 ///   [新增] CSR 競技場（Arena：一次性配置的稀疏/稠密共享池，
-///          切片視圖零拷貝；Kernel 由其 mk_view 切出）
+///          切片視圖零拷貝；`Kernel` 直接指向池內區段）
 ///   [新增] 通用多維步長（Strided：任意維度 dims + strides 視圖，
 ///          支援任意軸置換/切片/重讀，零拷貝）
 /// 已廢除：全域位元遮罩（洞位恒 0 的 2^{maxbit+1} 編碼）——
@@ -74,7 +74,7 @@ pub fn tag_name(t : Int32) -> String {
 /// ===== 通用多維步長（Strided N-D view；零拷貝） =====
 /// dims[d] ≥ 1、strides[d] ≥ 1；元素 (i_0,…,i_{k−1}) 位於
 /// buf[off + Σ i_d·strides[d]]；dims/strides 長度相等（維度 ≤ 8）。
-pub(all) struct Strided {
+pub struct Strided {
   buf : Array[Double]
   off : Int32
   dims : Array[Int32]
@@ -113,24 +113,24 @@ pub fn strided_of_kernel(k : Kernel) -> Strided {
 
 ///|
 /// 由陣列 + dims 建緊密步長視圖（row-major strides；零拷貝）。
-pub fn strided_new(dims : Array[Int32], buf : Array[Double]) -> Strided {
+pub fn Strided::Strided(dims : Array[Int32], buf : Array[Double]) -> Strided {
   let k = dims.length()
   if k < 1 || k > 8 {
-    abort("strided_new: dims must be 1..8")
+    abort("Strided: dims must be 1..8")
   }
   let strides = Array::make(k, 1)
   let mut acc = 1
   let mut d = k - 1
   while d >= 0 {
     if dims[d] < 1 {
-      abort("strided_new: non-positive dim")
+      abort("Strided: non-positive dim")
     }
     strides[d] = acc
     acc = acc * dims[d]
     d = d - 1
   }
   if acc != buf.length() {
-    abort("strided_new: buffer length mismatch")
+    abort("Strided: buffer length mismatch")
   }
   Strided::{ buf, off: 0, dims, strides, tag: TAG_STRIDED, }
 }
@@ -247,16 +247,16 @@ pub fn strided_transpose(s : Strided) -> Strided {
 ///|
 /// ===== CSR 競技場（Arena）：一次配置、零拷貝切片 =====
 /// 池 = 單一 Array[Double] + 游標 top；alloc 切出連續區段回傳視圖。
-pub(all) struct Arena {
+pub struct Arena {
   pool : Array[Double]
   mut top : Int32
 }
 
 ///|
 /// 新建競技場（容量 capacity 元素）。
-pub fn arena_new(capacity : Int32) -> Arena {
+pub fn Arena::Arena(capacity : Int32) -> Arena {
   if capacity < 1 {
-    abort("arena_new: capacity must be >= 1")
+    abort("Arena: capacity must be >= 1")
   }
   Arena::{ pool: Array::make(capacity, 0.0), top: 0, }
 }
@@ -310,15 +310,15 @@ pub fn arena_used(arena : Arena) -> Int32 {
 /// ===== 雙生序列節點序（TwinSeq） =====
 /// n 節點孿生圖之 2n 位元節點序：index v = 事實副本 (v < n)、
 /// index n+v = 反事實副本。twinseq_col(x_fact, x_cf) 組出 twin_joint 之 col。
-pub(all) struct TwinSeq {
+pub struct TwinSeq {
   n : Int32
 }
 
 ///|
 /// 建孿生序（n 節點）。
-pub fn towerseq_new(n : Int32) -> TwinSeq {
+pub fn TwinSeq::TwinSeq(n : Int32) -> TwinSeq {
   if n < 1 || n > 15 {
-    abort("twinseq_new: n must be 1..15")
+    abort("TwinSeq: n must be 1..15")
   }
   TwinSeq::{ n, }
 }

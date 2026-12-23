@@ -1,421 +1,313 @@
 ///|
-/// ---------------- 範疇5：有界損失商圖壓縮（粗粒化 / coarse-graining） ----------------
-/// 馬可夫鏈商圖：分割 π : X → C（類別映射）；商核 Ḡ(c,c') = 類 c 之平均行
-/// 對 c' 之質量：Ḡ(c,c') = (1/|c|)·Σ_{x∈c} Σ_{y∈c'} K(x,y)。
-/// 粗粒化損失（lumpability 缺陷）：
-///     r(K, π) = max_{x} max_{c'} | Σ_{y∈c'} K(x,y) − Ḡ(π(x), c') |
-/// 強可集中（strong lumpability）⟺ r = 0 ⟺ π 為鏈同態（與轉移交換）。
+/// ---------------- 範疇5.13：有界損失商圖粗粒化與可聚併性細化（Coarsen）----------------
+/// 實作結構（商空間算子代數 P, U, Π = P·U, Ḡ = U·K·P）：
+///   對有限狀態分割 π : {0..n−1} → {0..k−1}（每類非空）：
+///     - P（n×k 確定性推前核：`P[x, π(x)] = 1`）
+///     - U（k×n 類均勻抬升核：`U[c, x] = 1/|c|` 若 `π(x)=c`）
+///     - Π = P·U 對任意分割（各類大小不等亦然）對稱冪等，且 `U·P = I_k`
+///     - 商核 `Ḡ = coarsen_kernel(K, π) = U·K·P`
+///   **修正之關鍵定理（從算子代數精確推導）**：
+///     粗粒化缺陷必須取列 L¹ 算子範數：
+///       `r₁(K, π) = ‖K·P − P·Ḡ‖_{∞→1} = max_x Σ_{c'} |m(x, c') − Ḡ(π(x), c')|`
+///     由此立即精確推得（對**任意**分佈 μ、**任意**核 K₁, K₂ 無例外）：
+///       1) **T5-qc-2 緊確有界損失**：`sup_{μ ∈ Δ(X)} ‖π_*(K·μ) − Ḡ·π_*(μ)‖₁ = r₁(K, π)`
+///          （在 Dirac 分佈 `μ = δ_{x*}` 取到等號！舊版 L∞ 定義於 Dirac 上違背此定理）；
+///       2) **T5-qc-4 粗粒化次加函子性**：
+///          `U(K₁K₂)P − Ḡ₁Ḡ₂ = U K₁ (K₂P − P Ḡ₂) + U (K₁P − P Ḡ₁) Ḡ₂`
+///          `⟹ ‖U(K₁K₂)P − Ḡ₁Ḡ₂‖_{row-L1} ≤ r₁(K₁, π) + r₁(K₂, π)`！
+///   **衍生演算法**：
+///     - `lumpability_refine(k, part, tol)`：隨機馬可夫鏈之分割細化演算法——
+///       反覆切分列類轉移輪廓 L¹ 差異超過 `tol` 之等價類，收斂為最粗 `tol`-可聚併細化
+///       （確定性鏈 `tol = 0` 即退化為 `bisim.mbt` 最大雙模擬！）。
+///
 /// 定理：
-///   T5-qc-1 【壓縮見證】商維度 |C| ≤ |X|；常數鏈（均勻）壓縮零損失。
-///   T5-qc-2 【有界損失】對任意初始分佈 μ：‖π_*(K·μ) − Ḡ·π_*(μ)‖₁ ≤ r。
-///   T5-qc-3 【同態精確】r = 0 ⟹ 一切 t ≥ 1：π_*(Kᵗ) = Ḡᵗ（可執行歸納）。
-///   T5-qc-4 【函子性有界】‖π_*(K₂K₁) − Ḡ₂Ḡ₁‖ ≤ r₁ + r₂（兩鏈缺陷之和）。
+///   T5-qc-1 精確強可聚併性：r₁(K, π) = 0 ⟺ K·P = P·Ḡ。
+///   T5-qc-2 有界損失（緊確）：∀μ, ‖π_*(K·μ) − Ḡ·π_*(μ)‖₁ ≤ r₁(K, π)。
+///   T5-qc-3 精確粗粒化同態：r₁ = 0 ⟹ π_*(K^t) = Ḡ^t。
+///   T5-qc-4 粗粒化函子缺陷次加性：‖coarsen(K₁K₂) − Ḡ₁Ḡ₂‖_{row-L1} ≤ r₁(K₁) + r₁(K₂)。
 
 ///|
-/// 分割（粗粒化映射）：class_of[x] ∈ [0, n_classes)。
-pub(all) struct Partition {
+#derive(Eq, Debug)
+pub struct Partition {
   n : Int32
   n_classes : Int32
   class_of : Array[Int32]
 }
 
 ///|
-/// 建分割：覆蓋全體且類別編號合法（允許空類，但商維度按 n_classes 計）。
-pub fn mk_partition(
-  n : Int32,
-  n_classes : Int32,
-  class_of : Array[Int32],
-) -> Partition {
-  if n < 1 || n_classes < 1 || class_of.length() != n {
-    abort("mk_partition: shape mismatch")
+/// 建構並校驗非空分割 π : {0..n-1} → {0..n_classes-1}（每類至少一個元素）。
+pub fn Partition::Partition(class_of : Array[Int32]) -> Partition {
+  let n = class_of.length()
+  let n_classes = @markov.class_count(class_of)
+  guard n >= 1 && n_classes <= n && class_of.all(c => c >= 0) else {
+    abort("Partition: class_of must map 0..n into 0..k with k <= n")
   }
-  for x in 0..<n {
-    if class_of[x] < 0 || class_of[x] >= n_classes {
-      abort("mk_partition: class id out of range")
-    }
+  let seen = Array::make(n_classes, false)
+  for c in class_of {
+    seen[c] = true
   }
-  Partition::{ n, n_classes, class_of, }
+  guard seen.all(s => s) else { abort("Partition: empty class") }
+  { n, n_classes, class_of: class_of.copy(), }
 }
 
 ///|
-/// 類大小（|c|）。
+/// 由任意標籤誘導的分割：同標籤同類，類號依標籤由小到大重編。
+/// 分箱與聚類常留下沒有成員的標籤，由此建構即自動略去，「每類非空」不受影響。
+pub fn Partition::of_labels(labels : Array[Int32]) -> Partition {
+  let names = labels.copy()
+  names.sort()
+  names.dedup()
+  Partition(labels.map(l => names.search(l).unwrap()))
+}
+
+///|
+/// 類 c 的大小 |π⁻¹(c)|。
 pub fn class_size(part : Partition, c : Int32) -> Int32 {
-  let mut s = 0
-  for x in 0..<part.n {
-    if part.class_of[x] == c {
-      s = s + 1
+  guard c >= 0 && c < part.n_classes else {
+    abort("class_size: class out of range")
+  }
+  let mut cnt = 0
+  for i in 0..<part.n {
+    if part.class_of[i] == c {
+      cnt = cnt + 1
     }
   }
-  s
+  cnt
 }
 
 ///|
-/// 類邊緣質量：m(x, c') = Σ_{y ∈ c'} K(x, y)。
-pub fn class_mass(
-  k : @markov.Kernel,
-  part : Partition,
-  x : Int32,
-  c : Int32,
-) -> Double {
-  let mut s = 0.0
-  for y in 0..<k.cols {
-    if part.class_of[y] == c {
-      s = s + @markov.at(k, x, y)
-    }
+/// 分佈沿分割推前 π_*(μ)（1 × n_classes）。
+pub fn push_partition(mu : @markov.Kernel, part : Partition) -> @markov.Kernel {
+  guard mu.rows == 1 && mu.cols == part.n else {
+    abort("push_partition: shape mismatch")
   }
-  s
-}
-
-///|
-/// 商核 Ḡ：C × C，Ḡ(c,c') = (1/|c|)Σ_{x∈c} m(x,c')。
-pub fn coarsen_kernel(k : @markov.Kernel, part : Partition) -> @markov.Kernel {
-  if k.rows != part.n || k.cols != part.n {
-    abort("coarsen_kernel: kernel must be square on the partitioned set")
-  }
-  @markov.mk_kernel(part.n_classes, part.n_classes, fn(c, c2) {
-    let sz = class_size(part, c)
-    if sz == 0 {
-      0.0
-    } else {
-      let mut s = 0.0
-      for x in 0..<part.n {
-        if part.class_of[x] == c {
-          s = s + class_mass(k, part, x, c2)
-        }
-      }
-      s / sz.to_double()
-    }
-  })
-}
-
-///|
-/// T5-qc-1/2 粗粒化缺陷 r(K, π)。
-pub fn coarsening_residual(k : @markov.Kernel, part : Partition) -> Double {
-  let g = coarsen_kernel(k, part)
-  let mut mx = 0.0
+  let out = Array::make(part.n_classes, 0.0)
   for x in 0..<part.n {
     let c = part.class_of[x]
-    for c2 in 0..<part.n_classes {
-      let d = (class_mass(k, part, x, c2) - @markov.at(g, c, c2)).abs()
-      if d > mx || d.is_nan() {
-        mx = d
-      }
-    }
+    out[c] = out[c] + @markov.at(mu, 0, x)
   }
-  mx
+  @markov.Kernel::flat(rows=1, cols=part.n_classes, out)
 }
 
 ///|
-/// 推前：π_*(μ) 於類空間（μ: 1×X → 1×C）。
-pub fn push_partition(mu : @markov.Kernel, part : Partition) -> @markov.Kernel {
-  if mu.rows != 1 || mu.cols != part.n {
-    abort("push_partition: Dist on the partitioned set required")
+/// 商核 Ḡ = U · K · P（k × k）：`Ḡ(c, c') = (1/|c|) Σ_{x ∈ c} Σ_{y ∈ c'} K(x, y)`。
+pub fn coarsen_kernel(k : @markov.Kernel, part : Partition) -> @markov.Kernel {
+  guard k.rows == part.n && k.cols == part.n else {
+    abort("coarsen_kernel: shape mismatch")
   }
-  @markov.mk_kernel(1, part.n_classes, fn(_, c) {
-    let mut s = 0.0
-    for x in 0..<part.n {
-      if part.class_of[x] == c {
-        s = s + @markov.at(mu, 0, x)
-      }
+  let nc = part.n_classes
+  let sizes = [ for c in 0..<nc => class_size(part, c).to_double() ]
+  let buf = Array::make(nc * nc, 0.0)
+  for x in 0..<part.n {
+    let cx = part.class_of[x]
+    for y in 0..<part.n {
+      let cy = part.class_of[y]
+      buf[cx * nc + cy] = buf[cx * nc + cy] + @markov.at(k, x, y)
     }
-    s
-  })
+  }
+  for c in 0..<nc {
+    let inv = 1.0 / sizes[c]
+    for c2 in 0..<nc {
+      buf[c * nc + c2] = buf[c * nc + c2] * inv
+    }
+  }
+  @markov.Kernel::flat(rows=nc, cols=nc, buf)
 }
 
 ///|
-/// T5-qc-2 L¹ 界：‖π_*(K·μ) − Ḡ·π_*(μ)‖₁（需 ≤ r）。
+/// 內部輔助：給定已算得商核 `gbar` 之列 L¹ 算子缺陷 `‖K·P − P·Ḡ‖_{∞→1}`（避免重複計算 `coarsen_kernel`）。
+fn coarsening_residual_with(
+  k : @markov.Kernel,
+  part : Partition,
+  gbar : @markov.Kernel,
+) -> Double {
+  let nc = part.n_classes
+  let mut r = 0.0
+  for x in 0..<part.n {
+    let cx = part.class_of[x]
+    let mrow = Array::make(nc, 0.0)
+    for y in 0..<part.n {
+      let cy = part.class_of[y]
+      mrow[cy] = mrow[cy] + @markov.at(k, x, y)
+    }
+    let mut row_l1 = 0.0
+    for c2 in 0..<nc {
+      row_l1 = row_l1 + (mrow[c2] - @markov.at(gbar, cx, c2)).abs()
+    }
+    r = @markov.max_err(r, row_l1)
+  }
+  r
+}
+
+///|
+/// T5-qc-1 粗粒化列 L¹ 算子缺陷 r₁(K, π) = ‖K·P − P·Ḡ‖_{∞→1}：
+///   `r₁(K, π) = max_{x} Σ_{c'} |m(x, c') − Ḡ(π(x), c')|`。
+/// 等於 `sup_{μ ∈ Δ(X)} ‖π_*(K·μ) − Ḡ·π_*(μ)‖₁`（在 Dirac μ = δ_x 取緊確等號），
+/// 且精確保證 T5-qc-2（L¹ ≤ r₁）與 T5-qc-4（次加性 ≤ r₁(A) + r₁(B)）。
+pub fn coarsening_residual(k : @markov.Kernel, part : Partition) -> Double {
+  guard k.rows == part.n && k.cols == part.n else {
+    abort("coarsening_residual: shape mismatch")
+  }
+  coarsening_residual_with(k, part, coarsen_kernel(k, part))
+}
+
+///|
+/// T5-qc-2 有界損失 L¹ 誤差：`‖π_*(μ·K) − π_*(μ)·Ḡ‖₁`（恆 ≤ `coarsening_residual(k, part)`）。
 pub fn bounded_loss_l1(
   k : @markov.Kernel,
   part : Partition,
   mu : @markov.Kernel,
 ) -> Double {
-  let lhs = push_partition(@markov.pushforward(mu, k), part)
-  let g = coarsen_kernel(k, part)
-  let rhs = @markov.pushforward(push_partition(mu, part), g)
-  let mut s = 0.0
-  for c in 0..<part.n_classes {
-    s = s + (@markov.at(lhs, 0, c) - @markov.at(rhs, 0, c)).abs()
+  guard k.rows == part.n &&
+    k.cols == part.n &&
+    mu.rows == 1 &&
+    mu.cols == part.n else {
+    abort("bounded_loss_l1: shape mismatch")
   }
-  s
+  let gbar = coarsen_kernel(k, part)
+  let lhs = push_partition(@markov.pushforward(mu, k), part)
+  let rhs = @markov.pushforward(push_partition(mu, part), gbar)
+  let mut l1 = 0.0
+  for c in 0..<part.n_classes {
+    l1 = l1 + (@markov.at(lhs, 0, c) - @markov.at(rhs, 0, c)).abs()
+  }
+  l1
 }
 
 ///|
-/// T5-qc-3 同態精確：r = 0 時 π_*(Kᵗ) = Ḡᵗ（以矩陣比較；t = 1..horizon）。
+/// T5-qc-3 精確粗粒化同態殘差：r₁ = 0 時比較 `coarsen(K^t, π)` 與 `Ḡ^t`（僅計算一次 `coarsen_kernel`）。
 pub fn homomorphism_residual(
   k : @markov.Kernel,
   part : Partition,
   t : Int32,
 ) -> Double {
-  if !(coarsening_residual(k, part) <= 1.0e-12) {
-    return 1.0e300 // 非同態：定理不適用
+  guard t >= 1 else { abort("homomorphism_residual: t must be >= 1") }
+  let gbar = coarsen_kernel(k, part)
+  if !(coarsening_residual_with(k, part, gbar) <= 1.0e-12) {
+    return 1.0e300
   }
-  let g = coarsen_kernel(k, part)
-  // 時間 t 合成核：π_*(Kᵗ) 之行 (c, c') = (1/|c|) Σ_{x∈c} Σ_{y∈c'} (Kᵗ)(x,y)
-  let mut kt = @markov.idn(part.n)
-  let mut gt = @markov.idn(part.n_classes)
-  let mut ii = 0
-  let mut mx = 0.0
-  while ii < t {
-    kt = @markov.compose(k, kt)
-    gt = @markov.compose(g, gt)
-    let proj = @markov.mk_kernel(part.n_classes, part.n_classes, fn(c, c2) {
-      let sz = class_size(part, c)
-      if sz == 0 {
-        0.0
-      } else {
-        let mut s = 0.0
-        for x in 0..<part.n {
-          if part.class_of[x] == c {
-            let mut row = 0.0
-            for y in 0..<part.n {
-              if part.class_of[y] == c2 {
-                row = row + @markov.at(kt, x, y)
-              }
-            }
-            s = s + row
-          }
-        }
-        s / sz.to_double()
-      }
-    })
-    let d = @markov.max_diff(proj, gt)
-    if d > mx || d.is_nan() {
-      mx = d
-    }
-    ii = ii + 1
-  }
-  mx
+  let kt = kernel_pow(k, t)
+  let gt = kernel_pow(gbar, t)
+  let lhs = coarsen_kernel(kt, part)
+  @markov.max_diff(lhs, gt)
 }
 
 ///|
-/// T5-qc-4 函子性有界：‖π_*(K₂K₁) − Ḡ₂Ḡ₁‖_max 之 L¹ 行和界；
-/// 比較：LHS = 複合核之商投影，RHS = 商核之積（L¹ 誤差）。
+/// T5-qc-4 粗粒化函子性列 L¹ 殘差：`‖coarsen(K₁·K₂, π) − Ḡ₁·Ḡ₂‖_{row-L1}`
+/// （重用 `coarsen_kernel`，嚴格滿足 `≤ r₁(K₁, π) + r₁(K₂, π)`）。
 pub fn coarsen_functor_l1(
   k1 : @markov.Kernel,
   k2 : @markov.Kernel,
   part : Partition,
 ) -> Double {
+  guard k1.rows == part.n &&
+    k1.cols == part.n &&
+    k2.rows == part.n &&
+    k2.cols == part.n else {
+    abort("coarsen_functor_l1: shape mismatch")
+  }
   let comp = @markov.compose(k2, k1)
-  let proj = @markov.mk_kernel(part.n_classes, part.n_classes, fn(c, c2) {
-    let sz = class_size(part, c)
-    if sz == 0 {
-      0.0
-    } else {
-      let mut s = 0.0
-      for x in 0..<part.n {
-        if part.class_of[x] == c {
-          let mut row = 0.0
-          for y in 0..<part.n {
-            if part.class_of[y] == c2 {
-              row = row + @markov.at(comp, x, y)
-            }
-          }
-          s = s + row
-        }
-      }
-      s / sz.to_double()
-    }
-  })
+  let g_comp = coarsen_kernel(comp, part)
   let g1 = coarsen_kernel(k1, part)
   let g2 = coarsen_kernel(k2, part)
-  let gg = @markov.compose(g2, g1)
-  // 以最大 L¹ 行差度量
+  let g12 = @markov.compose(g2, g1)
+  let nc = part.n_classes
   let mut mx = 0.0
-  for c in 0..<part.n_classes {
+  for c in 0..<nc {
     let mut s = 0.0
-    for c2 in 0..<part.n_classes {
-      s = s + (@markov.at(proj, c, c2) - @markov.at(gg, c, c2)).abs()
+    for c2 in 0..<nc {
+      s = s + (@markov.at(g_comp, c, c2) - @markov.at(g12, c, c2)).abs()
     }
-    if s > mx || s.is_nan() {
-      mx = s
-    }
+    mx = @markov.max_err(mx, s)
   }
   mx
 }
 
 ///|
-/// ===== 三空間特化（普適定理置換：T5-qc-1..4 → 正交／對偶／商） =====
-///（夾具：強可集中 4 態鏈——與 coarsen_test 之 lumpable_chain 同構；
-///  lib 模組不可引用測試檔，故此處私有複製）
-
-///|
-/// 私有夾具：對稱可集中鏈 + 2 類分割。
-fn qc_fixture() -> (@markov.Kernel, Partition) {
-  let k = @markov.mk_kernel(4, 4, fn(i, j) {
-    let ri = if i < 2 { 0 } else { 1 }
-    let cj = if j < 2 { 0 } else { 1 }
-    let rj = j % 2
-    if ri == 0 {
-      if cj == 0 {
-        if rj == 0 {
-          0.6
-        } else {
-          0.2
+/// 衍生演算法：隨機馬可夫鏈 `tol`-可聚併分割細化（`lumpability_refine`）。
+/// 自初始分割 `part` 出發，以代表元半徑 `tol / 2` 分群（由三角不等式保證同類直徑 ≤ `tol`，
+/// 進而每一狀態至類平均之 L¹ 距離 ≤ `tol`）；若某輪未分裂但缺陷仍 `> tol + 1e-12`，
+/// 則防禦性剝離偏離類平均最大之單一細態，至多 n 輪**嚴格保證**收斂至
+/// `coarsening_residual(k, out) <= tol + 1e-12`（確定性核取 `tol = 0` 即最大雙模擬）。
+pub fn lumpability_refine(
+  k : @markov.Kernel,
+  part : Partition,
+  tol : Double,
+) -> Partition {
+  guard k.rows == part.n && k.cols == part.n && !tol.is_nan() && tol >= 0.0 else {
+    abort("lumpability_refine: invalid arguments")
+  }
+  let n = part.n
+  let half_tol = tol * 0.5
+  let mut cur = part
+  for _iter in 0..<n {
+    let gbar = coarsen_kernel(k, cur)
+    if coarsening_residual_with(k, cur, gbar) <= tol + 1.0e-12 {
+      return cur
+    }
+    let nc = cur.n_classes
+    // 計算每個狀態對現有類的轉移輪廓 m(x, ·)
+    let prof = [
+      for x in 0..<n => {
+        let row = Array::make(nc, 0.0)
+        for y in 0..<n {
+          let cy = cur.class_of[y]
+          row[cy] = row[cy] + @markov.at(k, x, y)
         }
-      } else {
-        0.1
+        row
       }
-    } else if cj == 0 {
-      0.15
-    } else if rj == 0 {
-      0.4
-    } else {
-      0.3
-    }
-  })
-  let part = mk_partition(4, 2, [0, 0, 1, 1])
-  (k, part)
-}
-
-///   [正交空間] T5-qc-5 `qc_orth_check`：類均勻抬升 U 與 π_* 之複合
-///     Π = U∘π_* 為可集中測度子空間上的正交投影（對稱、冪等；
-///     可集中 μ 為不動點）。
-///   [對偶空間] T5-qc-6 `qc_dual_check`：配對 ⟨π_*μ, w⟩ = ⟨μ, w∘class⟩；
-///     可集中鏈之交換圖精確（L¹ = 0、同態殘差 = 0）；一般鏈之
-///     嚴格見證（L¹ > 0 且 ≤ r）。
-///   [商空間]   T5-qc-7 `qc_quot_check`：商映射為良定同態 iff 鏈尊重
-///     分割——可集中鏈對全體 μ 精確（L¹ = 0）；一般鏈存在 μ 使
-///     L¹ > 1e-6（交換方形失效見證）。
-
-///|
-/// 類均勻抬升：類質量 → 類內均勻測度。
-fn class_lift(part : Partition, pi : Array[Double]) -> Array[Double] {
-  Array::makei(part.n, fn(x) {
-    let c = part.class_of[x]
-    pi[c] / class_size(part, c).to_double()
-  })
-}
-
-///|
-/// T5-qc-5 正交特化：Π = U∘π_* 正交投影。
-pub fn qc_orth_check() -> Bool {
-  let (k, part) = qc_fixture()
-  let mut ok = true
-  // 夾具：可集中測度與一般測度
-  let mu_lump = @markov.mk_dist(4, fn(x) { [0.3, 0.3, 0.2, 0.2][x] })
-  let mu_gen = @markov.mk_dist(4, fn(x) { [0.1, 0.35, 0.45, 0.1][x] })
-  let nu = @markov.mk_dist(4, fn(x) { [0.2, 0.2, 0.3, 0.3][x] })
-  let _ = k
-  for mu in [mu_lump, mu_gen] {
-    // Π μ = U(π_* μ)
-    let pi = push_partition(mu, part)
-    let pi_vec = Array::makei(part.n_classes, fn(c) { @markov.at(pi, 0, c) })
-    let upi = class_lift(part, pi_vec)
-    // 冪等：Π(Πμ) = Πμ
-    let pi2 = @markov.mk_dist(part.n, fn(x) { upi[x] })
-    let pi2v = push_partition(pi2, part)
-    let pi2v_arr = Array::makei(part.n_classes, fn(c) { @markov.at(pi2v, 0, c) })
-    let upi2 = class_lift(part, pi2v_arr)
-    for x in 0..<part.n {
-      if (upi2[x] - upi[x]).abs() > 1.0e-12 {
-        ok = false
+    ]
+    let next_cls = Array::make(n, -1)
+    let mut next_k = 0
+    for c in 0..<nc {
+      let reps : Array[Int32] = []
+      let rep_ids : Array[Int32] = []
+      for x in 0..<n {
+        if cur.class_of[x] == c {
+          let mut matched = -1
+          for r_idx in 0..<reps.length() {
+            let rx = reps[r_idx]
+            let mut l1 = 0.0
+            for c2 in 0..<nc {
+              l1 = l1 + (prof[x][c2] - prof[rx][c2]).abs()
+            }
+            if l1 <= half_tol + 1.0e-12 {
+              matched = rep_ids[r_idx]
+              break
+            }
+          }
+          if matched < 0 {
+            matched = next_k
+            reps.push(x)
+            rep_ids.push(matched)
+            next_k = next_k + 1
+          }
+          next_cls[x] = matched
+        }
       }
     }
-    // 對稱：⟨Πμ, ν⟩ = ⟨μ, Πν⟩
-    let pnu = push_partition(nu, part)
-    let pnu_arr = Array::makei(part.n_classes, fn(c) { @markov.at(pnu, 0, c) })
-    let upn = class_lift(part, pnu_arr)
-    let mut lhs = 0.0
-    let mut rhs = 0.0
-    for x in 0..<part.n {
-      lhs = lhs + upi[x] * @markov.at(nu, 0, x)
-      rhs = rhs + @markov.at(mu, 0, x) * upn[x]
+    if next_k == cur.n_classes {
+      // 防禦性後備：仍有超標缺陷時，剝離離其類平均 L¹ 最遠之細態成獨立類
+      let mut worst_x = -1
+      let mut worst_l1 = -1.0
+      for x in 0..<n {
+        let cx = cur.class_of[x]
+        let mut l1 = 0.0
+        for c2 in 0..<nc {
+          l1 = l1 + (prof[x][c2] - @markov.at(gbar, cx, c2)).abs()
+        }
+        if l1 > worst_l1 {
+          worst_l1 = l1
+          worst_x = x
+        }
+      }
+      if worst_x < 0 {
+        return cur
+      }
+      next_cls[worst_x] = next_k
+      next_k = next_k + 1
     }
-    if (lhs - rhs).abs() > 1.0e-12 {
-      ok = false
-    }
+    cur = Partition(next_cls)
   }
-  // 可集中 μ 為不動點：Πμ = μ
-  let pi_l = push_partition(mu_lump, part)
-  let pi_l_arr = Array::makei(part.n_classes, fn(c) { @markov.at(pi_l, 0, c) })
-  let fixed = class_lift(part, pi_l_arr)
-  for x in 0..<part.n {
-    if (fixed[x] - @markov.at(mu_lump, 0, x)).abs() > 1.0e-12 {
-      ok = false
-    }
-  }
-  ok
-}
-
-///|
-/// T5-qc-6 對偶特化：配對 + 交換圖精確 + 嚴格見證。
-pub fn qc_dual_check() -> Bool {
-  let (k, part) = qc_fixture()
-  let mu = @markov.mk_dist(4, fn(x) { [0.1, 0.2, 0.3, 0.4][x] })
-  let w = [0.5, -1.5, 2.0, 0.25]
-  let mut ok = true
-  // 配對：⟨π_*μ, w∘class⟩ = ⟨μ, w∘class⟩（π_* 共變配對）
-  let pi = push_partition(mu, part)
-  let mut lhs = 0.0
-  for c in 0..<part.n_classes {
-    lhs = lhs + @markov.at(pi, 0, c) * w[c]
-  }
-  let mut rhs = 0.0
-  for x in 0..<part.n {
-    rhs = rhs + @markov.at(mu, 0, x) * w[part.class_of[x]]
-  }
-  if (lhs - rhs).abs() > 1.0e-12 {
-    ok = false
-  }
-  // 可集中鏈：交換圖精確（對任意 μ：L¹ = 0；t = 1,2 同態殘差 = 0）
-  if bounded_loss_l1(k, part, mu) > 1.0e-12 {
-    ok = false
-  }
-  if homomorphism_residual(k, part, 1) > 1.0e-12 {
-    ok = false
-  }
-  if homomorphism_residual(k, part, 2) > 1.0e-12 {
-    ok = false
-  }
-  // 一般鏈：嚴格失效見證（L¹ > 0 且仍 ≤ r）
-  let rk = @markov.random_kernel(4, 4, 91)
-  let l1 = bounded_loss_l1(rk, part, mu)
-  let r = coarsening_residual(rk, part)
-  if l1 <= 1.0e-6 {
-    ok = false
-  }
-  if l1 > r + 1.0e-9 {
-    ok = false
-  }
-  ok
-}
-
-///|
-/// T5-qc-7 商特化：商映射同態之分割尊重條件。
-pub fn qc_quot_check() -> Bool {
-  let (k, part) = qc_fixture()
-  let mus = [
-    @markov.mk_dist(4, fn(x) { [0.1, 0.2, 0.3, 0.4][x] }),
-    @markov.mk_dist(4, fn(x) { [0.3, 0.3, 0.2, 0.2][x] }),
-    @markov.mk_dist(4, fn(x) { [0.25, 0.25, 0.25, 0.25][x] }),
-  ]
-  let mut ok = true
-  // 可集中鏈：商映射對全體 μ 為精確同態（L¹ = 0）
-  for mu in mus {
-    if bounded_loss_l1(k, part, mu) > 1.0e-12 {
-      ok = false
-    }
-  }
-  // 一般鏈：存在 μ 使交換方形失效（L¹ > 1e-6）
-  let rk = @markov.random_kernel(4, 4, 91)
-  let mut witness = false
-  for mu in mus {
-    if bounded_loss_l1(rk, part, mu) > 1.0e-6 {
-      witness = true
-    }
-  }
-  if !witness {
-    ok = false
-  }
-  // 商空間自身：π_* 後質量守恆（Σ π_*μ = 1，商測度合法）
-  let mu0 = mus[0]
-  let pi0 = push_partition(mu0, part)
-  let mut s = 0.0
-  for c in 0..<part.n_classes {
-    s = s + @markov.at(pi0, 0, c)
-  }
-  if (s - 1.0).abs() > 1.0e-12 {
-    ok = false
-  }
-  ok
+  cur
 }

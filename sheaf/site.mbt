@@ -12,22 +12,22 @@
 ///           非覆蓋族生成的篩違反 J3 見證。
 
 ///|
-pub(all) struct Site {
+pub struct Site {
   poset : Poset
   // 覆蓋族：covers[j] = 物件 j 之覆蓋族列表；每族 = 若干 u（u ≤ j）
   covers : Array[Array[Array[Int32]]]
 }
 
 ///|
-pub fn mk_site(poset : Poset, covers : Array[Array[Array[Int32]]]) -> Site {
+pub fn Site::Site(poset : Poset, covers : Array[Array[Array[Int32]]]) -> Site {
   if covers.length() != poset.n {
-    abort("mk_site: covers indexed by objects")
+    abort("Site: covers indexed by objects")
   }
   for j in 0..<poset.n {
     for fam in covers[j] {
       for u in fam {
         if u < 0 || u >= poset.n || !poset_le(poset, u, j) {
-          abort("mk_site: cover element must be ≤ covered object")
+          abort("Site: cover element must be ≤ covered object")
         }
       }
     }
@@ -252,5 +252,5 @@ pub fn subset_coverage(n : Int32) -> Site {
     }
     fams
   })
-  mk_site(p, covers)
+  Site(p, covers)
 }

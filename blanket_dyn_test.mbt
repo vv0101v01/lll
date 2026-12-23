@@ -3,9 +3,15 @@
 ///|
 /// 四節點全支援模型：Z→X、Z→Y、X→Y（Z 為混淆）+ 孤立點 W。
 fn mb_model() -> (@markov.Dag, Array[@markov.Kernel]) {
-  let dag = @markov.mk_dag(4, [(0, 2), (0, 1), (1, 2)])
-  let pz = @markov.mk_kernel(1, 2, fn(_, v) { if v == 0 { 0.4 } else { 0.6 } })
-  let px = @markov.mk_kernel(2, 2, fn(r, v) {
+  let dag = @markov.Dag(n=4, [(0, 2), (0, 1), (1, 2)])
+  let pz = @markov.Kernel(rows=1, cols=2, fn(_, v) {
+    if v == 0 {
+      0.4
+    } else {
+      0.6
+    }
+  })
+  let px = @markov.Kernel(rows=2, cols=2, fn(r, v) {
     let p = if r == 0 { 0.25 } else { 0.75 }
     if v == 1 {
       p
@@ -13,7 +19,7 @@ fn mb_model() -> (@markov.Dag, Array[@markov.Kernel]) {
       1.0 - p
     }
   })
-  let py = @markov.mk_kernel(4, 2, fn(r, v) {
+  let py = @markov.Kernel(rows=4, cols=2, fn(r, v) {
     let z = r % 2
     let x = r / 2
     let p = 0.15 + 0.5 * x.to_double() + 0.3 * z.to_double()
@@ -24,7 +30,7 @@ fn mb_model() -> (@markov.Dag, Array[@markov.Kernel]) {
     }
   })
   // W 孤立：常數 0.5
-  let pw = @markov.mk_kernel(1, 2, fn(_, _) { 0.5 })
+  let pw = @markov.Kernel(rows=1, cols=2, fn(_, _) { 0.5 })
   (dag, [pz, px, py, pw])
 }
 
@@ -35,7 +41,7 @@ test "T-ca-4 動態重劃分：增邊 u→w 改變 w 之毯並閉合" {
   let mb2 = @markov.blanket(dag, 2)
   assert_eq(mb2, (1 << 0) | (1 << 1))
   // 增邊 2→3（W 成 Y 之子）：Y 之子 W 入毯；W 之毯含父 2 及其父 (0,1)
-  let d2 = @markov.redivide_dag(dag, true, 2, 3)
+  let d2 = @markov.redivide_dag(dag, Add, 2, 3)
   let new_mb2 = @markov.blanket(d2, 2)
   assert_true(((new_mb2 >> 3) & 1) == 1, msg="子 W 入毯")
   // 2 之舊毯 {0,1} ⊆ 新毯
@@ -48,7 +54,7 @@ test "T-ca-4 動態重劃分：增邊 u→w 改變 w 之毯並閉合" {
   assert_true(mb3 == 1 << 2, msg="W 毯 = 父 {2}")
   // 重劃分後局部馬可夫性閉合：給定 MB(2) 下 2 ⊥ 餘
   // 用對應新結構 CPD（W | Y）重建聯合
-  let pw = @markov.mk_kernel(2, 2, fn(r, v) {
+  let pw = @markov.Kernel(rows=2, cols=2, fn(r, v) {
     let p = if r == 0 { 0.3 } else { 0.8 }
     if v == 1 {
       p
@@ -86,21 +92,21 @@ test "T-ca-5 毯最小性：抽掉任一毯節點 → CMI > 0" {
 test "T-ca-6 重劃分可逆：增邊後刪除同邊，毯集合復原" {
   let (dag, _) = mb_model()
   let before = Array::makei(dag.n, fn(i) { @markov.blanket(dag, i) })
-  let d2 = @markov.redivide_dag(dag, true, 2, 3)
-  let d3 = @markov.redivide_dag(d2, false, 2, 3)
+  let d2 = @markov.redivide_dag(dag, Add, 2, 3)
+  let d3 = @markov.redivide_dag(d2, Cut, 2, 3)
   let after = Array::makei(d3.n, fn(i) { @markov.blanket(d3, i) })
   for i in 0..<dag.n {
     assert_eq(before[i], after[i])
   }
   // 毯陣列版一致
-  let arr = @markov.redivide_blankets(dag, true, 2, 3)
+  let arr = @markov.redivide_blankets(dag, Add, 2, 3)
   assert_true(((arr[2] >> 3) & 1) == 1, msg="重劃分陣列反映新毯")
 }
 
 ///|
 test "T-ca-2 回歸：局部馬可夫性以聯合 CMI 判定（XOR 不得漏判）" {
   // v = X ⊕ Y（X、Y 均勻獨立）：逐一條件互信息皆 0，聯合則為 ln 2
-  let j = @markov.mk_kernel(1, 8, fn(_, col) {
+  let j = @markov.Kernel(rows=1, cols=8, fn(_, col) {
     let v = col & 1
     let x = (col >> 1) & 1
     let y = (col >> 2) & 1
@@ -110,9 +116,9 @@ test "T-ca-2 回歸：局部馬可夫性以聯合 CMI 判定（XOR 不得漏判�
       0.0
     }
   })
-  let dag = @markov.mk_dag(3, [(1, 0), (2, 0)])
+  let dag = @markov.Dag(n=3, [(1, 0), (2, 0)])
   check_close(@markov.blanket_cmi(j, dag, 0, 0), @math.ln(2.0), 1.0e-12)
   check_close(@markov.blanket_cmi(j, dag, 0, 0b110), 0.0, 1.0e-12)
-  let bad = @markov.mk_flat(1, 8, Array::make(8, 0.0 / 0.0))
+  let bad = @markov.Kernel::flat(rows=1, cols=8, Array::make(8, 0.0 / 0.0))
   assert_true(@markov.blanket_cmi(bad, dag, 0, 0b010).is_nan())
 }

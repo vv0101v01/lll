@@ -1,15 +1,16 @@
 ///|
-/// ---------------- 範疇5：效能層語法（4 種底層優化） ----------------
-/// e_sram — SRAM 暫存器駐留：熱點地址駐留片上，DRAM 存取僅剩冷點；
-/// e_fuse — 算子融合：f;g 融合單循環，消去中間張量寫回；
-/// e_tile — Tile 分塊：分塊矩陣乘 = 朴素矩陣乘（語意等值）；
-/// e_pim  — PIM 近存計算：bank 內局部歸約，僅回傳部分和。
+/// ---------------- 範疇5.15：效能層底層優化（Perf5）----------------
+/// 四種硬體導向計算優化，並與 `TypedOp` / `prim.mbt` 統一（消除重複矩陣乘）：
+///   - `sram` — SRAM 暫存器駐留（熱點地址駐留片上）；
+///   - `fuse` — 算子融合（消去中間張量寫回）；
+///   - `tile` — Tile 分塊矩陣乘（支援任意 n 與 bs ≥ 1 尾塊，並提供 `op_compose_tiled` 銜接 `TypedOp`）；
+///   - `pim`  — PIM 近存計算（O(n) 單趟 bank 局部歸約）。
+///
 /// 定理：
-///   T5-sram-1 駐留方案 DRAM 存取 ≤ 朴素（恆成立）；熱點駐留嚴格省
-///           （重複存取構造下 > 0）。
-///   T5-fuse-1 融合等值（殘差 0）且寫流量省 n 次中間寫。
-///   T5-tile-1 分塊乘 = 朴素乘（殘差 < eps）。
-///   T5-pim-1 PIM 部分和歸約 = 全和（殘差 0）且搬運量 k < n。
+///   T5-sram-1 駐留方案 DRAM 存取 ≤ 朴素（熱點重複下嚴格節省）。
+///   T5-fuse-1 融合等值（殘差 0）且寫流量自 2n 降至 n。
+///   T5-tile-1 一般分塊乘（含 n % bs != 0 尾塊）= 朴素乘（殘差 < eps）。
+///   T5-pim-1  PIM 部分和歸約 = 全和（殘差 0）且搬運量 min(n, banks)。
 
 ///|
 /// 朴素 DRAM 存取數（無駐留：每筆存取皆上 DRAM）。
@@ -22,7 +23,7 @@ pub fn dram_accesses_naive(seq : Array[Int32]) -> Int32 {
 pub fn dram_accesses_pinned(seq : Array[Int32], pinned : Array[Bool]) -> Int32 {
   let mut miss = 0
   for addr in seq {
-    if addr < 0 || addr >= pinned.length() {
+    guard addr >= 0 && addr < pinned.length() else {
       abort("dram_accesses_pinned: addr out of range")
     }
     if !pinned[addr] {
@@ -33,19 +34,16 @@ pub fn dram_accesses_pinned(seq : Array[Int32], pinned : Array[Bool]) -> Int32 {
 }
 
 ///|
-/// 熱點駐留方案：頻率前 cap 名地址（平手取小地址）。
+/// 熱點駐留方案：取存取頻率最高的前 cap 名地址（平手取小地址）。
 pub fn pin_hot(seq : Array[Int32], n_addrs : Int32, cap : Int32) -> Array[Bool] {
-  if n_addrs < 1 {
-    abort("pin_hot: n_addrs must be ≥ 1")
-  }
+  guard n_addrs >= 1 else { abort("pin_hot: n_addrs must be >= 1") }
   let freq = Array::make(n_addrs, 0)
   for addr in seq {
-    if addr < 0 || addr >= n_addrs {
+    guard addr >= 0 && addr < n_addrs else {
       abort("pin_hot: addr out of range")
     }
     freq[addr] = freq[addr] + 1
   }
-  // 選擇：重複掃描（n 小）取前 cap 個（freq 降冪、地址升冪）
   let chosen = Array::make(n_addrs, false)
   let mut picked = 0
   while picked < cap {
@@ -78,140 +76,136 @@ pub fn sram_saved_accesses(
 }
 
 ///|
-/// T5-fuse-1(1) 融合等值：materialize(g∘f) 與 fused 逐點最大差。
+/// T5-fuse-1(a) 融合等值殘差：materialize(g∘f) 與單循環融合之逐點最大差。
 pub fn fuse_residual(
   f : (Double) -> Double,
   g : (Double) -> Double,
   x : Array[Double],
 ) -> Double {
-  // 未融合：寫中間張量
-  let tmp = Array::makei(x.length(), fn(i) { f(x[i]) })
-  let out1 = Array::makei(tmp.length(), fn(i) { g(tmp[i]) })
-  // 融合：單循環
-  let out2 = Array::makei(x.length(), fn(i) { g(f(x[i])) })
-  let mut mx = 0.0
-  for i in 0..<out1.length() {
-    let d = (out1[i] - out2[i]).abs()
-    if d > mx || d.is_nan() {
-      mx = d
-    }
-  }
-  mx
+  let tmp = [ for v in x => f(v) ]
+  let out1 = [ for v in tmp => g(v) ]
+  let out2 = [ for v in x => g(f(v)) ]
+  vec_max_diff(out1, out2)
 }
 
 ///|
-/// T5-fuse-1(2) 寫流量（以實際物化之陣列長度計）：
-/// 返回 [未融合寫入數, 融合寫入數] = [tmp+out, out] = [2n, n]。
-/// 融合路徑若回退為再物化中間張量，unfused/fused 皆會反映。
+/// T5-fuse-1(b) 寫流量（實際物化陣列元素數）：[未融合 2n, 融合 n]。
 pub fn fuse_write_traffic(
   f : (Double) -> Double,
   g : (Double) -> Double,
   x : Array[Double],
 ) -> Array[Int32] {
-  let tmp = Array::makei(x.length(), fn(i) { f(x[i]) })
-  let out1 = Array::makei(tmp.length(), fn(i) { g(tmp[i]) })
-  let out2 = Array::makei(x.length(), fn(i) { g(f(x[i])) })
+  let tmp = [ for v in x => f(v) ]
+  let out1 = [ for v in tmp => g(v) ]
+  let out2 = [ for v in x => g(f(v)) ]
   [tmp.length() + out1.length(), out2.length()]
 }
 
 ///|
-/// 朴素矩陣乘（n×n）。
+/// 朴素方陣乘法（直接委派 `prim.mbt::mat_mul_flat`，消除重複迴圈）。
 pub fn matmul_naive(
   a : Array[Double],
   b : Array[Double],
   n : Int32,
 ) -> Array[Double] {
-  if n < 1 || a.length() != n * n || b.length() != n * n {
-    abort("matmul_naive: shape mismatch")
-  }
-  Array::makei(n * n, fn(t) {
-    let i = t / n
-    let j = t % n
-    let mut s = 0.0
-    for k in 0..<n {
-      s = s + a[i * n + k] * b[k * n + j]
-    }
-    s
-  })
+  mat_mul_flat(a, n, n, b, n, n)
 }
 
 ///|
-/// 分塊矩陣乘（塊邊長 bs）。
+/// 一般矩形／方陣分塊乘法（支援任意 bs ≥ 1，自動處理尾塊 n % bs != 0）。
+fn matmul_tiled_rect(
+  a : Array[Double],
+  ra : Int32,
+  ca : Int32,
+  b : Array[Double],
+  cb : Int32,
+  bs : Int32,
+) -> Array[Double] {
+  guard ra >= 1 && ca >= 1 && cb >= 1 && bs >= 1 else {
+    abort("matmul_tiled: dimensions and bs must be >= 1")
+  }
+  guard a.length() == ra * ca && b.length() == ca * cb else {
+    abort("matmul_tiled: shape mismatch")
+  }
+  let out = Array::make(ra * cb, 0.0)
+  let mut bi = 0
+  while bi < ra {
+    let i_end = if bi + bs < ra { bi + bs } else { ra }
+    let mut bk = 0
+    while bk < ca {
+      let k_end = if bk + bs < ca { bk + bs } else { ca }
+      let mut bj = 0
+      while bj < cb {
+        let j_end = if bj + bs < cb { bj + bs } else { cb }
+        for i in bi..<i_end {
+          let i_off = i * ca
+          let o_off = i * cb
+          for k in bk..<k_end {
+            let aik = a[i_off + k]
+            let k_off = k * cb
+            for j in bj..<j_end {
+              out[o_off + j] = out[o_off + j] + aik * b[k_off + j]
+            }
+          }
+        }
+        bj = bj + bs
+      }
+      bk = bk + bs
+    }
+    bi = bi + bs
+  }
+  out
+}
+
+///|
+/// 分塊方陣乘法（塊邊長 bs ≥ 1，支援任意 n 含 n % bs != 0 尾塊）。
 pub fn matmul_tiled(
   a : Array[Double],
   b : Array[Double],
   n : Int32,
   bs : Int32,
 ) -> Array[Double] {
-  if n < 1 || a.length() != n * n || b.length() != n * n {
-    abort("matmul_tiled: shape mismatch")
-  }
-  if bs < 1 || n % bs != 0 {
-    abort("matmul_tiled: bs must divide n")
-  }
-  let out = Array::make(n * n, 0.0)
-  for bi in 0..<(n / bs) {
-    for bj in 0..<(n / bs) {
-      for bk in 0..<(n / bs) {
-        for i in 0..<bs {
-          for j in 0..<bs {
-            let mut s = 0.0
-            for k in 0..<bs {
-              s = s +
-                a[(bi * bs + i) * n + (bk * bs + k)] *
-                b[(bk * bs + k) * n + (bj * bs + j)]
-            }
-            out[(bi * bs + i) * n + (bj * bs + j)] = out[(bi * bs + i) * n +
-              (bj * bs + j)] +
-              s
-          }
-        }
-      }
-    }
-  }
-  out
+  matmul_tiled_rect(a, n, n, b, n, bs)
 }
 
 ///|
-/// T5-tile-1 分塊等值殘差。
+/// `TypedOp` 分塊複合（將硬體 Tile 優化直接橋接至範疇5 核心算子代數）。
+pub fn op_compose_tiled(f : TypedOp, g : TypedOp, bs : Int32) -> TypedOp {
+  guard f.inn == g.out else { abort("op_compose_tiled: shape mismatch") }
+  let a = @markov.contiguous_buf(f.m)
+  let b = @markov.contiguous_buf(g.m)
+  TypedOp(
+    inn=g.inn,
+    out=f.out,
+    matmul_tiled_rect(a, f.out, f.inn, b, g.inn, bs),
+  )
+}
+
+///|
+/// T5-tile-1 分塊等值殘差：‖matmul_naive − matmul_tiled‖。
 pub fn tile_residual(
   a : Array[Double],
   b : Array[Double],
   n : Int32,
   bs : Int32,
 ) -> Double {
-  let x = matmul_naive(a, b, n)
-  let y = matmul_tiled(a, b, n, bs)
-  let mut mx = 0.0
-  for i in 0..<(n * n) {
-    let d = (x[i] - y[i]).abs()
-    if d > mx || d.is_nan() {
-      mx = d
-    }
-  }
-  mx
+  vec_max_diff(matmul_naive(a, b, n), matmul_tiled(a, b, n, bs))
 }
 
 ///|
-/// PIM bank 歸約：x 分 banks 個 bank，bank 內局部求和後僅回傳部分和
-/// （搬運 = banks 筆），再合成全和。
+/// PIM bank 局部歸約（O(n) 單趟步長分配至 banks 個 bank，回傳部分和）。
 pub fn pim_partial_sums(x : Array[Double], banks : Int32) -> Array[Double] {
-  if banks < 1 {
-    abort("pim_partial_sums: banks must be ≥ 1")
+  guard banks >= 1 else { abort("pim_partial_sums: banks must be >= 1") }
+  let parts = Array::make(banks, 0.0)
+  for i in 0..<x.length() {
+    let b = i % banks
+    parts[b] = parts[b] + x[i]
   }
-  Array::makei(banks, fn(k) {
-    let mut s = 0.0
-    for i in k..<x.length() {
-      if (i - k) % banks == 0 {
-        s = s + x[i]
-      }
-    }
-    s
-  })
+  parts
 }
 
 ///|
-/// T5-pim-1(1) 歸約等值：Σ partials = Σ x（殘差 0）。
+/// T5-pim-1(a) PIM 歸約等值殘差：|Σ partials − Σ x|。
 pub fn pim_sum_residual(x : Array[Double], banks : Int32) -> Double {
   let parts = pim_partial_sums(x, banks)
   let mut s = 0.0
@@ -226,7 +220,7 @@ pub fn pim_sum_residual(x : Array[Double], banks : Int32) -> Double {
 }
 
 ///|
-/// T5-pim-1(2) 搬運量：PIM = banks 筆部分和 vs 朴素 = n 筆操作數。
+/// T5-pim-1(b) PIM 搬運量：min(x_len, banks)。
 pub fn pim_moves(x_len : Int32, banks : Int32) -> Int32 {
   if banks > x_len {
     x_len
@@ -236,7 +230,7 @@ pub fn pim_moves(x_len : Int32, banks : Int32) -> Int32 {
 }
 
 ///|
-/// 朴素搬運量（操作數全數經匯流排）。
+/// 朴素搬運量（所有操作數經匯流排搬運）。
 pub fn naive_moves(x_len : Int32) -> Int32 {
   x_len
 }

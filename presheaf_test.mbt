@@ -38,18 +38,30 @@ test "T-pf-2 兩集黏合：邊緣復原 + 給定交集 CI + CI 耦合選取" {
 
 ///|
 test "T-pf-3 CI 點黏合之邊緣復原（接 kproduct T-kp-5）" {
-  let mu_a = @markov.mk_dist(2, fn(a) { [0.4, 0.6][a] })
-  let kb = @markov.mk_kernel(2, 2, fn(a, b) { if a == b { 0.8 } else { 0.2 } })
-  let kc = @markov.mk_kernel(2, 2, fn(a, c) { if a == c { 0.7 } else { 0.3 } })
-  let j = @markov.glue(mu_a, 1, kb, 2, kc, 4)
+  let mu_a = @markov.Kernel::dist(2, fn(a) { [0.4, 0.6][a] })
+  let kb = @markov.Kernel(rows=2, cols=2, fn(a, b) {
+    if a == b {
+      0.8
+    } else {
+      0.2
+    }
+  })
+  let kc = @markov.Kernel(rows=2, cols=2, fn(a, c) {
+    if a == c {
+      0.7
+    } else {
+      0.3
+    }
+  })
+  let j = @markov.ci_glue(mu_a, 1, kb, 2, kc, 4)
   check_kernel(@markov.restrict(j, 7, 1), mu_a, 1.0e-9)
   check_close(@markov.cond_mi(j, 2, 4, 1), 0.0, 1.0e-9)
 }
 
 ///|
 test "T-pf-4 非唯一性：奇偶族相同成對邊緣、相異聯合" {
-  let j0 = @markov.mk_dist(8, fn(_) { 0.125 })
-  let j1 = @markov.mk_dist(8, fn(k) {
+  let j0 = @markov.Kernel::dist(8, fn(_) { 0.125 })
+  let j1 = @markov.Kernel::dist(8, fn(k) {
     let bits = k % 2 + k / 2 % 2 + k / 4 % 2
     let sign = if bits % 2 == 0 { 1.0 } else { -1.0 }
     0.125 * (1.0 + 0.5 * sign)
@@ -69,28 +81,28 @@ test "T-pf-5 不相容證書：函式關聯矛盾" {
   //   μ_AB（遮罩 0b011，rank 索引 = a + 2b）：B=A ⟹ 索引 {0, 3}
   //   μ_AC（遮罩 0b101，rank 索引 = a + 2c）：C=A ⟹ 索引 {0, 3}
   //   μ_BC（遮罩 0b110，rank 索引 = b + 2c）：B≠C ⟹ 索引 {1, 2}；B=C ⟹ {0, 3}
-  let mu_ab = @markov.mk_dist(4, fn(k) {
+  let mu_ab = @markov.Kernel::dist(4, fn(k) {
     if k == 0 || k == 3 {
       0.5
     } else {
       0.0
     }
   })
-  let mu_ac = @markov.mk_dist(4, fn(k) {
+  let mu_ac = @markov.Kernel::dist(4, fn(k) {
     if k == 0 || k == 3 {
       0.5
     } else {
       0.0
     }
   })
-  let mu_bc_bad = @markov.mk_dist(4, fn(k) {
+  let mu_bc_bad = @markov.Kernel::dist(4, fn(k) {
     if k == 1 || k == 2 {
       0.5
     } else {
       0.0
     }
   })
-  let mu_bc_ok = @markov.mk_dist(4, fn(k) {
+  let mu_bc_ok = @markov.Kernel::dist(4, fn(k) {
     if k == 0 || k == 3 {
       0.5
     } else {
@@ -110,7 +122,7 @@ test "T-pf-5 不相容證書：函式關聯矛盾" {
 ///|
 test "T-pf-5 回歸：BC 側遮罩含額外變數時不得誤判矛盾" {
   // A 均勻、B = C = A、D 獨立：聯合確實存在，任何邊緣三元組皆不得出證
-  let j = @markov.mk_kernel(1, 16, fn(_, col) {
+  let j = @markov.Kernel(rows=1, cols=16, fn(_, col) {
     let a = col & 1
     let b = (col >> 1) & 1
     let c = (col >> 2) & 1
@@ -127,7 +139,7 @@ test "T-pf-5 回歸：BC 側遮罩含額外變數時不得誤判矛盾" {
     assert_false(@markov.certify_inconsistent(ab, 3, ac, 5, bc, mask_bc))
   }
   // 真矛盾（B ≠ C）即使帶額外變數 D 仍須出證
-  let bad = @markov.mk_kernel(1, 16, fn(_, col) {
+  let bad = @markov.Kernel(rows=1, cols=16, fn(_, col) {
     let b = (col >> 1) & 1
     let c = (col >> 2) & 1
     if b != c {
@@ -144,17 +156,10 @@ test "T-pf-5 回歸：BC 側遮罩含額外變數時不得誤判矛盾" {
 
 ///|
 test "panic T-pf-3 回歸：ci_glue 拒絕行寬不符之核" {
-  let mu_a = @markov.mk_flat(1, 2, [0.5, 0.5])
-  let kb = @markov.mk_flat(2, 4, [
+  let mu_a = @markov.Kernel::flat(rows=1, cols=2, [0.5, 0.5])
+  let kb = @markov.Kernel::flat(rows=2, cols=4, [
     0.25, 0.25, 0.25, 0.25, 0.25, 0.25, 0.25, 0.25,
   ])
-  let kc = @markov.mk_flat(2, 2, [0.5, 0.5, 0.5, 0.5])
+  let kc = @markov.Kernel::flat(rows=2, cols=2, [0.5, 0.5, 0.5, 0.5])
   let _ = @markov.ci_glue(mu_a, 1, kb, 2, kc, 4)
-}
-
-///|
-test "T-pf-6/7/8 三空間特化：邊緣投影對稱、限制擴張配對、黏合良定" {
-  assert_true(@markov.pf_orth_check(), msg="pf_orth 正交")
-  assert_true(@markov.pf_dual_check(), msg="pf_dual 對偶")
-  assert_true(@markov.pf_quot_check(), msg="pf_quot 商")
 }

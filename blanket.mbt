@@ -11,27 +11,27 @@
 ///   T-ca-3 【collider】未 conditioning 則阻斷、conditioning（含後代）則開啟。
 
 ///|
-pub(all) struct Dag {
+pub struct Dag {
   n : Int32
   par : Array[Array[Int32]] // par[v] = 父節點（升序、無重複；CPD 列編碼依此序）
 }
 
 ///|
 /// 由邊列表建 DAG（邊 (u,v) 表 u→v）。
-pub fn mk_dag(n : Int32, edges : Array[(Int32, Int32)]) -> Dag {
+pub fn Dag::Dag(n~ : Int32, edges : Array[(Int32, Int32)]) -> Dag {
   if n < 1 {
-    abort("mk_dag: empty graph")
+    abort("Dag: empty graph")
   }
   let par = Array::makei(n, fn(_) { Array::make(0, 0) })
   for e in edges {
     let u = e.0
     let v = e.1
     if u < 0 || u >= n || v < 0 || v >= n || u == v {
-      abort("mk_dag: bad edge")
+      abort("Dag: bad edge")
     }
     for p in par[v] {
       if p == u {
-        abort("mk_dag: duplicate edge")
+        abort("Dag: duplicate edge")
       }
     }
     par[v].push(u)
@@ -59,7 +59,7 @@ pub fn mk_dag(n : Int32, edges : Array[(Int32, Int32)]) -> Dag {
     }
   }
   if remaining > 0 {
-    abort("mk_dag: graph must be acyclic")
+    abort("Dag: graph must be acyclic")
   }
   for ps in par {
     ps.sort() // bn_joint／twin_joint 之 CPD 列以父節點升序打包
@@ -241,7 +241,7 @@ pub fn bn_joint(dag : Dag, cpds : Array[Kernel]) -> Kernel {
     }
   }
   let total = 1 << dag.n
-  mk_kernel(1, total, fn(_, col) {
+  Kernel(rows=1, cols=total, fn(_, col) {
     let mut p = 1.0
     for v in 0..<dag.n {
       let av = (col >> v) & 1
@@ -280,30 +280,30 @@ pub fn blanket_wo(dag : Dag, v : Int32) -> Int32 {
 
 ///|
 /// 重劃分：於 dag 增（add=true）或刪（add=false）邊 u→w，回傳新圖。
-pub fn redivide_dag(dag : Dag, add : Bool, u : Int32, w : Int32) -> Dag {
+pub fn redivide_dag(dag : Dag, edit : Edit, u : Int32, w : Int32) -> Dag {
   let list = Array::make(0, (0, 0))
   for x in 0..<dag.n {
     for p in dag.par[x] {
-      if !(!add && x == w && p == u) {
+      if !(edit is Cut && x == w && p == u) {
         list.push((p, x))
       }
     }
   }
-  if add {
+  if edit is Add {
     list.push((u, w))
   }
-  mk_dag(dag.n, list)
+  Dag(n=dag.n, list)
 }
 
 ///|
 /// 動態重劃分：增刪邊後重算全體節點之毯（遮罩陣列，索引=節點）。
 pub fn redivide_blankets(
   dag : Dag,
-  add : Bool,
+  edit : Edit,
   u : Int32,
   w : Int32,
 ) -> Array[Int32] {
-  let d2 = redivide_dag(dag, add, u, w)
+  let d2 = redivide_dag(dag, edit, u, w)
   Array::makei(d2.n, fn(i) { blanket(d2, i) })
 }
 

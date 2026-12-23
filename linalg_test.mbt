@@ -9,10 +9,10 @@ test "T-lin-1 第一同構分解：m∘e = f 且 rank/epi/mono 見證" {
   assert_true(@markov.is_epi(fa.epi), msg="epi 滿列秩")
   assert_true(@markov.is_mono(fa.mono), msg="mono 滿行秩")
   // 降秩例：兩列成比例
-  let g = @markov.mk_kernel(3, 3, fn(i, j) {
+  let g = @markov.Kernel(rows=3, cols=3, fn(i, j) {
     if i == 2 {
       @markov.at(
-        @markov.mk_kernel(1, 3, fn(_, jj) { (jj + 1).to_double() }),
+        @markov.Kernel(rows=1, cols=3, fn(_, jj) { (jj + 1).to_double() }),
         0,
         j,
       )
@@ -21,7 +21,7 @@ test "T-lin-1 第一同構分解：m∘e = f 且 rank/epi/mono 見證" {
     }
   })
   // 隨機構成的 rank-2 矩陣（列 2 = 列 0 + 列 1 的一半）
-  let h = @markov.mk_kernel(3, 3, fn(i, j) {
+  let h = @markov.Kernel(rows=3, cols=3, fn(i, j) {
     if i == 2 {
       0.5 * (1.0 * (j + 1).to_double()) + 0.5 * (2.0 * (j + 1).to_double())
     } else {
@@ -41,7 +41,7 @@ test "T-lin-2 正交特化：C·Q = f、Q 行正交、投影對稱冪等" {
   assert_eq(q.rows, 3) // 3 列線性無關
   check_close(@markov.max_diff(@markov.matmul(c, q), f), 0.0, 1.0e-8)
   // 降秩：第三列 = 第一列 + 第二列
-  let g = @markov.mk_kernel(3, 2, fn(i, j) {
+  let g = @markov.Kernel(rows=3, cols=2, fn(i, j) {
     if i == 0 {
       1.0 + j.to_double()
     } else if i == 1 {
@@ -76,7 +76,7 @@ test "T-lin-3 對偶特化：配對恆等式、反同態、對合" {
 test "T-lin-4 商特化：V·R = f 與 rank-nullity" {
   let f = @markov.random_kernel(4, 3, 505)
   check_close(@markov.quot_residual(f), 0.0, 1.0e-9)
-  let h = @markov.mk_kernel(4, 3, fn(i, j) {
+  let h = @markov.Kernel(rows=4, cols=3, fn(i, j) {
     // 行 3 = 行 0 + 行 1；rank ≤ 2
     if i == 3 {
       1.0 + j.to_double() + (2.0 * j.to_double() + 1.0)
@@ -119,7 +119,7 @@ test "T-lin-5 正交解：相容系統極小範數解" {
 
 ///|
 test "T-lin-2 回歸：零算子之正交分解殘差為 0" {
-  let z = @markov.mk_kernel(3, 2, fn(_, _) { 0.0 })
+  let z = @markov.Kernel(rows=3, cols=2, fn(_, _) { 0.0 })
   assert_eq(@markov.rank_k(z), 0)
   check_close(@markov.orth_residual(z), 0.0, 1.0e-15)
 }
@@ -128,7 +128,7 @@ test "T-lin-2 回歸：零算子之正交分解殘差為 0" {
 test "T-lin-1 回歸：秩判定與分解不隨整體縮放改變" {
   let base = [1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 5.0, 7.0, 9.0] // 秩 2
   for s in [1.0e-13, 1.0, 1.0e13] {
-    let f = @markov.mk_kernel(3, 3, fn(i, j) { s * base[i * 3 + j] })
+    let f = @markov.Kernel(rows=3, cols=3, fn(i, j) { s * base[i * 3 + j] })
     assert_eq(@markov.rank_k(f), 2)
     let (c, q) = @markov.orth_factor(f)
     assert_eq(q.rows, 2)
@@ -141,8 +141,23 @@ test "T-lin-1 回歸：秩判定與分解不隨整體縮放改變" {
 
 ///|
 test "T-lin-5 回歸：小尺度滿秩算子之正交解不得誤判奇異" {
-  let f = @markov.mk_kernel(2, 2, fn(i, j) { if i == j { 1.0e-7 } else { 0.0 } })
+  let f = @markov.Kernel(rows=2, cols=2, fn(i, j) {
+    if i == j {
+      1.0e-7
+    } else {
+      0.0
+    }
+  })
   let u = @markov.orth_solve(f, [1.0e-7, 2.0e-7])
   check_close(u[0], 1.0, 1.0e-9)
   check_close(u[1], 2.0, 1.0e-9)
+}
+
+///|
+test "T-lin-1 零秩：零矩陣分解為 rank 0，殘差仍為 0" {
+  let z = @markov.Kernel(rows=2, cols=3, fn(_, _) { 0.0 })
+  let fa = @markov.first_iso(z)
+  assert_true(fa.rank == 0, msg="零矩陣秩為 0")
+  assert_true(fa.epi.rows == 2 && fa.mono.cols == 3, msg="形狀可合成")
+  assert_true(@markov.first_iso_residual(z) <= 0.0, msg="重組回零矩陣")
 }

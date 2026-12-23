@@ -21,21 +21,25 @@
 
 ///|
 /// 半馬可夫模型：觀測前 n_obs 個節點；cpds 覆蓋全 N 節點。
-pub(all) struct SmModel {
+pub struct SmModel {
   dag : Dag
   cpds : Array[Kernel]
   n_obs : Int32
 }
 
 ///|
-pub fn mk_sm(n_obs : Int32, dag : Dag, cpds : Array[Kernel]) -> SmModel {
+pub fn SmModel::SmModel(
+  dag : Dag,
+  cpds~ : Array[Kernel],
+  observed~ : Int32,
+) -> SmModel {
   if cpds.length() != dag.n {
-    abort("mk_sm: need one CPD per node")
+    abort("SmModel: need one CPD per node")
   }
-  if n_obs < 1 || n_obs > dag.n {
-    abort("mk_sm: bad n_obs")
+  if observed < 1 || observed > dag.n {
+    abort("SmModel: observed must be 1..|V|")
   }
-  SmModel::{ dag, cpds, n_obs, }
+  { dag, cpds, n_obs: observed, }
 }
 
 ///|
@@ -56,73 +60,71 @@ pub fn sm_do(m : SmModel, do_mask : Int32, do_val : Int32) -> Kernel {
 /// c-component 分量類別（class_of：長 n_obs）。
 pub fn ccomponents(m : SmModel) -> Array[Int32] {
   let n = m.n_obs
-  let parent = Array::makei(n, fn(i) { i })
+  let edges = []
   for u in m.n_obs..<m.dag.n {
-    let kids = Array::make(0, 0)
+    // 共享隱變數 u 的可觀測子節點同屬一個分量：依序兩兩相連即可。
+    let mut prev = -1
     for v in 0..<n {
-      for p in m.dag.par[v] {
-        if p == u {
-          kids.push(v)
+      if m.dag.par[v].contains(u) {
+        if prev >= 0 {
+          edges.push((prev, v))
         }
-      }
-    }
-    for i in 0..<kids.length() {
-      for j in 0..<kids.length() {
-        ccf_union(parent, kids[i], kids[j])
+        prev = v
       }
     }
   }
-  let cls = Array::make(n, -1)
+  equiv_classes(n, edges)
+}
+
+///|
+/// 由關係 `edges` 在 {0..n-1} 上生成的最小等價關係；類號依首次出現連續編號
+/// （union-find，路徑壓縮）。
+pub fn equiv_classes(n : Int32, edges : Array[(Int32, Int32)]) -> Array[Int32] {
+  let parent = Array::makei(n, fn(i) { i })
+  for e in edges {
+    guard e.0 >= 0 && e.0 < n && e.1 >= 0 && e.1 < n else {
+      abort("equiv_classes: edge out of range")
+    }
+    parent[uf_find(parent, e.1)] = uf_find(parent, e.0)
+  }
+  let id = Array::make(n, -1)
   let mut next = 0
-  for i in 0..<n {
-    let r = ccf_find(parent, i)
-    if cls[r] < 0 {
-      cls[r] = next
+  Array::makei(n, fn(i) {
+    let r = uf_find(parent, i)
+    if id[r] < 0 {
+      id[r] = next
       next = next + 1
     }
-  }
-  let out = Array::make(n, 0)
-  for i in 0..<n {
-    out[i] = cls[ccf_find(parent, i)]
-  }
-  out
+    id[r]
+  })
 }
 
 ///|
-fn ccf_find(parent : Array[Int32], x : Int32) -> Int32 {
-  let mut r = x
-  while parent[r] != r {
-    r = parent[r]
-  }
-  let mut y = x
-  while parent[y] != r {
-    let nx = parent[y]
-    parent[y] = r
-    y = nx
-  }
-  r
+/// 類數：連續編號的類別表之最大類號加一。
+pub fn class_count(cls : Array[Int32]) -> Int32 {
+  cls.fold(init=0, (k, c) => if c >= k { c + 1 } else { k })
 }
 
 ///|
-fn ccf_union(parent : Array[Int32], a : Int32, b : Int32) -> Unit {
-  let ra = ccf_find(parent, a)
-  let rb = ccf_find(parent, b)
-  if ra != rb {
-    parent[rb] = ra
+fn uf_find(parent : Array[Int32], x : Int32) -> Int32 {
+  let mut root = x
+  while parent[root] != root {
+    root = parent[root]
   }
+  let mut cur = x
+  while parent[cur] != root {
+    let up = parent[cur]
+    parent[cur] = root
+    cur = up
+  }
+  root
 }
 
 ///|
 /// c-component 遮罩族（按分量序號）。
 pub fn ccomponent_masks(m : SmModel) -> Array[Int32] {
   let cls = ccomponents(m)
-  let mut k = 0
-  for c in cls {
-    if c + 1 > k {
-      k = c + 1
-    }
-  }
-  let masks = Array::make(k, 0)
+  let masks = Array::make(class_count(cls), 0)
   for i in 0..<m.n_obs {
     masks[cls[i]] = masks[cls[i]] | (1 << i)
   }
@@ -163,9 +165,7 @@ pub fn c_factorization_residual(m : SmModel) -> Double {
   for v in 0..<(1 << m.n_obs) {
     let got = c_factor_product(m, masks, v)
     let e = (got - at(p, 0, rank_of(v & obs_mask, obs_mask))).abs()
-    if e > d || e.is_nan() {
-      d = e
-    }
+    d = max_err(d, e)
   }
   d
 }
@@ -203,9 +203,7 @@ pub fn c_factor_chain_residual(m : SmModel) -> Double {
   for v in 0..<(1 << m.n_obs) {
     let got = c_factor_product(m, masks, v)
     let e = (got - at(j, 0, rank_of(v, (1 << m.n_obs) - 1))).abs()
-    if e > d || e.is_nan() {
-      d = e
-    }
+    d = max_err(d, e)
   }
   d
 }
@@ -322,9 +320,7 @@ pub fn cc_orth_marginal_residual(m : SmModel) -> Double {
     let pm = restrict(p, obs_mask, s_mask)
     for t in 0..<sz {
       let e = (got[t] - at(pm, 0, t)).abs()
-      if e > d || e.is_nan() {
-        d = e
-      }
+      d = max_err(d, e)
     }
   }
   d
@@ -343,7 +339,7 @@ pub fn cc_dual_pairing_witness(m : SmModel) -> Bool {
     let pv = at(p, 0, rank_of(v & obs_mask, obs_mask))
     let q = c_factor_product(m, masks, v)
     if pv > 1.0e-12 {
-      if q <= 1.0e-12 {
+      if !(q > 1.0e-12) {
         return false
       }
       supp = supp + 1
@@ -353,9 +349,7 @@ pub fn cc_dual_pairing_witness(m : SmModel) -> Bool {
         lsum = lsum + @math.ln(cc_factor_at(m, masks[i], v))
       }
       let e = (lsum - @math.ln(pv)).abs()
-      if e > max_log {
-        max_log = e
-      }
+      max_log = max_err(max_log, e)
     }
   }
   (pairing - supp.to_double()).abs() <= 1.0e-9 && max_log <= 1.0e-9

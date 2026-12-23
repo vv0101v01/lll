@@ -5,7 +5,7 @@
 /// 觀察（本專案前幾輪已量測）：兩條通道解决同一件事，但速度與容量相反——
 ///   * **自由能最小化**（範疇3）：把每個模態朝資料譜 a 拉，速率快（α_f），
 ///     但收縮使容量不足（T-ntf-4）；
-///   * **張量網絡儲存**（範疇1，正交投影 + bond 截斷）：容量守恆、無損，
+///   * **張量網絡儲存**（正交投影 + bond 截斷）：容量守恆、無損，
 ///     但只能以慢速率（α_s）吸收，且**只儲存 r 個序參數**。
 /// 於是做模態分解：前 r 個模態是**慢變量（序參數 order parameters）**，
 /// 其餘模態是**快變量**——它們沒有自己的長期動力學，被序參數「役使」
@@ -29,11 +29,11 @@
 ///     （即 δ-截斷所保證之界），故「序參數個數 r = bond 維度」有譜依據。
 ///   5【吸引流形】絕熱流形 M_ε = { f_i = s_i + (α_s/α_f)(s_i − a_i) , i < r }
 ///     為吸引集：實際一步後之偏離 ≤ |α_s²/α_f|·|s−a|·dt + O(dt²)。
-/// 對應 eDSL：e_ntf_slave（fep/edsl3.mbt 語法十八，高階）。
+/// 對應 eDSL：Slave（fep/edsl.mbt）。
 
 ///|
 /// 兩時間尺度系統狀態。
-pub(all) struct SlaveSys {
+pub struct SlaveSys {
   a : Array[Double] // 資料譜（觀測）
   fast : Array[Double] // 快變量 f（自由能學習）
   slow : Array[Double] // 慢變量 s（張量網絡儲存；i ≥ r 恆為 0）
@@ -45,22 +45,27 @@ pub(all) struct SlaveSys {
 
 ///|
 /// 初始化：f = s = 0（全冷啟動），序參數個數 r，速率 α_f ≫ α_s。
-pub fn slave_init(
+pub fn SlaveSys::SlaveSys(
   a : Array[Double],
-  r : Int32,
-  af : Double,
-  as_ : Double,
-  dt : Double,
+  rank~ : Int32,
+  fast~ : Double,
+  slow~ : Double,
+  dt~ : Double,
 ) -> SlaveSys {
   let n = a.length()
-  let rr = if r < 0 { 0 } else if r > n { n } else { r }
-  SlaveSys::{
-    a: Array::makei(n, fn(i) { a[i] }),
+  if rank < 0 || rank > n {
+    abort("SlaveSys: rank must be 0..|a|")
+  }
+  if !(slow >= 0.0 && fast >= slow && dt > 0.0) {
+    abort("SlaveSys: need fast >= slow >= 0 and dt > 0")
+  }
+  {
+    a: a.copy(),
     fast: Array::make(n, 0.0),
     slow: Array::make(n, 0.0),
-    r: rr,
-    af,
-    as_,
+    r: rank,
+    af: fast,
+    as_: slow,
     dt,
   }
 }
@@ -154,9 +159,7 @@ pub fn slave_error(st : SlaveSys) -> Double {
   let mut m = 0.0
   for i in 0..<st.r {
     let e = (st.fast[i] - st.slow[i]).abs()
-    if e > m || e.is_nan() {
-      m = e
-    }
+    m = @markov.max_err(m, e)
   }
   m
 }
@@ -170,9 +173,7 @@ pub fn slave_adiabatic_bound(st : SlaveSys) -> Double {
   let mut m = 0.0
   for i in 0..<st.r {
     let d = (st.slow[i] - st.a[i]).abs()
-    if d > m || d.is_nan() {
-      m = d
-    }
+    m = @markov.max_err(m, d)
   }
   st.as_ / st.af * m
 }
@@ -189,9 +190,7 @@ pub fn slave_manifold_residual(st : SlaveSys) -> Double {
   for i in 0..<st.r {
     let pred = st.slow[i] + eps * (st.slow[i] - st.a[i])
     let d = (st.fast[i] - pred).abs()
-    if d > m || d.is_nan() {
-      m = d
-    }
+    m = @markov.max_err(m, d)
   }
   m
 }
@@ -231,6 +230,6 @@ pub fn slave_from_layer(
 ) -> (SlaveSys, Double) {
   let n = layer.sigma.length()
   let rr = if r < 0 { 0 } else if r > n { n } else { r }
-  let st = slave_init(layer.sigma, rr, af, as_, dt)
+  let st = SlaveSys(layer.sigma, rank=rr, fast=af, slow=as_, dt~)
   (st, slaved_energy_share(layer.sigma, rr))
 }

@@ -41,9 +41,10 @@
   4 層論（`sheaf/`）、5 操作元（`ops/`）。
 - 模組地圖：見 [docs/catalog.md](docs/catalog.md) §2「檔案地圖」——
   **以該處為準**（本文不重抄）。
-- eDSL 語法目錄（103 種）：見 [docs/catalog.md](docs/catalog.md) §1。
+- eDSL 語法目錄（103 種）：見 [docs/catalog.md](docs/catalog.md) §1；
+  設計規格與新增步驟見 [docs/edsl.md](docs/edsl.md)。
 - 理論正文：見 [docs/theory.md](docs/theory.md)（含驗證策略，優先於任何摘要）。
-- 主驗證入口：`cmd/main` 定理報告、`moon test`、wasm 執行、探針與可觀測性。
+- 主驗證入口：`moon test`、`cmd/main` 定理報告、`cmd/catalog` 語法裁決。
 
 ## 文檔架構守則
 
@@ -55,10 +56,10 @@
 | `CHANGELOG.md` | **活**版本記錄 | 每一使用者可見變更（定理/測試/eDSL/API/文檔架構）累積到 `[Unreleased]` |
 | `AGENTS.md` | **活**守則 | 守則或架構政策變更（含本節） |
 | `docs/notation.md` | **活**約定 | 新記號、新容差級別、新命名規則 |
-| `docs/catalog.md` | **活**查表 | eDSL 增減、檔案異動、定理/測試計數變動 |
+| `docs/edsl.md` | **活**規格 | 任何 eDSL 語法的簽章、回傳型別或主張變更（**先改規格再改程式**） |
+| `docs/catalog.md` | **活**查表 | eDSL 增減（§1 由 `moon run cmd/catalog` 產生，勿手改）、檔案異動、定理/測試計數變動 |
 | `docs/theory.md` | **活**理論 | 數學內容或驗證策略變更 |
 | `docs/archive/*` | **死**歷史 | **只勘誤（錯字、斷鏈），絕不更新內容或計數** |
-| `lm/README.md` | 套件內筆記 | 該套件設計變更時 |
 
 ### 計數同步矩陣
 
@@ -66,20 +67,19 @@
 
 | 計數 | 落點 |
 |---|---|
-| 測試數（504 wasm/native、500 wasm-gc/js） | `README.md` 現況、`AGENTS.md` Gates 段、`docs/catalog.md` §4、`lm/README.md` |
-| cmd 定理數（228、14 分隔） | `README.md` 現況與定理體系、`AGENTS.md` Gates 段、`docs/catalog.md` §3 |
-| eDSL 種數（103） | `README.md` 簡介、`docs/catalog.md` §1 |
-| 定理 id／分隔 | `cmd/main` 內容、`docs/catalog.md` §3 |
+| 測試數 | `README.md` 現況、`docs/catalog.md` 檔頭與 §4 |
+| cmd 定理數與分區 | `README.md` 現況、`docs/catalog.md` 檔頭與 §3 |
+| eDSL 種數 | `README.md` 簡介、`docs/catalog.md` §1、`docs/edsl.md`、各套件 `edsl_test.mbt` 的 `gallery()` 長度 |
 
-寫法：計數句統一寫成「A/B」（如 `504/500`＝wasm/wasm-gc 或 native/js，
-視語境標明）；不得只更新其中一處。
+其他地方不寫計數，要提就連到上表的落點。各後端數目不同時寫明後端；
+不得只更新其中一處。
 
 ### 變更分類（對應 CHANGELOG）
 
 | 變更 | 須更新 | CHANGELOG 類別 |
 |---|---|---|
-| 新定理／新測試 | catalog §3/§4、README 現況、AGENTS Gates | Added |
-| eDSL 增減 | catalog §1、README 簡介 | Added/Removed |
+| 新定理／新測試 | catalog §3/§4、README 現況 | Added |
+| eDSL 增減 | edsl.md §3、catalog §1、README 簡介 | Added/Removed |
 | API/行為變更 | theory（如涉數學）、README（如涉使用） | Changed/Fixed |
 | 文檔重構（移動/改名） | 本節地圖、所有指向該檔的連結、CHANGELOG | Changed |
 | 純錯字／斷鏈 | 該檔本身 | 無需（archive 除外：記於勘誤） |
@@ -98,25 +98,15 @@
 - 所有 markdown 連結必須指向**存在的檔案**（新 README、docs/ 內連結尤甚）；
   重構後以 `grep -rn '](舊路徑' --include='*.md'` 複核。
 - 引用他檔時用相對路徑（`docs/…`、`../README.md`），不寫絕對路徑。
-- 程式碼註解中引用文檔路徑同樣要隨重構更新（`lm/*.mbt`、`optics/*.mbt` 等）。
+- 程式碼註解中引用文檔路徑同樣要隨重構更新（`optics/*.mbt`、`fep/*.mbt` 等）。
 - 文件內不得出現憑證、token、密碼（含歷史文件；發現即以佔位符替換並記錄）。
 
-## 語言知識推理解耦
+## 推論層的界線
 
-- **語言知識層與推理解耦**：不把語言知識寫進推論層。
-- 需要多語能力時，走語言模型層（見 `lm/README.md`），不在推論層硬編碼字詞表。
-- 需要世界知識時，注入**世界模型／語料**（`world/`、`lm/corpus`），
-  不在推理規則裡寫死。
+- 不把外部知識（字詞表、世界事實）寫死在推論規則裡；需要時由呼叫端以資料傳入。
+- 不得將授權受限的第三方文本寫入文件或套件。
 - 機率、幾何、統計等數學核心保留**明確、可驗證、可審計**——不包成黑箱、
   不把推論能力外包給大模型。
-
-## 硬性禁止
-
-- **`lm/pause.mbt` 的 `pretrain_paused` 必須維持 `true`**——
-  預訓練暫停閘是硬性政策。
-- **不得 import `lm/corpus`**：語料是授權受限的真實文本（PD/CC），
-  不得被通用程式碼依賴；只有 `lm/` 內部工具可讀。
-- 不得將授權受限語料寫入理論文件或通用套件。
 
 ## 警告與檢查即錯誤
 
@@ -125,64 +115,59 @@
 - 範例：`T-bayes-1` 的非窮盡 match（未涵蓋 `Some(true)`）——即使行為正確，
   也要**拆成可窮盡情況**，而不是加 `else` 吞掉。
 
-## 全域斷言與五範疇輔助
+## 測試輔助
 
-- `markov.mbt` 提供全域 `assert_true(cond, msg)`，所有套件共用；
-  禁止每個套件各自定義 `assert_true`（測試檔亦同——避免遮蔽）。
-- 五範疇測試輔助：1 `check_close`/`check_kernel`、2 `check_close2`/`check_kernel2`
-  （另有 `check_close3` 三值不等式 `a≤b≤c`）、3 `close3`/`kernel3`、
-  4 `close4`、5 `close5`。
-- 對稱單oidal 證據：`tensor_eq`、`tensor_assoc`、`tensor_unit_l`、`tensor_unit_r`、
-  `tensor_symm`、`tensor_cong`、`tensor_left_*`/`tensor_right_*`、`id_left`/`id_right`
-  ——**一律用記憶體相等**（`equal_int_array`），不用 epsilon。
+- `assert_true(cond, msg=…)` 是 MoonBit 核心庫內建，不要自訂同名函式。
+- 近似比較的輔助每個套件只留一份：根 `check_close`/`check_kernel`、optics
+  `check_close2`/`check_kernel2`、fep `close3`、sheaf `close4`、ops `close5`。
+  它們都是嚴格小於；要求「完全相等」時直接寫 `(a - b).abs() <= 0.0`。
+- 整數、結構與可精確表示的浮點值用 `assert_eq`；共享緩衝用 `physical_equal`。
 
 ## CI 與門禁
 
-CI 目前執行（三作業系統、PR 與 push main；見 `.github/workflows/stable_check.yml`）：
+CI 目前執行（Linux x64、Linux arm64、Windows；PR 與 push `main`／`plan2`；見 `.github/workflows/stable_check.yml`）：
 
 1. `moon check --deny-warn`；
 2. `moon fmt && git diff --exit-code`；
-3. `moon test --target all`（wasm **504**、wasm-gc **500**、js **500**、
-   native 504 中 492 passed＋12 unsupported）；
-4. `moon check --release` ＋ `moon test --release --target all`。
+3. `moon test --target all`；
+4. `moon test --target all --release`；
+5. `moon run cmd/main`：有任何定理不成立即非零退出；
+6. `moon run cmd/catalog` 的輸出須與 `docs/catalog.md` §1 相同（只在 Linux 比對）；
+   有任何主張不成立即非零退出。
 
-`cmd/main` 定理報告：`moon run cmd/main` → **228 項**（14 分隔），目標 228/228。
+現行計數見 [README.md](README.md)「現況」。
 
 ## 慣例與數值律
 
-- 所有數值比較用 `1.0e-12` 容差（分級見 [docs/notation.md](docs/notation.md) §5）。
-- 每條定理有**可證偽殘差**（`residual_le`）或明確失敗模式。
+- 容差分級見 [docs/notation.md](docs/notation.md) §5：短代數鏈 `1.0e-12`，
+  迭代、長運算鏈與描述值裁決 `1.0e-9`。
+- 每條定理有**可證偽殘差**（`*_residual`）或明確失敗模式。
 - 測試必須是**非空的、非恆真的**（獨立路徑計算、負見證、實測量測）。
 - 五範疇各層的 epsilon 在實作內**手動**指定（禁自動化）。
 - **禁 `Double ==`**：IEEE 情況（NaN≠NaN）與跨後端行為不可預期。
+- **殘差不得吞掉 NaN**：多項取大一律用 `@markov.max_err`（`if e > d { d = e }` 會漏掉 NaN）；
+  門檻判定寫 `!(誤差 <= eps)`，不寫 `誤差 > eps`（後者遇 NaN 為假，等於放行）。
+  稀疏跳過、支撐檢查與選最大動作不是殘差，不適用。
 
 ## 新定理的落地路徑（摘要）
 
 1. 數學定義：`docs/theory.md` §N；
-2. 語法入口：`e_<域>_<動作>` 或公開 API，帶 doc 與可觀測性；
+2. 語法入口：一個描述值型別（依 [docs/edsl.md](docs/edsl.md) §5），或執行層公開函式；
 3. 基底定理：**先寫可證偽測試（紅）→ 實作（綠）→ 定理報告**；
 4. 依賴鏈：定理 → 實現 → 測試 → 文件，每步由上一步驅動；
 5. 計數同步＋CHANGELOG 條目（見本檔「文檔架構守則」）。
 
-（詳見 [docs/theory.md](docs/theory.md) §V「新定理與實作的落地路徑」。）
-
 ## MoonBit 技術約束（易錯清單）
 
-- 物件＝`Int` 遮罩：子物件以 `1<<i` 表示，空遮罩＝0；張量用主序乘積。
-- 型別別名：`type F = Int -> Float`、`type Kernel = Int -> Int -> Float`、
-  `type Dist = Kernel`（**無 `.tab` 館方法**）。
-- 型別參數只能由函式呼叫推斷；`Array[T]` 需顯式型別或註解。
-- `if`/`else if`/`else` 各分支需同型別；數值函式全域唯一名。
-- 標籤參數需**完整簽章**（`f(x : Int, ~scale : Float)`）；省略預設值=0.0。
-- 高階函式參數必須是 `fn` 型別（如 `g : fn(Int) -> Int`）。
-- 結構體欄位存取需 `mut`；整數 shift 右側為 `Int`（`1U << n`）。
-- 比較回傳 `Int`（`<0/=0/>0`），不可當 `Bool`；`f(n) + f(m)` 需括號。
-- `String::index_of` 回傳 `Int?`，必須 `match`；`to_int()` 不可省。
+- 整數一律 `Int32`；字串插值 `\{x}`；頂層區塊以 `///|` 分隔。
+- 標籤參數寫成 `x~ : T`，呼叫時 `x=v` 或 `x~`；可選參數 `x? : T` 或 `x~ : T = v`。
+- 自訂建構子 `fn T::T(...)` 不能用於樣式比對；enum 變體不可與同套件的型別建構子同名。
+- `pub struct` 在套件外唯讀：不能寫 record 字面值，也不能用 `{ ..x, f: v }`；請走建構子。
+- 不要手寫 `impl Notation for &Syntax`（`moonc v1.0.0-rc3` 會內部錯誤）；
+  `&Syntax` 可直接傳給需要 `Notation` 的函式。
+- `Array[&Trait]` 字面值逐項列出，不要用展開語法拼接。
 - **禁 `typealias`、禁 `size()`、禁手動 `Show`**（專案禁則）。
-- 字串插值：`\{x}`；**`Int32` 顯式寬度**（v0.10.19 起 `Int→Int32`）。
-- 測試檔 import 要**具名**（`import markov.{...}`）；用 `@pkg.symbol` 指名。
-- `root` 套件（`markov`）**只 import `core`**，不依賴其他套件。
-- `moon fmt` 需保留 `moon.mod.json` 的 `version` 欄位，勿動結構。
+- 根套件（`markov`）**只 import `core`**，不依賴其他套件。
 
 ## 驗證命令
 
@@ -194,8 +179,9 @@ export PATH="$HOME/.moon/bin:$PATH"
 cd /var/tmp/sysl-nightly
 
 moon check --deny-warn        # 0 警告
-moon test --target all        # 504/504 wasm、500/500 wasm-gc、500/500 js
-moon run cmd/main             # 228/228
+moon test --target all        # 四後端全過
+moon run cmd/main             # 定理報告，失敗 0
+moon run cmd/catalog          # 須與 docs/catalog.md §1 相同
 git diff --exit-code          # fmt 冪等
 
 # 另一端驗證（release）：在 /var/tmp/sysl-nightly 以 linked worktree 驗證
@@ -204,8 +190,7 @@ git diff --exit-code          # fmt 冪等
 ```
 
 - **主 clone（`/home/user/systemlll`）與凍結 clone 嚴禁 `moon info && moon fmt`**
-  （會寫 `moon.mod.json` 與 `.gitignore`）——fmt 僅在 linked worktree 執行。
-- **`lm/pause.mbt` 的 `pretrain_paused` 必須維持 `true`**（硬性政策，見上）。
+  （會改寫工作樹）——fmt 僅在 linked worktree 執行。
 
 ## 提交身份
 

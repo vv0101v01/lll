@@ -24,7 +24,7 @@ pub fn ipfp(
     abort("ipfp: shape mismatch")
   }
   let size = 1 << n_vars
-  let p = @markov.mk_kernel(1, size, fn(_, _c) { 1.0 / size.to_double() })
+  let p = @markov.Kernel(rows=1, cols=size, fn(_, _c) { 1.0 / size.to_double() })
   let mut pass = 0
   while pass < n_pass {
     let mut k = 0
@@ -84,13 +84,9 @@ pub fn ipfp_marginal_residual(
     let mut d = 0.0
     for i in 0..<got.length() {
       let e = (got[i] - @markov.at(margs[k], 0, i)).abs()
-      if e > d || e.is_nan() {
-        d = e
-      }
+      d = @markov.max_err(d, e)
     }
-    if d > mx || d.is_nan() {
-      mx = d
-    }
+    mx = @markov.max_err(mx, d)
   }
   mx
 }

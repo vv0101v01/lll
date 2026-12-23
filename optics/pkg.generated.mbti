@@ -1,7 +1,8 @@
-// Generated using `moon info`, DON'T EDIT IT
+// Generated file, DON'T EDIT IT
 package "markov/optics"
 
 import {
+  "moonbitlang/core/debug",
   "moonbitlang/core/ref",
 }
 
@@ -26,12 +27,6 @@ pub fn capacity_ratio(@markov.Kernel, @markov.Kernel) -> Double
 
 pub fn cl_stats(Array[Double], Int32, Int32) -> (Double, Double)
 
-pub fn co_dual_check() -> Bool
-
-pub fn co_orth_check() -> Bool
-
-pub fn co_quot_check() -> Bool
-
 pub fn coend_classes(CoendData) -> Array[Int32]
 
 pub fn coend_factor(CoendData, Array[Int32], Array[Int32]) -> Array[Int32]?
@@ -41,20 +36,6 @@ pub fn comp_lens(@markov.Lens, @markov.Lens) -> @markov.Lens
 pub fn comp_mono(MonoOptic, MonoOptic) -> MonoOptic
 
 pub fn conjugate_action(@markov.Kernel, @markov.Kernel) -> @markov.Kernel
-
-pub fn core_comp_lens(@markov.Lens, @markov.Lens) -> @markov.Lens
-
-pub fn core_lens_law_max(@markov.Lens) -> Double
-
-pub fn core_mk_dyn(Int32, Int32, Int32, @markov.Kernel, @markov.Kernel, @markov.Kernel) -> DynLens
-
-pub fn core_mk_exact(@markov.Kernel, @markov.Kernel) -> ExactBayes
-
-pub fn core_mk_feedback(ExactBayes, @markov.Kernel) -> FeedbackLoop
-
-pub fn core_mk_mono(Int32, Int32, @markov.Kernel) -> MonoOptic
-
-pub fn core_mk_param1(Int32, Int32, Int32, @markov.Kernel) -> Param1
 
 pub fn dense_param_count(Array[Int32]) -> Int32
 
@@ -67,34 +48,6 @@ pub fn dot_range_v128(Array[Double], Int32, Array[Double], Int32, Int32) -> Doub
 pub fn dot_v(Array[Double], Array[Double]) -> Double
 
 pub fn dot_v128(Array[Double], Array[Double]) -> Double
-
-pub fn dsl_action(@markov.Kernel, @markov.Kernel, @markov.Kernel) -> Double
-
-pub fn dsl_blex(@markov.Kernel, @markov.Kernel) -> Double
-
-pub fn dsl_bvar(@markov.Kernel, @markov.Kernel, Int32, @markov.Kernel) -> Double
-
-pub fn dsl_coend(CoendData) -> Int32
-
-pub fn dsl_dyn(DynLens, DynLens, Int32) -> Double
-
-pub fn dsl_fb(@markov.Kernel, @markov.Kernel, @markov.Kernel) -> Double
-
-pub fn dsl_groth(FiberLens) -> Double
-
-pub fn dsl_optic(@markov.Lens, @markov.Lens) -> Double
-
-pub fn dsl_pdouble(@markov.Kernel, Param1, Param1) -> Double
-
-pub fn dsl_popt(ParamLens) -> Double
-
-pub fn dsl_repar2(@markov.Kernel, Int32) -> Param1
-
-pub fn dsl_residual(@markov.Kernel, @markov.Kernel) -> Double
-
-pub fn dsl_six(FiberLens) -> Double
-
-pub fn dsl_tambara(Int32, Int32, @markov.Kernel) -> Double
 
 pub fn dual_optimal_eta(@markov.Kernel, @markov.Kernel) -> Double
 
@@ -114,55 +67,7 @@ pub fn dyn_reopen_law_max(DynLens) -> Double
 
 pub fn dyn_trace_residual(DynLens, DynLens, Int32) -> Double
 
-pub fn e_action(@markov.Kernel, @markov.Kernel, @markov.Kernel) -> Double
-
-pub fn e_blex(@markov.Kernel, @markov.Kernel) -> Double
-
-pub fn e_bvar(@markov.Kernel, @markov.Kernel, Int32, @markov.Kernel) -> Double
-
-pub fn e_cl(Array[Double], Int32, Int32) -> (Double, Double)
-
-pub fn e_coend(CoendData) -> Int32
-
-pub fn e_db(Int32) -> DblBuf
-
-pub fn e_dma(Array[Double], Int32, Int32, Array[Double], Int32) -> Array[Double]
-
-pub fn e_dyn(DynLens, DynLens, Int32) -> Double
-
-pub fn e_fb(@markov.Kernel, @markov.Kernel, @markov.Kernel) -> Double
-
-pub fn e_groth(FiberLens) -> Double
-
-pub fn e_ntf_fill(@markov.Kernel, Double, Double, Double, Double) -> NtfLayer
-
-pub fn e_ntf_lens(@markov.Kernel, @markov.Kernel, Double, Double) -> (Double, Double)
-
-pub fn e_ntf_pack(@markov.Kernel, @markov.Kernel, Int32) -> Double
-
-pub fn e_ntf_project(@markov.Kernel, Int32) -> @markov.Kernel
-
-pub fn e_ntf_tail(@markov.Kernel, Double, Double, Double, Double, Double, Double) -> (Double, Int32, Double)
-
-pub fn e_ntf_tcore(NtfLayer, Array[Double], Array[Double]) -> (Double, Double)
-
-pub fn e_optic(@markov.Lens, @markov.Lens) -> Double
-
-pub fn e_pdouble(@markov.Kernel, Param1, Param1) -> Double
-
-pub fn e_popt(ParamLens) -> Double
-
-pub fn e_repar2(@markov.Kernel, Int32) -> Param1
-
-pub fn e_residual(@markov.Kernel, @markov.Kernel) -> Double
-
-pub fn e_six(FiberLens) -> Double
-
-pub fn e_tambara(Int32, Int32, @markov.Kernel) -> Double
-
 pub fn eckart_young_residual(@markov.Kernel, Int32) -> Double
-
-pub fn edsl2_export() -> Int32
 
 pub fn elbo(@markov.Kernel, @markov.Kernel, Int32, @markov.Kernel) -> Double
 
@@ -184,15 +89,9 @@ pub fn fb_bridge_residual(FeedbackLoop, Int32) -> Double
 
 pub fn fb_bridge_rhs(FeedbackLoop) -> Double
 
-pub fn fb_dual_check() -> Bool
-
-pub fn fb_orth_check() -> Bool
-
 pub fn fb_post_tau(FeedbackLoop, Double, Int32) -> @markov.Kernel
 
 pub fn fb_pullback_residual(FeedbackLoop, Double, Int32) -> Double
-
-pub fn fb_quot_check() -> Bool
 
 pub fn fe_fill_spectrum(Array[Double], Array[Bool], Array[Double], Double, Double) -> Array[Double]
 
@@ -207,6 +106,8 @@ pub fn fiber_lens_comp(FiberLens, FiberLens) -> FiberLens
 pub fn fiber_lens_residual(FiberLens) -> Double
 
 pub fn fro2(@markov.Kernel) -> Double
+
+pub fn gallery() -> Array[&@markov.Syntax] raise @markov.IllFormed
 
 pub fn geo_conservation_residual(Double, Double, Double) -> Double
 
@@ -236,10 +137,6 @@ pub fn groth_total(FiberLens) -> @markov.Lens
 
 pub fn iface_glue(@markov.Envelope) -> MonoOptic
 
-pub fn iface_handshake(String) -> Bool
-
-pub fn iface_id() -> String
-
 pub fn iface_release(MonoOptic) -> @markov.Envelope
 
 pub fn inner_m(@markov.Kernel, @markov.Kernel) -> Double
@@ -250,33 +147,13 @@ pub fn kl_q_post(@markov.Kernel, @markov.Kernel, Int32, @markov.Kernel) -> Doubl
 
 pub fn lens_law_max(@markov.Lens) -> Double
 
-pub fn mk_dbl_buf(Int32) -> DblBuf
-
-pub fn mk_dyn(Int32, Int32, Int32, @markov.Kernel, @markov.Kernel, @markov.Kernel) -> DynLens
-
-pub fn mk_exact(@markov.Kernel, @markov.Kernel) -> ExactBayes
-
-pub fn mk_feedback(ExactBayes, @markov.Kernel) -> FeedbackLoop
-
-pub fn mk_fiber_lens(Array[Int32], Array[Int32], Array[@markov.Lens]) -> FiberLens
-
-pub fn mk_mono(Int32, Int32, @markov.Kernel) -> MonoOptic
-
-pub fn mk_param1(Int32, Int32, Int32, @markov.Kernel) -> Param1
-
-pub fn mk_popt(Int32, Int32, Int32, @markov.Kernel, @markov.Kernel) -> ParamLens
-
 pub fn mono_of(@markov.Lens) -> MonoOptic
-
-pub fn n_classes(Array[Int32]) -> Int32
 
 pub fn ntf_algo_agreement_residual(@markov.Kernel, Int32) -> Double
 
 pub fn ntf_block_project(@markov.Kernel, @markov.Kernel, Int32) -> @markov.Kernel
 
 pub fn ntf_dual_step(@markov.Kernel, @markov.Kernel, @markov.Kernel) -> (@markov.Kernel, Double, Double)
-
-pub fn ntf_edsl_export() -> Int32
 
 pub fn ntf_fe_store(@markov.Kernel, Double, Double) -> (@markov.Kernel, Double)
 
@@ -289,8 +166,6 @@ pub fn ntf_layer_params(NtfLayer) -> Int32
 pub fn ntf_lens_get(@markov.Kernel, @markov.Kernel) -> @markov.Kernel
 
 pub fn ntf_lens_put(@markov.Kernel, @markov.Kernel) -> @markov.Kernel
-
-pub fn ntf_lens_put_free(@markov.Kernel, Double, Double) -> (@markov.Kernel, Double)
 
 pub fn ntf_lens_roundtrip_residual(@markov.Kernel, @markov.Kernel) -> Double
 
@@ -326,17 +201,11 @@ pub fn project_to_support(@markov.Kernel, Int32) -> @markov.Kernel
 
 pub fn projector_residual(@markov.Kernel) -> Double
 
-pub fn recall(Ctx) -> @markov.Kernel
-
-pub fn remember(@markov.Kernel, @markov.Kernel) -> Ctx
-
 pub fn repar1_via(@markov.Kernel, Param1) -> Param1
 
 pub fn repar2(@markov.Kernel, Param1, Param1) -> Bool
 
 pub fn repar2_residual(@markov.Kernel, Param1, Param1) -> Double
-
-pub fn repar_popt(@markov.Kernel, @markov.Kernel, ParamLens) -> ParamLens
 
 pub fn slave_adiabatic_bound(SlaveSys) -> Double
 
@@ -345,8 +214,6 @@ pub fn slave_error(SlaveSys) -> Double
 pub fn slave_free_energy(SlaveSys) -> Double
 
 pub fn slave_from_layer(NtfLayer, Int32, Double, Double, Double) -> (SlaveSys, Double)
-
-pub fn slave_init(Array[Double], Int32, Double, Double, Double) -> SlaveSys
 
 pub fn slave_lyapunov_violation(SlaveSys) -> Double
 
@@ -386,8 +253,6 @@ pub fn tcore_energy_residual(TCore, NtfLayer) -> Double
 
 pub fn tcore_flush_underflow(TCore, Double) -> (TCore, Int32)
 
-pub fn tcore_pack(NtfLayer) -> TCore
-
 pub fn tcore_quad(TCore, Array[Double], Array[Double]) -> Double
 
 pub fn tcore_quad_residual(TCore, NtfLayer, Array[Double], Array[Double]) -> Double
@@ -408,34 +273,64 @@ pub fn update(Ctx, Int32) -> Ctx
 
 pub fn v128_dot_residual(Array[Double], Array[Double]) -> Double
 
-pub fn vb_dual_check() -> Bool
-
-pub fn vb_orth_check() -> Bool
-
-pub fn vb_quot_check() -> Bool
-
 pub fn write_active(DblBuf, Int32, Double) -> Unit
 
 // Errors
 
 // Types and methods
-pub(all) struct CoendData {
+type Action
+pub fn Action::Action(@markov.Stoch, source~ : @markov.Stoch, target~ : @markov.Stoch) -> Self raise @markov.IllFormed
+pub fn Action::run(Self) -> Double
+pub impl @markov.Notation for Action
+pub impl @markov.Syntax for Action
+
+type CacheLine
+pub fn CacheLine::CacheLine(Array[Double], lines~ : Int32, window? : Int32) -> Self raise @markov.IllFormed
+pub fn CacheLine::run(Self) -> (Double, Double)
+pub impl @markov.Notation for CacheLine
+pub impl @markov.Syntax for CacheLine
+
+pub struct CoendData {
   n : Int32
   pts : Array[Int32]
   edges : Array[(Int32, Int32)]
 }
+pub fn CoendData::CoendData(n~ : Int32, pts~ : Array[Int32], edges? : Array[(Int32, Int32)]) -> Self
+pub fn CoendData::run(Self) -> Int32
+pub impl @markov.Notation for CoendData
+pub impl @markov.Syntax for CoendData
 
-pub(all) struct Ctx {
+pub struct Ctx {
   mu : @markov.Kernel
   f : @markov.Kernel
 }
+pub fn Ctx::Ctx(@markov.Kernel, prior~ : @markov.Kernel) -> Self
 
-pub(all) struct DblBuf {
+pub struct DblBuf {
   mut front : Array[Double]
   mut back : Array[Double]
 }
+pub fn DblBuf::DblBuf(Int32) -> Self
 
-pub(all) struct DynLens {
+type Dma
+pub fn Dma::Dma(off? : Int32, len~ : Int32, stage~ : Int32) -> Self raise @markov.IllFormed
+pub fn Dma::run(Self, Array[Double], staging~ : Array[Double]) -> Array[Double] raise @markov.IllFormed
+pub impl @markov.Notation for Dma
+pub impl @markov.Syntax for Dma
+
+type DoubleBuffer
+pub fn DoubleBuffer::DoubleBuffer(Int32) -> Self raise @markov.IllFormed
+pub fn DoubleBuffer::run(Self) -> DblBuf
+pub impl @markov.Notation for DoubleBuffer
+pub impl @markov.Syntax for DoubleBuffer
+
+type Dyn
+pub fn Dyn::Dyn(DynLens, against~ : DynLens, depth? : Int32) -> Self raise @markov.IllFormed
+pub fn Dyn::run(Self) -> Double
+pub impl @markov.Notation for Dyn
+pub impl @markov.Syntax for Dyn
+
+pub struct DynLens {
   x : Int32
   y : Int32
   xp : Int32
@@ -443,26 +338,57 @@ pub(all) struct DynLens {
   put : @markov.Kernel
   step : @markov.Kernel
 }
+pub fn DynLens::DynLens(get~ : @markov.Kernel, put~ : @markov.Kernel, step~ : @markov.Kernel) -> Self
 
-pub(all) struct ExactBayes {
+type Elbo
+pub fn Elbo::Elbo(prior~ : @markov.Law, likelihood~ : @markov.Stoch, obs~ : Int32, guess~ : @markov.Law) -> Self raise @markov.IllFormed
+pub fn Elbo::run(Self) -> Double
+pub impl @markov.Notation for Elbo
+pub impl @markov.Syntax for Elbo
+
+pub struct ExactBayes {
   x : Int32
   y : Int32
   mu : @markov.Kernel
   o : @markov.Kernel
 }
+pub fn ExactBayes::ExactBayes(prior~ : @markov.Kernel, likelihood~ : @markov.Kernel) -> Self
+pub fn ExactBayes::run(Self) -> Double
+pub impl @markov.Notation for ExactBayes
+pub impl @markov.Syntax for ExactBayes
 
-pub(all) struct FeedbackLoop {
+pub struct FeedbackLoop {
   d : ExactBayes
   q : @markov.Kernel
 }
+pub fn FeedbackLoop::FeedbackLoop(ExactBayes, guess~ : @markov.Kernel) -> Self
+pub fn FeedbackLoop::run(Self) -> Double
+pub impl @markov.Notation for FeedbackLoop
+pub impl @markov.Syntax for FeedbackLoop
 
-pub(all) struct FiberLens {
+pub struct FiberLens {
   s : Array[Int32]
   a : Array[Int32]
   ls : Array[@markov.Lens]
 }
+pub fn FiberLens::FiberLens(Array[@markov.Lens]) -> Self
+pub fn FiberLens::run(Self) -> Double
+pub impl @markov.Notation for FiberLens
+pub impl @markov.Syntax for FiberLens
 
-pub(all) struct GeoTail {
+#derive(Eq, @debug.Debug)
+pub struct FreeEnergy {
+  lambda : Double
+  eps : Double
+  tau : Double?
+  delta : Double
+}
+pub fn FreeEnergy::FreeEnergy(lambda? : Double, eps? : Double, tau? : Double, delta? : Double) -> Self raise @markov.IllFormed
+pub fn FreeEnergy::lossless() -> Self
+pub fn FreeEnergy::threshold(Self) -> Double
+pub impl @markov.Notation for FreeEnergy
+
+pub struct GeoTail {
   c : Double
   rho : Double
   sigma_r : Double
@@ -473,13 +399,26 @@ pub(all) struct GeoTail {
   iters : Int32
 }
 
-pub(all) struct MonoOptic {
+type Groth
+pub fn Groth::Groth(FiberLens) -> Self
+pub fn Groth::run(Self) -> @markov.Lens
+pub impl @markov.Notation for Groth
+pub impl @markov.Syntax for Groth
+
+pub struct MonoOptic {
   s : Int32
   a : Int32
   get : @markov.Kernel
 }
+pub fn MonoOptic::MonoOptic(@markov.Kernel) -> Self
 
-pub(all) struct NtfLayer {
+type NtfFill
+pub fn NtfFill::NtfFill(@markov.Kernel, fe? : FreeEnergy) -> Self
+pub fn NtfFill::run(Self) -> NtfLayer
+pub impl @markov.Notation for NtfFill
+pub impl @markov.Syntax for NtfFill
+
+pub struct NtfLayer {
   dims : Array[Int32]
   bonds : Array[Int32]
   u : @markov.Kernel
@@ -488,22 +427,82 @@ pub(all) struct NtfLayer {
   lambda : Double
 }
 
-pub(all) struct Param1 {
+type NtfLens
+pub fn NtfLens::NtfLens(@markov.Kernel, read~ : @markov.Kernel, fe? : FreeEnergy) -> Self raise @markov.IllFormed
+pub fn NtfLens::run(Self) -> (Double, Double)
+pub impl @markov.Notation for NtfLens
+pub impl @markov.Syntax for NtfLens
+
+type NtfPack
+pub fn NtfPack::NtfPack(@markov.Kernel, onto~ : @markov.Kernel, tile? : Int32) -> Self raise @markov.IllFormed
+pub fn NtfPack::run(Self) -> Double
+pub impl @markov.Notation for NtfPack
+pub impl @markov.Syntax for NtfPack
+
+type NtfProject
+pub fn NtfProject::NtfProject(@markov.Kernel, rank~ : Int32) -> Self raise @markov.IllFormed
+pub fn NtfProject::run(Self) -> @markov.Kernel
+pub impl @markov.Notation for NtfProject
+pub impl @markov.Syntax for NtfProject
+
+type NtfTail
+pub fn NtfTail::NtfTail(@markov.Kernel, fe? : FreeEnergy, scale? : Double, underflow? : Double) -> Self raise @markov.IllFormed
+pub fn NtfTail::run(Self) -> (Double, Int32, Double)
+pub impl @markov.Notation for NtfTail
+pub impl @markov.Syntax for NtfTail
+
+type NtfTcore
+pub fn NtfTcore::NtfTcore(NtfLayer, x~ : Array[Double], y~ : Array[Double]) -> Self raise @markov.IllFormed
+pub fn NtfTcore::run(Self) -> (Double, Double)
+pub impl @markov.Notation for NtfTcore
+pub impl @markov.Syntax for NtfTcore
+
+type Optic
+pub fn Optic::Optic(@markov.Lens) -> Self raise @markov.IllFormed
+pub fn Optic::run(Self) -> @markov.Lens
+pub fn Optic::then(Self, @markov.Lens) -> Self raise @markov.IllFormed
+pub impl @markov.Notation for Optic
+pub impl @markov.Syntax for Optic
+
+type PDouble
+pub fn PDouble::PDouble(cell~ : @markov.Stoch, from~ : Param1, to~ : Param1) -> Self raise @markov.IllFormed
+pub fn PDouble::run(Self) -> Double
+pub impl @markov.Notation for PDouble
+pub impl @markov.Syntax for PDouble
+
+pub struct Param1 {
   x : Int32
   y : Int32
   p : Int32
   f : @markov.Kernel
 }
+pub fn Param1::Param1(@markov.Kernel, p~ : Int32) -> Self
 
-pub(all) struct ParamLens {
+pub struct ParamLens {
   s : Int32
   a : Int32
   p : Int32
   get : @markov.Kernel
   put : @markov.Kernel
 }
+pub fn ParamLens::ParamLens(p~ : Int32, get~ : @markov.Kernel, put~ : @markov.Kernel) -> Self
+pub fn ParamLens::run(Self) -> Double
+pub impl @markov.Notation for ParamLens
+pub impl @markov.Syntax for ParamLens
 
-pub(all) struct SlaveSys {
+type Repar2
+pub fn Repar2::Repar2(@markov.Stoch, state~ : Int32) -> Self raise @markov.IllFormed
+pub fn Repar2::run(Self) -> Param1
+pub impl @markov.Notation for Repar2
+pub impl @markov.Syntax for Repar2
+
+type Residual
+pub fn Residual::Residual(@markov.Stoch, prior~ : @markov.Law) -> Self raise @markov.IllFormed
+pub fn Residual::run(Self) -> Double
+pub impl @markov.Notation for Residual
+pub impl @markov.Syntax for Residual
+
+pub struct SlaveSys {
   a : Array[Double]
   fast : Array[Double]
   slow : Array[Double]
@@ -512,14 +511,15 @@ pub(all) struct SlaveSys {
   as_ : Double
   dt : Double
 }
+pub fn SlaveSys::SlaveSys(Array[Double], rank~ : Int32, fast~ : Double, slow~ : Double, dt~ : Double) -> Self
 
-pub(all) struct Spectrum {
+pub struct Spectrum {
   s : Array[Double]
   u : @markov.Kernel
   vt : @markov.Kernel
 }
 
-pub(all) struct TCore {
+pub struct TCore {
   rows : Int32
   cols : Int32
   n : Int32
@@ -528,6 +528,13 @@ pub(all) struct TCore {
   active : Int32
   pending : @ref.Ref[Int32]
 }
+pub fn TCore::TCore(NtfLayer) -> Self
+
+type Tambara
+pub fn Tambara::Tambara(@markov.Stoch, along~ : Int32, base~ : Int32) -> Self raise @markov.IllFormed
+pub fn Tambara::run(Self) -> Double
+pub impl @markov.Notation for Tambara
+pub impl @markov.Syntax for Tambara
 
 // Type aliases
 

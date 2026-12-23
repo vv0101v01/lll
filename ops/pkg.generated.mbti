@@ -1,10 +1,9 @@
-// Generated using `moon info`, DON'T EDIT IT
+// Generated file, DON'T EDIT IT
 package "markov/ops"
 
 import {
-  "markov/fep",
   "markov/optics",
-  "markov/sheaf",
+  "moonbitlang/core/debug",
 }
 
 // Values
@@ -20,19 +19,33 @@ pub fn behavior_compose(OpenSys, OpenSys, Array[Double], Array[Double], Array[Ar
 
 pub fn behavior_conjugacy_residual(OpenSys, Array[Double], Array[Array[Double]]) -> Double
 
+pub fn behavior_general_conjugacy_residual(OpenSys, Array[Double], Array[Double], Array[Array[Double]]) -> Double
+
 pub fn behavior_identity_residual(Int32, Array[Array[Double]]) -> Double
+
+pub fn behavior_parallel_residual(OpenSys, OpenSys, Array[Double], Array[Double], Array[Array[Double]], Array[Array[Double]]) -> Double
 
 pub fn behavior_series_residual(OpenSys, OpenSys, Array[Double], Array[Double], Array[Array[Double]]) -> Double
 
+pub fn behavior_sheaf_glue_residual(OpenSys, Array[Double], Array[Array[Double]]) -> Double
+
 pub fn bisim_classes(Array[Bool], Int32) -> Array[Int32]
+
+pub fn bisim_dynlens_bridge_residual(Array[Int32], Array[Int32], Int32) -> Double
 
 pub fn bisim_equivalence_residual(Array[Int32], Array[Int32], Int32) -> Double
 
+pub fn bisim_lumpability_bridge_residual(Array[Int32], Array[Int32], Int32) -> Double
+
 pub fn bisim_self(Array[Int32], Array[Int32], Int32) -> Array[Bool]
+
+pub fn bisim_to_partition(Array[Int32], Array[Int32], Int32) -> Partition
 
 pub fn bounded_loss_l1(@markov.Kernel, Partition, @markov.Kernel) -> Double
 
 pub fn cg_brute_opt2(Lp) -> Double
+
+pub fn cg_certificate_gap(Lp, CgResult) -> Double
 
 pub fn cg_dual_residual(Lp, CgResult) -> Double
 
@@ -54,11 +67,25 @@ pub fn chain_semantics(Int32, Array[TypedOp]) -> TypedOp
 
 pub fn chapman_kolmogorov_residual(@markov.Kernel, Int32, Int32) -> Double
 
-pub fn class_mass(@markov.Kernel, Partition, Int32, Int32) -> Double
+pub fn circuit_compress_rank(Circuit) -> Circuit
+
+pub fn circuit_eval(Circuit) -> TypedOp
+
+pub fn circuit_flops(Circuit) -> Int32
+
+pub fn circuit_from_markov_expr(@markov.Expr) -> Circuit
+
+pub fn circuit_infer(Circuit) -> (Int32, Int32) raise @markov.IllFormed
+
+pub fn circuit_markov_bridge_residual(@markov.Expr) -> Double
+
+pub fn circuit_optimize(Circuit) -> Circuit
+
+pub fn circuit_shape(Circuit) -> (Int32, Int32)
+
+pub fn circuit_size(Circuit) -> Int32
 
 pub fn class_size(Partition, Int32) -> Int32
-
-pub fn cmap_max_diff(Array[Array[Double]], Array[Array[Double]]) -> Double
 
 pub fn coarsen_functor_l1(@markov.Kernel, @markov.Kernel, Partition) -> Double
 
@@ -66,9 +93,9 @@ pub fn coarsen_kernel(@markov.Kernel, Partition) -> @markov.Kernel
 
 pub fn coarsening_residual(@markov.Kernel, Partition) -> Double
 
-pub fn dist_iterate(Array[Double], @markov.Kernel, Int32) -> Array[Double]
+pub fn det_system_kernel(Array[Int32], Int32) -> @markov.Kernel
 
-pub fn dist_max_diff(Array[Double], Array[Double]) -> Double
+pub fn dist_iterate(Array[Double], @markov.Kernel, Int32) -> Array[Double]
 
 pub fn dist_step(Array[Double], @markov.Kernel) -> Array[Double]
 
@@ -76,111 +103,17 @@ pub fn dram_accesses_naive(Array[Int32]) -> Int32
 
 pub fn dram_accesses_pinned(Array[Int32], Array[Bool]) -> Int32
 
-pub fn e_behav(Int32, Array[Array[Double]]) -> Double
-
-pub fn e_bisim(Array[Int32], Array[Int32], Int32) -> Double
-
-pub fn e_circuit(Array[TypedOp], Array[TypedOp]) -> Double
-
-pub fn e_coarsen(@markov.Kernel, Partition) -> Double
-
-pub fn e_colgen(Lp, Array[Int32], Int32) -> (Double, Bool, Double)
-
-pub fn e_dyncat(Array[Double], Array[Double], Array[Double], Array[Double], Int32, Int32) -> Double
-
-pub fn e_dynorg(Array[Int32], Int32, Array[Int32], Int32, Array[Double]) -> Double
-
-pub fn e_flow(Array[Double], Int32, Double, Double) -> Double
-
-pub fn e_fuse((Double) -> Double, (Double) -> Double, Array[Double]) -> Double
-
-pub fn e_ntf_sched(@markov.Kernel, @markov.Kernel, Int32) -> (Double, Double)
-
-pub fn e_odsys(OpenSys, OpenSys, OpenSys) -> Double
-
-pub fn e_opalg(Array[TypedOp]) -> Double
-
-pub fn e_pim(Array[Double], Int32) -> Double
-
-pub fn e_poly(Poly, Poly) -> Bool
-
-pub fn e_sds(@markov.Kernel, Int32, Int32) -> Double
-
-pub fn e_sram(Array[Int32], Int32, Int32) -> Int32
-
-pub fn e_tile(Array[Double], Array[Double], Int32, Int32) -> Double
-
-pub fn e_trace(Int32) -> Double
-
-pub fn e_typed(TypedOp, TypedOp, TypedOp, TypedOp) -> Double
-
-pub fn edsl5_export() -> Int32
-
-pub fn eng_axpy(Double, Array[Double], Array[Double]) -> Unit
-
-pub fn eng_cl_stats(Array[Double], Int32, Int32) -> (Double, Double)
-
-pub fn eng_dma_stage(Array[Double], Int32, Int32, Array[Double], Int32) -> Array[Double]
-
-pub fn eng_eval(@markov.Expr) -> @markov.Kernel
-
-pub fn eng_expr_size(@markov.Expr) -> Int32
-
-pub fn eng_fuse_traffic((Double) -> Double, (Double) -> Double, Array[Double]) -> Array[Int32]
-
-pub fn eng_incr_delta(Array[Array[Int32]], Array[Array[Double]], Array[Double], Array[Double], Int32) -> Array[Double]
-
-pub fn eng_incr_full(Array[Array[Int32]], Array[Array[Double]], Array[Double]) -> Array[Double]
-
-pub fn eng_influence(Array[Array[Int32]], Int32) -> Array[Bool]
-
-pub fn eng_logtab(Double, Double, Int32) -> @fep.LogTab
-
-pub fn eng_logtab_eval(@fep.LogTab, Double) -> Double
-
-pub fn eng_matmul(Array[Double], Array[Double], Int32) -> Array[Double]
-
-pub fn eng_matmul_tiled(Array[Double], Array[Double], Int32, Int32) -> Array[Double]
-
-pub fn eng_mk_dbl_buf(Int32) -> @optics.DblBuf
-
-pub fn eng_pim_sums(Array[Double], Int32) -> Array[Double]
-
-pub fn eng_pin_hot(Array[Int32], Int32, Int32) -> Array[Bool]
-
-pub fn eng_rewrite(@markov.Expr) -> @markov.Expr
-
-pub fn eng_sparse_from_dense(Array[Double], Int32, Int32) -> @sheaf.Bsr
-
-pub fn eng_sparse_matvec(@sheaf.Bsr, Array[Double]) -> Array[Double]
-
-pub fn eng_sram_saved(Array[Int32], Int32, Int32) -> Int32
-
-pub fn eng_swap_buf(@optics.DblBuf) -> Unit
-
-pub fn eng_sypack_matvec(Array[Double], Int32, Array[Double]) -> Array[Double]
-
-pub fn eng_szview(Array[Double], Int32, Int32) -> @sheaf.ZView
-
-pub fn eng_szview_sub(@sheaf.ZView, Int32, Int32) -> @sheaf.ZView
-
-pub fn eng_view(@markov.Kernel, Int32) -> @markov.ZView
-
-pub fn eng_write_active(@optics.DblBuf, Int32, Double) -> Unit
-
-pub fn eng_zget(@markov.ZView, Int32) -> Double
-
-pub fn eng_zrow(@markov.Kernel, Int32) -> @markov.ZView
-
-pub fn eng_zset(@markov.ZView, Int32, Double) -> Unit
-
-pub fn eng_zsub(@markov.ZView, Int32, Int32, Int32) -> @markov.ZView
-
 pub fn ergodic_convergence_residual(Array[Double], Array[Double], @markov.Kernel, Int32) -> Double
 
 pub fn ergodic_kernel2(Double) -> @markov.Kernel
 
 pub fn expm(Array[Double], Int32, Double) -> Array[Double]
+
+pub fn feedback_iter(Array[Double], Array[Double], Array[Double], Array[Double], Int32, Int32, Int32, Int32) -> Array[Double]
+
+pub fn feedback_neumann_residual(Array[Double], Array[Double], Array[Double], Array[Double], Int32, Int32, Int32, Int32) -> Double
+
+pub fn feedback_trace(Array[Double], Array[Double], Array[Double], Array[Double], Int32, Int32, Int32) -> Array[Double]
 
 pub fn flow_semigroup_residual(Array[Double], Int32, Double, Double) -> Double
 
@@ -190,7 +123,7 @@ pub fn fuse_rewrite_residual(Array[TypedOp], Array[TypedOp]) -> Double
 
 pub fn fuse_write_traffic((Double) -> Double, (Double) -> Double, Array[Double]) -> Array[Int32]
 
-pub fn gen_conjugacy_equivariant(Array[Double], Array[Double], Int32) -> ConjEquiv
+pub fn gallery() -> Array[&@markov.Syntax] raise @markov.IllFormed
 
 pub fn greatest_bisim(Array[Int32], Array[Int32], Int32, Array[Int32], Array[Int32], Int32) -> Array[Bool]
 
@@ -204,29 +137,31 @@ pub fn id_wire_residual(Array[TypedOp], Int32) -> Double
 
 pub fn iface_glue(@markov.Envelope) -> TypedOp
 
-pub fn iface_handshake(String) -> Bool
-
-pub fn iface_id() -> String
-
 pub fn iface_release(TypedOp) -> @markov.Envelope
 
 pub fn interchange_law_residual(Array[Double], Array[Double], Array[Double], Array[Double], Int32, Int32) -> Double
 
 pub fn interchange_residual(TypedOp, TypedOp, TypedOp, TypedOp) -> Double
 
+pub fn intertwiner_action_bridge_residual(@markov.Kernel, @markov.Kernel, @markov.Kernel) -> Double
+
 pub fn intertwiner_horizontal_residual(Array[Double], Array[Double], Array[Double], Array[Double], Array[Double], Array[Double], Int32, Int32) -> Double
 
 pub fn intertwiner_identity_residual(Array[Double], Int32) -> Double
 
+pub fn intertwiner_residual(Array[Double], Array[Double], Array[Double], Int32) -> Double
+
+pub fn intertwiner_sync_bridge_residual(Array[Int32], @markov.Kernel, @markov.Kernel) -> Double
+
 pub fn intertwiner_vertical_residual(Array[Double], Array[Double], Array[Double], Array[Double], Array[Double], Int32) -> Double
+
+pub fn is_col_stochastic_op(TypedOp) -> Bool
 
 pub fn is_intertwiner(Array[Double], Array[Double], Array[Double], Int32) -> Bool
 
 pub fn is_markov_op(TypedOp) -> Bool
 
 pub fn is_org_embedding(Array[Bool], Int32, Array[Bool], Int32, Array[Int32]) -> Bool
-
-pub fn kernel_max_diff(@markov.Kernel, @markov.Kernel) -> Double
 
 pub fn kernel_mul(@markov.Kernel, @markov.Kernel) -> @markov.Kernel
 
@@ -236,35 +171,11 @@ pub fn layer_semantics(Int32, Array[Array[TypedOp]]) -> TypedOp
 
 pub fn linear_jacobi(Array[Double]) -> Array[Double]
 
-pub fn ll_bsr(Array[Double], Int32, Int32, Array[Double]) -> Double
-
-pub fn ll_cl(Array[Double], Int32, Int32) -> (Double, Double)
-
-pub fn ll_db(Int32) -> @optics.DblBuf
-
-pub fn ll_dirty(Array[Array[Int32]], Array[Array[Double]], Array[Double], Array[Double], Int32, Double) -> Double
-
-pub fn ll_dma(Array[Double], Int32, Int32, Array[Double], Int32) -> Array[Double]
-
-pub fn ll_fuse((Double) -> Double, (Double) -> Double, Array[Double]) -> Double
-
-pub fn ll_logtab(@fep.LogTab, Double) -> Double
-
-pub fn ll_pim(Array[Double], Int32) -> Double
-
-pub fn ll_scratch(Double, Array[Double], Array[Double]) -> Unit
-
-pub fn ll_sram(Array[Int32], Int32, Int32) -> Int32
-
-pub fn ll_sypack(Array[Double], Int32, Array[Double]) -> Array[Double]
-
-pub fn ll_tile(Array[Double], Array[Double], Int32, Int32) -> Double
-
-pub fn ll_view(@markov.Kernel, Int32) -> @markov.ZView
-
-pub fn ll_zview(@sheaf.ZView, Int32, Int32) -> Double
+pub fn lumpability_refine(@markov.Kernel, Partition, Double) -> Partition
 
 pub fn markov_closure_residual(Array[TypedOp]) -> Double
+
+pub fn markov_generator_flow(Array[Double], Int32, Double) -> @markov.Kernel
 
 pub fn markov_op(Array[Double], Int32) -> TypedOp
 
@@ -274,21 +185,7 @@ pub fn matmul_naive(Array[Double], Array[Double], Int32) -> Array[Double]
 
 pub fn matmul_tiled(Array[Double], Array[Double], Int32, Int32) -> Array[Double]
 
-pub fn mk_lp(Int32, Int32, Array[Double], Array[Double], Array[Double]) -> Lp
-
-pub fn mk_op(Int32, Int32, Array[Double]) -> TypedOp
-
-pub fn mk_op_view(Int32, Int32, @markov.Kernel) -> TypedOp
-
-pub fn mk_opensys(Int32, Int32, Int32, Array[Double], Array[Double], Array[Double], Array[Double]) -> OpenSys
-
-pub fn mk_partition(Int32, Int32, Array[Int32]) -> Partition
-
-pub fn mk_poly(Array[Int32]) -> Poly
-
 pub fn naive_moves(Int32) -> Int32
-
-pub fn ntf_sched_block(@markov.Kernel, @markov.Kernel, Int32) -> @markov.Kernel
 
 pub fn ntf_sched_lane_coverage(Int32) -> Double
 
@@ -296,35 +193,85 @@ pub fn ntf_sched_residual(@markov.Kernel, @markov.Kernel, Int32) -> Double
 
 pub fn ntf_sched_working_set(Int32, Int32) -> Int32
 
-pub fn op_adjoint(TypedOp) -> TypedOp
+pub fn odsys_dual_check() -> Bool
+
+pub fn odsys_orth_check() -> Bool
+
+pub fn odsys_quot_check() -> Bool
 
 pub fn op_at(TypedOp, Int32, Int32) -> Double
 
 pub fn op_compose(TypedOp, TypedOp) -> TypedOp
 
+pub fn op_compose_tiled(TypedOp, TypedOp, Int32) -> TypedOp
+
+pub fn op_dual_check() -> Bool
+
+pub fn op_dual_pairing_residual(TypedOp, Array[Double], Array[Double]) -> Double
+
+pub fn op_from_markov(@markov.Kernel) -> TypedOp
+
 pub fn op_id(Int32) -> TypedOp
 
+pub fn op_markov_functor_residual(@markov.Kernel, @markov.Kernel) -> Double
+
 pub fn op_max_diff(TypedOp, TypedOp) -> Double
+
+pub fn op_orth_check() -> Bool
+
+pub fn op_orth_factor(TypedOp) -> (TypedOp, TypedOp)
+
+pub fn op_orth_projector(TypedOp) -> TypedOp
+
+pub fn op_quot_check() -> Bool
+
+pub fn op_quot_factor(TypedOp) -> (TypedOp, TypedOp, Int32)
 
 pub fn op_swap(Int32, Int32) -> TypedOp
 
 pub fn op_tensor(TypedOp, TypedOp) -> TypedOp
 
+pub fn op_to_markov(TypedOp) -> @markov.Kernel
+
+pub fn opensys_conjugate(OpenSys, Array[Double]) -> OpenSys
+
+pub fn opensys_controllability(OpenSys) -> @markov.Kernel
+
+pub fn opensys_dual(OpenSys) -> OpenSys
+
+pub fn opensys_feedback(OpenSys) -> OpenSys
+
 pub fn opensys_identity(Int32) -> OpenSys
+
+pub fn opensys_impulse(OpenSys, Int32) -> Array[@markov.Kernel]
 
 pub fn opensys_max_diff(OpenSys, OpenSys) -> Double
 
+pub fn opensys_minimize(OpenSys) -> OpenSys
+
+pub fn opensys_observability(OpenSys) -> @markov.Kernel
+
+pub fn opensys_parallel(OpenSys, OpenSys) -> OpenSys
+
 pub fn opensys_series(OpenSys, OpenSys) -> OpenSys
+
+pub fn[M : OperadMorphism] operad_shape(M) -> (Int32, Int32)
 
 pub fn org_compose(Array[Int32], Array[Int32]) -> Array[Int32]
 
 pub fn org_compose_closure_residual(Array[Bool], Int32, Array[Bool], Int32, Array[Bool], Int32, Array[Int32], Array[Int32]) -> Double
+
+pub fn org_embedding_op(Array[Int32], Int32) -> TypedOp
+
+pub fn org_embedding_op_residual(Array[Int32], Int32, Array[Int32], Int32, Array[Double]) -> Double
 
 pub fn org_identity_embedding(Int32) -> Bool
 
 pub fn org_transport(Array[Int32], Int32, Array[Double]) -> Array[Double]
 
 pub fn partial_trace(Array[Double], Int32, Int32, Int32) -> Array[Double]
+
+pub fn partial_trace_op(TypedOp, Int32, Int32, Int32) -> TypedOp
 
 pub fn pim_moves(Int32, Int32) -> Int32
 
@@ -340,25 +287,39 @@ pub fn poly_compose(Poly, Poly) -> Poly
 
 pub fn poly_equiv(Poly, Poly) -> Bool
 
+pub fn poly_lens_apply(PolyLens, Int32, Array[Double]) -> (Int32, Array[Double])
+
+pub fn poly_lens_assoc_residual(PolyLens, PolyLens, PolyLens) -> Double
+
+pub fn poly_lens_compose(PolyLens, PolyLens) -> PolyLens
+
+pub fn poly_lens_id(Poly) -> PolyLens
+
+pub fn poly_lens_to_dynlens(PolyLens) -> @optics.DynLens
+
+pub fn poly_lens_yoneda_residual(PolyLens, PolyLens, Int32, Array[Double]) -> Double
+
 pub fn poly_map(Poly, Array[Array[Double]], (Double) -> Double) -> Array[Array[Double]]
 
 pub fn poly_map_compose_residual(Poly, Array[Array[Double]], (Double) -> Double, (Double) -> Double) -> Double
 
 pub fn poly_map_id_residual(Poly, Array[Array[Double]]) -> Double
 
+pub fn poly_tensor(Poly, Poly) -> Poly
+
+pub fn poly_to_dynlens_bridge_residual(PolyLens) -> Double
+
 pub fn poly_unit() -> Poly
 
 pub fn push_partition(@markov.Kernel, Partition) -> @markov.Kernel
 
-pub fn qc_dual_check() -> Bool
-
-pub fn qc_orth_check() -> Bool
-
-pub fn qc_quot_check() -> Bool
-
 pub fn quad_sin_jacobi(Array[Double]) -> Array[Double]
 
 pub fn quotient_semiconjugacy_residual(Array[Int32], Array[Int32], Int32) -> Double
+
+pub fn sds_generator_ck_residual(Array[Double], Int32, Double, Double) -> Double
+
+pub fn sds_ness_bridge_residual(@markov.Kernel, Int32) -> Double
 
 pub fn series_associative_residual(OpenSys, OpenSys, OpenSys) -> Double
 
@@ -374,13 +335,33 @@ pub fn swap_involution_residual(Int32, Int32) -> Double
 
 pub fn swap_natural_residual(TypedOp, TypedOp) -> Double
 
+pub fn tangent_apply(TangentMap, Array[Double], Array[Double]) -> (Array[Double], Array[Double])
+
+pub fn tangent_chain_residual(TangentMap, TangentMap, Array[Double], Array[Double]) -> Double
+
+pub fn tangent_compose(TangentMap, TangentMap) -> TangentMap
+
 pub fn tangent_functorial_residual(Array[Double], Array[Double]) -> Double
 
 pub fn tangent_lift(Array[Double], Array[Double], Array[Double], Array[Double]) -> Array[Double]
 
+pub fn tangent_linear_map(Array[Double], Int32) -> TangentMap
+
+pub fn tangent_motion_bridge_residual(Array[Double], Double, Int32) -> Double
+
+pub fn tangent_quad_sin_map() -> TangentMap
+
 pub fn tile_residual(Array[Double], Array[Double], Int32, Int32) -> Double
 
+pub fn trace_dinaturality_op(TypedOp, TypedOp, Int32, Int32, Int32, Int32) -> Double
+
 pub fn trace_dinaturality_residual(Array[Double], Array[Int32], Int32, Int32, Int32, Int32) -> Double
+
+pub fn trace_dual_check() -> Bool
+
+pub fn trace_orth_check() -> Bool
+
+pub fn trace_quot_check() -> Bool
 
 pub fn trace_vanishing_residual(Array[Double], Int32, Int32, Int32, Int32) -> Double
 
@@ -392,9 +373,23 @@ pub fn unguarded_growth_ratio(Double, Int32) -> Double
 
 pub fn unital_residual(TypedOp) -> Double
 
+pub fn vec_max_diff(Array[Double], Array[Double]) -> Double
+
 // Errors
 
 // Types and methods
+type Behav
+pub fn Behav::Behav(Array[Array[Double]]) -> Self raise @markov.IllFormed
+pub fn Behav::run(Self) -> Double
+pub impl @markov.Notation for Behav
+pub impl @markov.Syntax for Behav
+
+type Bisim
+pub fn Bisim::Bisim(Array[Int32], obs~ : Array[Int32]) -> Self raise @markov.IllFormed
+pub fn Bisim::run(Self) -> Array[Int32]
+pub impl @markov.Notation for Bisim
+pub impl @markov.Syntax for Bisim
+
 pub(all) struct CgResult {
   x : Array[Double]
   y : Array[Double]
@@ -405,20 +400,77 @@ pub(all) struct CgResult {
   added : Array[Int32]
 }
 
-pub(all) struct ConjEquiv {
-  conj : Array[Double]
-  scale : Array[Double]
+pub(all) enum Circuit {
+  CWire(Int32)
+  CBox(TypedOp)
+  CSeq(Circuit, Circuit)
+  CPar(Circuit, Circuit)
+  CSwap(Int32, Int32)
+  CTrace(Int32, Circuit)
 }
+pub impl @markov.Notation for Circuit
+pub impl OperadMorphism for Circuit
+pub impl BitAnd for Circuit
+pub impl Mul for Circuit
 
-pub(all) struct Lp {
+type Coarsen
+pub fn Coarsen::Coarsen(@markov.Stoch, by~ : Partition, tol? : Double) -> Self raise @markov.IllFormed
+pub fn Coarsen::run(Self) -> Double
+pub impl @markov.Notation for Coarsen
+pub impl @markov.Syntax for Coarsen
+
+type ColGen
+pub fn ColGen::ColGen(Lp, basis~ : Array[Int32], max_iter? : Int32) -> Self raise @markov.IllFormed
+pub fn ColGen::run(Self) -> CgResult
+pub impl @markov.Notation for ColGen
+pub impl @markov.Syntax for ColGen
+
+type DynCat
+pub fn DynCat::DynCat(s1~ : @markov.Kernel, s2~ : @markov.Kernel, t1~ : @markov.Kernel, t2~ : @markov.Kernel) -> Self raise @markov.IllFormed
+pub fn DynCat::run(Self) -> Double
+pub impl @markov.Notation for DynCat
+pub impl @markov.Syntax for DynCat
+
+type Flow
+pub fn Flow::Flow(@markov.Kernel, s~ : Double, t~ : Double) -> Self raise @markov.IllFormed
+pub fn Flow::run(Self) -> Double
+pub impl @markov.Notation for Flow
+pub impl @markov.Syntax for Flow
+
+type Fuse
+pub fn Fuse::Fuse((Double) -> Double, after~ : (Double) -> Double, probe? : Array[Double]) -> Self raise @markov.IllFormed
+pub fn Fuse::run(Self, Array[Double]) -> Array[Double]
+pub impl @markov.Notation for Fuse
+pub impl @markov.Syntax for Fuse
+
+type Interchange
+pub fn Interchange::Interchange(f~ : TypedOp, g~ : TypedOp, f2~ : TypedOp, g2~ : TypedOp) -> Self raise @markov.IllFormed
+pub fn Interchange::run(Self) -> Double
+pub impl @markov.Notation for Interchange
+pub impl @markov.Syntax for Interchange
+
+pub struct Lp {
   m : Int32
   n : Int32
   a : Array[Double]
   b : Array[Double]
   c : Array[Double]
 }
+pub fn Lp::Lp(a~ : Array[Double], b~ : Array[Double], c~ : Array[Double]) -> Self
 
-pub(all) struct OpenSys {
+type NtfSched
+pub fn NtfSched::NtfSched(@markov.Kernel, onto~ : @markov.Kernel, tile? : Int32) -> Self raise @markov.IllFormed
+pub fn NtfSched::run(Self) -> (Double, Double)
+pub impl @markov.Notation for NtfSched
+pub impl @markov.Syntax for NtfSched
+
+type OpClosure
+pub fn OpClosure::OpClosure(Array[TypedOp]) -> Self raise @markov.IllFormed
+pub fn OpClosure::run(Self) -> Double
+pub impl @markov.Notation for OpClosure
+pub impl @markov.Syntax for OpClosure
+
+pub struct OpenSys {
   ns : Int32
   ni : Int32
   no : Int32
@@ -427,23 +479,109 @@ pub(all) struct OpenSys {
   c : Array[Double]
   d : Array[Double]
 }
+pub fn OpenSys::OpenSys(ns~ : Int32, ni~ : Int32, no~ : Int32, a~ : Array[Double], b~ : Array[Double], c~ : Array[Double], d~ : Array[Double]) -> Self
+pub impl @markov.Notation for OpenSys
 
-pub(all) struct Partition {
+#derive(Eq, @debug.Debug)
+pub struct Partition {
   n : Int32
   n_classes : Int32
   class_of : Array[Int32]
 }
+pub fn Partition::Partition(Array[Int32]) -> Self
+pub fn Partition::of_labels(Array[Int32]) -> Self
 
-pub(all) struct Poly {
+type Pim
+pub fn Pim::Pim(Int32) -> Self raise @markov.IllFormed
+pub fn Pim::run(Self, Array[Double]) -> Array[Double]
+pub impl @markov.Notation for Pim
+pub impl @markov.Syntax for Pim
+
+type Plan
+pub fn Plan::Plan(Circuit) -> Self raise @markov.IllFormed
+pub fn Plan::run(Self) -> TypedOp
+pub impl @markov.Notation for Plan
+pub impl @markov.Syntax for Plan
+
+#derive(Eq, @debug.Debug)
+pub struct Poly {
   arity : Array[Int32]
 }
+pub fn Poly::Poly(Array[Int32]) -> Self
+pub fn Poly::run(Self) -> Bool
+pub impl @markov.Notation for Poly
+pub impl @markov.Syntax for Poly
 
-pub(all) struct TypedOp {
+#derive(Eq, @debug.Debug)
+pub struct PolyLens {
+  src : Poly
+  dst : Poly
+  on_pos : Array[Int32]
+  on_dir : Array[Array[Int32]]
+}
+pub fn PolyLens::PolyLens(src~ : Poly, dst~ : Poly, on_pos~ : Array[Int32], on_dir~ : Array[Array[Int32]]) -> Self
+
+type Sds
+pub fn Sds::Sds(@markov.Stoch, s~ : Int32, t~ : Int32) -> Self raise @markov.IllFormed
+pub fn Sds::run(Self) -> Double
+pub impl @markov.Notation for Sds
+pub impl @markov.Syntax for Sds
+
+type Series3
+pub fn Series3::Series3(OpenSys, OpenSys, OpenSys) -> Self raise @markov.IllFormed
+pub fn Series3::run(Self) -> Double
+pub impl @markov.Notation for Series3
+pub impl @markov.Syntax for Series3
+
+type Sram
+pub fn Sram::Sram(Array[Int32], addrs~ : Int32, cap~ : Int32) -> Self raise @markov.IllFormed
+pub fn Sram::run(Self) -> Int32
+pub impl @markov.Notation for Sram
+pub impl @markov.Syntax for Sram
+
+pub struct TangentMap {
+  dim_in : Int32
+  dim_out : Int32
+  eval : (Array[Double]) -> Array[Double]
+  jac : (Array[Double]) -> Array[Double]
+}
+pub fn TangentMap::TangentMap(dim_in~ : Int32, dim_out~ : Int32, eval~ : (Array[Double]) -> Array[Double], jac~ : (Array[Double]) -> Array[Double]) -> Self
+
+type Tile
+pub fn Tile::Tile(Int32) -> Self raise @markov.IllFormed
+pub fn Tile::run(Self, Array[Double], Array[Double], n~ : Int32) -> Array[Double] raise @markov.IllFormed
+pub impl @markov.Notation for Tile
+pub impl @markov.Syntax for Tile
+
+type Transport
+pub fn Transport::Transport(Array[Double], f~ : Array[Int32], via~ : Int32, g~ : Array[Int32], into~ : Int32) -> Self raise @markov.IllFormed
+pub fn Transport::run(Self) -> Double
+pub impl @markov.Notation for Transport
+pub impl @markov.Syntax for Transport
+
+pub struct TypedOp {
   inn : Int32
   out : Int32
   m : @markov.Kernel
 }
+pub fn TypedOp::TypedOp(inn~ : Int32, out~ : Int32, Array[Double]) -> Self
+pub fn TypedOp::adjoint(Self) -> Self
+pub fn TypedOp::apply(Self, Array[Double]) -> Array[Double]
+pub fn TypedOp::of_matrix(@markov.Kernel) -> Self
+pub impl @markov.Notation for TypedOp
+pub impl OperadMorphism for TypedOp
+
+type Yank
+pub fn Yank::Yank(Int32) -> Self raise @markov.IllFormed
+pub fn Yank::run(Self) -> Double
+pub impl @markov.Notation for Yank
+pub impl @markov.Syntax for Yank
 
 // Type aliases
 
 // Traits
+pub(open) trait OperadMorphism {
+  fn dom(Self) -> Int32
+  fn cod(Self) -> Int32
+  fn to_kernel(Self) -> @markov.Kernel
+}

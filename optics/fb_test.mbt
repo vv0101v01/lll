@@ -2,11 +2,11 @@
 
 ///|
 fn fb_loop() -> @optics.FeedbackLoop {
-  let mu = @markov.mk_dist(4, fn(x) { [0.25, 0.25, 0.25, 0.25][x] })
+  let mu = @markov.Kernel::dist(4, fn(x) { [0.25, 0.25, 0.25, 0.25][x] })
   let o = @markov.random_kernel(4, 3, 371)
-  let d = @optics.mk_exact(mu, o)
-  let q = @markov.mk_dist(4, fn(x) { [0.7, 0.1, 0.1, 0.1][x] })
-  @optics.mk_feedback(d, q)
+  let d = @optics.ExactBayes(prior=mu, likelihood=o)
+  let q = @markov.Kernel::dist(4, fn(x) { [0.7, 0.1, 0.1, 0.1][x] })
+  @optics.FeedbackLoop(d, guess=q)
 }
 
 ///|
@@ -38,17 +38,13 @@ test "T2-fb-3 τ↑1 拉回誤差 → 0（橋接收斂精確後驗）" {
 
 ///|
 test "T2-fb 回歸：似然含 NaN 時橋恆等兩側皆為 NaN（不得略過該項）" {
-  let mu = @markov.mk_flat(1, 2, [0.5, 0.5])
-  let o = @markov.mk_flat(2, 2, [0.0 / 0.0, 1.0, 0.5, 0.5])
-  let q = @markov.mk_flat(1, 2, [0.5, 0.5])
-  let l = @optics.mk_feedback(@optics.mk_exact(mu, o), q)
+  let mu = @markov.Kernel::flat(rows=1, cols=2, [0.5, 0.5])
+  let o = @markov.Kernel::flat(rows=2, cols=2, [0.0 / 0.0, 1.0, 0.5, 0.5])
+  let q = @markov.Kernel::flat(rows=1, cols=2, [0.5, 0.5])
+  let l = @optics.FeedbackLoop(
+    @optics.ExactBayes(prior=mu, likelihood=o),
+    guess=q,
+  )
   assert_true(@optics.fb_bridge_lhs(l).is_nan(), msg="lhs")
   assert_true(@optics.fb_bridge_rhs(l).is_nan(), msg="rhs")
-}
-
-///|
-test "T2-fb-4/5/6 三空間特化：邊緣投影冪等、塔推前三恆等、橋參數同值" {
-  assert_true(@optics.fb_orth_check(), msg="fb_orth 正交")
-  assert_true(@optics.fb_dual_check(), msg="fb_dual 對偶")
-  assert_true(@optics.fb_quot_check(), msg="fb_quot 商")
 }

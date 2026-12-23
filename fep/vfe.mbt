@@ -11,7 +11,7 @@
 ///   T3-vfe-2 分解：F = C − A（複雜度減準確度）。
 
 ///|
-pub(all) struct VarFree {
+pub struct VarFree {
   x : Int32
   y : Int32
   mu : @markov.Kernel // 1×X 先驗
@@ -20,26 +20,28 @@ pub(all) struct VarFree {
 
 ///|
 /// 建構：mu（1×x）與 o（x×y）打包進單一共享緩衝（mu ⧺ o）並以零複製視圖
-/// （mk_view）分別引用——之後 iface_release 可整體零拷貝交還。
-pub fn mk_vfe(mu : @markov.Kernel, o : @markov.Kernel) -> VarFree {
-  if mu.rows != 1 || mu.cols != o.rows {
-    abort("mk_vfe: mu must be a Dist on the domain of o")
+/// （`Kernel::view`）分別引用——之後 iface_release 可整體零拷貝交還。
+pub fn VarFree::VarFree(
+  prior~ : @markov.Kernel,
+  likelihood~ : @markov.Kernel,
+) -> VarFree {
+  if prior.rows != 1 || prior.cols != likelihood.rows {
+    abort("VarFree: prior must be a Dist on the domain of likelihood")
   }
-  let x = o.rows
-  let y = o.cols
-  let buf = Array::makei(x + x * y, fn(t) {
+  let x = likelihood.rows
+  let y = likelihood.cols
+  let buf = Array::makei(x + x * y, t => {
     if t < x {
-      @markov.at(mu, 0, t)
+      @markov.at(prior, 0, t)
     } else {
-      let u = t - x
-      @markov.at(o, u / y, u % y)
+      @markov.at(likelihood, (t - x) / y, (t - x) % y)
     }
   })
-  VarFree::{
+  {
     x,
     y,
-    mu: @markov.mk_view(1, x, buf, 0),
-    o: @markov.mk_view(x, y, buf, x),
+    mu: @markov.Kernel::view(rows=1, cols=x, buf),
+    o: @markov.Kernel::view(rows=x, cols=y, off=x, buf),
   }
 }
 
@@ -62,7 +64,7 @@ pub fn vfe_post(v : VarFree, yy : Int32) -> @markov.Kernel {
   if z <= 1.0e-300 {
     abort("vfe_post: zero evidence for this observation")
   }
-  @markov.mk_dist(v.x, fn(x) {
+  @markov.Kernel::dist(v.x, fn(x) {
     @markov.at(v.mu, 0, x) * @markov.at(v.o, x, yy) / z
   })
 }

@@ -1,95 +1,125 @@
 ///|
-/// ---------------- 範疇5：隨機動力系統 ----------------
-/// 時間-1 馬可夫核 P（列隨機矩陣，@markov.Kernel 編碼）驅動之隨機動力
-/// 系統 x_{t+1} ~ P(x_t, ·)；冪 P^k 為 k 步轉移。
+/// ---------------- 範疇5.11：隨機動態系統與遍歷收斂（SDS）----------------
+/// 實作結構（與範疇1 `@markov`、範疇3 `@fep.ness`、範疇5.8 `tangent` 統一）：
+///   - `kernel_mul` 直接委派範疇1 `@markov.compose(b, a)`（消除重複迴圈）；
+///   - `kernel_pow` 採 O(log k) 二進位快速冪；
+///   - **範疇3 橋接** `sds_ness_bridge_residual`：
+///     交叉驗證冪次疊代 `dist_iterate` 與範疇3 線性精確解 `@fep.stationary(p)`；
+///   - **連續↔離散橋接** `sds_generator_ck_residual`：
+///     驗證連續生成元流 `P_t = markov_generator_flow(Q, n, t)` 為列隨機核並滿足 Chapman–Kolmogorov！
+///
 /// 定理：
-///   T5-sds-1 Chapman–Kolmogorov：P^{k+m} = P^k·P^m（殘差 < eps）。
-///   T5-sds-2 不動分佈：ergodic P 之迭代 π_{t+1} = π_t·P 收斂
-///           （邊緣殘差 → 0）且兩初值趨同一極限（殘差 < eps）。
+///   T5-sds-1 Chapman–Kolmogorov 方程：P^{s+t} = P^s · P^t。
+///   T5-sds-2 不可約非週期鏈遍歷收斂：不同初態收斂至唯一平穩分佈 π（π·P = π）。
+///   T5-sds-3 範疇3↔5 NESS 橋接：冪次收斂極限 ≡ `@fep.stationary(P)` 且平穩殘差 = 0。
+///   T5-sds-4 連續生成元橋接：`markov_generator_flow(Q, s) · markov_generator_flow(Q, t) = markov_generator_flow(Q, s+t)`。
 
 ///|
-/// 核冪：P^k（列隨機保持）。
+/// 兩馬可夫核矩陣乘積 a · b（直接委派範疇1 `@markov.compose(b, a)`）。
+pub fn kernel_mul(a : @markov.Kernel, b : @markov.Kernel) -> @markov.Kernel {
+  @markov.compose(b, a)
+}
+
+///|
+/// 馬可夫核 k 次冪 P^k（O(log k) 二進位快速冪；k = 0 為單位核 I_n）。
 pub fn kernel_pow(p : @markov.Kernel, k : Int32) -> @markov.Kernel {
-  let n = p.rows
-  if p.cols != n || k < 1 {
-    abort("kernel_pow: need square kernel, k ≥ 1")
+  guard p.rows == p.cols && k >= 0 else {
+    abort("kernel_pow: need square kernel and k >= 0")
   }
-  let mut acc = @markov.mk_kernel(n, n, fn(i, j) { @markov.at(p, i, j) })
-  let mut t = 1
-  while t < k {
-    let next = @markov.mk_kernel(n, n, fn(i, j) {
-      let mut s = 0.0
-      let mut r = 0
-      while r < n {
-        s = s + @markov.at(acc, i, r) * @markov.at(p, r, j)
-        r = r + 1
-      }
-      s
-    })
-    acc = next
-    t = t + 1
+  if k == 0 {
+    return @markov.idn(p.rows)
+  }
+  let mut base = p
+  let mut exp = k
+  let mut acc = @markov.idn(p.rows)
+  while exp > 0 {
+    if exp % 2 == 1 {
+      acc = kernel_mul(acc, base)
+    }
+    exp = exp / 2
+    if exp > 0 {
+      base = kernel_mul(base, base)
+    }
   }
   acc
 }
 
 ///|
-/// 核矩陣乘 C = A·B（n×n）：委派公理層 compose（A 在左 ⟹ compose(b, a)）。
-pub fn kernel_mul(a : @markov.Kernel, b : @markov.Kernel) -> @markov.Kernel {
-  if a.cols != b.rows {
-    abort("kernel_mul: shape mismatch")
-  }
-  @markov.compose(b, a)
-}
-
-///|
-/// 兩核最大差。
-pub fn kernel_max_diff(a : @markov.Kernel, b : @markov.Kernel) -> Double {
-  @markov.max_diff(a, b)
-}
-
-///|
-/// T5-sds-1 Chapman–Kolmogorov 殘差：P^k·P^m vs P^{k+m}。
+/// T5-sds-1 Chapman–Kolmogorov 殘差：‖P^{s+t} − P^s · P^t‖。
 pub fn chapman_kolmogorov_residual(
   p : @markov.Kernel,
-  k : Int32,
-  m : Int32,
+  s : Int32,
+  t : Int32,
 ) -> Double {
-  let lhs = kernel_mul(kernel_pow(p, k), kernel_pow(p, m))
-  let rhs = kernel_pow(p, k + m)
-  kernel_max_diff(lhs, rhs)
+  let lhs = kernel_pow(p, s + t)
+  let rhs = kernel_mul(kernel_pow(p, s), kernel_pow(p, t))
+  @markov.max_diff(lhs, rhs)
 }
 
 ///|
-/// T5-sds-2(1) 不動邊緣殘差：‖π_k·P − π_k‖（收斂後 → 0）。
-/// 實作委託 @fep.stationary_residual（pushforward 形式）：先迭代 k 步，
-/// 再以列核表示 π_k——與 fep 同一數學，消除跨範疇重複。
+/// T5-sds-2(a) 平穩殘差：自初態 pi0 走 k 步得 π_k，計算 ‖π_k · P − π_k‖。
 pub fn stationary_residual(
   pi0 : Array[Double],
   p : @markov.Kernel,
   k : Int32,
 ) -> Double {
   let pk = dist_iterate(pi0, p, k)
-  let pi = @markov.mk_kernel(1, pk.length(), fn(_i, j) { pk[j] })
-  @fep.stationary_residual(pi, p)
+  let next = dist_step(pk, p)
+  vec_max_diff(next, pk)
 }
 
 ///|
-/// T5-sds-2(2) 兩初值收斂一致：‖π_k^{(1)} − π_k^{(2)}‖。
+/// T5-sds-2(b) 遍歷唯一性殘差：兩不同初態 pi1, pi2 走 k 步後之分佈差。
 pub fn ergodic_convergence_residual(
   pi1 : Array[Double],
   pi2 : Array[Double],
   p : @markov.Kernel,
   k : Int32,
 ) -> Double {
-  dist_max_diff(dist_iterate(pi1, p, k), dist_iterate(pi2, p, k))
+  vec_max_diff(dist_iterate(pi1, p, k), dist_iterate(pi2, p, k))
 }
 
 ///|
-/// 測試用 ergodic 核：兩狀態雙向鏈（自環保非周期）。
-pub fn ergodic_kernel2(r : Double) -> @markov.Kernel {
-  // P = [[1−r, r], [r, 1−r]]，0 < r < 1（非周期遍歷）
-  if r <= 0.0 || r >= 1.0 {
-    abort("ergodic_kernel2: need 0 < r < 1")
+/// 兩態不可約非週期馬可夫鏈 [[1-α, α], [α, 1-α]]（0 < α < 1）。
+pub fn ergodic_kernel2(alpha : Double) -> @markov.Kernel {
+  guard alpha > 0.0 && alpha < 1.0 else {
+    abort("ergodic_kernel2: alpha must be in (0, 1)")
   }
-  @markov.mk_kernel(2, 2, fn(i, j) { if i == j { 1.0 - r } else { r } })
+  @markov.Kernel::flat(rows=2, cols=2, [1.0 - alpha, alpha, alpha, 1.0 - alpha])
+}
+
+///|
+/// T5-sds-3 範疇3↔5 NESS 橋接殘差：
+/// 比較冪次收斂 `dist_iterate(δ_0, p, steps)` 與範疇3 線性精確解 `@fep.stationary(p)`，
+/// 並驗證 `@fep.stationary_residual`。
+pub fn sds_ness_bridge_residual(p : @markov.Kernel, steps : Int32) -> Double {
+  guard p.rows == p.cols && steps >= 1 else {
+    abort("sds_ness_bridge_residual: invalid kernel or steps")
+  }
+  let exact = @fep.stationary(p)
+  let init = [ for i in 0..<p.rows => if i == 0 { 1.0 } else { 0.0 } ]
+  let approx = dist_iterate(init, p, steps)
+  let d1 = vec_max_diff(approx, @markov.contiguous_buf(exact))
+  let d2 = @fep.stationary_residual(exact, p)
+  @markov.max_err(d1, d2)
+}
+
+///|
+/// T5-sds-4 連續生成元↔離散 Chapman–Kolmogorov 橋接殘差：
+/// 對 Q-矩陣生成 `P_s, P_t, P_{s+t}`，驗證三者皆列隨機且 `P_s · P_t = P_{s+t}`。
+pub fn sds_generator_ck_residual(
+  q : Array[Double],
+  n : Int32,
+  s : Double,
+  t : Double,
+) -> Double {
+  let ps = markov_generator_flow(q, n, s)
+  let pt = markov_generator_flow(q, n, t)
+  let pst = markov_generator_flow(q, n, s + t)
+  if !@markov.is_stochastic(ps) ||
+    !@markov.is_stochastic(pt) ||
+    !@markov.is_stochastic(pst) {
+    return 1.0
+  }
+  @markov.max_diff(kernel_mul(ps, pt), pst)
 }

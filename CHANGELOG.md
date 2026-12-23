@@ -7,26 +7,169 @@
 
 ## [Unreleased]
 
+### 收斂為五範疇核心（2026-12-23）
+
+現行計數：測試四後端各 400、cmd 191（14 分區）、eDSL 103（不變）。
+
+#### Removed
+
+- 套件 `lm/`、`world/`、`probe/`、`attn/`、`pipe/`，以及只服務 `lm/` 的 `ram_ledgers.py`；
+  `cmd/main` 隨之移除 `T-layer-1`、`T-att-1`。
+- **三空間特化 14 族 ×3，共 42 條**，連同各自的輔助函式、測試與定理報告條目：
+  `T-bayes-5/6/7`、`T-bl-5/6/7`、`T-kp-6/7/8`、`T-pf-6/7/8`、`T2-co-3/4/5`、`T2-vb-3/4/5`、
+  `T2-fb-4/5/6`、`T3-bf-3/4/5`、`T3-fp-3/4/5`、`T3-fig-2/3/4`、`T4-jt-5/6/7`、`T4-hg-5/6/7`、
+  `T4-lap-2/3/4`、`T5-qc-5/6/7`。
+- 因此不再有人使用的 `@markov.marg_project`、`@ops.partition_proj`、`partition_lift`、`partition_projector`。
+
+#### Changed
+
+- CI 矩陣以 Linux arm64（`ubuntu-24.04-arm`）取代 `macos-latest`：後者長時間排不到執行機。
+  現為 Linux x64、Linux arm64、Windows。
+
+### 殘差與報告可信度、去重（2026-12-23）
+
+#### Added
+
+- `@markov.max_err`：取兩個殘差的較大者，任一為 NaN 就回傳 NaN。
+- 測試：線路改寫規則逐條、低秩壓縮遞迴、`select_g`／`select_value` 非首位最優與平手、
+  無狀態與零觀測開放系統、零秩分解、殘差的 NaN 傳播。這些分支原本沒有測試走到。
+- CI 與 `pre-commit`：CI 加跑 `moon run cmd/main` 與語法目錄比對；`pre-commit` 改用 `--deny-warn`。
+
+#### Changed
+
+- `cmd/main`、`cmd/catalog`：有任何定理或主張不成立時以非零狀態結束（原本只印 ✗ 仍回傳 0）。
+- T-hctx-8 的檢查函式改由 `@fep` 提供。
+
+#### Fixed
+
+- **NaN 被當成通過**：多處殘差以 `if e > d { d = e }` 取大，NaN 會被略過
+  （如 `dual_chain_residual` 對含 NaN 的核回報 0）；`誤差 > eps` 的判定對 NaN 為假，同樣放行。
+  取大一律改用 `max_err`，判定一律改成 `!(誤差 <= eps)`。
+- `fiber_class` 等列比對：含 NaN 的列不再與任何列視為同一纖維。
+- 測試不再以 `Double ==` 比較計算結果（只有「下溢須沖成恰為 0」的兩處檢查保留）。
+
+#### Removed
+
+- 無人使用：`@ops.class_mass`、`@optics.repar_popt`。
+- 重複實作：`@ops.cmap_max_diff`（改用 `stream_max_diff`）；`matmul` 改為委派 `compose`；
+  `blackwell.mbt` 五處列比對合併為一個函式；`first_iso_residual` 的零秩特例（與一般式相同）。
+
+#### Docs
+
+- 活文件移除上述套件的說明、指令、計數與守則；`docs/theory.md` 刪去 §30d、§30e.8；
+  根目錄的上下文機制提案改為不依賴這些套件的寫法。`docs/archive/` 與已發布版本段屬歷史，不改。
+- 計數只留在 `README.md`「現況」與 `docs/catalog.md`；其他地方改為連結。
+- 更正：定理報告與測試的 id 並非一一對應；容差是分級制而非單一 eps；
+  `G(a)` 不含偏好，`select_g` 因此不看偏好（`docs/theory.md` §28）。
+
+### eDSL v2（2026-12-23）
+
+103 種語法全部改寫：每種語法是不可變的描述值，建構時驗證不變量，`run` 才計算。
+設計規格見 `docs/edsl.md`。
+
+#### Added
+
+- 底座：`Notation`、`Syntax`（`sign`／`judge`）、`Verdict`、`Sheet` 模板、`audit`；
+  精化型別 `Stoch`、`Law`、`Vars`、`FreeEnergy`；各範疇 `gallery()`。
+- `cmd/catalog`：走訪五個 `gallery()`，逐一裁決並印成 `docs/catalog.md` §1。
+- `Circuit` 運算子 `*`（合成）與 `&`（張量）；`circuit_infer`；
+  `Partition::of_labels`；`equiv_classes`、`class_count`；`cg_certificate_gap`。
+
+#### Changed（不相容）
+
+- 根套件的 `dagger(f, mu)` 等函式與其餘範疇的 `e_*` 函式改為描述值型別，
+  例：`dagger(f, mu)` → `Dagger(Stoch(f), prior=Law(mu)).run()`。
+- `mk_*` 建構函式改為同名建構子，例：`mk_flat` → `Kernel::flat`、`mk_op` → `TypedOp(...)`。
+- 多數 `pub(all) struct` 收成 `pub struct`：套件外可讀、不可偽造。
+- 接口：`Envelope` 的 `tag`／`marks` 改為 `Port`／`Layout`。
+- `infer`／`shape` 拒絕 n < 1；`PCParams` 檢查變異數；`SlaveSys` 要求 fast ≥ slow ≥ 0、dt > 0；
+  `Partition` 的類數由資料推得。
+
+#### Fixed
+
+- **`cech_delta0`／`cech_delta1`**：交集含兩點以上時，舊版把多個點加總成同一行，H⁰、H¹ 皆算錯；
+  現在每個交點各立一行。後果：函式層的 H¹ 恆為 0，不能當衝突證書（兩份 Proposal 已加勘誤）。
+
+#### Removed
+
+- `edsl*_export`、`eng_*`、`ll_*`、`dsl_*`／`core_*` 轉發、`ops/lowlevel.mbt`、根 `iface.mbt`。
+- 純轉發：`dist_max_diff`、`kernel_max_diff`、`sds_exact_stationary`、`ntf_sched_block`、
+  `ntf_free_optimal_eta`、`ntf_lens_put_free`、`op_adjoint`
+  （改用 `TypedOp::adjoint`）、`TypedOp::compose`／`tensor`（改用 `op_compose`／`op_tensor`）、
+  `@optics.n_classes`（改用 `@markov.class_count`）。
+- 無人使用：`recall`。
+- 重複實作：union-find、邊緣投影、類別計數各留一份。
+
+#### Docs
+
+- `moon.mod` 的 `readme` 改指現存的 `README.md`（原指向不存在的檔案）。
+- 新增 `docs/edsl.md`；重寫 `docs/notation.md`（舊版多處記載不存在的函式，合成的引數順序也寫反）；
+  `AGENTS.md` 的技術約束與測試輔助改為與現況一致；README 架構圖更新。
+
+### Added
+
+- **範疇5 結構重構、深層審計除錯、衍生演算法與跨範疇橋接**（`ops/` + `cmd/main`；cmd **228→242**、測試 **504/500→522/518**）：
+  - **現代 MoonBit `v1.0.0-rc3` 語法開發**：工具鏈升級至 `moon 0.1.20261218` / `moonc v1.0.0-rc3+59b6157b9`，
+    於 `ops/` 全面採用 `pub(open) trait OperadMorphism` ＋ 泛型 `operad_shape[M : OperadMorphism]` / `impl ... with fn`、`#derive(Eq, Debug)`、
+    `guard ... else`、列表推導 `[for ... => ...]` 與結構點方法語法。
+  - **新實作數學結構與衍生演算法**：
+    - `Circuit` 有跡操作元 AST（`CWire`/`CBox`/`CSeq`/`CPar`/`CSwap`/`CTrace`）、不動點代數優化器
+      `circuit_optimize`、第一同構低秩瓶頸壓縮 `circuit_compress_rank` 與 `@markov.Expr` 編譯器 `circuit_from_markov_expr`；
+    - Elgot/Conway 線性矩陣回饋跡 `feedback_trace` / `feedback_iter` 與一般線性反自然性 `trace_dinaturality_op`；
+    - `Poly` Dirichlet 張量 `poly_tensor`、真正依賴透鏡態射 `PolyLens`（Yoneda `poly_lens_apply`）與 `@optics.DynLens` 編譯；
+    - `OpenSys` 並聯 `opensys_parallel`、閉迴路 `opensys_feedback`、Kalman 對偶 `opensys_dual`、一般可逆共軛 `opensys_conjugate`、
+      以及基於 `@markov.orth_factor(O)` 與 Kalman 對偶雙趟正交投影的**完整 Kalman 極小實現 `opensys_minimize`**（同時消除不可觀測與不可控狀態、零行為損失降維）；
+    - 一般光滑切叢 `TangentMap`（含自適應早停 `expm`）與連續時間馬可夫生成元流 `markov_generator_flow`；
+    - `Partition` 算子代數（`partition_proj`/`partition_lift`/`partition_projector`）與嚴格保證 `coarsening_residual ≤ tol` 的隨機馬可夫鏈分割細化演算法 `lumpability_refine`；
+    - `DynOrg` 等距嵌入算子 `org_embedding_op` 與 `Perf5` 分塊算子複合 `op_compose_tiled`。
+  - **三空間特化、Cat 1–4 ↔ Cat 5 橋接定理（+14 條）與永久回歸套件（`REG-1`..`REG-9`）**：
+    `T5-typed-4a/4b/4c`、`T5-trace-5a/5b/5c`、`T5-odsys-4a/4b/4c`、`T5-circuit-34`、`T5-br-1/2/3/4`
+    （新增 `ops/regression_test.mbt` 與 `ops/bridge_and_algo_test.mbt`）。
+
+### Fixed
+
+- **`coarsen.mbt::coarsening_residual` 數學缺陷修正（`REG-1`）**：由錯誤的 L∞ 元素最大差改為緊確列 L¹ 算子缺陷
+  `r₁(K, π) = max_x Σ_{c'} |m(x, c') − Ḡ(π(x), c')|`，使 T5-qc-2 對任意 Dirac 分佈 `δ_x` 嚴格且緊確成立，
+  並使 T5-qc-4 次加性對任意核對無例外成立。
+- **`coarsen.mbt::lumpability_refine` `tol > 0` 後置條件違規修正（`REG-6`）**：修正舊貪婪代表元半徑 `tol` 導致類直徑可達 `2·tol` 並提前退出之缺陷，
+  改採半徑 `tol / 2` 分群加上最大偏離狀態剝離後備，嚴格保證收斂後 `coarsening_residual(k, out) ≤ tol + 1e-12`。
+- **`odsys.mbt::opensys_minimize` 升級為完整 Kalman 極小實現（`REG-7`）**：消除單次可觀測投影漏留不可控狀態與冗餘 `rank_k` 重複分解問題，
+  透過單趟 `opensys_reduce_observable` ＋ Kalman 對偶第二趟同時消除不可觀測與不可控狀態。
+- **`circuit.mbt::circuit_optimize` / `circuit_compress_rank` 型別安全與 `circuit_flops` 修正（`REG-8` / `REG-9`）**：
+  入口強制執行 `circuit_shape` 校驗以拒絕形狀不合之 `Circuit`，並將 `CPar` 估算修正為最優 Kronecker 分階收縮 `min(fi·fg + go·ff, gi·ff + fo·fg)`（移除死運算項）。
+- **`behavior.mbt::behavior_sheaf_glue_residual` 多通道修正**：由僅檢查通道 `0` 升級為對全部輸出通道 `0..<s.no` 驗證時間區間層相容與唯一黏合。
+- **`colgen.mbt::cg_orth_price_residual` 恆真缺陷修正（`REG-5`）**：廢除對單位矩陣 `I_m` 做 Gram–Schmidt 之恆真邏輯，
+  改以範疇1 `@markov.orth_factor(A_Bᵀ)` 對 LP 真實最優基底矩陣 `A_B` 建立正交規範標架並驗證正交性與定價等值，
+  同時拒絕秩虧退化 LP；補強 `cg_structure_witness` 對偶可行與強對偶檢查、`cg_primal_residual` 嚴格 NaN 傳播及 `cg_solve` Bland 抗循環規則。
+- **`traced.mbt::trace_vanishing_residual` 假複合修正（`REG-4`）**：移除清零 `r % x != c % x` 之捷徑，改為兩次真正 `partial_trace` 複合。
+- **`dyncat.mbt::intertwiner_*_residual` 改為連續定量矩陣範數殘差（`REG-2`）** `‖S·A − B·S‖`（修正舊版 0/1 離散跳變）。
+- **`perf5.mbt::matmul_tiled` 尾塊修正（`REG-3`）**：支援任意 `bs ≥ 1`（含 `n % bs != 0`）；`pim_partial_sums` 優化為 O(n) 單趟。
+- **`behavior.mbt` / `iface.mbt` / `bisim.mbt` / `dynorg.mbt`**：顯式非奇異與邊界／單射守衛，消除浮點 `== 0.0` 與 `1/0 = Inf` 隱患；
+  修正 `edsl5.mbt` 與 `perf5_test.mbt` 過期「18 種」敘述並補驗 `e_ntf_sched`。
+
 ### Changed
 
+- **範疇5 全面去重、技術債清償並銜接範疇1–4**：
+  - `prim.mbt` 集中 NaN 傳播極大原語 `max_err` 消除 12 處重複條件式；
+  - `iface.mbt::gen_conjugacy_equivariant` 改為 `O(n²)` 直接對角相似變換（免除假 `OpenSys` ＋ `O(n³)` 矩陣求逆）；
+  - `tangent.mbt::expm` 增設 NaN 安全自適應 Taylor 早停；`bisim.mbt::bisim_lumpability_bridge_residual` 預建 `O(n)` 代表元索引消除 `O(k²·n)` 掃描；
+  - `coarsen.mbt::homomorphism_residual` 抽取內部 `coarsening_residual_with` 避免重複算兩次 `coarsen_kernel`；
+  - `dyncat.mbt::intertwiner_sync_bridge_residual` 重用 `org_embedding_op(h, n).adjoint()`；`dyncat.mbt::interchange_law_residual` 委派 `typed.interchange_residual`；
+  - `typed.mbt`（`id`/`compose`/`tensor`/`swap`/`adjoint`/`max_diff`）、`opalg.mbt`（`is_markov_op`）、
+    `sds.mbt`（`kernel_mul`、`kernel_pow` O(log k) 快速冪）、`prim.mbt`（`dist_step`）、`colgen.mbt`（`cg_enum` 秩檢查）
+    全面委派 `@markov`；`perf5.mbt::matmul_naive` 委派 `prim.mat_mul_flat`。
+  - `.github/workflows/stable_check.yml` 納入 `plan2` 分支推送觸發三平台 CI。
 - **範疇5 算法內部品質重構**（`ops/`，語意不變、全測試保持綠）：
   - 共用計算原語集中：`mat_mul_flat`（原匿於 traced）、`dist_step/dist_iterate/
     dist_max_diff`（原匿於 sds）移入新檔 `ops/prim.mbt`，供 behavior／dyncat／
     tangent／sds 共用；跨檔隱藏 helper 之結構缺陷修正。
   - `stationary_residual`（sds）改為**委託 `@fep.stationary_residual`**（pushforward
     同式），消除與 `fep/ness` 的跨範疇重複數學。
-  - 命名統一：`opsys_*` → `opensys_*`（與 `OpenSys`／`mk_opensys` 一致；
-    含 `lm/state.mbt` 調用與 `docs/theory.md` 記述）。
+  - 命名統一：`opsys_*` → `opensys_*`（與 `OpenSys`／`mk_opensys` 一致）。
   - 清除範疇5 死碼 27 項（`ops/iface` 零引用封裝 23、`ll_rewrite`、`quad_sin`
     及其唯一下游 `math_sin`），全倉 grep 親驗零引用。
 
 ### Added
-
-- **46 層堆疊架構（45→46）**：範疇5 新增承重層 `e_behav 行為複合`
-  （對應 behavior_compose／series 複合律能力）——承重 40→41（9+7+8+9+8）、
-  加注意力 5（歸屬 cat1×1、cat2×2、cat4×1、cat5×1）＝ **46 層**；
-  `pipe/layers.mbt` 與 `layers_test.mbt` 契約同步（layer_count／entries／
-  stack／尾層接線），架構說明見 `README.md`「46 層堆疊架構」段。
 
 - **docs/ 文檔架構**：新增 `docs/notation.md`（記號與容差約定）、
   `docs/catalog.md`（eDSL／檔案／定理／測試深度目錄）、`docs/theory.md`

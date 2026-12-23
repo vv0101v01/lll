@@ -20,7 +20,7 @@
 ///|
 /// ZDD 池：唯一表 + 節點陣列。
 /// id 0 = 空族、id 1 = 單位族；餘者 index = id（nvar[id], lo[id], hi[id]）。
-pub(all) struct Zdd {
+pub struct Zdd {
   n : Int32 // 變數數（宇宙 {0..n−1}）
   nvar : Array[Int32] // 每節點之變數（終端補 −1）
   lo : Array[Int32]
@@ -29,9 +29,9 @@ pub(all) struct Zdd {
 
 ///|
 /// 新建空 ZDD 池（n 個變數）。
-pub fn zdd_new(n : Int32) -> Zdd {
+pub fn Zdd::Zdd(n : Int32) -> Zdd {
   if n < 1 || n > 16 {
-    abort("zdd_new: n must be 1..16")
+    abort("Zdd: n must be 1..16")
   }
   Zdd::{ n, nvar: [-1, -1], lo: [0, 0], hi: [0, 0], }
 }

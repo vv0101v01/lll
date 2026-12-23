@@ -78,17 +78,17 @@ pub fn dma_stage(
 
 ///|
 /// 雙緩衝區（ping-pong）：front 為活躍面，swap 零拷貝切換。
-pub(all) struct DblBuf {
+pub struct DblBuf {
   mut front : Array[Double]
   mut back : Array[Double]
 }
 
 ///|
-pub fn mk_dbl_buf(n : Int32) -> DblBuf {
+pub fn DblBuf::DblBuf(n : Int32) -> DblBuf {
   if n < 1 {
-    abort("mk_dbl_buf: size must be >= 1")
+    abort("DblBuf: size must be >= 1")
   }
-  DblBuf::{ front: Array::make(n, 0.0), back: Array::make(n, 0.0), }
+  { front: Array::make(n, 0.0), back: Array::make(n, 0.0), }
 }
 
 ///|

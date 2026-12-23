@@ -14,7 +14,7 @@ pub fn axiom_report() -> Array[String] {
   let f = random_kernel(2, 3, 1)
   let g = random_kernel(3, 2, 2)
   let h = random_kernel(2, 4, 3)
-  let d = mk_det(2, [0, 1, 1])
+  let d = Kernel::det([0, 1, 1], cod=2)
   out.push(report("A1 id-left", law_id_left(f)))
   out.push(report("A1 id-right", law_id_right(f)))
   out.push(report("A1 assoc", law_assoc(f, g, h)))
@@ -48,10 +48,33 @@ fn report(name : String, r : Double) -> String {
 }
 
 ///|
-pub(all) struct Wiring {
+pub struct Wiring {
   sizes : Array[Int32] // 每條線的狀態空間大小（線數固定）
   layers : Array[Array[Kernel]] // 每層各線自同態核 boxes[i] : sizes[i]→sizes[i]
   perms : Array[Array[Int32]] // 每層路由 perms[L][i] = 線 i 之輸出去向線
+}
+
+///|
+/// 不變量：每層恰有一份路由；每條線的狀態空間非空；總狀態空間 ≤ 4096（稠密核上限）。
+pub fn Wiring::Wiring(
+  sizes~ : Array[Int32],
+  layers~ : Array[Array[Kernel]],
+  perms~ : Array[Array[Int32]],
+) -> Wiring {
+  if layers.length() != perms.length() {
+    abort("Wiring: layers/perms length mismatch")
+  }
+  let mut total = 1
+  for s in sizes {
+    if s < 1 {
+      abort("Wiring: sizes must be >= 1")
+    }
+    if total > 4096 / s {
+      abort("Wiring: state space exceeds 4096 (dense kernel limit)")
+    }
+    total = total * s
+  }
+  { sizes, layers, perms, }
 }
 
 ///|
@@ -96,7 +119,7 @@ pub fn layer_kernel(
     }
     total = total * s
   }
-  mk_kernel(total, total, fn(row, col) {
+  Kernel(rows=total, cols=total, fn(row, col) {
     let mut p = 1.0
     for i in 0..<n {
       let inn = row / sb[i] % sizes[i]
@@ -111,26 +134,9 @@ pub fn layer_kernel(
 ///|
 /// 線路圖求值：自左合成各層（cur ← G_L ∘ cur）。
 pub fn eval_wiring(w : Wiring) -> Kernel {
-  if w.layers.length() != w.perms.length() {
-    abort("eval_wiring: layers/perms length mismatch")
-  }
-  // 與 layer_kernel 同步的防溢位狀態空間檢查（先算出 id 的尺寸）
-  let mut total = 1
-  for s in w.sizes {
-    if s < 1 {
-      abort("eval_wiring: sizes must be >= 1")
-    }
-    if total > 4096 / s {
-      abort("eval_wiring: state space exceeds 4096 (dense kernel limit)")
-    }
-    total = total * s
-  }
-  let mut cur = idn(total)
-  let mut li = 0
-  while li < w.layers.length() {
-    let g = layer_kernel(w.sizes, w.layers[li], w.perms[li])
-    cur = compose(g, cur)
-    li = li + 1
+  let mut cur = idn(w.sizes.fold(init=1, (a, s) => a * s))
+  for li, boxes in w.layers {
+    cur = compose(layer_kernel(w.sizes, boxes, w.perms[li]), cur)
   }
   cur
 }

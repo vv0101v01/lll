@@ -75,10 +75,10 @@ pub fn stationary(p : @markov.Kernel) -> @markov.Kernel {
     a[n - 1][j] = 1.0
   }
   b[n - 1] = 1.0
-  // 只求解一次（原實作在 mk_dist 閉包內重解 n 次，O(n⁴) 浪費）
+  // 只求解一次（原實作在 Kernel::dist 閉包內重解 n 次，O(n⁴) 浪費）
   let pi = solve_linear(a, b)
   // 暫態之零質量可能帶 −1e-17 級捨入誤差
-  @markov.mk_dist(n, fn(i) {
+  @markov.Kernel::dist(n, fn(i) {
     if pi[i] < 0.0 && pi[i] > -1.0e-12 {
       0.0
     } else {
@@ -127,9 +127,7 @@ pub fn reversibility_residual(
     for j in 0..<n {
       let d = (@markov.at(pi, 0, i) * @markov.at(p, i, j) -
       @markov.at(pi, 0, j) * @markov.at(p, j, i)).abs()
-      if d > m || d.is_nan() {
-        m = d
-      }
+      m = @markov.max_err(m, d)
     }
   }
   m

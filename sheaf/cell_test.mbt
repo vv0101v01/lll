@@ -6,7 +6,7 @@ fn mk_compatible() -> @sheaf.CellSheaf {
   let alpha = [1.0, 1.0, 1.0]
   let beta = [1.0, 1.0, 1.0]
   let gamma = @sheaf.compatible_gamma(alpha, beta)
-  @sheaf.mk_cell(alpha, beta, gamma)
+  @sheaf.CellSheaf(alpha~, beta~, gamma~)
 }
 
 ///|
@@ -14,7 +14,9 @@ test "T4-cell-1 相容映射 δ¹δ⁰ = 0；破壞 γ → 見證" {
   let c = mk_compatible()
   close4(@sheaf.coboundary_residual(c), 0.0, 1.0e-9)
   // 破壞：gamma 改為非核向量
-  let bad = @sheaf.mk_cell([1.0, 1.0, 1.0], [1.0, 1.0, 1.0], [1.0, 0.0, 0.0])
+  let bad = @sheaf.CellSheaf(alpha=[1.0, 1.0, 1.0], beta=[1.0, 1.0, 1.0], gamma=[
+    1.0, 0.0, 0.0,
+  ])
   assert_true(@sheaf.coboundary_residual(bad) > 1.0e-6, msg="破壞見證")
 }
 
@@ -46,7 +48,11 @@ test "T4-cell-1 回歸：核非平凡時 compatible_gamma 回傳非零核向量"
     let a = [vals[code % 4], vals[code / 4 % 4], vals[code / 16 % 4]]
     let b = [vals[code / 64 % 4], vals[code / 256 % 4], vals[code / 1024 % 4]]
     let g = @sheaf.compatible_gamma(a, b)
-    close4(@sheaf.coboundary_residual(@sheaf.mk_cell(a, b, g)), 0.0, 1.0e-9)
+    close4(
+      @sheaf.coboundary_residual(@sheaf.CellSheaf(alpha=a, beta=b, gamma=g)),
+      0.0,
+      1.0e-9,
+    )
     let m = [a[0], 0.0, -a[2], b[0], a[1], 0.0, 0.0, b[1], -b[2]]
     let det = m[0] * (m[4] * m[8] - m[5] * m[7]) -
       m[1] * (m[3] * m[8] - m[5] * m[6]) +
@@ -55,11 +61,4 @@ test "T4-cell-1 回歸：核非平凡時 compatible_gamma 回傳非零核向量"
       assert_true(g.iter().any(fn(x) { x != 0.0 }), msg="code \{code}")
     }
   }
-}
-
-///|
-test "T4-lap-2/3/4 三空間特化：im⊥ker 與 rank-nullity、三配對恆等、商零集" {
-  assert_true(@sheaf.lap_orth_check(), msg="lap_orth 正交")
-  assert_true(@sheaf.lap_dual_check(), msg="lap_dual 對偶")
-  assert_true(@sheaf.lap_quot_check(), msg="lap_quot 商")
 }

@@ -6,31 +6,31 @@
 ///           單調映射保序（f(i)≤f(j) ⟸ i≤j）可執行判定。
 
 ///|
-pub(all) struct Poset {
+pub struct Poset {
   n : Int32
   le : Array[Bool] // le[i*n+j] = (i ≤ j)
 }
 
 ///|
 /// 構造並校驗偏序（自反、傳遞、反對稱）。
-pub fn mk_poset(n : Int32, le : Array[Bool]) -> Poset {
+pub fn Poset::Poset(n~ : Int32, le : Array[Bool]) -> Poset {
   if n < 1 || le.length() != n * n {
-    abort("mk_poset: shape mismatch")
+    abort("Poset: shape mismatch")
   }
   for i in 0..<n {
     if !le[i * n + i] {
-      abort("mk_poset: not reflexive")
+      abort("Poset: not reflexive")
     }
   }
   for i in 0..<n {
     for j in 0..<n {
       if le[i * n + j] && le[j * n + i] && i != j {
-        abort("mk_poset: not antisymmetric")
+        abort("Poset: not antisymmetric")
       }
       if le[i * n + j] {
         for k in 0..<n {
           if le[j * n + k] && !le[i * n + k] {
-            abort("mk_poset: not transitive")
+            abort("Poset: not transitive")
           }
         }
       }
@@ -54,8 +54,8 @@ pub fn subset_poset(n : Int32) -> Poset {
     abort("subset_poset: n must be in 1..10")
   }
   let m = 1 << n
-  mk_poset(
-    m,
+  Poset(
+    n=m,
     Array::makei(m * m, fn(t) {
       let i = t / m
       let j = t % m

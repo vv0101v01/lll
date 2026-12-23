@@ -8,17 +8,20 @@
 ///   T2-fb-3 τ↑1 收斂：橋接 → 精確後驗（拉回誤差 → 0；τ=1 精確）。
 
 ///|
-pub(all) struct FeedbackLoop {
+pub struct FeedbackLoop {
   d : ExactBayes
   q : @markov.Kernel // 1×X 提案（τ<1 時零支撐以 eps 下限保護）
 }
 
 ///|
-pub fn mk_feedback(d : ExactBayes, q : @markov.Kernel) -> FeedbackLoop {
-  if q.rows != 1 || q.cols != d.x || !@markov.is_stochastic(q) {
-    abort("mk_feedback: q must be a Dist on X")
+pub fn FeedbackLoop::FeedbackLoop(
+  d : ExactBayes,
+  guess~ : @markov.Kernel,
+) -> FeedbackLoop {
+  if guess.rows != 1 || guess.cols != d.x || !@markov.is_stochastic(guess) {
+    abort("FeedbackLoop: guess must be a Dist on X")
   }
-  FeedbackLoop::{ d, q, }
+  { d, q: guess, }
 }
 
 ///|
@@ -43,7 +46,7 @@ pub fn fb_post_tau(l : FeedbackLoop, tau : Double, y : Int32) -> @markov.Kernel 
     raw[x] = @math.exp(raw[x] - m)
     z = z + raw[x]
   }
-  @markov.mk_dist(l.d.x, fn(x) { raw[x] / z })
+  @markov.Kernel::dist(l.d.x, fn(x) { raw[x] / z })
 }
 
 ///|
@@ -107,191 +110,4 @@ pub fn fb_pullback_residual(
   y : Int32,
 ) -> Double {
   @markov.max_diff(fb_post_tau(l, tau, y), ex_post(l.d, y))
-}
-
-///|
-/// ===== 三空間特化（普適定理置換：T2-fb-1..3 → 正交／對偶／商） =====
-///   [正交空間] T2-fb-4 `fb_orth_check`：條件期望算子 E[·|Y]、E[·|X] 於
-///     聯合 L²(μ·o) 上為正交投影——冪等、自伴、殘差 ⊥ 像（投影定理）。
-///   [對偶空間] T2-fb-5 `fb_dual_check`：塔性配對 E_y⟨p_y, f⟩ = ⟨μ, f⟩、
-///     推前配對 ⟨ν, g⟩ = ⟨μ, o·g⟩，與橋恆等式（左＝右）三則。
-///   [商空間]   T2-fb-6 `fb_quot_check`：τ=1 橋接商去提案——
-///     任意 q₁, q₂ 同值（q 等價類良定）且 = 精確後驗；τ<1 依賴見證。
-
-///|
-/// 聯合分佈表 p(x,y) = μ(x)·o(x,y)（1×(x·y) 主序）。
-fn joint_table(mu : @markov.Kernel, o : @markov.Kernel) -> Array[Double] {
-  Array::makei(mu.cols * o.cols, fn(t) {
-    @markov.at(mu, 0, t / o.cols) * @markov.at(o, t / o.cols, t % o.cols)
-  })
-}
-
-///|
-/// E[f|Y]：posterior 加權（回傳 x·y 主序表）。
-fn cond_exp_y(d : ExactBayes, f : Array[Double]) -> Array[Double] {
-  let ysz = d.y
-  Array::makei(d.x * ysz, fn(t) {
-    let y = t % ysz
-    let mut s = 0.0
-    for x2 in 0..<d.x {
-      s = s + f[x2 * ysz + y] * @markov.at(ex_post(d, y), 0, x2)
-    }
-    s
-  })
-}
-
-///|
-/// E[f|X]：似然加權（回傳 x·y 主序表）。
-fn cond_exp_x(d : ExactBayes, f : Array[Double]) -> Array[Double] {
-  let ysz = d.y
-  Array::makei(d.x * ysz, fn(t) {
-    let x = t / ysz
-    let mut s = 0.0
-    for y2 in 0..<ysz {
-      s = s + f[x * ysz + y2] * @markov.at(d.o, x, y2)
-    }
-    s
-  })
-}
-
-///|
-/// 加權內積 ⟨f, g⟩_p（p 為聯合表）。
-fn joint_ip(p : Array[Double], f : Array[Double], g : Array[Double]) -> Double {
-  let mut s = 0.0
-  for t in 0..<p.length() {
-    s = s + p[t] * f[t] * g[t]
-  }
-  s
-}
-
-///|
-/// T2-fb-4 正交特化：條件期望 = L² 正交投影（冪等／自伴／正交）。
-pub fn fb_orth_check() -> Bool {
-  let mu = @markov.mk_dist(4, fn(x) { [0.25, 0.25, 0.25, 0.25][x] })
-  let o = @markov.random_kernel(4, 3, 371)
-  let d = mk_exact(mu, o)
-  let p = joint_table(mu, o)
-  let f = Array::makei(12, fn(t) { (t * 5 % 7).to_double() * 0.3 - 0.9 })
-  let g = Array::makei(12, fn(t) { (t * 3 % 11).to_double() * 0.25 - 1.1 })
-  let mut ok = true
-  for which in 0..<2 {
-    let pe = fn(x : Array[Double]) -> Array[Double] {
-      if which == 0 {
-        cond_exp_y(d, x)
-      } else {
-        cond_exp_x(d, x)
-      }
-    }
-    let pf = pe(f)
-    let ppf = pe(pf)
-    let pg = pe(g)
-    // 冪等
-    for t in 0..<12 {
-      if (pf[t] - ppf[t]).abs() > 1.0e-12 || pf[t].is_nan() {
-        ok = false
-      }
-    }
-    // 自伴：⟨Pf, g⟩ = ⟨f, Pg⟩
-    let lhs = joint_ip(p, pf, g)
-    let rhs = joint_ip(p, f, pg)
-    if (lhs - rhs).abs() > 1.0e-12 {
-      ok = false
-    }
-    // 正交：⟨f − Pf, Pg⟩ = 0
-    let resid = Array::makei(12, fn(t) { f[t] - pf[t] })
-    let orth = joint_ip(p, resid, pg)
-    if orth.abs() > 1.0e-12 {
-      ok = false
-    }
-  }
-  ok
-}
-
-///|
-/// T2-fb-5 對偶特化：塔性配對＋推前配對＋橋恆等式。
-pub fn fb_dual_check() -> Bool {
-  let mu = @markov.mk_dist(4, fn(x) { [0.25, 0.25, 0.25, 0.25][x] })
-  let o = @markov.random_kernel(4, 3, 371)
-  let d = mk_exact(mu, o)
-  let nu = ex_predict(d)
-  let mut ok = true
-  // 塔性：E_y[E[f|y]] = E[f]（f 為確定性樣板）
-  let f = Array::makei(4, fn(x) { (x * 7 % 5).to_double() * 0.5 - 1.0 })
-  let mut lhs = 0.0
-  for y in 0..<d.y {
-    let w = @markov.at(nu, 0, y)
-    let mut py = 0.0
-    for x in 0..<d.x {
-      py = py + f[x] * @markov.at(ex_post(d, y), 0, x)
-    }
-    lhs = lhs + w * py
-  }
-  let mut rhs = 0.0
-  for x in 0..<d.x {
-    rhs = rhs + @markov.at(mu, 0, x) * f[x]
-  }
-  if (lhs - rhs).abs() > 1.0e-12 {
-    ok = false
-  }
-  // 推前配對：⟨ν, g⟩ = ⟨μ, o·g⟩
-  let g = Array::makei(d.y, fn(y) { (y * 3 % 4).to_double() * 0.6 - 0.8 })
-  let mut l2 = 0.0
-  for y in 0..<d.y {
-    l2 = l2 + @markov.at(nu, 0, y) * g[y]
-  }
-  let mut r2 = 0.0
-  for x in 0..<d.x {
-    let mut s = 0.0
-    for y in 0..<d.y {
-      s = s + @markov.at(o, x, y) * g[y]
-    }
-    r2 = r2 + @markov.at(mu, 0, x) * s
-  }
-  if (l2 - r2).abs() > 1.0e-12 {
-    ok = false
-  }
-  // 推前對象一致：ex_predict = pushforward
-  if @markov.max_diff(nu, @markov.pushforward(mu, o)) > 1.0e-12 {
-    ok = false
-  }
-  // 橋恆等式（配對面的錨）
-  let q = @markov.mk_dist(4, fn(x) { [0.7, 0.1, 0.1, 0.1][x] })
-  let l = mk_feedback(d, q)
-  if (fb_bridge_lhs(l) - fb_bridge_rhs(l)).abs() > 1.0e-9 {
-    ok = false
-  }
-  ok
-}
-
-///|
-/// T2-fb-6 商特化：τ=1 商去提案依賴（q 等價類良定）。
-pub fn fb_quot_check() -> Bool {
-  let mu = @markov.mk_dist(4, fn(x) { [0.25, 0.25, 0.25, 0.25][x] })
-  let o = @markov.random_kernel(4, 3, 371)
-  let d = mk_exact(mu, o)
-  let q1 = @markov.mk_dist(4, fn(x) { [0.7, 0.1, 0.1, 0.1][x] })
-  let q2 = @markov.mk_dist(4, fn(x) { [0.1, 0.4, 0.3, 0.2][x] })
-  let l1 = mk_feedback(d, q1)
-  let l2 = mk_feedback(d, q2)
-  let mut ok = true
-  for y in 0..<d.y {
-    let a = fb_post_tau(l1, 1.0, y)
-    let b = fb_post_tau(l2, 1.0, y)
-    if @markov.max_diff(a, b) > 1.0e-12 {
-      ok = false
-    }
-    if @markov.max_diff(a, ex_post(d, y)) > 1.0e-12 {
-      ok = false
-    }
-  }
-  // τ<1：提案依賴見證
-  let mut differs = false
-  for y in 0..<d.y {
-    let a = fb_post_tau(l1, 0.5, y)
-    let b = fb_post_tau(l2, 0.5, y)
-    if @markov.max_diff(a, b) > 1.0e-6 {
-      differs = true
-    }
-  }
-  ok && differs
 }

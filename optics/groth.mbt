@@ -41,12 +41,12 @@ pub fn groth_total(fl : FiberLens) -> @markov.Lens {
   }
   let prefix = groth_prefix(fl)
   let total = prefix[n]
-  let get = @markov.mk_kernel(total, a, fn(r, c) {
+  let get = @markov.Kernel(rows=total, cols=a, fn(r, c) {
     let i = groth_fiber_of(prefix, r)
     let loc = r - prefix[i]
     @markov.at(fl.ls[i].get, loc, c)
   })
-  let put = @markov.mk_kernel(total * a, total, fn(r, c) {
+  let put = @markov.Kernel(rows=total * a, cols=total, fn(r, c) {
     let aidx = r % a
     let sidx = r / a
     let i = groth_fiber_of(prefix, sidx)
@@ -59,7 +59,7 @@ pub fn groth_total(fl : FiberLens) -> @markov.Lens {
       @markov.at(fl.ls[i].put, loc * a + aidx, local2)
     }
   })
-  @markov.mk_lens(total, a, get, put)
+  @markov.Lens(get~, put~)
 }
 
 ///|
@@ -74,9 +74,7 @@ pub fn groth_structure_residual(fl : FiberLens) -> Double {
       for c in 0..<a {
         let e = (@markov.at(g.get, prefix[i] + loc, c) -
         @markov.at(fl.ls[i].get, loc, c)).abs()
-        if e > d || e.is_nan() {
-          d = e
-        }
+        d = @markov.max_err(d, e)
       }
     }
   }

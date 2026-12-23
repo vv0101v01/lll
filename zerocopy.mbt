@@ -7,7 +7,7 @@
 /// 驗證：
 ///   T-zc-1 視圖別名：經 zrow/zset 寫入立即可見於原核（共享底層 Array）。
 ///   T-zc-2 compose_into 回傳同一緩衝物件（physical_equal），且數值 ≡ compose。
-///   T-zc-3 mk_flat 直接採用呼叫者緩衝（同一 Array 物理對象）。
+///   T-zc-3 Kernel::flat 直接採用呼叫者緩衝（同一 Array 物理對象）。
 ///   T-zc-4 【零成本結構遷移態射】（zcast/zwire）：
 ///          zcast 改讀核為 (rows',cols')（同底層、同偏移、0 分配、0 迴圈）；
 ///          zwire 在單一共享緩衝上接線：out 為視圖（同 buf 物件）、
@@ -48,12 +48,12 @@ pub fn zwire(out : Array[Double], g : Kernel, f : Kernel) -> Kernel {
     abort("zwire: shape mismatch")
   }
   let _ = compose_into(out, g, f)
-  mk_flat(f.rows, g.cols, out)
+  Kernel::flat(rows=f.rows, cols=g.cols, out)
 }
 
 ///|
 /// strided 視圖：元素 i 位於 buf[off + i·stride]，共 len 個。
-pub(all) struct ZView {
+pub struct ZView {
   buf : Array[Double]
   off : Int32
   len : Int32
@@ -204,9 +204,7 @@ pub fn zc_max_abs(k : Kernel) -> Double {
   for i in 0..<k.rows {
     for j in 0..<k.cols {
       let v = at(k, i, j).abs()
-      if v > m || v.is_nan() {
-        m = v
-      }
+      m = max_err(m, v)
     }
   }
   m
@@ -227,14 +225,14 @@ pub fn zc_pack_into(out : Array[Double], off : Int32, k : Kernel) -> Kernel {
   }
   if is_contiguous(k) && k.off == off && physical_equal(k.buf, out) {
     // 已緊湊且就位：零搬移
-    mk_view(k.rows, k.cols, out, off)
+    Kernel::view(rows=k.rows, cols=k.cols, off~, out)
   } else {
     for i in 0..<k.rows {
       for j in 0..<k.cols {
         out[off + i * k.cols + j] = at(k, i, j)
       }
     }
-    mk_view(k.rows, k.cols, out, off)
+    Kernel::view(rows=k.rows, cols=k.cols, off~, out)
   }
 }
 
@@ -264,7 +262,7 @@ pub fn zc_matmul_into(out : Array[Double], g : Kernel, f : Kernel) -> Kernel {
       out[i * c + j] = acc
     }
   }
-  mk_view(r, c, out, 0)
+  Kernel::view(rows=r, cols=c, off=0, out)
 }
 
 ///|
@@ -292,7 +290,7 @@ pub fn zc_linc_into(
       out[i * x.cols + j] = a * at(x, i, j) + b * at(y, i, j)
     }
   }
-  mk_view(x.rows, x.cols, out, 0)
+  Kernel::view(rows=x.rows, cols=x.cols, off=0, out)
 }
 
 ///|
@@ -305,9 +303,7 @@ pub fn zc_max_diff_into(out : Array[Double], x : Kernel, y : Kernel) -> Double {
   for i in 0..<x.rows {
     for j in 0..<x.cols {
       let e = (at(x, i, j) - at(y, i, j)).abs()
-      if e > d || e.is_nan() {
-        d = e
-      }
+      d = max_err(d, e)
     }
   }
   out[0] = d

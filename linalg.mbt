@@ -93,7 +93,7 @@ fn rref_core(f : Kernel) -> (Int32, Kernel, Kernel, Array[Int32]) {
     piv.push(c)
     rk = rk + 1
   }
-  (rk, mk_flat(x, y, r0), mk_flat(x, x, v0), piv)
+  (rk, Kernel::flat(rows=x, cols=y, r0), Kernel::flat(rows=x, cols=x, v0), piv)
 }
 
 ///|
@@ -170,28 +170,22 @@ pub fn invert_square(a : Kernel) -> Kernel {
       }
     }
   }
-  mk_kernel(n, n, fn(i, j) { m[i * w + n + j] })
+  Kernel(rows=n, cols=n, fn(i, j) { m[i * w + n + j] })
 }
 
 ///|
 /// 標準矩陣積 A·B（a: r×m、b: m×c）。列觀點：與馬可夫合成互為轉置方向
-/// （compose(b, a) 即 a 在左的矩陣積）。
+/// （compose(b, a) 即 a 在左的矩陣積，此處直接委派）。
 pub fn matmul(a : Kernel, b : Kernel) -> Kernel {
   if a.cols != b.rows {
     abort("matmul: shape mismatch")
   }
-  mk_kernel(a.rows, b.cols, fn(i, j) {
-    let mut s = 0.0
-    for k in 0..<a.cols {
-      s = s + at(a, i, k) * at(b, k, j)
-    }
-    s
-  })
+  compose(b, a)
 }
 
 ///|
 /// 第一同構分解 f = mono ∘ epi（epi: X→r 滿、mono: r→Y 單、r = rank f）。
-pub(all) struct Factor {
+pub struct Factor {
   epi : Kernel // X → r（商投影）
   mono : Kernel // r → Y（單射）
   rank : Int32
@@ -204,30 +198,18 @@ pub fn first_iso(f : Kernel) -> Factor {
   let (r, rr, _, piv) = rref_core(f)
   // f = V⁻¹·R 且 R 之主元行為單位行 ⟹ V⁻¹ 之前 r 行 = f 之主元行（免求逆）
   let epi = if r == 0 {
-    mk_kernel(f.rows, 1, fn(i, _) { if i == 0 { 1.0 } else { 0.0 } })
+    Kernel(rows=f.rows, cols=1, fn(i, _) { if i == 0 { 1.0 } else { 0.0 } })
   } else {
-    mk_kernel(f.rows, r, fn(i, k) { at(f, i, piv[k]) })
+    Kernel(rows=f.rows, cols=r, fn(i, k) { at(f, i, piv[k]) })
   }
   let mono = subkernel(rr, 0, 0, if r == 0 { 1 } else { r }, f.cols)
   Factor::{ epi, mono, rank: r, }
 }
 
 ///|
-/// T-lin-1 殘差：‖mono∘epi − f‖（rank = 0 時兩者皆零矩陣，殘差取 ‖f‖）。
+/// T-lin-1 殘差：‖mono∘epi − f‖（rank = 0 時 mono 為零矩陣，殘差即 ‖f‖）。
 pub fn first_iso_residual(f : Kernel) -> Double {
   let fa = first_iso(f)
-  if fa.rank == 0 {
-    let mut d = 0.0
-    for i in 0..<f.rows {
-      for j in 0..<f.cols {
-        let a = at(f, i, j).abs()
-        if a > d || a.is_nan() {
-          d = a
-        }
-      }
-    }
-    return d
-  }
   max_diff(matmul(fa.epi, fa.mono), f)
 }
 
@@ -287,11 +269,7 @@ pub fn dual_chain_residual(f : Kernel, g : Kernel) -> Double {
   let rhs = matmul(dual_adjoint(g), dual_adjoint(f))
   let a = max_diff(lhs, rhs)
   let b = max_diff(dual_adjoint(dual_adjoint(f)), f)
-  if a > b {
-    a
-  } else {
-    b
-  }
+  max_err(a, b)
 }
 
 ///|
@@ -341,18 +319,18 @@ fn orth_core(f : Kernel) -> (Kernel, Kernel, Int32) {
     }
   }
   if r == 0 {
-    let c0 = mk_kernel(x, 1, fn(_, _) { 0.0 })
-    let q0 = mk_kernel(1, y, fn(_, _) { 0.0 })
+    let c0 = Kernel(rows=x, cols=1, fn(_, _) { 0.0 })
+    let q0 = Kernel(rows=1, cols=y, fn(_, _) { 0.0 })
     return (c0, q0, 0)
   }
-  let coords = mk_kernel(x, r, fn(i, k) {
+  let coords = Kernel(rows=x, cols=r, fn(i, k) {
     let mut d = 0.0
     for j in 0..<y {
       d = d + at(f, i, j) * q[k * y + j]
     }
     d
   })
-  (coords, mk_flat(r, y, q), r)
+  (coords, Kernel::flat(rows=r, cols=y, q), r)
 }
 
 ///|
@@ -372,21 +350,15 @@ pub fn orth_residual(f : Kernel) -> Double {
   }
   // Q·Qᵀ = I_r
   let qqt = matmul(q, transpose(q))
-  let ident = mk_kernel(r, r, fn(i, j) { if i == j { 1.0 } else { 0.0 } })
+  let ident = Kernel(rows=r, cols=r, fn(i, j) { if i == j { 1.0 } else { 0.0 } })
   let e1 = max_diff(qqt, ident)
-  if e1 > d || e1.is_nan() {
-    d = e1
-  }
+  d = max_err(d, e1)
   // P = Qᵀ·Q（Y×Y 正交投影）
   let p = matmul(transpose(q), q)
   let e2 = max_diff(matmul(p, p), p)
-  if e2 > d || e2.is_nan() {
-    d = e2
-  }
+  d = max_err(d, e2)
   let e3 = max_diff(transpose(p), p)
-  if e3 > d || e3.is_nan() {
-    d = e3
-  }
+  d = max_err(d, e3)
   d
 }
 
@@ -443,11 +415,7 @@ pub fn quot_residual(f : Kernel) -> Double {
   let e = max_diff(matmul(v, f), rr)
   let n3 = if rank_k(transpose(f)) == r { 0.0 } else { 1.0 }
   let mut mx = d
-  if e > mx || e.is_nan() {
-    mx = e
-  }
-  if n3 > mx {
-    mx = n3
-  }
+  mx = max_err(mx, e)
+  mx = max_err(mx, n3)
   mx
 }

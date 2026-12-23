@@ -6,13 +6,14 @@ test "T-ntf-2ts-1 指數收斂：快變量以 α_f 收斂（與解析 Euler 核�
   let a = [2.0, 1.0, 0.5, 0.25]
   let dt = 0.1
   let af = 5.0
-  let st = @optics.slave_seed(@optics.slave_init(a, 2, af, 0.0, dt), [
-    1.0, -1.0, 1.0, 1.0,
-  ])
+  let st = @optics.slave_seed(
+    @optics.SlaveSys(a, rank=2, fast=af, slow=0.0, dt~),
+    [1.0, -1.0, 1.0, 1.0],
+  )
   let e0 = @optics.slave_error(st)
   let one = @optics.slave_run(st, 1)
   let e1 = @optics.slave_error(one)
-  check_close(e1, e0 * (1.0 - af * dt).abs(), 1.0e-12)
+  check_close2(e1, e0 * (1.0 - af * dt).abs(), 1.0e-12)
   // 多步後單調下降且遠小於初始
   let many = @optics.slave_run(st, 20)
   assert_true(@optics.slave_error(many) < e1, msg="誤差須單調下降")
@@ -29,8 +30,14 @@ test "T-ntf-2ts-2 絕熱消去：誤差 O(α_s/α_f)，α_f 加倍 ⇒ 誤差減
   // dt 取小使 α_f·dt ≪ 1（離散誤差因子 (1−α_f dt) 對兩者皆 ≈ 1，
   // 方能分離出連續極限之 O(α_s/α_f) 標度）
   let dt = 1.0e-3
-  let st50 = @optics.slave_run(@optics.slave_init(a, 2, 50.0, as_, dt), 3000)
-  let st25 = @optics.slave_run(@optics.slave_init(a, 2, 25.0, as_, dt), 3000)
+  let st50 = @optics.slave_run(
+    @optics.SlaveSys(a, rank=2, fast=50.0, slow=as_, dt~),
+    3000,
+  )
+  let st25 = @optics.slave_run(
+    @optics.SlaveSys(a, rank=2, fast=25.0, slow=as_, dt~),
+    3000,
+  )
   let e50 = @optics.slave_error(st50)
   let e25 = @optics.slave_error(st25)
   // 誤差受絕熱界控
@@ -51,7 +58,7 @@ test "T-ntf-2ts-2 絕熱消去：誤差 O(α_s/α_f)，α_f 加倍 ⇒ 誤差減
   // 收斂性：慢變量確實向資料靠近
   let mut near = true
   for i in 0..<2 {
-    if (st50.slow[i] - a[i]).abs() > 0.5 * a[i].abs() {
+    if !((st50.slow[i] - a[i]).abs() <= 0.5 * a[i].abs()) {
       near = false
     }
   }
@@ -61,12 +68,16 @@ test "T-ntf-2ts-2 絕熱消去：誤差 O(α_s/α_f)，α_f 加倍 ⇒ 誤差減
 ///|
 test "T-ntf-2ts-3 Lyapunov 下降：自由能單調不增（離散亦成立）" {
   let a = [3.0, 1.5, 0.75, 0.25, 0.1]
-  let mut st = @optics.slave_seed(@optics.slave_init(a, 3, 20.0, 0.5, 0.02), [
-    1.0, -2.0, 0.5, 1.0, -1.0,
-  ])
+  let mut st = @optics.slave_seed(
+    @optics.SlaveSys(a, rank=3, fast=20.0, slow=0.5, dt=0.02),
+    [1.0, -2.0, 0.5, 1.0, -1.0],
+  )
   let mut prev = @optics.slave_free_energy(st)
   for _ in 0..<200 {
-    check_close(@optics.slave_lyapunov_violation(st), 0.0, 0.0)
+    assert_true(
+      @optics.slave_lyapunov_violation(st) <= 0.0,
+      msg="違反量須為 0",
+    )
     st = @optics.slave_step(st)
     let cur = @optics.slave_free_energy(st)
     assert_true(cur <= prev + 1.0e-15, msg="F 不得上升")
@@ -95,7 +106,10 @@ test "T-ntf-2ts-5 吸引流形：準穩態偏離 ≤ O(dt)" {
   let a = [2.0, 1.0, 0.5, 0.25]
   let dt = 0.01
   for af in [50.0, 100.0] {
-    let st = @optics.slave_run(@optics.slave_init(a, 2, af, 0.5, dt), 400)
+    let st = @optics.slave_run(
+      @optics.SlaveSys(a, rank=2, fast=af, slow=0.5, dt~),
+      400,
+    )
     let res = @optics.slave_manifold_residual(st)
     assert_true(
       res <= 10.0 * dt,

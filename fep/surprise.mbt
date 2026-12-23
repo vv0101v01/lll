@@ -44,7 +44,7 @@ pub fn joint_marginal_x(
   if j.rows != 1 || j.cols != x * y {
     abort("joint_marginal_x: shape mismatch")
   }
-  @markov.mk_dist(x, fn(i) {
+  @markov.Kernel::dist(x, fn(i) {
     let mut s = 0.0
     for k in 0..<y {
       s = s + @markov.at(j, 0, i * y + k)

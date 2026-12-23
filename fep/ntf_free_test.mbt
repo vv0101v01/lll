@@ -6,7 +6,7 @@ test "T-ntf-free-1 配對恆等式 ⟨PE,E⟩ = ‖PE‖²" {
   let (_, q) = @optics.ntf_project_store(k, 2)
   close3(@fep.ntf_free_pairing_residual(k, q), 0.0, 1.0e-12)
   // 以「誤差」而非觀測作輸入亦成立（伴隨步對任何張量皆自伴）
-  let e = @markov.mk_kernel(4, 5, fn(i, j) {
+  let e = @markov.Kernel(rows=4, cols=5, fn(i, j) {
     (i.to_double() - 0.5) * (j.to_double() + 0.25)
   })
   close3(@fep.ntf_free_pairing_residual(e, q), 0.0, 1.0e-12)
@@ -16,7 +16,7 @@ test "T-ntf-free-1 配對恆等式 ⟨PE,E⟩ = ‖PE‖²" {
 test "T-ntf-free-2 單調下降與一步歸零" {
   let k = @markov.random_kernel(4, 5, 922)
   let (_, q) = @optics.ntf_project_store(k, 2)
-  let zero = @markov.mk_kernel(4, 5, fn(_, _) { 0.0 })
+  let zero = @markov.Kernel(rows=4, cols=5, fn(_, _) { 0.0 })
   let ratio = @fep.ntf_free_descent_ratio(k, zero, q)
   assert_true(ratio < 1.0, msg="殘差須嚴格下降")
   assert_true(ratio > 0.0, msg="部分投影不可一步歸零")
@@ -34,13 +34,13 @@ test "T-ntf-free-3 最優步長：η* 使二次型取極小" {
   let k = @markov.random_kernel(3, 4, 923)
   let (_, q) = @optics.ntf_project_store(k, 2)
   let e = k
-  let eta = @fep.ntf_free_optimal_eta(e, q)
+  let eta = @optics.dual_optimal_eta(e, q)
   assert_true(eta > 0.0, msg="步長為正")
   // 對 η 之兩側擾動皆使 ‖E − ηPE‖² 上升
   let p = @markov.matmul(@markov.transpose(q), q)
   let pe = @markov.matmul(e, p)
   let f = fn(x : Double) {
-    let r = @markov.mk_kernel(3, 4, fn(i, j) {
+    let r = @markov.Kernel(rows=3, cols=4, fn(i, j) {
       @markov.at(e, i, j) - x * @markov.at(pe, i, j)
     })
     @optics.fro2(r)
@@ -48,10 +48,10 @@ test "T-ntf-free-3 最優步長：η* 使二次型取極小" {
   assert_true(f(eta) <= f(eta * 0.5), msg="η* 為極小（左）")
   assert_true(f(eta) <= f(eta * 1.5), msg="η* 為極小（右）")
   // eDSL 語法
-  let (_, before, after) = @fep.e_ntf_free(
+  let (_, before, after) = @fep.NtfFree(
     k,
-    @markov.mk_kernel(3, 4, fn(_, _) { 0.0 }),
-    q,
-  )
+    store=@markov.Kernel(rows=3, cols=4, fn(_, _) { 0.0 }),
+    onto=q,
+  ).run()
   assert_true(after <= before, msg="eDSL 對偶步單調")
 }

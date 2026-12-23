@@ -1,6 +1,6 @@
 ///|
 /// ================================================================
-/// 張量核心打包（tcore_pack）· 雙緩衝 · 不物化 V128 FMA
+/// 張量核心打包（TCore）· 雙緩衝 · 不物化 V128 FMA
 /// ---------------------------------------------------------------
 /// 融合層的真正成本不在算術，而在**搬運**：把 rows×cols 的張量物化一次，
 /// 就要 rows·cols·8 bytes 的寫入 + 讀回。本模組把 NtfLayer 的**因式**
@@ -21,11 +21,11 @@
 ///   T-ntf-tcore-3【搬運節省】打包長度 n(1 + rows + cols) < rows·cols
 ///     （當 n 小於調和量級時嚴格節省），且不物化路徑之寫入流量 = 0。
 ///   T-ntf-tcore-4【下溢截斷】打包譜中 σ < uf 之項沖為 0，能量變化 ≤ uf²·n。
-/// 對應 eDSL：e_ntf_tcore（edsl.mbt 語法二十六，底層）。
+/// 對應 eDSL：NtfTcore（optics/edsl_ntf.mbt，底層）。
 
 ///|
 /// 張量核心（因式打包 + 雙緩衝）。
-pub(all) struct TCore {
+pub struct TCore {
   rows : Int32
   cols : Int32
   n : Int32 // 模態數
@@ -37,7 +37,7 @@ pub(all) struct TCore {
 
 ///|
 /// 核心打包：NtfLayer → 連續因式緩衝（n(1+rows+cols) 個 Double）。
-pub fn tcore_pack(layer : NtfLayer) -> TCore {
+pub fn TCore::TCore(layer : NtfLayer) -> TCore {
   let rows = layer.dims[0]
   let cols = layer.dims[1]
   let n = layer.sigma.length()

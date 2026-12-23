@@ -1,6 +1,6 @@
 ///|
 /// ================================================================
-/// T-hctx/T-lkri 可執行定理檢查（P1 落地；源自 PLAN §9.3 區塊）
+/// T-hctx 層級上下文定理的可執行檢查
 /// ---------------------------------------------------------------
 /// T-hctx-5 靜態形態保義
 /// T-hctx-9 上下文黏合與視圖一致性
@@ -14,7 +14,7 @@ pub fn t_hctx_5_check() -> Bool {
   for i in 0..<12 {
     buf[i] = (i + 1).to_double() * 0.5
   }
-  let k = @markov.mk_flat(3, 4, buf)
+  let k = @markov.Kernel::flat(rows=3, cols=4, buf)
   let k2 = @markov.recode_zero_copy(k, 3, 4, 7)
   if !physical_equal(k.buf, k2.buf) {
     return false
@@ -31,7 +31,7 @@ pub fn t_hctx_5_check() -> Bool {
   for i in 0..<16 {
     full[i] = (i * 7 % 5).to_double() * 0.25 - 0.4
   }
-  let b = bsr_from_dense(full, 4, 2)
+  let b = Bsr(full, n=4, block=2)
   let x = [1.0, -2.0, 0.5, 3.0]
   let y1 = bsr_matvec(b, x)
   for i in 0..<4 {
@@ -39,7 +39,7 @@ pub fn t_hctx_5_check() -> Bool {
     for j in 0..<4 {
       acc = acc + full[i * 4 + j] * x[j]
     }
-    if (y1[i] - acc).abs() > 1.0e-12 {
+    if !((y1[i] - acc).abs() <= 1.0e-12) {
       return false
     }
   }
@@ -68,7 +68,7 @@ pub fn t_hctx_9_check() -> Bool {
   if ru[0] != 0.0 || ru[3] != 0.0 {
     return false
   }
-  if (ru[1] - 0.3).abs() > 1.0e-15 || (ru[2] - 0.2).abs() > 1.0e-15 {
+  if !((ru[1] - 0.3).abs() <= 1.0e-15) || !((ru[2] - 0.2).abs() <= 1.0e-15) {
     return false
   }
   // (2) fn_glue 相容 → ok=true 且逐位符合（U 上取 su、V\\U 上取 sv）
@@ -80,7 +80,7 @@ pub fn t_hctx_9_check() -> Bool {
   }
   let want = [0.4, 0.3, 0.2, 0.5]
   for i in 0..<4 {
-    if (g1[i] - want[i]).abs() > 1.0e-12 {
+    if !((g1[i] - want[i]).abs() <= 1.0e-12) {
       return false
     }
   }
@@ -98,7 +98,7 @@ pub fn t_hctx_9_check() -> Bool {
   let gx = t_hctx_9_view_get(x)
   let px = t_hctx_9_view_put(gx)
   for i in 0..<4 {
-    if (px[i] - x[i]).abs() > 1.0e-15 {
+    if !((px[i] - x[i]).abs() <= 1.0e-15) {
       return false
     }
   }
@@ -106,7 +106,7 @@ pub fn t_hctx_9_check() -> Bool {
   let pa = t_hctx_9_view_put(a2)
   let gpa = t_hctx_9_view_get(pa)
   for i in 0..<4 {
-    if (gpa[i] - a2[i]).abs() > 1.0e-15 {
+    if !((gpa[i] - a2[i]).abs() <= 1.0e-15) {
       return false
     }
   }

@@ -46,7 +46,7 @@ test "T2-pf-2 DMA 分段：分段搬運 = 直接複製（等價性）" {
 
 ///|
 test "T2-pf-3 雙緩衝：front 寫入、swap 零拷貝切換" {
-  let b = @optics.mk_dbl_buf(4)
+  let b = @optics.DblBuf(4)
   @optics.write_active(b, 0, 7.5)
   check_close2(b.front[0], 7.5, 1.0e-12)
   check_close2(b.back[0], 0.0, 1.0e-12)

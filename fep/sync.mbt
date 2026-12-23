@@ -60,7 +60,7 @@ pub fn conjugate(p : @markov.Kernel, h : Array[Int32]) -> @markov.Kernel {
     used[hi] = true
     inv[hi] = i
   }
-  @markov.mk_kernel(n, n, fn(a, b) { @markov.at(p, inv[a], inv[b]) })
+  @markov.Kernel(rows=n, cols=n, fn(a, b) { @markov.at(p, inv[a], inv[b]) })
 }
 
 ///|
@@ -83,9 +83,7 @@ pub fn sync_residual(
   for i in 0..<n {
     for j in 0..<n {
       let d = (@markov.at(p, i, j) - @markov.at(q, h[i], h[j])).abs()
-      if d > m || d.is_nan() {
-        m = d
-      }
+      m = @markov.max_err(m, d)
     }
   }
   m

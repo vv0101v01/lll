@@ -27,7 +27,7 @@
 
 ///|
 /// 幾何尾巴參數與結果。
-pub(all) struct GeoTail {
+pub struct GeoTail {
   c : Double // 固定係數（不動，僅二分 ρ）
   rho : Double // 二分法解得之幾何比 ∈ [0, 1)
   sigma_r : Double // 錨定奇異值 σ_r（第 r 個保留模態）
@@ -264,7 +264,7 @@ pub fn geo_orthogonality_residual(layer : NtfLayer, r_core : Int32) -> Double {
   let cols = layer.dims[1]
   let n = layer.sigma.length()
   let part = fn(lo : Int32, hi : Int32) {
-    mk_kernel(rows, cols, fn(i, j) {
+    @markov.Kernel(rows~, cols~, fn(i, j) {
       let mut acc = 0.0
       for t in lo..<hi {
         acc = acc + layer.sigma[t] * at(layer.u, i, t) * at(layer.q, t, j)
@@ -283,9 +283,5 @@ pub fn geo_orthogonality_residual(layer : NtfLayer, r_core : Int32) -> Double {
   let add = (fro2(ntf_read(layer)) - tot).abs()
   let a = ip / den
   let b = add / den
-  if a > b {
-    a
-  } else {
-    b
-  }
+  @markov.max_err(a, b)
 }

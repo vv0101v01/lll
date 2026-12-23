@@ -9,12 +9,27 @@
 ///           迭代中自由能單調不增（下降見證）。
 
 ///|
-pub(all) struct PCParams {
+pub struct PCParams {
   m0 : Double
   p0 : Double
   a : Double
   q : Double
   r : Double
+}
+
+///|
+/// 線性高斯鏈 x₀ ~ N(m0, p0)、x₁ = a·x₀ + N(0, q)、y = x₁ + N(0, r)；方差皆須為正。
+pub fn PCParams::PCParams(
+  m0~ : Double,
+  p0~ : Double,
+  a~ : Double,
+  q~ : Double,
+  r~ : Double,
+) -> PCParams {
+  if !(p0 > 0.0 && q > 0.0 && r > 0.0) {
+    abort("PCParams: variances must be positive")
+  }
+  { m0, p0, a, q, r, }
 }
 
 ///|
@@ -91,11 +106,7 @@ pub fn pc_convergence_residual(
   let (c, d) = pc_closed_form(p, y)
   let d0 = (a - c).abs()
   let d1 = (b - d).abs()
-  if d0 > d1 {
-    d0
-  } else {
-    d1
-  }
+  @markov.max_err(d0, d1)
 }
 
 ///|
@@ -120,9 +131,7 @@ pub fn pc_free_energy_rise(
     x1 = x1 - rate * g1
     let f = pc_free_energy(p, x0, x1, y)
     let dr = f - fprev
-    if dr > rise || dr.is_nan() {
-      rise = dr
-    }
+    rise = @markov.max_err(rise, dr)
     fprev = f
   }
   rise
