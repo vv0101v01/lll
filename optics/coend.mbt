@@ -87,17 +87,6 @@ pub fn coend_classes(d : CoendData) -> Array[Int32] {
 }
 
 ///|
-pub fn n_classes(cls : Array[Int32]) -> Int32 {
-  let mut k = 0
-  for c in cls {
-    if c + 1 > k {
-      k = c + 1
-    }
-  }
-  k
-}
-
-///|
 /// 泛性質判定（T2-co-1）：h : 全局點 → 值。
 /// 若 h 常數於同類（雙自然），回傳唯一因子 h′（唯一性由商映射滿射保證）；否則 None。
 pub fn coend_factor(
@@ -109,7 +98,7 @@ pub fn coend_factor(
   if h.length() != total || cls.length() != total {
     abort("coend_factor: shape mismatch")
   }
-  let k = n_classes(cls)
+  let k = @markov.class_count(cls)
   let h2 = Array::make(k, 0)
   let seen = Array::make(k, false)
   for i in 0..<total {
@@ -137,7 +126,7 @@ pub fn coend_factor(
 /// 類均值投影 P（cls 為類 id 陣列）。
 fn class_project(x : Array[Double], cls : Array[Int32]) -> Array[Double] {
   let n = x.length()
-  let k = n_classes(cls)
+  let k = @markov.class_count(cls)
   let sum = Array::make(k, 0.0)
   let cnt = Array::make(k, 0)
   for i in 0..<n {
@@ -154,7 +143,7 @@ pub fn co_orth_check() -> Bool {
   // 兩類夾具：{0,1}、{2}
   let d = CoendData(n=1, pts=[3], edges=[(0, 1)])
   let cls = coend_classes(d)
-  if n_classes(cls) != 2 {
+  if @markov.class_count(cls) != 2 {
     return false
   }
   let v = [1.5, -2.0, 0.5]
@@ -255,12 +244,12 @@ pub fn co_quot_check() -> Bool {
   // π₀：連通 zigzag → 1 類；分離 → 2 類
   let d1 = CoendData(n=1, pts=[3], edges=[(0, 1), (1, 2)])
   let c1 = coend_classes(d1)
-  if n_classes(c1) != 1 {
+  if @markov.class_count(c1) != 1 {
     return false
   }
   let d2 = CoendData(n=1, pts=[3], edges=[(0, 1)])
   let c2 = coend_classes(d2)
-  if n_classes(c2) != 2 {
+  if @markov.class_count(c2) != 2 {
     return false
   }
   // 唯一提升：h = h′∘π 重建殘差 0

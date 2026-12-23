@@ -77,8 +77,8 @@ fn t2_co() -> Bool {
     edges=@optics.dina_pairs(seed, 0, 1, [0], [0]),
   )
   let d2 = @optics.CoendData(n=2, pts=[1, 1], edges=[])
-  @optics.n_classes(@optics.coend_classes(d1)) == 1 &&
-  @optics.n_classes(@optics.coend_classes(d2)) == 2
+  @markov.class_count(@optics.coend_classes(d1)) == 1 &&
+  @markov.class_count(@optics.coend_classes(d2)) == 2
 }
 
 ///|

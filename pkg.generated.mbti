@@ -152,6 +152,8 @@ pub fn entropy(Kernel) -> Double
 
 pub fn entropy_rate(Kernel, Kernel) -> Double
 
+pub fn equiv_classes(Int32, Array[(Int32, Int32)]) -> Array[Int32]
+
 pub fn eval(Expr) -> Kernel
 
 pub fn eval_wiring(Wiring) -> Kernel
@@ -259,6 +261,8 @@ pub fn law_tensor_functorial(Kernel, Kernel, Kernel, Kernel) -> Double
 pub fn law_tensor_unit(Kernel) -> Double
 
 pub fn layer_kernel(Array[Int32], Array[Kernel], Array[Int32]) -> Kernel
+
+pub fn marg_project(Array[Double], Int32, Int32, Array[Double]) -> Array[Double]
 
 pub fn marginal(Kernel, Int32, Int32) -> Kernel
 
@@ -753,7 +757,6 @@ pub fn Vars::Vars(Array[Int32]) -> Self raise IllFormed
 pub fn Vars::has(Self, Int32) -> Bool
 pub fn Vars::is_empty(Self) -> Bool
 pub fn Vars::items(Self) -> Array[Int32]
-pub fn Vars::of_mask(Int32) -> Self raise IllFormed
 pub fn Vars::within(Self, Self) -> Bool
 pub impl Notation for Vars
 pub impl BitAnd for Vars

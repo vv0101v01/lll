@@ -59,6 +59,8 @@ pub fn ce_train_new(BpeModel, Int32, Int64, UInt64, Double, Double) -> CeTrainSt
 
 pub fn ce_train_step(CeTrainState, Array[Double], Int32, Double) -> Unit
 
+pub fn cg_packed(Array[Double], Int32, Array[Double], Int32) -> Array[Double]
+
 pub fn decoder_candidate_penalty(Decoder, Int32) -> Double
 
 pub fn decoder_consistency(Decoder, Array[Double]) -> (Bool, Double, Double, Double)
@@ -145,8 +147,6 @@ pub fn fusion_param_count(FusionEmb) -> Int32
 
 pub fn fusion_token_vec(FusionEmb, BpeModel, Int32) -> Array[Double]
 
-pub fn grammar_allowed(Grammar, Int32, BpeModel, Int32) -> Bool
-
 pub fn grammar_families() -> Int32
 
 pub fn grammar_legal_masks() -> Array[Int32]
@@ -156,8 +156,6 @@ pub fn grammar_new() -> Grammar
 pub fn grammar_role(String) -> (Int32, Bool)
 
 pub fn grammar_step(Grammar, Int32, String) -> Int32
-
-pub fn head2_cg_solve(Array[Double], Int32, Array[Double], Int32) -> Array[Double]
 
 pub fn head_logprob(Head, Int32, Int32) -> Double
 
@@ -212,8 +210,6 @@ pub fn one_scale_pick(Array[Double], Array[Bool]) -> Int32
 pub fn online_adapt(OnlineNg, Head, Array[Double], Int32, Array[Int32], Int32) -> (Double, Double, Double)
 
 pub fn online_adapt_w(OnlineNg, Head, Array[Double], Int32, Array[Int32], Array[Double], Int32) -> (Double, Double, Double)
-
-pub fn online_likes(OnlineNg, Head, Int32) -> Array[Double]
 
 pub fn online_new(Int32, Int32, Int32, Array[Array[Double]], Int32, Double, Double, Int32, Int32) -> OnlineNg
 

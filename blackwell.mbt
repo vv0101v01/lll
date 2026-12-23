@@ -433,7 +433,7 @@ pub fn bl_quot_check() -> Bool {
     }
     let e = Kernel::det(table, cod=if case == 2 { 4 } else { 3 })
     let cls = fiber_class(e)
-    let nc = n_fiber_classes(cls)
+    let nc = class_count(cls)
     // 滿射 canon：Ω → 類；單射 m：類 → 像
     let canon = Kernel::det(cls, cod=nc)
     let ys = Array::make(nc, -1)
@@ -472,8 +472,8 @@ pub fn bl_quot_check() -> Bool {
   if !refines(cf, cc) {
     return false // 前提：fine 纖維細化 coarse
   }
-  let nf = n_fiber_classes(cf)
-  let nc2 = n_fiber_classes(cc)
+  let nf = class_count(cf)
+  let nc2 = class_count(cc)
   let canon_f = Kernel::det(cf, cod=nf)
   let canon_c = Kernel::det(cc, cod=nc2)
   // γ：fine 類 → coarse 類（良定：細化保證單值）
@@ -499,18 +499,6 @@ pub fn bl_quot_check() -> Bool {
     ok = false
   }
   ok
-}
-
-///|
-/// 類別數（fiber_class 之壓縮類數）。
-fn n_fiber_classes(cls : Array[Int32]) -> Int32 {
-  let mut k = 0
-  for c in cls {
-    if c + 1 > k {
-      k = c + 1
-    }
-  }
-  k
 }
 
 ///|

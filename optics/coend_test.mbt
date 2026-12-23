@@ -11,7 +11,7 @@ test "T2-co-1 泛性質：雙自然 h 分解唯一、非雙自然無因子" {
     edges=@optics.dina_pairs(seed, 0, 1, [1], [0]) + [(0, 1)],
   )
   let cls = @optics.coend_classes(d)
-  assert_true(@optics.n_classes(cls) == 1, msg="配對後單類")
+  assert_true(@markov.class_count(cls) == 1, msg="配對後單類")
   // 雙自然 h（同類同值）→ 有唯一因子
   let h_good = [7, 7, 7]
   match @optics.coend_factor(d, cls, h_good) {
@@ -39,11 +39,11 @@ test "T2-co-2 同調實例：連通 zigzag 單類、分離兩類（π₀）" {
   // 連通：三點連成一串
   let d1 = @optics.CoendData(n=1, pts=[3], edges=[(0, 1), (1, 2)])
   let c1 = @optics.coend_classes(d1)
-  assert_true(@optics.n_classes(c1) == 1, msg="連通 → 單類")
+  assert_true(@markov.class_count(c1) == 1, msg="連通 → 單類")
   // 分離：兩個連通分量
   let d2 = @optics.CoendData(n=2, pts=[2, 2], edges=[(0, 1), (2, 3)])
   let c2 = @optics.coend_classes(d2)
-  assert_true(@optics.n_classes(c2) == 2, msg="兩分量 → 兩類")
+  assert_true(@markov.class_count(c2) == 2, msg="兩分量 → 兩類")
 }
 
 // 殘差物件 / 上下文記憶（T2-rs-1..2）

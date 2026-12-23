@@ -195,7 +195,7 @@ pub impl Syntax for Optic with fn judge(d) {
 ///|
 /// 餘端的類數。
 pub fn CoendData::run(self : CoendData) -> Int32 {
-  n_classes(coend_classes(self))
+  @markov.class_count(coend_classes(self))
 }
 
 ///|

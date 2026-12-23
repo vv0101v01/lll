@@ -122,8 +122,6 @@ pub fn natural_step(Array[Double], Array[Double]) -> Array[Double]
 
 pub fn ntf_free_descent_ratio(@markov.Kernel, @markov.Kernel, @markov.Kernel) -> Double
 
-pub fn ntf_free_optimal_eta(@markov.Kernel, @markov.Kernel) -> Double
-
 pub fn ntf_free_pairing_residual(@markov.Kernel, @markov.Kernel) -> Double
 
 pub fn ntf_free_step(@markov.Kernel, @markov.Kernel, @markov.Kernel) -> (@markov.Kernel, Double, Double)

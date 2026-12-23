@@ -13,7 +13,7 @@ test "T-ntf-2ts-1 指數收斂：快變量以 α_f 收斂（與解析 Euler 核�
   let e0 = @optics.slave_error(st)
   let one = @optics.slave_run(st, 1)
   let e1 = @optics.slave_error(one)
-  check_close(e1, e0 * (1.0 - af * dt).abs(), 1.0e-12)
+  check_close2(e1, e0 * (1.0 - af * dt).abs(), 1.0e-12)
   // 多步後單調下降且遠小於初始
   let many = @optics.slave_run(st, 20)
   assert_true(@optics.slave_error(many) < e1, msg="誤差須單調下降")
@@ -74,7 +74,10 @@ test "T-ntf-2ts-3 Lyapunov 下降：自由能單調不增（離散亦成立）" 
   )
   let mut prev = @optics.slave_free_energy(st)
   for _ in 0..<200 {
-    check_close(@optics.slave_lyapunov_violation(st), 0.0, 0.0)
+    assert_true(
+      @optics.slave_lyapunov_violation(st) <= 0.0,
+      msg="違反量須為 0",
+    )
     st = @optics.slave_step(st)
     let cur = @optics.slave_free_energy(st)
     assert_true(cur <= prev + 1.0e-15, msg="F 不得上升")

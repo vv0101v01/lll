@@ -100,6 +100,12 @@ pub fn equiv_classes(n : Int32, edges : Array[(Int32, Int32)]) -> Array[Int32] {
 }
 
 ///|
+/// 類數：連續編號的類別表之最大類號加一。
+pub fn class_count(cls : Array[Int32]) -> Int32 {
+  cls.fold(init=0, (k, c) => if c >= k { c + 1 } else { k })
+}
+
+///|
 fn uf_find(parent : Array[Int32], x : Int32) -> Int32 {
   let mut root = x
   while parent[root] != root {
@@ -118,13 +124,7 @@ fn uf_find(parent : Array[Int32], x : Int32) -> Int32 {
 /// c-component 遮罩族（按分量序號）。
 pub fn ccomponent_masks(m : SmModel) -> Array[Int32] {
   let cls = ccomponents(m)
-  let mut k = 0
-  for c in cls {
-    if c + 1 > k {
-      k = c + 1
-    }
-  }
-  let masks = Array::make(k, 0)
+  let masks = Array::make(class_count(cls), 0)
   for i in 0..<m.n_obs {
     masks[cls[i]] = masks[cls[i]] | (1 << i)
   }

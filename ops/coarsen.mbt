@@ -40,7 +40,7 @@ pub struct Partition {
 /// 建構並校驗非空分割 π : {0..n-1} → {0..n_classes-1}（每類至少一個元素）。
 pub fn Partition::Partition(class_of : Array[Int32]) -> Partition {
   let n = class_of.length()
-  let n_classes = class_of.fold(init=0, (m, c) => if c >= m { c + 1 } else { m })
+  let n_classes = @markov.class_count(class_of)
   guard n >= 1 && n_classes <= n && class_of.all(c => c >= 0) else {
     abort("Partition: class_of must map 0..n into 0..k with k <= n")
   }
