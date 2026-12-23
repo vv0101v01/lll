@@ -7,8 +7,9 @@
 > [archive/THEORY-注腳.md](archive/THEORY-注腳.md)。
 > 維護規則見 [AGENTS.md](../AGENTS.md)「文檔架構守則」。
 
-本文對應專案中的每一個模組、每一條定理及其可執行驗證。所有定理 ID 與
-`*_test.mbt`、`cmd/main` 定理報告一一對應；數值殘差統一以 eps = 1e-9 比較。
+本文說明各模組的數學結構、定理及其可執行驗證。定理測試的標題以定理 id 開頭，
+`cmd/main` 定理報告以定理編號或族名列出獨立實例；容差分級見 [notation.md](notation.md) §5。
+章節編號不重排，缺號是已移除的章節。
 
 > **注腳**：§0（公理宣告與 A1–A5）及 §1–§30 各章的「實際意義／工程價值」完整說明
 > 見 [`archive/THEORY-注腳.md`](archive/THEORY-注腳.md)——§29、§30 另各附 12 項子項注腳。
@@ -288,10 +289,10 @@ PutGet/PutPut 全空間、GetPut 於一致子空間 ⇔ 原律）；T2-dy-4 深�
 - **T3-pf-3 半存儲**：對稱矩陣上三角打包 n(n+1)/2，
   `sypack_matvec` 非對角項散射兩側，與全矩陣 matvec 等值。
 
-## 28. 範疇3 · 自由能原理與主動推論（`fep/`，22 tests）
+## 28. 範疇3 · 自由能原理與主動推論（`fep/`）
 
 公理基底同範疇1/2：**局部可執行公理套件**（不公設 copy 自然性）。
-13 個數學結構、16 eDSL（13 高階 + 3 底層）、16 條 T3 定理：
+數學結構與 T3 定理：
 
 1. **變分自由能**（`vfe.mbt`）：**T3-vfe-1** F = KL(q‖post) − ln ν ≥ −ln ν（q=post 等號），
    `elbo_vfe` = −F = ln ν − KL ≤ ln ν（log 為證據上界，q=post 取等），
@@ -299,7 +300,8 @@ PutGet/PutPut 全空間、GetPut 於一致子空間 ⇔ 原律）；T2-dy-4 深�
 2. **驚奇度**（`surprise.mbt`）：**T3-sur-1** 鏡式法則 H(X,Y) = H(X) + H(Y|X)（1×(n·m) 聯合）。
 3. **複雜度與準確度**：C = KL(q‖μ)、A = E_q[ln o]（T3-vfe-2 分解）。
 4. **預期自由能**（`policy.mbt`）：**T3-ef-1** G(a) = Σ_o Q(o|a)F(q_o) 精確推斷塌縮
-   G = E_Q[−ln ν]；分解 G = E[C] − E[A]。
+   G = E_Q[−ln ν] = H(Q(O|a))；分解 G = E[C] − E[A]。此 G **不含偏好**：`select_g`
+   只比較結果熵，要依偏好選動作須用 `select_value`（偏好由 V_p 進入）。
 5. **認知價值／實用價值**：**T3-val-1** V_e = H(Q(O)) − E_s[H(P(·|s))] ≥ 0、
    獨立 ⇔ 0（見證）；V_p = E_Q[ln pref]（零 pref → −1e300 計）。
 6. **精度**（`precision.mbt`）：**T3-prec-1** w* = 1/σ² 最優（var* = 1/Σ1/σ²，
@@ -571,152 +573,16 @@ zero-copy 原地運算（`zc_sum`、`zc_pack_into` 等）（T-enc-1..5、T-zc-6/
    由 `@markov.orth_factor(O)` 與 Kalman 對偶雙趟正交投影衍生**完整 Kalman 極小實現 `opensys_minimize`**（同時消除不可觀測與不可控狀態、零損失降維，`T5-odsys-4a/b/c`）；
    多通道輸出軌跡橋接 `@sheaf.behaviour_glue` 時間區間層黏合，且確定性雙模擬精確等價於 `coarsen` 強可聚併性（`T5-br-4`）。
 
-## 30d. 第四輪擴充：語言模型層 `lm/`（文字前端＋LM 六模組，對話模板不建）
-
-> 檔案：`lm/norm.mbt`、`lm/bpe.mbt`、`lm/embed.mbt`、`lm/head.mbt`、`lm/decode.mbt`、
-> `lm/pretrain.mbt`、`lm/demo/main.mbt`；設計文件 `lm/README.md`。
-
-### 30d.1 六模組與不變量
-
-- **① 正規化 `normalizeText`**（`norm.mbt`）：UTF-8 清理＋基礎標點正規化。
-  規則：智慧引號／破折號／省略號／中文標點→ASCII；全形 FF01–FF5E→ASCII 並小寫；
-  控制字元（除 `\t\n\r`）／C1／私用區／`FFFD·FEFF·200B–200F·00AD`／非字元丟棄；
-  空白統一為 `' '` 並摺疊、去頭尾；ASCII 大寫→小寫。回傳 `NormStats`（可審計）。
-  定理：T-lm-norm-1（標點）、T-lm-norm-2（全形）、T-lm-norm-3（丟棄/摺疊）、T-lm-norm-5（冪等）。
-- **② 預分詞 `preTokenize`**（`norm.mbt`）：詞字元（ASCII 英數／底線／非 CJK 標點區的
-  非 ASCII）連續成 piece，其餘字元（標點/空白）各為獨立 piece。
-  定理：T-lm-norm-4（三類 piece 不混類 ⇒ 合併不跨邊界）。
-- **③ BPE 2048＋字元**（`bpe.mbt`）：詞表＝字元表 C（排序唯一）＋M=2048 merges＋`<unk>`；
-  合併：重算配對頻次→取最大（平手 `(a,b)` 字典序）→賦 rank 與分數→全詞貪心套用；
-  分詞器：字元序列起始→反覆合併最小 rank 配對（輸出唯一）；`bpe_token_string` 遞迴展開。
-  定理：T-lm-bpe-1（展開一致＋分數表）、T-lm-bpe-2（編解碼來回＋unk）、
-  T-lm-bpe-3（邊界不黏）、T-lm-bpe-4（確定性）、T-lm-bpe-5（2048 上限＋字元排序）。
-- **④ 詞嵌入**（`embed.mbt`）：V×d 表以 `arena_alloc` 一次性配在 Arena 池（`TAG_ARENA`）；
-  單 token＝1×d `subkernel` 視圖與 `zrow` ZView（同一緩衝）；`physical_equal` 別名見證。
-  定理：T-lm-emb-1（Arena 別名＋zset 寫入回讀）、T-lm-emb-2（偏移 id·d、ZView.len=d）、
-  T-lm-emb-3（row 與 zview 逐元素一致）。
-- **⑤ 輸出投影**（`head.mbt`）：似然核 `likes[h]`（1×V，列隨機）＝軟門控計數＋`α·p1` 平滑；
-  投影 `likes_proj[h]`＝對殘差 `ln likes[h] − ln p1` 做加權嶺迴歸 `(EᵀWE+λI)w_h = EᵀWr_h`
-  （`@fep.solve_linear`），`zc_matmul_into` 算 `Z = E·Wᵀ`（H×V 寫進出緩衝），`softmax(Z+log p1)`；
-  對數機率 `@fep.logtab_eval`（`LogTab(lo=1e-6, hi=1, n=4096)`）查表，驚奇度 `@fep.surprisal`。
-  定理：T-lm-head-1（列隨機＋log_p1）、T-lm-head-2（投影忠實度）、
-  T-lm-head-3（logtab 誤差界＋surprisal＝−ln P＋混合歸一）。
-- **⑥ 解碼器**（`decode.mbt`）：bandit 主動推論＝cat3 Fep 實例；動作 a＝溫度列
-  τ∈{0.9,0.95,1.0,1.1,1.25}、`likes_a[h][o] ∝ likes[h][o]^(1/τ)`、pref＝unigram p1；
-  每步 `select_g`→`@fep.g_expect`→`predict_out` Q 核→LCG 逆 CDF 採樣→mu := `gate(token)`。
-  一致性自檢：c1 Q 隨機；c2 `g_collapse_residual`（G＝E_Q[−ln ν]）；
-  c3 `g_decomp_residual`（G＝E[C]−E[A]）；c4 MC 2048 樣本經驗驚奇度 z-score < 5。
-  定理：T-lm-dec-1..5（形狀、c1–c3、MC、生成合法性、確定性）。
-- **預訓練管線**（`pretrain.mbt`）：語料→正規化→預分詞→BPE→unigram→PPMI（C=64 高頻上下文）
-  →LCG 決定性投影 ℝ^16→行列歸一→k-means（H=16，最遠點加權初始化）→軟門控 `gate`
-  →計數 `cnt[h][o]`→投影頭→驗證 NLL。定理：T-lm-pre-1..5。
-
-### 30d.2 實測（`moon run lm/demo --release`，wasm，`results/lm_demo.log`）
-
-| 指標 | 值 |
-|------|-----|
-| 語料 | 144602 chars（Alice in Wonderland，Gutenberg #11） |
-| 正規化後 | 143127 chars；62043 pieces；2705 unique |
-| 詞表 | 45 字元＋2048 merges＋unk = **2094** |
-| token / 壓縮 | 64708 tokens（2.21 chars/token） |
-| 驗證 NLL（後 20%） | unigram **4.112**／計數混合 **3.929**／投影混合 **3.965** |
-| 投影忠實度 | mean&#124;proj−cnt&#124; = 2.52e-4 |
-| 解碼一致性 | c1=true；c2=8.88e-16；c3=1.04e-13；c4（MC z）=1.75 |
-| 生成 120 token | g_mean=3.073、surp_mean=3.056、c2_max=4.44e-16 |
-| 執行時間 | 預訓練 2.8s（wasm release 全線 11s 含解碼） |
-
-### 30d.3 失敗與權衡（誠實記錄）
-
-1. `post_out` 貝氏濾波在長序列塌縮成 delta（第 60 步後只生成空白與引號）→ 改 `gate(token)` 編碼器回饋；
-2. 溫度帶過寬（0.6..1.8）時 argmin G 永遠選最尖銳列 → 收窄至 1.0 附近；
-3. 小樣本（1464 train tokens）計數似然略遜 unigram（3.83 vs 3.77）；12000 字元以上反超；
-4. 投影頭為低秩對數線性逼近（d=16），維持 NLL 但多樣性有限；
-5. 對話模板（項目 7）依指示暫不建。
-
-### 30d.4 第四輪實作：多詞上下文狀態、容量、sheaf 視窗、特殊 token
-
-> 檔案：`lm/state.mbt`（新）、`lm/head2.mbt`（新）、`lm/norm.mbt`/`bpe.mbt`/`decode.mbt`/`pretrain.mbt`（改）。
-
-- **容量**：d=128、H=256；詞表 2099（＋5 特殊 token）。PPMI 右向（C=128）→ LCG 投影 ℝ^128；
-  k-means 首中心修零列 bug＋確定性 jitter 平手破除（無空叢集：min 1／med 4／max 449）。
-- **多詞上下文狀態**（`StateDyn`）：快層 leaky `x₁' = (ρI + γTᵀ)x₁ + (1−ρ)u`（ρ=0.1）、
-  慢層 `x₂' = ρ₂x₂ + (1−ρ₂)x₁'`（ρ₂=0.02）、`y = d2s·x₁' + w₂ρ₂·x₂`（w₂=0.5）；
-  兩層以 `@ops.opensys_series` 串聯（2H=512 狀態），系統矩陣 A 以 `@sheaf.Bsr`
-  （bs=8，198 塊）稀疏存儲，每步 `@sheaf.bsr_matvec`；串聯殘差 1.3e-15、`bsr_residual` 8.9e-16。
-  T 過渡核由訓練段 leaky 支撐累積（列歸一＋閾值 0.15）。
-- **投影頭**（`head_new2`）：截斷嶺迴歸（top-256 token 加權 Gram＋相對嶺 0.03）＋
-  自然梯度校準（32 狀態×3 輪；截斷費雪 Kf=128；`@fep.sypack_pack` 上三角＋`@fep.sypack_matvec`＋CG；對角阻尼 0.05，lr 0.5）。
-- **解碼器 v3**：`mu = state_step(dyn, gate(o))`（帶遺忘因子連續遞推，取代 `mu := gate(token)`）；
-  sheaf 滑動視窗（8 token 函式層截面，`@sheaf.fn_restrict`/`fn_eq`：週期 1→1.0、週期 2→0.5）
-  ＋候選懲罰（重複 ×0.25/×0.1、bigram ×0.5、trigram ×0.25）；active-set 切片 Fep
-  （top-16 狀態×top-256 token；EFE 評分 125ms/步 → 6ms/步）。
-- **特殊 token**：`special_tokens()`＝`<think>` `</think>` `<answer>` `</answer>` `<eos>`；
-  `preTokenize` 最長優先整體成 piece；`bpe_train` 排除；`bpe_encode_piece` 單一 id；
-  詞表佈局：字元／合併／特殊／`<unk>`。
-- **第四輪實測**（`moon run lm/demo --release`，wasm，`results/lm_demo_v4.log`）：
-  vocab=2099、tokens=64708、train_n=51766、d=128、hsz=256、t_blocks=198、t_saves=true；
-  NLL unigram 4.1120／計數 3.4753／投影 3.6041（對照 v1：4.1119／3.9292／3.9646）；
-  投影忠實度 4.84e-4；c1=true c2=8.9e-16 c3=2.2e-15 c4=1.91；
-  切片捕獲質量 0.6747（狀態）／0.8445（token）；生成 120 token：g_mean=2.679、
-  surp_mean=3.055、penalties=2、floods=0；預訓練 24.3s（全線 29.6s）。
-- **測試**：lm 26→39 條（＋norm-6、bpe-6、state-1..4、head2-1..3、dec-6..7、pre-6..7）
-  → 全套件 288 條（四後端 × debug/release 全綠）。
-
-### 30d.5 第五輪實作：驚奇度門控 SSM×槽庫、<think> 閉環、線上 NG、8192 BPE、大語料
-
-> 檔案（新）：`lm/ssm.mbt`、`lm/think.mbt`、`lm/online.mbt`、`lm/bpe_big.mbt`、`lm/pretrain5.mbt`、
-> `lm/corpus/{corpus.mbt,moon.pkg}`、`lm/demo5/main.mbt`、`lm/train/main.mbt`、`lm/data/corpus.gz`（80 本、28.5MB）；
-> （改）：`lm/decode.mbt`（SSM 解碼補丁：`decoder_new_ssm`）、`lm/state.mbt`。
-
-- **驚奇度門控 SSM（`Ssm5`）**：廢除固定遺忘因子。`s̄_t = ema·s̄_{t−1} + (1−ema)·surp_t`；
-  `g_t = σ((s̄_t − s0)/τ_s)`；`ρ_t = ρ_min + (ρ_max − ρ_min)(1 − g_t)`；
-  `surp_t = −ln Σ_h μ_{t−1}[h]·likes1[h][o_t]`（`@fep.surprisal` 同式）。每層以 `state_step_rho`
-  （BSR matvec＋動態 ρ 修正）遞推；ρ_t ≡ ρ 時與 v4 逐位等價。
-- **慢層粗粒化槽庫**：π : {0..H−1} → {0..K−1}（`@ops.Partition::of_labels`，k-means 最遠點分槽）；
-  商核 Ḡ = `@ops.coarsen_kernel`；缺陷 r = `@ops.coarsening_residual`；每步 z = π_*(μ)、m ← λ·m + (1−λ)·z、
-  z' = m·Ḡ、lift[h] = z'[π(h)]/|π(h)|、μ ← (1−w_slot)·μ + w_slot·lift。
-- **多層 BSR 殘差堆疊**（ResNet 式）：`h_l = state_step_rho(layer_l, z_l, ρ_t)`、`r_l = h_l − z_l`、
-  `acc += r_l`（`@fep.axpy_into` 就地）、`z_{l+1} ← h_l`（下一層輸入＝前一層輸出，非負）；
-  `μ = normalize(acc)`；∑r_l 有界（|r_l|₁ ≤ 2）。L=1、w_slot=0 退化為 v4。
-  ⚠ 首版把 signed 差分 `z_{l+1}=r_l` 饋入下一層 → 殘差爆炸 6e8；修正後 res_mean≈0.02–0.06。
-- **`<think>` 主動推理閉環**（world 四機制移植）：多步規劃（active-set 切片 EFE 動作 a = 溫度列、
-  受限母 LP `@ops.cg_solve`＋憑證缺口 `@ops.cg_certificate_gap`）／矛盾偵測（sheaf 滑動視窗殘差 ∨ 層塌縮殘差）／
-  矛盾回溯（回溯點 jmax＝殘差 argmax；反事實餘量 margin = ln p(o_alt) − ln p(o_chosen) → accept/abstain）。
-- **推理期線上自然梯度**（`OnlineNg`，快權重 ΔW）：`p_h(o) = softmax_o((W_h+ΔW_h)·e_o + ln p1[o])`；
-  `g_h = (1/mass)·Eᵀ(p̄−t̄)`；`F_h = Eᵀ diag(p̄|top-Kf) E − (Eᵀp̄)(Eᵀp̄)ᵀ + damp·I`；
-  `@fep.sypack_pack` 上三角＋CG（`cg_packed`）解 `F_h Δ = g_h`；`ΔW ← ΔW − lr·Δ`。
-- **增量 BPE 8192**：`bpe_word_freq`（串流計頻，迭代器＋pushback；不展開 Char 陣列）→
-  `bpe_train_freq`（自寫最大堆＋配對計數 f·m 遞減/加新，與 v4 `bpe_train` 等價 T-lm-bpebig-1）→
-  `bpe_encode_prefix`（嚴格截斷）。⚠ 大語料 `to_array()`（75.8M 字元 ≈300MB）曾 OOM，全部改串流。
-- **語料 I/O**：`lm/corpus` 套件（`load_gzip_text`/`exists`/`size_of`；async fs＋gzip＋utf8；
-  `options allow-experimental-packages`）＋`lm/data/corpus.gz`（80 本 Gutenberg、raw 77.1MB；
-  每本 `***** BOOK <id> START/END *****` 標記）＋`corpus_manifest.txt`。
-- **第五輪實測 1 — Alice（`moon run lm/demo5 --release --target native`）**：
-  vocab=2099、tokens=64708、L=2、K=16、w_slot=0.05；NLL unigram 4.1120／計數 3.4939／投影 3.6079；
-  退化配置（L=1、K=0、ρ 固定 0.1）**3.475348065039075 與 v4 逐位相等**；mean_rho=0.1275、ssm_res_mean=0.0309；
-  解碼 c1=true c2=8.9e-16 c3=4.9e-15 c4=1.93；生成 120 token：g_mean=2.648、surp_mean=2.861；
-  `<think>`：accept=2、backtracks=2、lp_gap=0；線上 NG 3 步：3.5751→3.2898（Δ=0.2853、cg_resid=1.9e-11）；
-  eDSL 見證：coarsen=0.9915、sypack=0、bsr=2.2e-16、odsys=1.4e-17、zview=0、colgen_gap=0。
-- **第五輪實測 2 — 大語料（`moon run lm/train --release --target native`，`/home/user/results/lm5_train.log`）**：
-  80 本 75,785,887 chars → BPE 8192（vocab=8349）→ tokens=2,000,000（train 1,600,000）；
-  d=128、H=256、L=2、K=16；t_blocks=234（t_saves=true）；NLL（stride 16，399,999 樣本）
-  unigram 4.7232／**計數 3.8782**／投影 4.2540；mean_rho=0.0864、ssm_res_mean=0.0239、slot_defect=0.9846；
-  解碼 c1=true c2=4.4e-16 c3=2.2e-15 c4=1.99；生成 g_mean=3.161、surp_mean=3.652、floods=0；
-  `<think>` accept=3、backtracks=3、res_max=0.0518；線上 NG 3 步 4.1724→3.5004（Δ=0.6719）；
-  預訓練 382s（全線 483s）。
-- **測試**：lm 39→**59 條**（＋ssm 6、think 4、online 4、bpebig 3、p5 3）＋新套件 `lm/corpus` 2 條
-  ＝61（`-p lm`）；全套件 **310**（wasm/native；wasm-gc/js 不含 corpus 為 308）四後端 × debug/release 全綠。
-
 ## 30e. 第六輪擴充：神經張量融合層 NTF（`ntf.mbt` 等 6 檔，+7 eDSL → 100）
 
 ### 30e.0 定位與動機（不另開範疇）
 
-NTF 屬**範疇2（參數化態射／雙向光學）**（修訂二版由範疇1 搬入），不新增範疇；它新增的是一條通道：
+NTF 屬**範疇2（參數化態射／雙向光學）**，不新增範疇；它新增的是一條通道：
 
 ```
    觀測張量 K ──(1) 譜分解──► 譜 (σ, u, v)
                 │
-                ├─(2) 自由能最小化（低維譜上，成本 ∝ r 而非語料長度）
+                ├─(2) 自由能最小化（低維譜上，成本 ∝ r 而非資料量）
                 │      σ* = argmin [ ½(σ−a)² + λ ln(σ+ε) ]   … T-ntf-1
                 │
                 ├─(3) 奇異值自動補全（未觀測模態 ← 容量先驗 σ̄）… T-ntf-2
@@ -844,28 +710,14 @@ X ↠ X/ker 之商映射代表，限制於觀測模態即 T-ntf-sec-1 之左逆�
 - **範疇5 `NtfSched`**（`ops/ntf_sched.mbt`）：T-ntf-9 之排程面
   （等值、lane 覆蓋率、工作集上界）。
 
-### 30e.8 預訓練暫停（`lm/pause.mbt`，T-lm-pause-1..2）
-
-第四／五輪之預訓練軌道（`lm_pretrain`／`lm5_pretrain`，77MB 語料 → 2M tokens，
-native release ≈ 382s）**暫停**：級聯與回饋未改善 held-out NLL（見 §30d.3
-「失敗與權衡」），而 NTF 路線之學習成本由譜維度 r 決定、不隨語料線性增長。
-暫停為**單一開關**：`pretrain_paused() = true` ⇒ `moon run lm/train` 立即
-`@@PAUSED` 退出；既有預訓練函式與已訓練狀態**凍結保留、行為不變**，故
-測試仍全數通過、解碼與示範不受影響。
-
 ### 30e.9 內部整頓（去重 · 清死碼 · 除錯）
 
 - **去重**：對偶步（`fep/ntf_free.mbt` → `@optics.ntf_dual_step`）、
   自由能收縮儲存（`optics/ntf_lens.mbt` → `ntf_fe_store`，同套件）、
-  分塊投影（`ops/ntf_sched.mbt` → `@optics.ntf_block_project`）皆委派範疇2（修訂二版）；
-- **清死碼**：移除 6 個孤兒函式（v4 遺留 `lm_online_context_adapt`、
-  `online_new_for_model`；預訓練專用之 `lm5_audit`、`lm5_to_v4_config`；
-  `head2_cfg_default`、`head2_seq_nll`）；
+  分塊投影（`ops/ntf_sched.mbt` → `@optics.ntf_block_project`）皆委派範疇2；
 - **除錯（術語）**：coalgebra 誤譯「煤炭數」→「餘代數」、`linalg.mbt`
   「Colesky–Jordan」→「Gauss–Jordan」、「駻留／學取」→「駐留／存取」；
-- **數值缺陷修正**：奇異值改以 ‖Kᵀu‖ 量測（見 §30e.2 工程註記）；
-- **覆蓋率**：`moon coverage analyze` 1780 未覆蓋行 / 114 檔（新程式碼
-  `ntf.mbt` 及其 4 個範疇檔皆不在未覆蓋前 20 名內）。
+- **數值缺陷修正**：奇異值改以 ‖Kᵀu‖ 量測（見 §30e.2 工程註記）。
 
 ## 30f. 第七輪擴充：幾何尾巴 · tcore 不物化 · 快慢奴役（+3 eDSL → 103）
 
@@ -1040,7 +892,7 @@ share(r) = Σ_{i≥r} σ_i² / Σ_i σ_i²
 三者共用 `ntf_spectrum_prime` 這一個譜前處理（觀測判定＋σ̄ 補全＋自由能收縮），
 不另立第二條真實來源。
 
-### 30f.5 本輪審核（摘要；全文見 `AUDIT-第七輪.md`）
+### 30f.5 本輪審核（摘要；全文見 [archive/AUDIT-第七輪.md](archive/AUDIT-第七輪.md)）
 
 - **修正 1**：`geo_trunc_bound` 由下溢界改為幾何餘項界（見 30f.1 之坑）。
 - **修正 2**：`svd_small` 補全失敗原會靜默留下零列（破壞 `vt` 行正交、污染所有幾何量），
@@ -1180,11 +1032,11 @@ CI 點黏合 A=bit0, B=bit1, C=bit2。
 ## 驗證策略（邏輯閉環自洽）
 
 - **黑盒** `*_test.mbt`：只走公開 API；輔助函式為 `check_close`/`check_kernel`（範疇1）、
-  `check_close2`/`check_kernel2`（範疇2）、`close3`/`kernel3`（範疇3）、`close4`（範疇4）、
+  `check_close2`/`check_kernel2`（範疇2）、`close3`（範疇3）、`close4`（範疇4）、
   `close5`（範疇5）；
 - **白盒** `*_wbtest.mbt`：只測內部不變量（遮罩工具、normalize、重寫輔助、空類處理）；
-- **定理報告**：`cmd/main` 與測試 ID 對應、獨立實例重算，`moon run cmd/main` 一鍵復核；
+- **定理報告**：`cmd/main` 以獨立實例重算各族定理，有失敗即非零退出；
 - **閘門**：`moon check --deny-warn`、`moon fmt`（CI diff 檢查）、
-  `moon test --target all` 與 `--release`。現行計數見 [catalog.md](catalog.md) §3、§4；
-- 數值：所有比較以 `|a−b| < eps`（eps = 1e-9）手動進行，避免 `Double ==`
-  的 IEEE 語義（NaN ≠ NaN）。
+  `moon test --target all` 與 `--release`、`moon run cmd/main`、`cmd/catalog` 比對。現行計數見 [catalog.md](catalog.md) §3、§4；
+- 數值：比較一律手寫容差（分級見 [notation.md](notation.md) §5），避免 `Double ==`；
+  殘差取大用 `max_err`、判定寫 `!(誤差 <= eps)`，使 NaN 落在失敗那一邊。

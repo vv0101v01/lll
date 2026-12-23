@@ -75,7 +75,8 @@
 | 完全相等 | `assert_eq` 或 `(a - b).abs() <= 0.0` | 只用於可精確表示的值與逐位律（零拷貝、雙緩衝） |
 
 - **禁 `Double ==`**（NaN ≠ NaN，且會掩蓋意圖）；容差一律在測試內明寫。
-- 殘差函式須傳播 NaN（`if e > d || e.is_nan()`），否則 NaN 會被當成 0 而通過。
+- 殘差函式須傳播 NaN：取大用 `@markov.max_err`，門檻判定寫 `!(誤差 <= eps)`；
+  寫成 `誤差 > eps` 時 NaN 為假，會被當成通過。
 - 跨後端（wasm／wasm-gc／js／native）只宣稱容差內等值，不宣稱逐位相同。
 
 ## 6. 編碼與資料慣例
@@ -88,15 +89,14 @@
 | 編碼標籤 | `TAG_PROD`、`TAG_RANK`、`TAG_STRIDED`、`TAG_TWIN`、`TAG_ARENA`；`recode_zero_copy` 換標籤不搬資料 |
 | 視圖 | `Kernel` 自帶 `off`、`rs`、`cs`；越界即中止，不自動夾取 |
 | 類別編號 | `equiv_classes` 依首次出現連續編號；任意標籤先經 `Partition::of_labels` 壓緊 |
-| 特殊 token | `bpe_special_id` 動態查，禁硬編號 |
 
 ## 7. 命名慣例
 
 | 對象 | 規則 | 例 |
 |---|---|---|
 | 定理 id | `T-<域>-<序號>` | `T-kp-6`、`T4-cech-1` |
-| 測試 | 標題以定理 id 開頭 | `test "T-kp-6 …"` |
-| 定理報告 | `id` 與測試同 id；`id: "——"` 為分隔節，**不計入定理數**（現有 15 個） | `cmd/main/main.mbt` |
+| 定理測試 | 標題以定理 id 開頭 | `test "T-kp-6 …"` |
+| 定理報告 | 定理編號或族名（如 `T-kp-1`、`T3-ness`）；`id: "——"` 為分區標題，**不計入定理數** | `cmd/main/main.mbt` |
 | eDSL 描述值 | 大駝峰型別，建構子與型別同名，`run` 執行 | `Dagger(f, prior=mu)` |
 | eDSL 名稱 | `Sign` 內的小寫短名，全庫唯一 | `dagger`、`ntf_tcore` |
 | 殘差函式 | `*_residual`：0 成立，> 0 為反例 | `garbling_residual` |
@@ -108,7 +108,7 @@
 - `///|` 區塊註解與 `moon fmt`；整數一律 `Int32`。
 - 領域型別違約 `abort`；精化型別與描述值 `raise IllFormed`（附語法名與被違反的規則）。
 - 描述值只做檢查與快照；計算在 `run`；可變緩衝只從 `run` 的參數進來。
-- 熱迴圈（`lm/`、`attn/`）直接呼叫執行層，不為每個 token 重建描述值。
+- 熱迴圈（如 `attn/`）直接呼叫執行層，不為每一步重建描述值。
 - 測試檔：黑盒 `*_test.mbt`、白盒 `*_wbtest.mbt`。
 - 硬上限：`Zdd` n ≤ 16、`ipfp` 變數 ≤ 10、`has_join_tree` 情境 ≤ 6、`garbling_det` 窮舉 ≤ 10000。
 
@@ -129,4 +129,3 @@
 | 纖維 | fiber |
 | 商映射 | quotient map |
 | 定理報告 | theorem report |
-| 暫停閘 | pause gate |

@@ -4,6 +4,9 @@
 > 函式層是鬆弛層，任意覆蓋都有 dim H⁰ = |X|、H¹ = 0；舊版會在某些覆蓋算出非零 H¹，那是
 > `cech_delta0`／`cech_delta1` 的實作錯誤（同一交集的多個點被加總成一行），現已修正。
 > 偵測局部截面矛盾應比對重疊處（`fn_eq`）或看 `fn_glue` 是否有解。
+>
+> **改寫（2026-12-23）**：本文不再依賴五範疇以外的模型套件；原本引用其狀態、門控與快照
+> 結構之處，改為由呼叫端提供的一般載體。機制、定理與憑證設計不變。
 
 > **基線**（承接儲存點 `8d09563518227a4daf84859767d69132f7a36a2e` 實測）：
 > 工具鏈 `moon 0.1.20261207`；`moon check --deny-warn` 0 錯 0 警；
@@ -21,30 +24,28 @@
 
 ---
 
-## 1. 現狀盤點：上下文已存在於四個載體（查閱代碼結論）
+## 1. 現狀盤點：上下文已存在於兩個載體（查閱代碼結論）
 
-代碼中「上下文」目前分散在四個互不統一的載體中，各自帶定理但**跨載體無序結構、無充分性指標、無統一轉換介面、亦無雙向主動推論閉環**：
+代碼中「上下文」目前分散在兩個互不統一的載體中，各自帶定理但**跨載體無序結構、無充分性指標、無統一轉換介面、亦無雙向主動推論閉環**：
 
 | 載體 | 檔案 | 結構 | 時間行為 | 現有定理 |
 |------|------|------|----------|----------|
 | **貝氏記憶** `Ctx` | `optics/residual.mbt` | `{mu: 先驗, f: 似然}` | `update(y)` 逐觀測後驗 | T2-rs-1/2（全概率復原、貝氏恆等） |
-| **多詞狀態** `StateDyn` | `lm/state.mbt` | 雙時間尺度 leaky（xf 快 H=256 / xs 慢）× OpenSys 串聯 × BSR 稀疏 | 固定 ρ、ρ₂ 遞推 | T-lm-state-1..4（串聯/BSR/閉式/決定性） |
-| **驚奇門控** `Ssm5` | `lm/ssm.mbt` | 動態 ρ_t × 槽庫（K=16 商表示）× L 層殘差堆疊 | 驚奇度 EMA 門控 ρ_t | T-lm-ssm-1..5（門控單調/靜態極限/退化/槽庫/零拷貝） |
-| **思考快照** `Thinker` | `lm/think.mbt` | 快照堆疊 `snaps[]` + 殘差史 `r_hist` + 表面 ring | 回溯/接受/棄權 | T-lm-think-1..4（規劃/回溯/決定性/colgen） |
+| **表面環** `KvRing` | `attn/attn.mbt` | 固定容量的 KV 環 | 逐步寫入、滿則覆蓋最舊 | 注意力五格契約測試 |
 
 另有三處**層級／光學素材**與三處**轉換素材**已備妥但未被統一：
 
-- 層級素材：`attn/` KvRing（表面環）、`lm/decode.mbt` sheaf 滑動視窗（8 token 截面）、
-  `lm/pretrain.mbt` 槽庫分區、`optics/ntf*.mbt` 譜層（bond r、幾何尾巴、tcore 打包）；
+- 層級素材：`sheaf/section.mbt` 函式層截面（滑動視窗）、`ops/coarsen.mbt` 分區（槽庫）、
+  `optics/ntf*.mbt` 譜層（bond r、幾何尾巴、tcore 打包）；
 - 光學與自由能素材：`optics/residual.mbt` 貝氏更新、`optics/ntf_lens` get/put 態射、
   `@fep.surprisal` 與 `@fep.g_expect`（變分／預期自由能）；
 - 轉換素材：`encoding.mbt` 編碼標籤 + `recode_zero_copy`（靜態零拷貝）、
   `sheaf/perf4.mbt` BSR / `ntf_tcore` 打包（靜態物化）、`ops/coarsen.mbt` 商壓縮
-  與 `lm/decode.mbt` active-set 切片（動態有界）。
+  與 active-set 切片（動態有界；切片尚無通用實作）。
 
 **四個缺口**（本提案的動機）：
 1. **無跨載體序結構**——無法回答「哪個上下文表示更資訊豐富」（Blackwell 序已存在於 `blackwell.mbt` 但未套用到上下文層級）；
-2. **無充分性指標**——NLL 有報但無 `I(下一步; 過去 | 上下文)` 這類「上下文夠不夠」的可執行刻度（`kproduct.mbt::mutual_info`、`blanket.mbt::blanket_cmi` 已備）；
+2. **無充分性指標**——缺少 `I(下一步; 過去 | 上下文)` 這類「上下文夠不夠」的可執行刻度（`kproduct.mbt::mutual_info`、`blanket.mbt::blanket_cmi` 已備）；
 3. **轉換各自為政**——BSR、商壓縮、切片、recode 零散，無統一「形態」概念、無**量綱一致的誤差憑證**、無多級轉換誤差可加性；
 4. **層間僅單向更新、缺乏主動推論閉環**——跨層僅做被動壓縮或驚奇閾值門控，未把層間邊界統一為帶精確度的雙向光學（`get`/`put`），亦未將「換形／升降層／回溯」納入最小化預期自由能 `G(π)` 的統一政策選擇。
 
@@ -62,8 +63,8 @@
 #derive(Debug, Eq, Hash)
 pub enum CtxLevel {
   L0Surface  // 表面（最細）：token ring / sheaf 滑動視窗
-  L1Fast     // 快層：StateDyn.xf（驚奇門控 ρ_t）
-  L2Slow     // 慢層：StateDyn.xs + 槽庫（K 商表示）
+  L1Fast     // 快層：快狀態（驚奇門控 ρ_t）
+  L2Slow     // 慢層：慢狀態 + 槽庫（K 商表示）
   L3Spectral // 譜層（最粗）：NTF bond r / tcore 打包（幾何尾巴）
 }
 
@@ -99,10 +100,10 @@ pub enum ActivePolicy {
 ///| HCtx 塔（單一載體統一四層與雙向光學狀態）。
 pub(all) struct HCtx {
   ring  : Array[Int32]      // L0：token 環（attn.KvRing 同構）
-  win   : Array[Int32]      // L0：sheaf 視窗（decode 同構，長 W）
-  fast  : @markov.Kernel    // L1：1×H 快狀態（StateDyn.xf 之視圖）
-  slow  : @markov.Kernel    // L2：1×H 慢狀態（StateDyn.xs 之視圖）
-  slots : @markov.Kernel    // L2：1×K 槽質量（push_partition 之結果）
+  win   : Array[Int32]      // L0：sheaf 視窗（長 W）
+  fast  : @markov.Kernel    // L1：1×H 快狀態（零拷貝視圖）
+  slow  : @markov.Kernel    // L2：1×H 慢狀態（零拷貝視圖）
+  slots : @markov.Kernel    // L2：1×K 槽質量（依 Partition 加總）
   spec  : NtfLayer          // L3：譜層（σ, u, q, bond r, 尾巴 ρ）
   forms : Array[CtxForm]    // 各層當前形態（長 4，支援異質形態）
   prec  : Array[Double]     // 各層邊界精確度權重（L0↔L1, L1↔L2, L2↔L3）
@@ -130,7 +131,7 @@ pub(all) struct HCtx {
 | **L3 譜** | `spec`（tcore 打包） | 事件驅動（Δρ̄/G 超閾） | bond r 模態（**最粗**） | `π₂₃`：對槽過渡核做 NTF 摘要（`ntf_fuse_geo`） | `readout₃₂`：譜重建回投 L2（`ntf_lens` get） |
 
 **退化一致性**（採用前提——落地保險絲）：
-關閉 L2/L3、槽權 `w_slot=0`、ρ 固定、精確度權重固定、且僅允許 `Stay` 政策時，HCtx 逐步遞推與 `Ssm5`/`StateDyn` **逐位相等**（**T-hctx-0**）；僅啟用貝氏視圖時與 `Ctx.update` 路徑交換。
+關閉 L2/L3、槽權 `w_slot=0`、ρ 固定、精確度權重固定、且僅允許 `Stay` 政策時，HCtx 退化為單層固定 ρ 的 leaky 遞推，兩者**逐位相等**（**T-hctx-0**）；僅啟用貝氏視圖時與 `Ctx.update` 路徑交換。
 
 ---
 
@@ -165,7 +166,7 @@ $$G(\pi) = \underbrace{\mathrm{Risk}(\pi)}_{\text{偏離目標/預測誤差}} + 
 - **`MorphDyn(level, form)`**：省下 `Cost(π)`，但增加動態憑證懲罰 `λ₁·c_l1 + λ₂·c_nll`；低驚奇時 `G` 下降而自動採用稀疏／商／切片／降層。
 - **`UpgradeLayer(level)`**：清空對應憑證代價，降低 `Risk`/`Ambiguity`，高驚奇時勝出。
 - **`RebuildL3`**：僅當高層先驗漂移使預期 `Risk` 超過重建成本時觸發（取代硬編碼 `Δρ̄` 閾值）。
-- **`Backtrack`**：當 sheaf 衝突證書 `H¹ > 0`（T-hctx-1）推高 `Ambiguity` 時，委派 `Thinker` 快照堆疊回溯。
+- **`Backtrack`**：當 sheaf 衝突證書 `H¹ > 0`（T-hctx-1）推高 `Ambiguity` 時，回到上一個快照。
 
 ### 4.3 憑證與主動推論的耦合價值
 動態降形不再只是「省算力但不知道損失多大」，而是讓**憑證 `(c_l1, c_nll)` 直接變成主動推論的模糊度成本**——系統會在算力預算、預測準確度與結構簡潔度之間做可執行的單一目標權衡。
@@ -177,7 +178,7 @@ $$G(\pi) = \underbrace{\mathrm{Risk}(\pi)}_{\text{偏離目標/預測誤差}} + 
 > 計數說明：`T-hctx-0` 為退化保險絲（**僅進測試套件**）；`T-hctx-1..10` 共 **10 條**進 `cmd/main`（170 → **180**）。
 
 ### T-hctx-0 退化一致性（落地保險絲，測試限定）
-配置（L2 off、L3 off、`w_slot=0`、ρ 固定、固定精確度、政策鎖定 `Stay`）時，`hctx_step` ≡ `ssm5_step` ≡ `state_step`，逐位殘差 `< 1e-15`；僅開貝氏視圖時 `hctx_predict` ≡ `Ctx.predict`。
+配置（L2 off、L3 off、`w_slot=0`、ρ 固定、固定精確度、政策鎖定 `Stay`）時，`hctx_step` ≡ 單層固定 ρ 的 leaky 遞推，逐位殘差 `< 1e-15`；僅開貝氏視圖時 `hctx_predict` ≡ `Ctx.predict`。
 *殘差*：`hctx_degenerate_residual(cfg) = max|HCtx − 既有載體|`。
 
 ### T-hctx-1 上下文層黏合（Context-as-Sheaf）
@@ -192,7 +193,7 @@ $$G(\pi) = \underbrace{\mathrm{Risk}(\pi)}_{\text{偏離目標/預測誤差}} + 
 **嚴格性見證**：高驚奇樣本上 `I(C_k; next) > I(C_{k+1}; next)`（`mutual_info`），證偽用例打亂細層額外位元後被 R-pin 識破。
 
 ### T-hctx-3 預測充分性（ε-充分刻度，方向統一）
-定義充分性缺口 `Δ_k = NLL(next | C_k) − NLL(next | full-window)`（計數模型，`lm/pretrain.mbt`）。在真實分佈／無過擬合前提下：
+定義充分性缺口 `Δ_k = NLL(next | C_k) − NLL(next | full-window)`（計數模型）。在真實分佈／無過擬合前提下：
 (i) `Δ_k ≥ 0`；(ii) **隨粗化單調不減** `Δ_0 ≤ Δ_1 ≤ Δ_2 ≤ Δ_3`（因 `C_{k+1}` 為 `C_k` 之函數，數據處理不等式）；(iii) **選最大 k 使 `Δ_k ≤ ε`** 即最粗且仍 ε-充分的最省層級。
 *有限樣本註記*：實測計數模型若發生小幅過擬合，`Δ_k` 可能出現輕微經驗負值，報告中與理論界分列。
 *殘差*：`hctx_sufficiency_gap(k)`。
@@ -212,7 +213,7 @@ L1（快，α_f 隨 ρ_t 與邊界精確度）追蹤 L2 提升 `lift(slow)`（�
 |------|------|----------|------|
 | 稀疏化（閾值 τ） | `l1` | `‖μ − μ_sparse‖₁ ≤ τ` | 閾值定義 + 歸一化 |
 | 商壓縮（槽） | `l1` | 預測 L¹ 差 ≤ `r`（粗粒化缺陷） | T5-qc-2 既有界 |
-| active-set 切片 | `l1` | `1 − 捕獲質量 ≤ 1 − m` | `decoder_slice_mass` |
+| active-set 切片 | `l1` | `1 − 捕獲質量 ≤ 1 − m` | 切片捕獲質量 |
 | 降層（Blackwell garble） | `nll` | `0 ≤ 缺口差 ≤ Δ_{k+1} − Δ_k` | T-hctx-3 缺口差 |
 
 *殘差*：`hctx_cert_validity = (max(0, 實際L¹差 − c.l1), max(0, 實際NLL差 − c.nll))`（在測試與定理報告中斷言 = `(0, 0)`；生產路徑免全量參考計算）。
@@ -247,7 +248,8 @@ L1（快，α_f 隨 ρ_t 與邊界精確度）追蹤 L2 提升 `lift(slow)`（�
 pub fn hctx_build(
   ring : Array[Int32],
   win  : Array[Int32],
-  dyn  : StateDyn,
+  fast : @markov.Kernel,
+  slow : @markov.Kernel,
   part : Partition,
   spec : NtfLayer,
 ) -> HCtx
@@ -329,7 +331,7 @@ pub fn hctx_conflict(c : HCtx) -> Int32
 | 同一上下文反覆被算 | **靜態物化一次**（BSR/Tcore） | 攤銷搬運；T-ntf-tcore-3 |
 | 計算預算緊／低驚奇（穩態） | **動態降形**（Sparse/Slots/Slice/降層） | T-hctx-6/7/10：`G(π)` 自動權衡省算力與雙通道憑證 |
 | 高驚奇（意外輸入） | **升層／細化**（憑證歸零） | T-hctx-8/10：`Risk` 壓過成本項 |
-| 滑窗截面衝突（`H¹ > 0`） | **`Backtrack`**（委派 `Thinker` 快照回溯） | T-hctx-1 + T-hctx-10 |
+| 滑窗截面衝突（`H¹ > 0`） | **`Backtrack`**（回到上一個快照） | T-hctx-1 + T-hctx-10 |
 | 需要嚴格語意（定理報告／測試） | 僅允許**靜態**兩態 | T-hctx-5 殘差 = 0 可斷言 |
 
 ---
@@ -365,13 +367,13 @@ pub fn hctx_conflict(c : HCtx) -> Int32
 5. **P5 雙向光學主動推論**：`CtxLens`、`hctx_optic_sweep`、`hctx_act`（GFE 耦合 `CtxCert`）+ T-hctx-9/10；
 6. **P6 eDSL 與文件**：+5 語法（103→108）、`cmd/main` +10 條（170→180）+ README/THEORY 增補。
 
-**評測**：`moon run lm/demo5 --release` 報告 `Δ_0..Δ_3`、層切換次數、累積雙通道憑證 `(l1, nll)`、衝突證書 `H¹`、**平均變分自由能 `VFE` 與政策選擇分佈**——作為第八輪實測段。
+**評測**：以合成序列（腳本化驚奇）報告 `Δ_0..Δ_3`、層切換次數、累積雙通道憑證 `(l1, nll)`、衝突證書 `H¹`、**平均變分自由能 `VFE` 與政策選擇分佈**——作為第八輪實測段。
 
 ---
 
 ## 11. 一句話總結
 
-> 把散落在 `Ctx`／`StateDyn`／`Ssm5`／`Thinker` 的四個上下文載體統一為**四層雙向光學塔**（L0 最細 → L3 最粗）：
+> 把散落的上下文載體（`Ctx`、`KvRing` 與呼叫端提供的狀態）統一為**四層雙向光學塔**（L0 最細 → L3 最粗）：
 > 橫向以 **sheaf 黏合 + H¹** 抓窗口衝突，縱向以 **`CtxLens`（`get` 預測／`put` 精確度更新）** 做自由能感知、
 > 以 **Blackwell 序** 與 **充分性缺口 `Δ_k`** 校準資訊量、以**雙通道憑證 `(l1, nll)`** 耦合進 **預期自由能 `G(π)`** 主動決定靜態／動態換形與回溯——
 > 全部沿用本庫「定理 → 三空間 → eDSL → 可執行殘差」的既有方法論。

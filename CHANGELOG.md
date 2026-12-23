@@ -7,7 +7,45 @@
 
 ## [Unreleased]
 
-### eDSL v2（2026-12-23；測試 **522/518→548/544**，cmd 242 不變）
+### 殘差與報告可信度、去重（2026-12-23）
+
+現行計數（五範疇、`pipe`、`attn`，不含 `lm/`）：測試四後端各 439、cmd 235。
+
+#### Added
+
+- `@markov.max_err`：取兩個殘差的較大者，任一為 NaN 就回傳 NaN。
+- 測試：線路改寫規則逐條、低秩壓縮遞迴、`select_g`／`select_value` 非首位最優與平手、
+  無狀態與零觀測開放系統、零秩分解、殘差的 NaN 傳播。這些分支原本沒有測試走到。
+- CI 與 `pre-commit`：CI 加跑 `moon run cmd/main` 與語法目錄比對；`pre-commit` 改用 `--deny-warn`。
+
+#### Changed
+
+- `cmd/main`、`cmd/catalog`：有任何定理或主張不成立時以非零狀態結束（原本只印 ✗ 仍回傳 0）。
+- T-hctx-8 的檢查函式改由 `@fep` 提供；`cmd/main` 只依賴五範疇、`pipe` 與 `attn`。
+
+#### Fixed
+
+- **NaN 被當成通過**：多處殘差以 `if e > d { d = e }` 取大，NaN 會被略過
+  （如 `dual_chain_residual` 對含 NaN 的核回報 0）；`誤差 > eps` 的判定對 NaN 為假，同樣放行。
+  取大一律改用 `max_err`，判定一律改成 `!(誤差 <= eps)`。
+- `fiber_class` 等列比對：含 NaN 的列不再與任何列視為同一纖維。
+- 測試不再以 `Double ==` 斷言。
+
+#### Removed
+
+- 無人使用：`@ops.class_mass`、`@optics.repar_popt`。
+- 重複實作：`@ops.cmap_max_diff`（改用 `stream_max_diff`）；`matmul` 改為委派 `compose`；
+  `blackwell.mbt` 五處列比對合併為一個函式；`first_iso_residual` 的零秩特例（與一般式相同）。
+
+#### Docs
+
+- 活文件移除 `lm/`、`world/`、`probe/` 的說明、指令、計數與守則；`docs/theory.md` 刪去 §30d、§30e.8；
+  根目錄的上下文機制提案改為不依賴這些套件的寫法。`docs/archive/` 與已發布版本段屬歷史，不改。
+- 計數只留在 `README.md`「現況」與 `docs/catalog.md`；其他地方改為連結。
+- 更正：定理報告與測試的 id 並非一一對應；容差是分級制而非單一 eps；
+  `G(a)` 不含偏好，`select_g` 因此不看偏好（`docs/theory.md` §28）。
+
+### eDSL v2（2026-12-23）
 
 103 種語法全部改寫：每種語法是不可變的描述值，建構時驗證不變量，`run` 才計算。
 設計規格見 `docs/edsl.md`。
@@ -28,8 +66,7 @@
 - 多數 `pub(all) struct` 收成 `pub struct`：套件外可讀、不可偽造。
 - 接口：`Envelope` 的 `tag`／`marks` 改為 `Port`／`Layout`；`push`、`pull`、`roundtrip`、
   `circulate*` 併為 `@pipe.Route`。
-- lm、attn 的設定改用帶預設值的建構子，`*_default` 移除；`slot_bank_new` 簽章改變。
-- think 的 `lp_gap` 改為完整憑證缺口（原始可行、對偶可行、強對偶三者最大值）。
+- attn 的設定改用帶預設值的建構子，`*_default` 移除。
 - `infer`／`shape` 拒絕 n < 1；`PCParams` 檢查變異數；`SlaveSys` 要求 fast ≥ slow ≥ 0、dt > 0；
   `Partition` 的類數由資料推得。
 - `pipe/layers.mbt` 的層名去掉 `e_` 前綴。
@@ -38,18 +75,16 @@
 
 - **`cech_delta0`／`cech_delta1`**：交集含兩點以上時，舊版把多個點加總成同一行，H⁰、H¹ 皆算錯；
   現在每個交點各立一行。後果：函式層的 H¹ 恆為 0，不能當衝突證書（兩份 Proposal 已加勘誤）。
-- **`world` 第 50 步稽核崩潰**、**`lm/demo5` 槽庫崩潰**：分類結果出現空類時觸發 `Partition`
-  的非空檢查；改用 `Partition::of_labels` 壓緊類號。
 
 #### Removed
 
 - `edsl*_export`、`eng_*`、`ll_*`、`dsl_*`／`core_*` 轉發、`ops/lowlevel.mbt`、根 `iface.mbt`。
 - 純轉發：`dist_max_diff`、`kernel_max_diff`、`sds_exact_stationary`、`ntf_sched_block`、
-  `ntf_free_optimal_eta`、`ntf_lens_put_free`、`online_likes`、`head2_cg_solve`、`op_adjoint`
+  `ntf_free_optimal_eta`、`ntf_lens_put_free`、`op_adjoint`
   （改用 `TypedOp::adjoint`）、`TypedOp::compose`／`tensor`（改用 `op_compose`／`op_tensor`）、
   `@optics.n_classes`（改用 `@markov.class_count`）。
-- 無人使用：`recall`、`grammar_allowed`。
-- 重複實作：CG 解法、union-find、邊緣投影、類別計數各留一份。
+- 無人使用：`recall`。
+- 重複實作：union-find、邊緣投影、類別計數各留一份。
 
 #### Docs
 
@@ -116,8 +151,7 @@
     tangent／sds 共用；跨檔隱藏 helper 之結構缺陷修正。
   - `stationary_residual`（sds）改為**委託 `@fep.stationary_residual`**（pushforward
     同式），消除與 `fep/ness` 的跨範疇重複數學。
-  - 命名統一：`opsys_*` → `opensys_*`（與 `OpenSys`／`mk_opensys` 一致；
-    含 `lm/state.mbt` 調用與 `docs/theory.md` 記述）。
+  - 命名統一：`opsys_*` → `opensys_*`（與 `OpenSys`／`mk_opensys` 一致）。
   - 清除範疇5 死碼 27 項（`ops/iface` 零引用封裝 23、`ll_rewrite`、`quad_sin`
     及其唯一下游 `math_sin`），全倉 grep 親驗零引用。
 

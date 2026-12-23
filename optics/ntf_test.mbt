@@ -1,5 +1,5 @@
 // 神經張量融合層（NTF）定理測試：T-ntf-1..9
-// 定理陳述見 ntf.mbt 檔頭與 docs/theory.md §NTF。
+// 定理陳述見 ntf.mbt 檔頭與 docs/theory.md §30e。
 
 ///|
 /// 測試用：秩 1 矩陣 K = c·u·vᵀ。

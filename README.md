@@ -8,8 +8,8 @@
 測試與定理報告支撐。
 
 **現況（2026-12-23）**：
-`moon check --deny-warn` 0 警告 · `moon test --target all` **wasm/native 548、
-wasm-gc/js 544** 全過（debug + release）· `moon run cmd/main` **242/242** 全綠。
+`moon check --deny-warn` 0 警告 · `moon test --target all` 四後端各 **439** 項全過
+（debug + release）· `moon run cmd/main` **235/235** 全綠。
 
 ## eDSL 一分鐘
 
@@ -32,18 +32,13 @@ let trip = @pipe.Route([Ops]) + @pipe.Route([Markov])
 並放進 `Array[&Syntax]` 一起稽核（`@markov.audit(@optics.gallery())`）。
 設計規則與 103 種語法的決策表見 [docs/edsl.md](docs/edsl.md)。
 
-> **修訂二版**：神經張量融合層（NTF）由範疇1 搬至範疇2（`optics/`）；
-> `pipe/layers.mbt` 為 41 承重層＋5 注意力層＝46 層（2026-12-22 範疇5 品質重構增
-> `behav 行為複合` 承重層，45→46）；注意力五格實作於 `attn/`。
+### 46 層堆疊架構
 
-### 46 層堆疊架構（現行 45 層 → 定 46 層）
-
-| 項 | 45 層（舊） | **46 層（現行）** |
-|---|---|---|
-| 承重層 | 40（cat1–5 ＝ 9+7+8+9+7） | **41（9+7+8+9+8）** |
-| 注意力層 | 5（§4 五格） | 5（不變） |
-| 各範疊堆疊 | 10,9,8,10,8 | **10,9,8,10,9** |
-| 變更 | — | 範疇5 新增承重層 **`behav 行為複合`**（置於 `bisim` 之後、底層引擎之前），對應 `behavior_compose` 複合律 |
+| 項 | cat1 | cat2 | cat3 | cat4 | cat5 | 合計 |
+|---|---|---|---|---|---|---|
+| 承重層 | 9 | 7 | 8 | 9 | 8 | **41** |
+| 注意力層（`attn/`） | 1 | 2 | 0 | 1 | 1 | **5** |
+| 各範疇堆疊 | 10 | 9 | 8 | 10 | 9 | **46** |
 
 結構規則（`pipe/layers.mbt` 可執行契約）：
 - **次序**：依優先級 3＞1＞2＞4＞5 分段；段內先承重、後注意力；注意力層歸主範疇
@@ -58,18 +53,19 @@ let trip = @pipe.Route([Ops]) + @pipe.Route([Markov])
 
 ## 歷程（摘要）
 
-七個輪次＋應用級升級＋P0–P4 路線圖＋三空間特化批次；逐版細節見
+逐版細節見
 [CHANGELOG.md](CHANGELOG.md)，逐輪完整記錄見 [`docs/archive/`](docs/archive/)。
 
 | 時期 | 里程碑 |
 |---|---|
 | 2026-12-12 | 初版：公理基底＋14 eDSL＋可執行定理體系；範疇2/3/4 陸續落地 |
 | 2026-12-13~14 | 範疇5、五範疇接口與雙向管線、Mermaid 架構圖解 |
-| 2026-12-15~16 | 第三輪 ZDD/c-component/列生成＋編碼重構；`lm/` 語言模型層與世界模擬 |
-| 2026-12-17~21 | 第六/七輪 NTF＋幾何尾巴/tcore/奴役（eDSL→103）；語料入庫與授權核實 |
-| 2026-12-22 | T-lkri 應用級（PR #1）、P1–P4（PR #2）、**三空間特化 14 族 ×3（cmd 186→228、測試 490→504）** |
-| 2026-12-23 | **範疇5 結構重構、除錯、去重與跨範疇橋接**（消除孤島、衍生演算法、MoonBit 1.0-rc3 現代語法；cmd **228→242**、測試 **504/500→522/518**） |
-| 2026-12-23 | **eDSL v2**：103 種語法改為描述值＋執行分離、不變量進型別、五範疇名錄可稽核；修 Čech 與兩個空類崩潰；測試 **522/518→548/544** |
+| 2026-12-15~16 | 第三輪 ZDD/c-component/列生成＋編碼重構 |
+| 2026-12-17~21 | 第六/七輪 NTF＋幾何尾巴/tcore/奴役（eDSL→103） |
+| 2026-12-22 | 三空間特化：14 族 ×3 |
+| 2026-12-23 | **範疇5 結構重構、除錯、去重與跨範疇橋接**（消除孤島、衍生演算法、MoonBit 1.0-rc3 現代語法） |
+| 2026-12-23 | **eDSL v2**：103 種語法改為描述值＋執行分離、不變量進型別、五範疇名錄可稽核；修 Čech 執行層 |
+| 2026-12-23 | **殘差與報告可信度**：NaN 不再被取大與門檻判定吞掉；定理報告、語法目錄有失敗即非零退出並納入 CI |
 
 ## 五範疇總覽
 
@@ -81,33 +77,29 @@ let trip = @pipe.Route([Ops]) + @pipe.Route([Markov])
 | 4 層論 | `sheaf/` | 胞腔層、團樹、超圖、拉普拉斯 | `T4-*` |
 | 5 操作元 | `ops/` | 粗粒化、列生成、商圖壓縮、管線 | `T5-*` |
 
-輔助套件：`lm/`（語言模型層＋語料）、`pipe/`（46 層堆疊）、`attn/`（注意力五格）、
-`cmd/main`（定理報告 242 項）、`world/`＋`probe/`（460-tick 模擬與診斷）。
+輔助套件：`pipe/`（46 層堆疊）、`attn/`（注意力五格）、`cmd/main`（定理報告）、
+`cmd/catalog`（語法目錄產生器）。
 深度查表（eDSL 目錄、檔案地圖、定理/測試清單）見 **[docs/catalog.md](docs/catalog.md)**。
 
 ## 定理體系
 
-- **id 命名**：`T-<域>-<序號>`（如 `T-kp-6`）；**測試 id = 定理 id**；
-  `cmd/main` 以 `Thm::{ id, name, ok }` 逐條執行，分隔節 `id: "——"` 僅作分區標題、
-  不計入定理數（現有 15 個分隔）。
+- **id 命名**：`T-<域>-<序號>`（如 `T-kp-6`）。定理測試的標題以定理 id 開頭；
+  `cmd/main` 以 `Thm::{ id, name, ok }` 逐條執行獨立實例，部分 id 是族名（如 `T3-ness`）。
+  分隔節 `id: "——"` 只作分區標題，不計入定理數；有任何一條不成立，程式以非零狀態結束。
 - **定理 → 三空間 → 三演算法**（沿 `linalg.mbt` 第一同構定理之三特化模板）：
   每條定理投映到**正交空間**（投影／極小）、**對偶空間**（配對／反序）、
   **商空間**（商映射／纖維分離），各得一條可執行殘差。
   - 代表：`ntf.mbt` A1 正交投影儲存／A2 對偶最優步長／A3 商映射譜截斷（T-ntf-3/6/7/8）；
-  - 批次：2026-12-22 落地 **14 族 ×3 ＝ +42 條**（cmd 186→228），2026-12-23 範疇5 重構補齊
-    `TypedOp`/`Traced`/`OpenSys` 三空間＋衍生演算法＋Cat 1–4 橋接 **+14 條**（cmd 228→242），
-    id 對照與模組落點見 [docs/catalog.md §3.2](docs/catalog.md)。
+  - 14 族 ×3 共 42 條，另有範疇5 的 `TypedOp`/`Traced`/`OpenSys` 三空間、衍生演算法與
+    Cat 1–4 橋接 14 條；id 對照與模組落點見 [docs/catalog.md](docs/catalog.md) §3.2、§3.3。
 
 ## 快速開始
 
 ```bash
 moon check --deny-warn   # 靜態檢查（0 errors / 0 warnings）
-moon test --target all   # 548 項測試（黑盒 + 白盒 × 4 目標；wasm-gc/js 544）
-moon run cmd/main   # 定理報告：242 項可執行定理逐條 PASS/FAIL
+moon test --target all   # 黑盒 + 白盒 × 4 目標
+moon run cmd/main   # 定理報告：逐條裁決；有一條不成立即非零退出
 moon run cmd/catalog   # 語法目錄：103 種語法逐一裁決並印成 Markdown
-moon run lm/audit --release --target native -- bpe16k   # P2：train-only 16k BPE 決定性重訓＋merges sha256 核對
-moon run lm/audit --release --target native -- ablation  # P3：去 w_loss / 去 ZDD / 去白名單 三開關消融量測
-moon run lm/train   # 預訓練已暫停 → 印出 @@PAUSED 與替代入口後退出
 moon fmt      # 格式化（統一 moonfmt 排版）
 ```
 
@@ -149,14 +141,15 @@ moon fmt      # 格式化（統一 moonfmt 排版）
   `check_close2`/`check_kernel2`（範疇2）、`close3`（範疇3）
   與 `close4`（範疇4）、`close5`（範疇5）輔助；
 - **白盒** `markov_wbtest.mbt`：內部不變量（緊密 rank 打包工具、normalize、重寫輔助）；
-- **定理報告** `cmd/main`：同一定理的獨立實例，逐條可執行 Bool；
+- **定理報告** `cmd/main`：同一定理的獨立實例，逐條可執行 Bool；CI 三平台都執行；
 - **恆真永綠審查**：斷言須由獨立路徑計算且可證偽（實測量測如
   `fuse_write_traffic`、負見證如非單射/破壞邊證偽），禁止恆等函式
   與由構造永真的比較式；
-- 數值律一律手動 eps 比較（避免 `Double ==` 的 IEEE 語義，NaN ≠ NaN）。
+- 數值律一律手動 eps 比較（避免 `Double ==` 的 IEEE 語義，NaN ≠ NaN）；判定寫成
+  `!(誤差 <= eps)`、殘差取大用 `@markov.max_err`，NaN 才會落在失敗那一邊。
 - **NTF 專屬**：`optics/ntf_test.mbt`（T-ntf-1..10，範疇2）＋ `optics/ntf_lens_test.mbt`、
   `fep/ntf_free_test.mbt`、`sheaf/ntf_section_test.mbt`、`ops/ntf_sched_test.mbt`
-  （各範疇之新語法）＋ `lm/pause_test.mbt`（暫停閘）。
+  （各範疇之新語法）。
   第七輪再加 `ntf_tail_test.mbt`、`ntf_tcore_test.mbt`、`ntf_slave_test.mbt`
   （T-ntf-tail-1..4、T-ntf-tcore-1..4、T-ntf-2ts-1..5，共 13 條）；
   幾何尾巴以「守恆殘差」與「幾何餘項界」雙重量測（不混用下溢界與截斷界），
@@ -175,8 +168,7 @@ moon fmt      # 格式化（統一 moonfmt 排版）
 | [docs/notation.md](docs/notation.md) | 記號、容差與命名約定 |
 | [docs/catalog.md](docs/catalog.md) | 深度目錄：eDSL 表、檔案地圖、定理/測試清單 |
 | [docs/theory.md](docs/theory.md) | 數學結構與可執行定理正文（原 `THEORY.md`） |
-| [docs/archive/](docs/archive/) | 歷史文檔：PLAN、審核、消融、預訓練、舊 README、注腳（只勘誤、不更新） |
-| `lm/README.md` | 語言模型層設計筆記（套件內） |
+| [docs/archive/](docs/archive/) | 歷史文檔：規劃、提案、審核、舊 README、注腳（只勘誤、不更新） |
 
 文檔架構的維護規則（何時更新哪一份、如何歸檔）見 [AGENTS.md](AGENTS.md)
 「文檔架構守則」。
@@ -196,7 +188,7 @@ C4Context
     Person(dev, "開發者", "以 MoonBit 撰寫 eDSL、結構與定理")
     Person(math, "使用者", "呼叫結構 API、經 pipe 雙向管線收發 Envelope")
     System(markov, "markov 專案", "公理基底 + 五範疇結構 + 103 eDSL + 底層引擎 / 雙向管線（系統本體）")
-    System_Ext(gh, "GitHub Actions", "stable_check.yml：deny-warn / fmt / 4 target × debug+release")
+    System_Ext(gh, "GitHub Actions", "stable_check.yml：deny-warn / fmt / 4 target × debug+release / 定理報告 / 目錄比對")
     System_Ext(mbt, "MoonBit 工具鏈", "moon check / test / fmt / run")
     Rel(dev, markov, "開發與審查")
     Rel(math, markov, "使用 eDSL 與接口")

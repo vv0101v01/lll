@@ -2,8 +2,8 @@
 
 > 本檔是**深度目錄**：給需要查表的讀者。入門從 [README.md](../README.md) 開始；
 > 數學正文見 [theory.md](theory.md)；記號約定見 [notation.md](notation.md)。
-> 計數基準（2026-12-23）：eDSL **103** 種、cmd 定理 **242** 項、測試 **548** 條
-> （wasm/native；wasm-gc/js 544）。
+> 計數基準（2026-12-23）：eDSL **103** 種、cmd 定理 **235** 項、測試 **439** 條
+> （四後端相同）。
 
 ## 一、eDSL 語法目錄（103 種）
 
@@ -166,7 +166,7 @@
 | `rewrite.mbt` / `zerocopy.mbt` | `Expr` 語法樹、運算子、型別推導與圖重寫；zero-copy 緩衝與結構遷移（zcast/zslide/zwire） |
 | `envelope.mbt` | 範疇間的中立載荷：`Cat`、`Port`、`Layout`、`Envelope`，以及主序乘積編碼 `prod_encode`/`prod_decode` |
 | `linalg.mbt` | 第一同構定理（RREF 分解）與三特化：正交（Gram–Schmidt）、對偶（伴隨）、商（quot_compress） |
-| `optics/ntf.mbt` | **神經張量融合層**（修訂二版由範疇1 搬至範疇2）：自由能譜駐點／奇異值自動補全／正交投影儲存／容量、TT bond 選擇、三演算法（A1 正交、A2 對偶、A3 商）、V128 f64x2 FMA 底層（T-ntf-1..10） |
+| `optics/ntf.mbt` | **神經張量融合層**：自由能譜駐點／奇異值自動補全／正交投影儲存／容量、TT bond 選擇、三演算法（A1 正交、A2 對偶、A3 商）、V128 f64x2 FMA 底層（T-ntf-1..10） |
 | `optics/ntf_lens.mbt` | 融合層之雙向光學：get（讀出座標）／put（自由能收縮寫回）＋ put-get 律（T-ntf-lens-1..2） |
 | `fep/ntf_free.mbt` | 融合層對偶空間自由能步：E = K−T、PE = P·E、最優步長（T-ntf-free-1..3，委派範疇2 `optics`） |
 | `sheaf/ntf_section.mbt` | 部分張量截面黏合：遮罩截面、層座標限制、容量單調（T-ntf-sec-1..3） |
@@ -174,7 +174,6 @@
 | `optics/ntf_tail.mbt` | **幾何尾巴**：`GeoTail`、`geo_energy`/`geo_rho_closed`/`geo_rho_bisect`（守恆二分）、下溢截斷 `geo_tail_len`/`geo_tail_values`、幾何餘項界 `geo_trunc_bound`、`ntf_fuse_geo`、`geo_orthogonality_residual`（T-ntf-tail-1..4） |
 | `optics/ntf_tcore.mbt` | **tcore 打包·雙緩衝·不物化**：`TCore` 佈局 `[σ][u][q]`、`TCore::TCore`/`tcore_active`/`tcore_swap`/`tcore_stage_sigma`、`dot_range_v128`（FMA 單一真實來源）、`tcore_quad`/`tcore_energy`、搬運流量比、`tcore_flush_underflow`（T-ntf-tcore-1..4） |
 | `optics/ntf_slave.mbt` | **快慢奴役**：`SlaveSys`、`slave_step`/`slave_run`（快 f 追 s、慢 s 追 a、序參數 i<r）、Lyapunov 違反量、絕熱界、吸引流形殘差、`slave_from_layer`（T-ntf-2ts-1..5） |
-| `lm/pause.mbt` | 預訓練暫停閘（單一開關）：`pretrain_paused`／理由／替代入口（T-lm-pause-1..2） |
 | `causal.mbt` | 干預截斷（圖手術/CPD 衰減）與反事實孿生圖（共享外生逆 CDF、do 查詢） |
 | `optics/action.mbt` / `pdouble.mbt` / `optic.mbt` | 範疇2：作用範疇、參數化雙範疇、雙向光學合成 |
 | `optics/coend.mbt` / `residual.mbt` / `tambara.mbt` / `six.mbt` | 餘端與雙自然性、上下文記憶、坦巴拉模組、纖維光學族 |
@@ -198,53 +197,42 @@
 | `ops/sds.mbt` / `behavior.mbt` | 隨機動力系統（CK/遍歷）、行為函子 |
 | `ops/coarsen.mbt` | 有界損失商圖壓縮（粗粒化缺陷、同態精確、函子性界）＋三空間特化 |
 | `ops/prim.mbt` / `perf5.mbt` / `edsl.mbt` | 共用原語；SRAM/融合/Tile/PIM 四底層；範疇5 的 19 種語法 |
-| `cmd/main/main.mbt` | **定理報告**（242 項，與測試 ID 一一對應） |
-| `cmd/catalog/main.mbt` | 本檔 §1 的產生器：走訪五個 `gallery()`，逐一裁決後印成 Markdown |
+| `cmd/main/main.mbt` | **定理報告**：每條是與測試不同的獨立實例；有失敗即非零退出 |
+| `cmd/catalog/main.mbt` | 本檔 §1 的產生器：走訪五個 `gallery()`，逐一裁決後印成 Markdown；有主張不成立即非零退出 |
 | `optics/iface.mbt` 等四檔 | 各範疇原生型別與 `Envelope` 的互轉（`iface_glue`↔`iface_release`；根套件的在 `envelope.mbt`） |
 | `pipe/pipeline.mbt` / `layers.mbt` | 雙向管線 `Route`（路徑描述值，`+` 串接、`run` 執行）；46 層表與結構契約 |
 | `attn/attn.mbt` | 注意力五格 |
-| `lm/norm.mbt` | ①文字正規化器＋②預分詞（詞/標點/空白三類 piece） |
-| `lm/bpe.mbt` | ③BPE＋字元：詞表、合併規則/分數表、分詞器 |
-| `lm/embed.mbt` | ④詞嵌入：Arena 上的 V×d 視圖（Kernel 1×d / ZView） |
-| `lm/head.mbt` | ⑤輸出投影：計數似然＋嶺迴歸投影＋`LogTab` 對數機率 |
-| `lm/head2.mbt` | ⑤′投影頭（第四輪）：截斷嶺迴歸＋自然梯度校準（sypack×CG；`cg_packed` 與線上快權重共用） |
-| `lm/state.mbt` | ⑦多詞上下文狀態：leaky 雙層×OpenSys 串聯×BSR 稀疏（StateDyn） |
-| `lm/decode.mbt` | ⑥解碼器：EFE 動作選擇＋Kernel 採樣＋一致性自檢 |
-| `lm/ssm.mbt` / `think.mbt` / `online.mbt` | ⑧驚奇度門控 SSM×槽庫；⑨`<think>` 主動推理閉環；⑩推理期線上自然梯度 |
-| `lm/bpe_big.mbt` / `pretrain5.mbt` | ⑪增量 BPE 訓練；⑫第五輪預訓練管線（受暫停閘控制） |
-| `lm/factor_embed.mbt` / `ecache.mbt` / `ce_train.mbt` | 因子化嵌入與綁定輸出頭；E_cache 與有序融合；可微 CE 訓練步 |
-| `lm/grammar.mbt` / `inject.mbt` / `trace.mbt` | 語法硬遮罩；段落編碼器與 `inject_segment`；憑證鏈 `trace_verify` |
-| `lm/budget.mbt` / `sha256.mbt` | 呈現量與側流上限；SHA-256 指紋 |
-| `lm/hctx.mbt` 與 `optics`、`fep`、`sheaf` 之 `hctx.mbt` | 層級上下文定理 T-hctx-* / T-lkri-* 的檢查函式 |
-| `lm/corpus/corpus.mbt` | 語料 I/O（授權受限，只有 `lm/` 內部工具可用） |
-| `lm/pretrain.mbt` | 預訓練管線：PPMI 嵌入→k-means 狀態→gate→head→NLL 評估 |
-| `lm/sample_text.mbt` | 測試用確定性文字生成器（30 句） |
-| `lm/demo/main.mbt` | LM 示範程式（`@@HEADER/@@PRETRAIN/@@VAL/@@SAMPLE/@@GEN`） |
-| `lm/README.md` | LM 層設計文件（六模組、自檢不變量、失敗與權衡） |
-| `world/` | 模型世界×四機制（第二輪任務）：`world.mbt` 生成環境、`model.mbt` θ/毯/反事實、`efe.mbt` EFE/列生成、`audit.mbt` 審計、`main.mbt` 460-tick 主迴圈 |
-| `probe/` | 診斷工具：重現 world RNG 流各階段統計量 |
+| `optics/hctx.mbt` / `fep/hctx.mbt` / `sheaf/hctx.mbt` | 層級上下文定理 T-hctx-2..10 的檢查函式 |
 | `docs/theory.md` / `docs/edsl.md` | 數學結構、定理清單與編碼約定；eDSL 設計規格 |
 
 
-## 三、定理目錄（`cmd/main` 242 項）
+## 三、定理目錄（`cmd/main` 235 項）
 
-定理報告以 `moon run cmd/main` 執行，逐條輸出 PASS/FAIL，末行
-`合計：242 項定理，通過 242，失敗 0`。結構＝**15 個分隔節**（`id: "——"`）
-＋242 個非分隔唯 id；test 與 Thm 同 id 對應（同一定理、獨立實例）。
+以 `moon run cmd/main` 執行，逐條印 ✓／✗，末行為合計；有任何一條不成立即以非零狀態結束。
+內容分 **15 個分區**（`id: "——"` 的標題列，不計入定理數）。報告的 id 是定理編號或族名
+（如 `T-kp-1`、`T3-ness`），與測試是同一族定理的獨立實例，不保證逐一同名。
 
 ### 3.1 分區與 id 域
 
-| 分區 | id 域 | 主題 |
+| 分區 | 項數 | id 域 |
 |---|---|---|
-| 公理層 | A1–A5 | 範疇公理局部可執行套件 |
-| 範疇1 | T-det、T-cond、T-bayes、T-ae、T-kp、T-bl、T-param、T-idx、T-coalg、T-pf、T-blanket、T-std、T-rw、T-zc、T-dsl、T-lin、T-zdd、T-cf、T-cg、T-lm-*、T-hctx-*、T-lkri-* | 公理基底、資訊論、預層、編碼、ZDD/列生成、lm |
-| 範疇2 | T2-*（action/optic/coend/residual/tambara/six/groth/blex/bvar/popt/fb/dynamic/perf、ntf） | 光學與貝氏透鏡 |
-| 範疇3 | T3-*（fp、bf、fisher=fig、sync、ness…） | 自由能原理與主動推論 |
-| 範疇4 | T4-*（cell、jt、hg、lap、chord…） | 層論與黏合原理 |
-| 範疇5 | T5-*（qc、sds、pipe、colgen…） | 操作元與線路圖 |
-| 三空間特化 | 各族接續編號（見 3.2） | 正交／對偶／商 |
+| 公理層 | 5 | A1–A5 |
+| 確定性、解體、貝氏反演、幾乎處等 | 10 | T-det、T-dis、T-bayes、T-ae |
+| 資訊論、參數化、索引範疇、透鏡、布萊克威爾 | 16 | T-kp、T-par、T-idx、T-lens、T-bl |
+| 餘代數、預層黏合、因果毯、標準實例 | 19 | T-co、T-pf、T-ca、T-std、T-rw、T-zc |
+| 範疇1 語法所依賴的數值核心 | 3 | T-dsl、T-wb |
+| 範疇2 | 17 | T2-* |
+| 範疇3 | 16 | T3-* |
+| 範疇4 | 17 | T4-* |
+| 範疇5 | 16 | T5-* |
+| 線性特化、因果、動態毯、弦／樹／超圖、商壓縮 | 15 | T-lin、T-cf、T-ca、T4-ch、T4-jt、T4-hg、T4-coh、T5-qc、T-zc |
+| ZDD、c-component、列生成、編碼系統 | 5 | T-zdd、T-cc、T-cg、T-enc、T-zc |
+| 神經張量融合層 | 16 | T-ntf、T-dsl |
+| 幾何尾巴、tcore、快慢奴役、46 層堆疊、注意力、層級上下文 | 24 | T-ntf-tail、T-ntf-tcore、T-ntf-2ts、T-layer、T-att、T-hctx |
+| 三空間特化（見 3.2） | 42 | 各族接續編號 |
+| 範疇5 三空間、衍生演算法與橋接（見 3.3） | 14 | T5-typed、T5-trace、T5-odsys、T5-circuit、T5-br |
 
-### 3.2 三空間特化批次（+42，2026-12-22）
+### 3.2 三空間特化（42 條）
 
 每族三條：`[正交]` 投影/極小、`[對偶]` 配對/反序、`[商]` 商映射/纖維；
 實作為模組內 `pub fn *_orth/dual/quot_check`，族測試命名
@@ -267,7 +255,7 @@
 | T5-qc | `ops/coarsen.mbt` | 5/6/7 | `ops/coarsen_test.mbt` |
 | T4-lap | `sheaf/laplacian.mbt` | 2/3/4 | `sheaf/cell_test.mbt` |
 
-### 3.3 範疇5 結構重構：三空間、衍生演算法與跨範疇橋接（+14，2026-12-23）
+### 3.3 範疇5：三空間、衍生演算法與跨範疇橋接（14 條）
 
 | 族／橋接 | 模組 | 新 id | 測試落點 |
 |---|---|---|---|
@@ -278,16 +266,24 @@
 | Cat 1–4 ↔ Cat 5 橋接 | `ops/{typed,circuit,poly,dyncat,bisim,tangent,sds,behavior}.mbt` | `T5-br-1/2/3/4` | `ops/bridge_and_algo_test.mbt` |
 | 範疇5 永久回歸測試 | `ops/{coarsen,dyncat,perf5,traced,colgen,odsys,circuit}.mbt` | `REG-1`..`REG-9` | `ops/regression_test.mbt` |
 
-## 四、測試目錄（548 條）
+## 四、測試目錄（439 條）
 
-| 後端 | 數量 | 備註 |
-|---|---|---|
-| wasm / native | 548 / 548 | `moonc v1.0.0-rc3` 下四目標 debug + release 均全數通過（含 native `panic` 測試） |
-| wasm-gc / js | 544 / 544 | 少 4：3 條 corpus async-IO ＋ 1 條 corpus whitebox 為 wasm+native only |
+四後端（wasm／wasm-gc／js／native）數目相同，debug 與 release 皆全過。
 
-- 命名：**test id = 定理 id**（`T-lm-norm-1`、`T-kp-6`…）；新增測試沿用。
+| 套件 | 條數 |
+|---|---|
+| 根（範疇1） | 144 |
+| `optics/` | 80 |
+| `fep/` | 46 |
+| `sheaf/` | 55 |
+| `ops/` | 89 |
+| `pipe/` | 13 |
+| `attn/` | 12 |
+
+- 命名：定理測試的標題以定理 id 開頭（`T-kp-6 …`）；回歸測試用 `REG-n` 或「回歸：…」；
+  語法、接口與輔助函式的測試用描述式標題。
 - 分層：黑盒 `*_test.mbt`（走公開 API、共享 `close*` 輔助）、白盒 `*_wbtest.mbt`
-  （內部不變量）、定理報告 `cmd/main`（同 id 獨立實例）。
+  （內部不變量）、定理報告 `cmd/main`（獨立實例）。
 - 測試輔助（各套件一份）：`check_close`/`check_kernel`（根）、`check_close2`/`check_kernel2`（optics）、
   `close3`（fep）、`close4`（sheaf）、`close5`（ops）。
 - 恆真永綠審查：斷言須可證偽（獨立路徑計算、負見證、實測量測），見 README「測試與驗證策略」。

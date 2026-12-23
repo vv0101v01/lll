@@ -45,3 +45,12 @@ jobs:
       - name: moon test --release
         run: |
           moon test --target all --release
+
+      - name: theorem report
+        run: moon run cmd/main
+
+      - name: eDSL catalog matches docs
+        if: runner.os == 'Linux'
+        run: |
+          moon run cmd/catalog > "$RUNNER_TEMP/catalog.md"
+          sed -n '/^<!-- 以下由/,/^合計 /p' docs/catalog.md | diff - "$RUNNER_TEMP/catalog.md"
