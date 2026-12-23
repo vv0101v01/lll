@@ -182,8 +182,6 @@ pub fn is_stochastic_iso(Kernel) -> Bool
 
 pub fn join_tree(Array[Array[Int32]]) -> Array[(Int32, Int32)]?
 
-pub fn keep_marg(Kernel, Int32) -> Kernel
-
 pub fn kl(Kernel, Kernel) -> Double
 
 pub fn kproduct(Kernel, Kernel) -> Kernel
@@ -257,8 +255,6 @@ pub fn probed(Kernel, Int32, Int32, (Int32, Int32)) -> Bool
 pub fn projection_lens(Int32, Int32) -> Lens
 
 pub fn pushforward(Kernel, Kernel) -> Kernel
-
-pub fn quot_compress(Kernel) -> Factor
 
 pub fn quot_residual(Kernel) -> Double
 

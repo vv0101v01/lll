@@ -683,7 +683,8 @@ fn t4_dirty() -> Bool {
 fn t4_zview() -> Bool {
   let base = [10.0, 20.0, 30.0, 40.0]
   let v = @edsl_low.ZView(base, off=1, len=3)
-  z(@edsl_low.zview_readslice_residual(v)) &&
+  z(@edsl_low.zget(v, 0) - 20.0) &&
+  z(@edsl_low.zget(v, 2) - 40.0) &&
   z(@edsl_low.zview_compose_residual(v, 1, 2)) &&
   @edsl_low.zview_alias_witness(v, 0, 99.0)
 }
@@ -1010,7 +1011,7 @@ fn tlin_quot() -> Bool {
       (i + 1).to_double() + j.to_double() * (i.to_double() + 0.5)
     }
   })
-  z(@markov.quot_residual(h)) && @markov.quot_compress(h).rank == 2
+  z(@markov.quot_residual(h)) && @markov.first_iso(h).rank == 2
 }
 
 ///|

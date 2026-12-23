@@ -248,8 +248,6 @@ pub fn zview_alias_witness(ZView, Int32, Double) -> Bool
 
 pub fn zview_compose_residual(ZView, Int32, Int32) -> Double
 
-pub fn zview_readslice_residual(ZView) -> Double
-
 pub fn zwire(Array[Double], @markov.Kernel, @markov.Kernel) -> @markov.Kernel
 
 // Errors

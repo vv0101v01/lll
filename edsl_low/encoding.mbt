@@ -6,7 +6,7 @@
 ///   [保留] 主序乘積（col = x·|Y| + y；kproduct/marginal/mutual_info）
 ///   [保留] 緊密 rank 打包（遮罩 m 之上緊密表，索引 = rank_of(key,m)；
 ///          mask_size(m) = 2^{|m|}；cond_mi/collect_marg/restrict/glue2/
-///          ci_glue/certify_inconsistent/ipfp/keep_marg 皆用此）
+///          ci_glue 皆用此）；變數多於 31 個時改用 `@markov.Potential` 的編號陣列
 ///   [保留] 函式層點世界（sheaf/ 之截面 = 長 n 向量、開集 = 遮罩）
 ///   [新增] 雙生序列節點序（twinseq：二部孿生圖之 2n 位元序列節點排序，
 ///          事實副本在前、反事實副本在後；causal.twin_joint 對應）

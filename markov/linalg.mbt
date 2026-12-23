@@ -15,7 +15,7 @@
 ///            投影 P = QᵀQ 對稱冪等；orth_solve 給出相容系統的極小範數解。
 ///   [對偶空間] dual_adjoint：伴隨 F†（內積對偶），滿足配對恆等式、
 ///            反同態 (F·G)† = G†·F†、對合 F†† = F。
-///   [商空間]   quot_compress：以行化簡左變換 V（R = V·F 為 RREF）直接讀出
+///   [商空間]   first_iso：以行化簡左變換 V（R = V·F 為 RREF）直接讀出
 ///             商映射 e = V[:, :r] 與單射 m = R[:r, :]；rank-nullity 見證。
 /// 定理：
 ///   T-lin-1 RREF 分解：‖m∘e − f‖ = 0，rank(e) = rank(m) = r。
@@ -397,13 +397,6 @@ pub fn orth_solve(f : Kernel, v : Array[Double]) -> Array[Double] {
     }
     s
   })
-}
-
-///|
-/// 商空間特化：以左變換直接讀出商座標（f = mono∘epi 之 epi 即商投影）。
-/// 與 first_iso 同源但語意強調：epi 為 coequalizer（核對之餘等化子）。
-pub fn quot_compress(f : Kernel) -> Factor {
-  first_iso(f)
 }
 
 ///|

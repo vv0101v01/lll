@@ -703,7 +703,12 @@ pub impl Syntax for ZSlice with fn judge(d) {
   let base = Array::makei(d.at + d.len + 1, i => i.to_double())
   let v = ZView(base, off=1, len=d.at + d.len)
   let sub = zsub(v, d.at, d.len, 1)
-  let read = zview_readslice_residual(sub)
+  // base[k] = k，故第 i 格應為 1 + at + i
+  let mut read = 0.0
+  for i in 0..<d.len {
+    let want = (1 + d.at + i).to_double()
+    read = @markov.max_err(read, (zget(sub, i) - want).abs())
+  }
   let hop = zview_compose_residual(v, d.at, d.len)
   let out = Verdict::within(read) & Verdict::within(hop)
   if d.len == 0 {

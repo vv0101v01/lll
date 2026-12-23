@@ -84,7 +84,7 @@ test "T-lin-4 商特化：V·R = f 與 rank-nullity" {
       (i + 1).to_double() + j.to_double() * (i.to_double() + 0.5)
     }
   })
-  let fa = @markov.quot_compress(h)
+  let fa = @markov.first_iso(h)
   assert_eq(fa.rank, 2)
   assert_eq(h.rows, fa.rank + (h.rows - fa.rank))
   check_close(@markov.quot_residual(h), 0.0, 1.0e-9)

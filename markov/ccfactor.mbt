@@ -49,14 +49,16 @@ pub fn SmModel::SmModel(
 /// 觀測邊際：P(V_obs)（rank 打包，大小 2^{n_obs}）。
 pub fn sm_observational(m : SmModel) -> Kernel {
   let obs_mask = (1 << m.n_obs) - 1
-  keep_marg(bn_joint(m.dag, m.cpds), obs_mask)
+  let j = bn_joint(m.dag, m.cpds)
+  restrict(j, j.cols - 1, obs_mask)
 }
 
 ///|
 /// do 干預（觀測節點上之遮罩/值）：P(V_obs | do(V_A = a))。
 pub fn sm_do(m : SmModel, do_mask : Int32, do_val : Int32) -> Kernel {
   let obs_mask = (1 << m.n_obs) - 1
-  keep_marg(bn_do_joint(m.dag, m.cpds, do_mask, do_val), obs_mask)
+  let j = bn_do_joint(m.dag, m.cpds, do_mask, do_val)
+  restrict(j, j.cols - 1, obs_mask)
 }
 
 ///|

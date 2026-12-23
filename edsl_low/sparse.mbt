@@ -275,16 +275,6 @@ pub fn dirty_closure_residual(
 // ————— zero-copy 視圖（`ZView` 定義於 zerocopy.mbt） —————
 
 ///|
-/// T4-pf-3a：視圖讀值 = 底層切片。
-pub fn zview_readslice_residual(v : ZView) -> Double {
-  let mut mx = 0.0
-  for i in 0..<v.len {
-    mx = @markov.max_err(mx, (zget(v, i) - v.buf[v.off + i * v.stride]).abs())
-  }
-  mx
-}
-
-///|
 /// T4-pf-3b：複合偏移：zget(sub(v, i, m), j) = zget(v, i+j)。
 pub fn zview_compose_residual(v : ZView, i : Int32, m : Int32) -> Double {
   let s = zsub(v, i, m, 1)

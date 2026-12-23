@@ -167,12 +167,7 @@ pub fn collect_marg(j : Kernel, m : Int32) -> Array[Double] {
   if j.rows != 1 || m >= j.cols {
     abort("collect_marg: joint must cover the mask")
   }
-  let out = Array::make(mask_size(m), 0.0)
-  for col in 0..<j.cols {
-    let key = rank_of(col & m, m)
-    out[key] = out[key] + at(j, 0, col)
-  }
-  out
+  contiguous_buf(restrict(j, j.cols - 1, m))
 }
 
 ///|

@@ -83,22 +83,6 @@ pub fn do_truncation_residual(
 }
 
 ///|
-/// 邊緣化：bn 聯合（滿宇宙位元序 = 主序乘積）對變數集 keep 之邊緣：
-/// 回傳緊密 rank 打包表（大小 2^{|keep|}，索引 = rank_of(col & keep, keep)）。
-pub fn keep_marg(j : Kernel, keep : Int32) -> Kernel {
-  if j.rows != 1 {
-    abort("keep_marg: joint Dist required")
-  }
-  let size = mask_size(keep)
-  let out = Array::make(size, 0.0)
-  for col in 0..<j.cols {
-    let key = rank_of(col & keep, keep)
-    out[key] = out[key] + at(j, 0, col)
-  }
-  Kernel::flat(rows=1, cols=size, out)
-}
-
-///|
 /// 節點 v 的 CPD 作為勢表：父節點 p 的變數編號為 name(p)、自身為 self_id。
 fn cpd_potential(
   dag : Dag,

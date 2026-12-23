@@ -50,7 +50,7 @@ test "T4-pf-2 髒擴散：增量 = 全量；髒集合 = 影響域閉包" {
 test "T4-pf-3 zero-copy 視圖：切片、複合、別名" {
   let base = [10.0, 20.0, 30.0, 40.0, 50.0]
   let v = @edsl_low.ZView(base, off=1, len=3) // [20,30,40]
-  check_close(@edsl_low.zview_readslice_residual(v), 0.0, 1.0e-12)
+  assert_eq([ for i in 0..<3 => @edsl_low.zget(v, i) ], [20.0, 30.0, 40.0])
   check_close(@edsl_low.zview_compose_residual(v, 1, 2), 0.0, 1.0e-12)
   assert_true(
     @edsl_low.zview_alias_witness(v, 0, 99.0),

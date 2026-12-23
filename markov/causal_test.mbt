@@ -51,7 +51,7 @@ test "T-cf-2 後門調整：Σ_z P(y|x,z)P(z) = P(y|do(x))（無混淆時 Σ 退
   let (dag, cpds) = conf_model()
   // do(X=1)：截斷模型上讀 P(Y=1)（全邊緣 Y）
   let jd = @markov.do_truncate(dag, cpds, 1, 1)
-  let my = @markov.keep_marg(jd, 1 << 2)
+  let my = @markov.restrict(jd, jd.cols - 1, 1 << 2)
   let p_do = @markov.at(my, 0, 1) // rank 打包：單變數表索引 = 值
   // 後門調整（Z 為合法後門集）
   let adj = @markov.backdoor_adjust(dag, cpds, 1, 1, 2, [0])
