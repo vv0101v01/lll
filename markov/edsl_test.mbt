@@ -16,9 +16,9 @@ fn claim(it : &@markov.Syntax) -> Bool {
 }
 
 ///|
-test "gallery：18 種語法、名稱相異、主張全部成立" {
+test "gallery：19 種語法、名稱相異、主張全部成立" {
   let rows = @markov.audit(@markov.gallery())
-  assert_eq(rows.length(), 18)
+  assert_eq(rows.length(), 19)
   let names : Array[String] = []
   for r in rows {
     assert_true(r.verdict.ok, msg="\{r.sign.name} 缺口 \{r.verdict.gap}")
@@ -114,6 +114,23 @@ test "建構期拒絕：違反不變量的描述寫不出來" {
       },
     ),
     ("zdd", () => ignore(@markov.SetFam(n=2, [@markov.Vars([2])]))),
+    (
+      "counter",
+      () => ignore(@markov.Counter(@markov.Dag(n=1, []), cpds=[f], y=0)),
+    ),
+    ("rules", () => ignore(@markov.Rules([], prior=[1.0]))),
+    ("rules", () => ignore(@markov.Rules([Clause([1], [])], prior=[0.5]))),
+    // x₀、x₀→x₁、¬x₁ 不可同時成立
+    (
+      "rules",
+      () => {
+        ignore(
+          @markov.Rules([Clause([], [0]), Clause([0], [1]), Clause([1], [])], prior=[
+            0.5, 0.5,
+          ]),
+        )
+      },
+    ),
   ]
   for i, c in cases {
     assert_eq(refused(c.1), c.0, msg="第 \{i} 例")

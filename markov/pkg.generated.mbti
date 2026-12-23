@@ -74,7 +74,7 @@ pub fn ccomponents(SmModel) -> Array[Int32]
 
 pub fn certify_no_garbling(Kernel, Kernel) -> Kernel?
 
-pub fn cf_query(Dag, Array[Kernel], Int32, pin? : Array[(Int32, Int32)], given? : Array[(Int32, Int32)], width? : Int32) -> Interval
+pub fn cf_query(Dag, Array[Kernel], Int32, pin? : Array[(Int32, Int32)], given? : Array[(Int32, Int32)], rules? : Array[Clause], width? : Int32) -> Interval
 
 pub fn ci_glue(Kernel, Int32, Kernel, Int32, Kernel, Int32) -> Kernel
 
@@ -83,6 +83,8 @@ pub fn class_count(Array[Int32]) -> Int32
 pub fn clique_cover(Array[Array[Int32]]) -> Array[Array[Int32]]
 
 pub fn collect_marg(Kernel, Int32) -> Array[Double]
+
+pub fn compile(Zdd, Array[Clause]) -> Int32
 
 pub fn compose(Kernel, Kernel) -> Kernel
 
@@ -278,6 +280,8 @@ pub fn require(Bool, by~ : String, String) -> Unit raise IllFormed
 
 pub fn restrict(Kernel, Int32, Int32) -> Kernel
 
+pub fn rule_conflict(Int32, Array[Clause]) -> Array[Int32]?
+
 pub fn shared_param(Family, Family) -> Kernel
 
 pub fn sm_do(SmModel, Int32, Int32) -> Kernel
@@ -308,7 +312,9 @@ pub fn twin_joint(Dag, Array[Kernel], Int32, Int32) -> Kernel
 
 pub fn uniform(Int32) -> Kernel
 
-pub fn zdd_count(Zdd, Int32) -> Int32
+pub fn zdd_count(Zdd, Int32) -> Int64
+
+pub fn zdd_cube(Zdd, yes? : Array[Int32], no? : Array[Int32]) -> Int32
 
 pub fn zdd_diff(Zdd, Int32, Int32) -> Int32
 
@@ -317,6 +323,8 @@ pub fn zdd_dual(Zdd, Int32) -> Int32
 pub fn zdd_dual_witness(Zdd, Int32, Int32) -> Bool
 
 pub fn zdd_inter(Zdd, Int32, Int32) -> Int32
+
+pub fn zdd_marginals(Zdd, Int32, Array[Double], out? : Array[Double]) -> (Double, Array[Double])
 
 pub fn zdd_member(Zdd, Int32, Int32) -> Bool
 
@@ -340,7 +348,7 @@ pub fn zdd_to_masks(Zdd, Int32) -> Array[Int32]
 
 pub fn zdd_union(Zdd, Int32, Int32) -> Int32
 
-pub fn zdd_weighted(Zdd, Int32, Array[Double]) -> Double
+pub fn zdd_weighted(Zdd, Int32, Array[Double], out? : Array[Double]) -> Double
 
 // Errors
 #derive(@debug.Debug)
@@ -371,6 +379,14 @@ pub(all) enum Cat {
 }
 pub fn Cat::all() -> Array[Self]
 pub fn Cat::index(Self) -> Int32
+
+pub struct Clause {
+  body : Array[Int32]
+  head : Array[Int32]
+}
+pub fn Clause::Clause(Array[Int32], Array[Int32]) -> Self
+pub fn Clause::factor(Self) -> Potential
+pub fn Clause::scope(Self) -> Array[Int32]
 
 pub enum Comparison {
   Garbled(Kernel)
@@ -554,6 +570,12 @@ pub fn Reblanket::run(Self) -> Vars
 pub impl Notation for Reblanket
 pub impl Syntax for Reblanket
 
+type Rules
+pub fn Rules::Rules(Array[Clause], prior~ : Array[Double]) -> Self raise IllFormed
+pub fn Rules::run(Self) -> Array[Double]
+pub impl Notation for Rules
+pub impl Syntax for Rules
+
 type SetFam
 pub fn SetFam::SetFam(n~ : Int32, Array[Vars]) -> Self raise IllFormed
 pub fn SetFam::run(Self) -> (Zdd, Int32)
@@ -644,6 +666,7 @@ pub struct Zdd {
   nvar : Array[Int32]
   lo : Array[Int32]
   hi : Array[Int32]
+  // private fields
 }
 pub fn Zdd::Zdd(Int32) -> Self
 

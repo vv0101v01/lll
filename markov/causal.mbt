@@ -145,7 +145,8 @@ fn assignment(
 ///|
 /// 反事實查詢 P(Y'=1 | do(pin), given)（T-cf-4..6）。
 ///   pin：介入 [(節點, 值)]，空 = 觀測查詢；
-///   given：事實側證據，空 = 介入查詢。
+///   given：事實側證據，空 = 介入查詢；
+///   rules：事實世界已知成立的命題規則（T-lg-2，證據的推廣）。
 /// 誘導寬度不超過 `width` 時區間退化為精確值，否則為夾住真值的界（T-ve-2）。
 pub fn cf_query(
   dag : Dag,
@@ -153,6 +154,7 @@ pub fn cf_query(
   y : Int32,
   pin~ : Array[(Int32, Int32)] = [],
   given~ : Array[(Int32, Int32)] = [],
+  rules~ : Array[Clause] = [],
   width~ : Int32 = 20,
 ) -> Interval {
   check_cpds(dag, cpds)
@@ -182,6 +184,12 @@ pub fn cf_query(
   let stack = [alt(y)]
   for g in given {
     stack.push(g.0)
+  }
+  for r in rules {
+    guard r.scope().all(v => v < n) else {
+      abort("cf_query: rule out of range")
+    }
+    stack.append(r.scope())
   }
   while stack.pop() is Some(id) {
     if need[id] {
@@ -215,6 +223,7 @@ pub fn cf_query(
       fs.push(cpd_potential(dag, cpds, v, n + v, alt))
     }
   }
+  fs.append(rules.map(r => r.factor()))
   // 代入已知值；查詢變數本身若有證據則保留為指示勢表
   let ask = alt(y)
   let known = (id : Int32, x : Int32) => {

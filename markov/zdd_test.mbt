@@ -270,3 +270,107 @@ test "T-zdd-2 回歸：zdd_to_masks 升冪" {
   let r = @markov.zdd_of_masks(z, [0b100, 0b001, 0b111, 0b010, 0])
   assert_eq(@markov.zdd_to_masks(z, r), [0, 1, 2, 4, 7])
 }
+
+///|
+/// xorshift 產生的可重現亂數，值域 [0, 1)。
+fn rng(seed : UInt32) -> () -> Double {
+  let mut s = seed
+  () => {
+    s = s ^ (s << 13)
+    s = s ^ (s >> 17)
+    s = s ^ (s << 5)
+    s.to_double() / 4294967296.0
+  }
+}
+
+///|
+test "T-zdd-4/7/8 隨機族：四種運算、補族、投影皆等於逐集合定義" {
+  let next = rng(20261224)
+  for _ in 0..<60 {
+    let z = @markov.Zdd(6)
+    let (a, b) = (
+      Array::makei(64, _ => next() < 0.3),
+      Array::makei(64, _ => next() < 0.5),
+    )
+    let build = (f : Array[Bool]) => {
+      @markov.zdd_of_masks(z, [ for m in 0..<64 if f[m] => m ])
+    }
+    let (fa, fb) = (build(a), build(b))
+    // 正準形式：同一族必得同一節點
+    let same = (got, want) => assert_eq(got, build(want))
+    same(@markov.zdd_union(z, fa, fb), Array::makei(64, m => a[m] || b[m]))
+    same(@markov.zdd_inter(z, fa, fb), Array::makei(64, m => a[m] && b[m]))
+    same(@markov.zdd_diff(z, fa, fb), Array::makei(64, m => a[m] && !b[m]))
+    same(@markov.zdd_dual(z, fa), Array::makei(64, m => !a[m]))
+    let v = (next() * 6.0).to_int()
+    let bit = 1 << v
+    same(
+      @markov.zdd_quotient(z, fa, v),
+      Array::makei(64, m => (m & bit) == 0 && (a[m] || a[m | bit])),
+    )
+    let (f0, f1) = @markov.zdd_orth_decomp(z, fa, v)
+    same(f0, Array::makei(64, m => (m & bit) == 0 && a[m]))
+    same(f1, Array::makei(64, m => (m & bit) == 0 && a[m | bit]))
+  }
+}
+
+///|
+test "T-zdd-3/9 帶 w̄ 的加權計數與全部後驗 = 逐集合求和" {
+  let next = rng(77)
+  for _ in 0..<40 {
+    let z = @markov.Zdd(6)
+    let members = [ for m in 0..<64 if next() < 0.4 => m ]
+    let root = @markov.zdd_of_masks(z, members)
+    let (w, out) = (Array::makei(6, _ => next()), Array::makei(6, _ => next()))
+    let mut total = 0.0
+    let mass = Array::make(6, 0.0)
+    for m in members {
+      let mut p = 1.0
+      for v in 0..<6 {
+        p = p * (if ((m >> v) & 1) == 1 { w[v] } else { out[v] })
+      }
+      total += p
+      for v in 0..<6 {
+        if ((m >> v) & 1) == 1 {
+          mass[v] += p
+        }
+      }
+    }
+    check_close(@markov.zdd_weighted(z, root, w, out~), total, 1.0e-12)
+    let (got, each) = @markov.zdd_marginals(z, root, w, out~)
+    check_close(got, total, 1.0e-12)
+    for v in 0..<6 {
+      check_close(each[v], mass[v], 1.0e-12)
+    }
+  }
+}
+
+///|
+test "T-zdd-7 規模：60 變數的補族不枚舉，計數精確到 2^60" {
+  let z = @markov.Zdd(60)
+  let f = @markov.zdd_cube(z, yes=[3, 17], no=[40])
+  assert_eq(@markov.zdd_count(z, f), 1L << 57)
+  let g = @markov.zdd_dual(z, f)
+  assert_eq(@markov.zdd_count(z, g), (1L << 60) - (1L << 57))
+  assert_eq(@markov.zdd_dual(z, g), f)
+  // 節點數線性，而非 2^60
+  assert_true(@markov.zdd_nodes(z) < 400)
+  // 共享子圖只分解一次：冪集的投影立即得到
+  assert_eq(
+    @markov.zdd_quotient(z, @markov.zdd_cube(z), 59),
+    @markov.zdd_cube(z, no=[59]),
+  )
+}
+
+///|
+test "zdd 邊界：空族、單位族、矛盾方體" {
+  let z = @markov.Zdd(3)
+  assert_eq(@markov.zdd_cube(z, yes=[1], no=[1]), 0)
+  assert_eq(@markov.zdd_cube(z, no=[0, 1, 2]), 1)
+  let half = [0.5, 0.5, 0.5]
+  assert_eq(@markov.zdd_marginals(z, 0, half, out=half), (0.0, [0.0, 0.0, 0.0]))
+  assert_eq(
+    @markov.zdd_marginals(z, 1, half, out=half),
+    (0.125, [0.0, 0.0, 0.0]),
+  )
+}

@@ -879,23 +879,90 @@ pub impl Notation for SetFam with fn notate(d, s) {
 
 ///|
 pub impl Syntax for SetFam with fn sign(_) {
-  Sign("zdd", cat=Markov, home="zdd", theorems="T-zdd-1..8")
+  Sign("zdd", cat=Markov, home="zdd", theorems="T-zdd-1..9")
 }
 
 ///|
 /// 對整個冪集逐一清點，成員與計數都須與 ZDD 一致。
 pub impl Syntax for SetFam with fn judge(d) {
   let (z, root) = d.run()
-  let mut count = 0
+  let mut count = 0L
   let mut ok = true
   for m in 0..<(1 << d.n) {
     let inside = d.body.contains(m)
     if inside {
-      count = count + 1
+      count += 1L
     }
     ok = ok && zdd_member(z, root, m) == inside
   }
   Verdict::holds(ok && zdd_count(z, root) == count)
+}
+
+///|
+/// 獨立原子（先驗 P(xᵢ=1) = prior[i]）以一組命題規則條件化。
+struct Rules {
+  prior : Array[Double]
+  rules : Array[Clause]
+}
+
+///|
+/// 規則互相矛盾時拒絕建構，並指出極小的矛盾規則集。
+pub fn Rules::Rules(
+  rules : Array[Clause],
+  prior~ : Array[Double],
+) -> Rules raise IllFormed {
+  let by = "rules"
+  let n = prior.length()
+  require(n >= 1 && n <= 4096, by~, "原子數須在 1..4096")
+  require(prior.all(p => p > 0.0 && p < 1.0), by~, "先驗須在 (0, 1) 內")
+  require(
+    rules.all(r => r.scope().all(v => v < n) && r.scope().length() <= 20),
+    by~,
+    "規則只可提及宇宙內至多 20 個原子",
+  )
+  if rule_conflict(n, rules) is Some(core) {
+    raise IllFormed(
+      by~,
+      rule="規則 {\{core.map(k => k.to_string()).join(", ")}} 不可同時成立",
+    )
+  }
+  { prior: prior.copy(), rules: rules.copy(), }
+}
+
+///|
+/// 每個原子的後驗 P(xᵢ=1 | 全部規則)。
+pub fn Rules::run(self : Rules) -> Array[Double] {
+  let z = Zdd(self.prior.length())
+  let (total, mass) = zdd_marginals(
+    z,
+    compile(z, self.rules),
+    self.prior,
+    out=self.prior.map(p => 1.0 - p),
+  )
+  mass.map(m => m / total)
+}
+
+///|
+pub impl Notation for Rules with fn notate(d, s) {
+  s <+ "P(x | \{d.rules.length()} rules), |x|=\{d.prior.length()}"
+}
+
+///|
+pub impl Syntax for Rules with fn sign(_) {
+  Sign("rules", cat=Markov, home="logic", theorems="T-lg-1..3")
+}
+
+///|
+/// 決策圖與變數消去兩個後端逐原子一致。
+pub impl Syntax for Rules with fn judge(d) {
+  let fs = d.prior.mapi((v, p) => Potential([v], [1.0 - p, p]))
+  fs.append(d.rules.map(r => r.factor()))
+  d
+  .run()
+  .foldi(init=Verdict::holds(true), (v, acc, got) => {
+    let want = sum_product(fs, keep=[v]).posterior().unwrap()
+    acc & Verdict::within(want.gap()) & Verdict::within((got - want.lo).abs())
+  })
 }
 
 ///|
@@ -947,6 +1014,9 @@ pub fn gallery() -> Array[&Syntax] raise IllFormed {
     Twin(edge, cpds=[coin, flip], pin=Vars([0]), to=Vars([0])),
     chain |> Counter(cpds=[coin, flip, flip], y=2, pin=[(0, 1)], given=[(2, 0)]),
     SetFam(n=3, [Vars([0]), Vars([1])]) | SetFam(n=3, [Vars([0, 1])]),
+    // 0 ∧ 1 → 2；¬(2 ∧ 3)
+    [Clause([0, 1], [2]), Clause([2, 3], [])]
+    |> Rules(prior=[0.5, 0.6, 0.3, 0.2]),
     SmModel(edge, cpds=[coin.k, flip.k], observed=2),
   ]
 }

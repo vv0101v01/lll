@@ -3208,15 +3208,15 @@ fn main {
     },
     Thm::{
       id: "T-dsl-4",
-      name: "eDSL 105 種 = 18+18+15+20+14 高階 + 20 底層（由範例集清點，非手寫常數）",
+      name: "eDSL 106 種 = 19+18+15+20+14 高階 + 20 底層（由範例集清點，非手寫常數）",
       ok: {
         let all = everything() catch { _ => [] }
-        all.map(items => items.length()) == [18, 18, 15, 20, 14, 20]
+        all.map(items => items.length()) == [19, 18, 15, 20, 14, 20]
       },
     },
     Thm::{
       id: "T-dsl-5",
-      name: "eDSL 主張稽核：105 種逐一成立、分層與範疇歸屬正確、名稱全域不重複",
+      name: "eDSL 主張稽核：106 種逐一成立、分層與範疇歸屬正確、名稱全域不重複",
       ok: {
         let all = everything() catch { _ => [] }
         let cats = @markov.Cat::all()
@@ -3237,7 +3237,7 @@ fn main {
             names.insert(a.sign.name)
           }
         }
-        good && names.length() == 105
+        good && names.length() == 106
       },
     },
     Thm::{
