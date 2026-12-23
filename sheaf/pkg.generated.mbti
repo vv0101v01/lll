@@ -12,8 +12,6 @@ pub fn behaviour_functorial_residual(Int32) -> Double
 
 pub fn behaviour_glue(Array[Double], Array[Double], Int32) -> (Array[Double], Bool)
 
-pub fn bsr_from_dense(Array[Double], Int32, Int32) -> Bsr
-
 pub fn bsr_matvec(Bsr, Array[Double]) -> Array[Double]
 
 pub fn bsr_residual(Array[Double], Int32, Int32, Array[Double]) -> Double
@@ -44,18 +42,6 @@ pub fn compatible_gamma(Array[Double], Array[Double]) -> Array[Double]
 
 pub fn const_presheaf_failure() -> Bool
 
-pub fn core_fn_eq(Array[Double], Array[Double]) -> Bool
-
-pub fn core_fn_glue(Array[Double], Int32, Array[Double], Int32) -> (Array[Double], Bool)
-
-pub fn core_fn_restrict(Array[Double], Int32, Int32) -> Array[Double]
-
-pub fn core_mk_cell(Array[Double], Array[Double], Array[Double]) -> CellSheaf
-
-pub fn core_mk_poset(Int32, Array[Bool]) -> Poset
-
-pub fn core_mk_restriction(Poset, Int32, Array[Array[Double]]) -> RestrictionSystem
-
 pub fn cosheaf_edge_residual(Cosheaf, Int32) -> Double
 
 pub fn cosheaf_glue_residual(Cosheaf) -> Double
@@ -72,93 +58,11 @@ pub fn dirty_equivalence_residual(Array[Array[Int32]], Array[Array[Double]], Arr
 
 pub fn dirty_recompute(Array[Array[Int32]], Array[Array[Double]], Array[Double], Array[Double], Int32) -> Array[Double]
 
-pub fn dsl_behaviour(Int32) -> Double
-
-pub fn dsl_cech(Array[Int32], Int32) -> Int32
-
-pub fn dsl_cellular(CellSheaf) -> Double
-
-pub fn dsl_chord(Graph) -> (Bool, Bool)
-
-pub fn dsl_ci(Array[@markov.Kernel], Array[Int32], Int32, Int32) -> Double
-
-pub fn dsl_coglue(Cosheaf) -> Double
-
-pub fn dsl_descent(Array[Double], Int32, Array[Double], Int32) -> Bool
-
-pub fn dsl_germ(Array[Double], Int32, Int32) -> Double
-
-pub fn dsl_hyper(Hypergraph) -> Bool
-
-pub fn dsl_jtree(Graph) -> Double
-
-pub fn dsl_laplacian(CellSheaf, Array[Double]) -> Double
-
-pub fn dsl_maxent(@markov.Kernel, @markov.Kernel, Array[Int32]) -> Bool
-
-pub fn dsl_pullback(Array[Double], Int32, Int32, Int32) -> Double
-
-pub fn dsl_pushforward(Array[Double], Int32, Int32, Int32) -> Double
-
-pub fn dsl_restrict(Array[Double], Int32, Int32) -> Array[Double]
-
-pub fn dsl_sheafify(Double, Int32, Int32, Int32) -> Double
-
-pub fn dsl_site(Site) -> Bool
-
-pub fn dsl_vorobev(Array[Int32]) -> Bool
-
 pub fn dual_hypergraph(Hypergraph) -> Hypergraph
 
 pub fn dual_involution_witness(Hypergraph) -> Bool
 
-pub fn e_behaviour(Int32) -> Double
-
-pub fn e_bsr(Array[Double], Int32, Int32, Array[Double]) -> Double
-
-pub fn e_cech(Array[Int32], Int32) -> Int32
-
-pub fn e_cellular(CellSheaf) -> Double
-
-pub fn e_chord(Graph) -> (Bool, Bool)
-
-pub fn e_ci(Array[@markov.Kernel], Array[Int32], Int32, Int32) -> Double
-
-pub fn e_coglue(Cosheaf) -> Double
-
-pub fn e_descent(Array[Double], Int32, Array[Double], Int32) -> Bool
-
-pub fn e_dirty(Array[Array[Int32]], Array[Array[Double]], Array[Double], Array[Double], Int32, Double) -> Double
-
-pub fn e_germ(Array[Double], Int32, Int32) -> Double
-
-pub fn e_hyper(Hypergraph) -> Bool
-
-pub fn e_jtree(Graph) -> Double
-
-pub fn e_laplacian(CellSheaf, Array[Double]) -> Double
-
-pub fn e_maxent(@markov.Kernel, @markov.Kernel, Array[Int32]) -> Bool
-
-pub fn e_ntf_section(@markov.Kernel, Double, Double, Double, Int32) -> (Double, Double)
-
-pub fn e_pullback(Array[Double], Int32, Int32, Int32) -> Double
-
-pub fn e_pushforward(Array[Double], Int32, Int32, Int32) -> Double
-
-pub fn e_restrict(Array[Double], Int32, Int32) -> Array[Double]
-
-pub fn e_sheafify(Double, Int32, Int32, Int32) -> Double
-
-pub fn e_site(Site) -> Bool
-
-pub fn e_vorobev(Array[Int32]) -> Bool
-
-pub fn e_zview(ZView, Int32, Int32) -> Double
-
 pub fn edge_count(Graph) -> Int32
-
-pub fn edsl4_export() -> Int32
 
 pub fn eliminate(Factor, Int32) -> Factor
 
@@ -186,11 +90,7 @@ pub fn functorial_residual(RestrictionSystem) -> Double
 
 pub fn g_adj(Graph, Int32, Int32) -> Bool
 
-pub fn gen_coboundary_kernel(CellSheaf) -> CobKernel
-
-pub fn gen_maxent_glue(Array[@markov.Kernel], Array[Int32], Int32, Int32) -> @markov.Kernel
-
-pub fn gen_sheafify(Double, Int32, Int32) -> Array[Double]
+pub fn gallery() -> Array[&@markov.Syntax] raise @markov.IllFormed
 
 pub fn germ_presheaf_failure() -> Bool
 
@@ -221,10 +121,6 @@ pub fn hypergraph_glue(Hypergraph, Array[@markov.Kernel], Int32) -> @markov.Kern
 pub fn hypergraph_glue_residual(@markov.Kernel, Hypergraph, Array[@markov.Kernel]) -> Double
 
 pub fn iface_glue(@markov.Envelope) -> (ZView, Int32)
-
-pub fn iface_handshake(String) -> Bool
-
-pub fn iface_id() -> String
 
 pub fn iface_release(ZView, Int32) -> @markov.Envelope
 
@@ -281,22 +177,6 @@ pub fn maxent_entropy_order(@markov.Kernel, @markov.Kernel) -> Bool
 pub fn maxent_witness(@markov.Kernel, @markov.Kernel, Array[Int32]) -> Bool
 
 pub fn mcs_order(Graph) -> Array[Int32]
-
-pub fn mk_cell(Array[Double], Array[Double], Array[Double]) -> CellSheaf
-
-pub fn mk_cosheaf(Hypergraph, Array[Factor]) -> Cosheaf
-
-pub fn mk_factor(Int32, Array[Double]) -> Factor
-
-pub fn mk_graph(Int32, Array[(Int32, Int32)]) -> Graph
-
-pub fn mk_hypergraph(Int32, Array[Int32]) -> Hypergraph
-
-pub fn mk_poset(Int32, Array[Bool]) -> Poset
-
-pub fn mk_restriction(Poset, Int32, Array[Array[Double]]) -> RestrictionSystem
-
-pub fn mk_site(Poset, Array[Array[Array[Int32]]]) -> Site
 
 pub fn ntf_section_capacity_gain(@markov.Kernel, Double, Double, Double) -> Double
 
@@ -362,8 +242,6 @@ pub fn triangulation_witness(Graph) -> (Bool, Bool)
 
 pub fn unit_natural_residual(Array[Double], Int32, Int32, Int32) -> Double
 
-pub fn zview(Array[Double], Int32, Int32) -> ZView
-
 pub fn zview_alias_witness(ZView, Int32, Double) -> Bool
 
 pub fn zview_compose_residual(ZView, Int32, Int32) -> Double
@@ -377,66 +255,191 @@ pub fn zview_sub(ZView, Int32, Int32) -> ZView
 // Errors
 
 // Types and methods
-pub(all) struct Bsr {
+type Behaviour
+pub fn Behaviour::Behaviour(Int32) -> Self raise @markov.IllFormed
+pub fn Behaviour::run(Self) -> Double
+pub impl @markov.Notation for Behaviour
+pub impl @markov.Syntax for Behaviour
+
+type BlockSparse
+pub fn BlockSparse::BlockSparse(Array[Double], n~ : Int32, block~ : Int32) -> Self raise @markov.IllFormed
+pub fn BlockSparse::run(Self, Array[Double]) -> Array[Double] raise @markov.IllFormed
+pub impl @markov.Notation for BlockSparse
+pub impl @markov.Syntax for BlockSparse
+
+pub struct Bsr {
   n : Int32
   bs : Int32
   row_ptr : Array[Int32]
   col_idx : Array[Int32]
   vals : Array[Double]
 }
+pub fn Bsr::Bsr(Array[Double], n~ : Int32, block~ : Int32) -> Self
 
-pub(all) struct CellSheaf {
+type Cech
+pub fn Cech::Cech(Array[@markov.Vars], n~ : Int32) -> Self raise @markov.IllFormed
+pub fn Cech::run(Self) -> Int32
+pub impl @markov.Notation for Cech
+pub impl @markov.Syntax for Cech
+
+pub struct CellSheaf {
   alpha : Array[Double]
   beta : Array[Double]
   gamma : Array[Double]
 }
+pub fn CellSheaf::CellSheaf(alpha~ : Array[Double], beta~ : Array[Double], gamma~ : Array[Double]) -> Self
+pub fn CellSheaf::run(Self) -> Double
+pub impl @markov.Notation for CellSheaf
+pub impl @markov.Syntax for CellSheaf
 
-pub(all) struct CobKernel {
-  cob : Array[Array[Double]]
-  ker : Array[Array[Double]]
-}
+type Chord
+pub fn Chord::Chord(Graph) -> Self
+pub fn Chord::run(Self) -> Graph
+pub impl @markov.Notation for Chord
+pub impl @markov.Syntax for Chord
 
-pub(all) struct Cosheaf {
+type CiGlue
+pub fn CiGlue::CiGlue(Array[@markov.Law], over~ : Array[@markov.Vars], n~ : Int32, sweeps? : Int32) -> Self raise @markov.IllFormed
+pub fn CiGlue::run(Self) -> @markov.Kernel
+pub impl @markov.Notation for CiGlue
+pub impl @markov.Syntax for CiGlue
+
+pub struct Cosheaf {
   h : Hypergraph
   pots : Array[Factor]
 }
+pub fn Cosheaf::Cosheaf(Hypergraph, Array[Factor]) -> Self
+pub fn Cosheaf::run(Self) -> @markov.Kernel
+pub impl @markov.Notation for Cosheaf
+pub impl @markov.Syntax for Cosheaf
 
-pub(all) struct Factor {
+type Descent
+pub fn Descent::Descent(left~ : Array[Double], u~ : @markov.Vars, right~ : Array[Double], v~ : @markov.Vars) -> Self raise @markov.IllFormed
+pub fn Descent::run(Self) -> (Array[Double], Bool)
+pub impl @markov.Notation for Descent
+pub impl @markov.Syntax for Descent
+
+type Dirty
+pub fn Dirty::Dirty(Array[Array[Int32]], weight~ : Array[Array[Double]], bias~ : Array[Double], value~ : Array[Double], set~ : (Int32, Double)) -> Self raise @markov.IllFormed
+pub fn Dirty::run(Self) -> Array[Double]
+pub impl @markov.Notation for Dirty
+pub impl @markov.Syntax for Dirty
+
+pub struct Factor {
   mask : Int32
   tab : Array[Double]
 }
+pub fn Factor::Factor(mask~ : Int32, Array[Double]) -> Self
 
-pub(all) struct Graph {
+type Germ
+pub fn Germ::Germ(Array[Double], from~ : @markov.Vars, to~ : @markov.Vars) -> Self raise @markov.IllFormed
+pub fn Germ::run(Self) -> Double
+pub impl @markov.Notation for Germ
+pub impl @markov.Syntax for Germ
+
+pub struct Graph {
   n : Int32
   adj : Array[Bool]
 }
+pub fn Graph::Graph(n~ : Int32, Array[(Int32, Int32)]) -> Self
 
-pub(all) struct Hypergraph {
+pub struct Hypergraph {
   n : Int32
   edges : Array[Int32]
 }
+pub fn Hypergraph::Hypergraph(n~ : Int32, Array[Int32]) -> Self
+pub fn Hypergraph::run(Self) -> Bool
+pub impl @markov.Notation for Hypergraph
+pub impl @markov.Syntax for Hypergraph
 
-pub(all) struct Poset {
+type JTree
+pub fn JTree::JTree(Graph) -> Self raise @markov.IllFormed
+pub fn JTree::run(Self) -> (Array[Int32], Array[Int32])
+pub impl @markov.Notation for JTree
+pub impl @markov.Syntax for JTree
+
+type Laplacian
+pub fn Laplacian::Laplacian(CellSheaf, Array[Double]) -> Self raise @markov.IllFormed
+pub fn Laplacian::run(Self) -> (Double, Double)
+pub impl @markov.Notation for Laplacian
+pub impl @markov.Syntax for Laplacian
+
+type MaxEnt
+pub fn MaxEnt::MaxEnt(@markov.Law, rival~ : @markov.Law, over~ : Array[@markov.Vars]) -> Self raise @markov.IllFormed
+pub fn MaxEnt::run(Self) -> Bool
+pub impl @markov.Notation for MaxEnt
+pub impl @markov.Syntax for MaxEnt
+
+type NtfSection
+pub fn NtfSection::NtfSection(@markov.Kernel, rank~ : Int32, fe? : @optics.FreeEnergy) -> Self raise @markov.IllFormed
+pub fn NtfSection::run(Self) -> (Double, Double)
+pub impl @markov.Notation for NtfSection
+pub impl @markov.Syntax for NtfSection
+
+pub struct Poset {
   n : Int32
   le : Array[Bool]
 }
+pub fn Poset::Poset(n~ : Int32, Array[Bool]) -> Self
 
-pub(all) struct RestrictionSystem {
+type Pullback
+pub fn Pullback::Pullback(Array[Double], along~ : @markov.Vars, from~ : @markov.Vars, to~ : @markov.Vars) -> Self raise @markov.IllFormed
+pub fn Pullback::run(Self) -> Double
+pub impl @markov.Notation for Pullback
+pub impl @markov.Syntax for Pullback
+
+type Pushforward
+pub fn Pushforward::Pushforward(Array[Double], along~ : @markov.Vars, from~ : @markov.Vars, to~ : @markov.Vars) -> Self raise @markov.IllFormed
+pub fn Pushforward::run(Self) -> Double
+pub impl @markov.Notation for Pushforward
+pub impl @markov.Syntax for Pushforward
+
+type Restrict
+pub fn Restrict::Restrict(Array[Double], from~ : @markov.Vars, to~ : @markov.Vars) -> Self raise @markov.IllFormed
+pub fn Restrict::run(Self) -> Array[Double]
+pub impl @markov.Notation for Restrict
+pub impl @markov.Syntax for Restrict
+
+pub struct RestrictionSystem {
   poset : Poset
   m : Int32
   res : Array[Array[Double]]
 }
+pub fn RestrictionSystem::RestrictionSystem(Poset, m~ : Int32, Array[Array[Double]]) -> Self
 
-pub(all) struct Site {
+type Sheafify
+pub fn Sheafify::Sheafify(Double, from~ : @markov.Vars, to~ : @markov.Vars, n~ : Int32) -> Self raise @markov.IllFormed
+pub fn Sheafify::run(Self) -> Double
+pub impl @markov.Notation for Sheafify
+pub impl @markov.Syntax for Sheafify
+
+pub struct Site {
   poset : Poset
   covers : Array[Array[Array[Int32]]]
 }
+pub fn Site::Site(Poset, Array[Array[Array[Int32]]]) -> Self
+pub fn Site::run(Self) -> Bool
+pub impl @markov.Notation for Site
+pub impl @markov.Syntax for Site
 
-pub(all) struct ZView {
+type Vorobev
+pub fn Vorobev::Vorobev(Array[@markov.Vars]) -> Self raise @markov.IllFormed
+pub fn Vorobev::run(Self) -> Bool
+pub impl @markov.Notation for Vorobev
+pub impl @markov.Syntax for Vorobev
+
+type ZSlice
+pub fn ZSlice::ZSlice(at~ : Int32, len~ : Int32) -> Self raise @markov.IllFormed
+pub fn ZSlice::run(Self, ZView) -> ZView raise @markov.IllFormed
+pub impl @markov.Notation for ZSlice
+pub impl @markov.Syntax for ZSlice
+
+pub struct ZView {
   base : Array[Double]
   off : Int32
   len : Int32
 }
+pub fn ZView::ZView(Array[Double], off~ : Int32, len~ : Int32) -> Self
 
 // Type aliases
 

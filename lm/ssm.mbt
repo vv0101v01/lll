@@ -13,7 +13,7 @@
 ///       每層狀態以 `state_step_rho`（@sheaf.bsr 稀疏 matvec＋動態 ρ 修正）
 ///       遞推：與 v4 `state_step` 在 ρ_t ≡ ρ 時逐位等價。
 ///   (2) 慢層粗粒化槽庫（SlotBank）：
-///         分割 π : {0..H−1} → {0..K−1}（@ops.mk_partition）
+///         分割 π : {0..H−1} → {0..K−1}（@ops.Partition）
 ///         商核 Ḡ = @ops.coarsen_kernel(T, π)（K×K）
 ///         粗粒化缺陷 r(T, π) = @ops.coarsening_residual(T, π)（lumpability 審計）
 ///         每步：z = π_*(μ)（槽質量）→ 駐留 m ← λ·m + (1−λ)·z
@@ -155,7 +155,7 @@ pub fn state_step_rho(
 pub struct SlotBank {
   hsz : Int32
   k : Int32
-  part : @ops.Partition // 分割 π（@ops.mk_partition）
+  part : @ops.Partition // 分割 π（@ops.Partition）
   gbar : @markov.Kernel // 商核 Ḡ = @ops.coarsen_kernel(T, π)
   defect : Double // 粗粒化缺陷 @ops.coarsening_residual(T, π)
   inv_sz : Array[Double] // 1/|c|（槽大小倒數）
@@ -165,26 +165,23 @@ pub struct SlotBank {
 }
 
 ///|
-/// 建槽庫：class_of（H 長）定義槽分割；tk 為 H×H 過渡核（行隨機）。
+/// 建槽庫：labels（H 長）為每個狀態的槽標籤，沒有成員的標籤不佔槽，
+/// 故 K 是實際用到的槽數；tk 為 H×H 過渡核（列隨機）。
 pub fn slot_bank_new(
-  hsz : Int32,
-  k : Int32,
-  class_of : Array[Int32],
+  labels : Array[Int32],
   tk : @markov.Kernel,
-  lam : Double,
-  w_slot : Double,
+  lam~ : Double,
+  w_slot~ : Double,
 ) -> SlotBank {
+  let hsz = labels.length()
   if tk.rows != hsz || tk.cols != hsz {
     abort("slot_bank_new: tk must be hsz×hsz")
   }
-  let part = @ops.Partition(class_of)
+  let part = @ops.Partition::of_labels(labels)
+  let k = part.n_classes
   let gbar = @ops.coarsen_kernel(tk, part)
   let defect = @ops.coarsening_residual(tk, part)
-  let inv_sz = Array::make(k, 0.0)
-  for c in 0..<k {
-    let sz = @ops.class_size(part, c)
-    inv_sz[c] = if sz > 0 { 1.0 / sz.to_double() } else { 0.0 }
-  }
+  let inv_sz = Array::makei(k, c => 1.0 / @ops.class_size(part, c).to_double())
   let mass = Array::make(k, 1.0 / k.to_double())
   SlotBank::{ hsz, k, part, gbar, defect, inv_sz, lam, w_slot, mass, }
 }
@@ -370,7 +367,7 @@ pub fn slot_partition_kmeans(
 ///|
 /// 由 Tᵀ（tt）建槽庫：以每狀態的過渡分佈（T 的列，H 維）做 k-means 分 K 槽，
 /// 槽間核 ＝ @ops.coarsen_kernel(T, π)（商核）；缺陷 ＝ @ops.coarsening_residual。
-/// tt[j*hsz+i] = T[i][j]（v4 佈局）。K 大於 hsz 時夾到 hsz（避免空槽分走質量）。
+/// tt[j*hsz+i] = T[i][j]（v4 佈局）。k 是槽數上限：大於 hsz 時夾到 hsz，聚類後的空槽一併略去。
 pub fn slot_bank_from_tt(
   hsz : Int32,
   k : Int32,
@@ -389,9 +386,9 @@ pub fn slot_bank_from_tt(
     }
   }
   let kk = if k > hsz { hsz } else { k }
-  let class_of = slot_partition_kmeans(cent_flat, hsz, hsz, kk)
+  let labels = slot_partition_kmeans(cent_flat, hsz, hsz, kk)
   let tk = @markov.Kernel::flat(rows=hsz, cols=hsz, cent_flat)
-  Some(slot_bank_new(hsz, kk, class_of, tk, lam, w_slot))
+  Some(slot_bank_new(labels, tk, lam~, w_slot~))
 }
 
 ///|

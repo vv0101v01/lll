@@ -126,7 +126,7 @@ test "T-lm-ssm-3 堆疊退化：L=1、無槽庫時 ssm5_step ≡ v4 單層（ρ 
 test "T-lm-ssm-4 槽庫：質量守恆、defect 與 @ops.coarsening_residual 一致、快慢路徑等值" {
   let tk = toy_tk4()
   // 2 槽分割：{0,1} / {2,3}
-  let sb = @lm.slot_bank_new(4, 2, [0, 0, 1, 1], tk, 0.8, 0.3)
+  let sb = @lm.slot_bank_new([0, 0, 1, 1], tk, lam=0.8, w_slot=0.3)
   assert_true(
     (sb.defect - @ops.coarsening_residual(tk, sb.part)).abs() < 1.0e-15,
     msg="defect = e_coarsen",
@@ -134,7 +134,7 @@ test "T-lm-ssm-4 槽庫：質量守恆、defect 與 @ops.coarsening_residual 一
   assert_true(sb.defect >= 0.0, msg="defect nonneg")
   // 均勻鏈：壓縮零損失
   let uk = @markov.Kernel::flat(rows=2, cols=2, [0.5, 0.5, 0.5, 0.5])
-  let sb2 = @lm.slot_bank_new(2, 1, [0, 0], uk, 0.8, 0.3)
+  let sb2 = @lm.slot_bank_new([0, 0], uk, lam=0.8, w_slot=0.3)
   assert_true(sb2.defect < 1.0e-15, msg="uniform chain lumpable")
   // 質量推前守恆
   let mu = [0.4, 0.3, 0.2, 0.1]
@@ -224,4 +224,21 @@ test "T-lm-ssm 回歸：槽數大於狀態數時夾到 hsz（不留空槽）" {
     }
     None => assert_true(false, msg="bank expected")
   }
+}
+
+///|
+test "T-lm-ssm 回歸：狀態的過渡分佈相同時聚類留下空槽，槽庫只保留實際用到的槽" {
+  // 4 狀態的列完全相同：k-means 只會用到 1 槽（要求 3 槽）
+  let tt = Array::make(16, 0.25)
+  let sb = @lm.slot_bank_from_tt(4, 3, tt, 0.8, 0.25).unwrap()
+  assert_eq(sb.part.n_classes, sb.k)
+  assert_true(sb.k < 3, msg="此例必有空槽，k=\{sb.k}")
+  let mut mass = 0.0
+  for x in sb.mass {
+    mass += x
+  }
+  assert_true((mass - 1.0).abs() < 1.0e-12, msg="駐留質量總和為 1")
+  let lift = @lm.slot_bank_step(sb, [0.4, 0.3, 0.2, 0.1])
+  let slow = lift.fold(init=0.0, (a, b) => a + b)
+  assert_true((slow - 1.0).abs() < 1.0e-12, msg="抬升後質量守恆")
 }

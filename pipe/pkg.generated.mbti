@@ -1,38 +1,24 @@
 // Generated file, DON'T EDIT IT
 package "markov/pipe"
 
+import {
+  "moonbitlang/core/debug",
+}
+
 // Values
 pub fn attention_count() -> Int32
-
-pub fn circulate(@markov.Envelope, Array[String]) -> @markov.Envelope
-
-pub fn circulate_full(@markov.Envelope) -> @markov.Envelope
 
 pub fn circulation_order() -> Array[Int32]
 
 pub fn entries_per_category() -> Array[Int32]
 
-pub fn external_in(String, Array[Double], Array[Int32]) -> @markov.Envelope
-
-pub fn external_out(@markov.Envelope) -> (Array[Double], Array[Int32])
-
 pub fn layer_count() -> Int32
 
 pub fn layer_table() -> Array[StackLayer]
 
-pub fn mesh_handshake() -> Bool
-
 pub fn priority_blocks_ok() -> Bool
 
 pub fn priority_order() -> Array[Int32]
-
-pub fn pull(@markov.Envelope, String) -> @markov.Envelope
-
-pub fn push(@markov.Envelope, String) -> @markov.Envelope
-
-pub fn roster() -> Array[String]
-
-pub fn roundtrip(@markov.Envelope, String, String) -> @markov.Envelope
 
 pub fn stack_per_category() -> Array[Int32]
 
@@ -41,7 +27,16 @@ pub fn wiring_ok() -> Bool
 // Errors
 
 // Types and methods
-pub(all) struct StackLayer {
+#derive(Eq, @debug.Debug)
+pub struct Route {
+  stops : Array[@markov.Cat]
+}
+pub fn Route::Route(Array[@markov.Cat]) -> Self
+pub fn Route::full() -> Self
+pub fn Route::run(Self, @markov.Envelope) -> @markov.Envelope
+pub impl Add for Route
+
+pub struct StackLayer {
   mut index : Int32
   cat : Int32
   kind : String

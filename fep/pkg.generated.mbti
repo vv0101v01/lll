@@ -34,82 +34,6 @@ pub fn conditional_surprisal(@markov.Kernel, Int32, Int32) -> Double
 
 pub fn conjugate(@markov.Kernel, Array[Int32]) -> @markov.Kernel
 
-pub fn core_entropy_production(@markov.Kernel, @markov.Kernel) -> Double
-
-pub fn core_logtab_eval(LogTab, Double) -> Double
-
-pub fn core_mk_logtab(Double, Double, Int32) -> LogTab
-
-pub fn core_mk_vfe(@markov.Kernel, @markov.Kernel) -> VarFree
-
-pub fn core_sypack_matvec(Array[Double], Int32, Array[Double]) -> Array[Double]
-
-pub fn core_vfe(VarFree, @markov.Kernel, Int32) -> Double
-
-pub fn dsl_bethe(BetheChain) -> Double
-
-pub fn dsl_complex(VarFree, @markov.Kernel) -> Double
-
-pub fn dsl_fisher(Double, Array[Double]) -> Array[Double]
-
-pub fn dsl_fp(Array[Double], Double, Double, Double) -> Double
-
-pub fn dsl_gencoord(Array[Double], Double) -> Double
-
-pub fn dsl_gfe(Fep, Int32) -> Double
-
-pub fn dsl_ness(@markov.Kernel, @markov.Kernel) -> Double
-
-pub fn dsl_pc(PCParams, Double, Int32, Double) -> Double
-
-pub fn dsl_precision(Array[Double], Array[Double]) -> Double
-
-pub fn dsl_surprise(@markov.Kernel, Int32) -> Double
-
-pub fn dsl_sync(@markov.Kernel, @markov.Kernel) -> Array[Int32]?
-
-pub fn dsl_value(Fep, Int32) -> Double
-
-pub fn dsl_vfe(VarFree, @markov.Kernel, Int32) -> Double
-
-pub fn e_bethe(BetheChain) -> Double
-
-pub fn e_complex(VarFree, @markov.Kernel) -> Double
-
-pub fn e_fisher(Double, Array[Double]) -> Array[Double]
-
-pub fn e_fp(Array[Double], Double, Double, Double) -> Double
-
-pub fn e_gencoord(Array[Double], Double) -> Double
-
-pub fn e_gfe(Fep, Int32) -> Double
-
-pub fn e_logtab(LogTab, Double) -> Double
-
-pub fn e_ness(@markov.Kernel, @markov.Kernel) -> Double
-
-pub fn e_ntf_free(@markov.Kernel, @markov.Kernel, @markov.Kernel) -> (@markov.Kernel, Double, Double)
-
-pub fn e_ntf_slave(Array[Double], Int32, Double, Double, Double, Int32) -> (Double, Double, Double)
-
-pub fn e_pc(PCParams, Double, Int32, Double) -> Double
-
-pub fn e_precision(Array[Double], Array[Double]) -> Double
-
-pub fn e_scratch(Double, Array[Double], Array[Double]) -> Unit
-
-pub fn e_surprise(@markov.Kernel, Int32) -> Double
-
-pub fn e_sync(@markov.Kernel, @markov.Kernel) -> Array[Int32]?
-
-pub fn e_sypack(Array[Double], Int32, Array[Double]) -> Array[Double]
-
-pub fn e_value(Fep, Int32) -> Double
-
-pub fn e_vfe(VarFree, @markov.Kernel, Int32) -> Double
-
-pub fn edsl3_export() -> Int32
-
 pub fn elbo_vfe(VarFree, @markov.Kernel, Int32) -> Double
 
 pub fn entropy_production_rate(@markov.Kernel, @markov.Kernel) -> Double
@@ -146,9 +70,7 @@ pub fn g_decomp_residual(Fep, Int32) -> Double
 
 pub fn g_expect(Fep, Int32) -> Double
 
-pub fn gen_log_grid_lut(Double, Double, Int32) -> LogTab
-
-pub fn gen_log_grid_points(LogTab) -> Array[Double]
+pub fn gallery() -> Array[&@markov.Syntax] raise @markov.IllFormed
 
 pub fn helmholtz_curl_residual(Array[Array[Double]], Array[Array[Double]], Int32) -> Double
 
@@ -159,10 +81,6 @@ pub fn helmholtz_grad(Array[Array[Double]]) -> (Array[Array[Double]], Array[Arra
 pub fn helmholtz_phi(Array[Array[Double]], Array[Array[Double]], Int32) -> Array[Array[Double]]
 
 pub fn iface_glue(@markov.Envelope) -> VarFree
-
-pub fn iface_handshake(String) -> Bool
-
-pub fn iface_id() -> String
 
 pub fn iface_release(VarFree) -> @markov.Envelope
 
@@ -175,14 +93,6 @@ pub fn logtab_error_bound(LogTab) -> Double
 pub fn logtab_eval(LogTab, Double) -> Double
 
 pub fn logtab_max_error(LogTab) -> Double
-
-pub fn mk_bethe(Int32, Array[Double], Array[Double], Array[Double], Array[Double], Array[Double]) -> BetheChain
-
-pub fn mk_fep(@markov.Kernel, Array[@markov.Kernel], @markov.Kernel) -> Fep
-
-pub fn mk_logtab(Double, Double, Int32) -> LogTab
-
-pub fn mk_vfe(@markov.Kernel, @markov.Kernel) -> VarFree
 
 pub fn mmul(Array[Double], Array[Double], Int32) -> Array[Double]
 
@@ -299,7 +209,7 @@ pub fn weighted_mean_var(Array[Double], Array[Double]) -> Double
 // Errors
 
 // Types and methods
-pub(all) struct BetheChain {
+pub struct BetheChain {
   k : Int32
   u0 : Array[Double]
   u1 : Array[Double]
@@ -307,8 +217,18 @@ pub(all) struct BetheChain {
   p01 : Array[Double]
   p12 : Array[Double]
 }
+pub fn BetheChain::BetheChain(u0~ : Array[Double], u1~ : Array[Double], u2~ : Array[Double], p01~ : Array[Double], p12~ : Array[Double]) -> Self
+pub fn BetheChain::run(Self) -> Double
+pub impl @markov.Notation for BetheChain
+pub impl @markov.Syntax for BetheChain
 
-pub(all) struct Fep {
+type Complexity
+pub fn Complexity::Complexity(VarFree, guess~ : @markov.Law) -> Self raise @markov.IllFormed
+pub fn Complexity::run(Self) -> Double
+pub impl @markov.Notation for Complexity
+pub impl @markov.Syntax for Complexity
+
+pub struct Fep {
   s : Int32
   o : Int32
   na : Int32
@@ -316,27 +236,124 @@ pub(all) struct Fep {
   likes : Array[@markov.Kernel]
   pref : @markov.Kernel
 }
+pub fn Fep::Fep(prior~ : @markov.Kernel, likes~ : Array[@markov.Kernel], pref~ : @markov.Kernel) -> Self
+
+type Fisher
+pub fn Fisher::Fisher(Array[Double], variance~ : Double) -> Self raise @markov.IllFormed
+pub fn Fisher::run(Self) -> Array[Double]
+pub impl @markov.Notation for Fisher
+pub impl @markov.Syntax for Fisher
+
+type FokkerPlanck
+pub fn FokkerPlanck::FokkerPlanck(Array[Double], step~ : Double, drift? : Double, diffusion? : Double, tol? : Double) -> Self raise @markov.IllFormed
+pub fn FokkerPlanck::run(Self) -> Double
+pub impl @markov.Notation for FokkerPlanck
+pub impl @markov.Syntax for FokkerPlanck
+
+type GenCoord
+pub fn GenCoord::GenCoord(Array[Double], t~ : Double) -> Self raise @markov.IllFormed
+pub fn GenCoord::run(Self) -> Double
+pub impl @markov.Notation for GenCoord
+pub impl @markov.Syntax for GenCoord
+
+type Gfe
+pub fn Gfe::Gfe(Fep, act~ : Int32) -> Self raise @markov.IllFormed
+pub fn Gfe::run(Self) -> Double
+pub impl @markov.Notation for Gfe
+pub impl @markov.Syntax for Gfe
 
 pub struct LogTab {
   lo : Double
   h : Double
   tab : Array[Double]
 }
+pub fn LogTab::LogTab(lo~ : Double, hi~ : Double, n~ : Int32) -> Self
+pub fn LogTab::run(Self, Double) -> Double raise @markov.IllFormed
+pub impl @markov.Notation for LogTab
+pub impl @markov.Syntax for LogTab
 
-pub(all) struct PCParams {
+type Ness
+pub fn Ness::Ness(@markov.Stoch, at~ : @markov.Law) -> Self raise @markov.IllFormed
+pub fn Ness::run(Self) -> Double
+pub impl @markov.Notation for Ness
+pub impl @markov.Syntax for Ness
+
+type NtfFree
+pub fn NtfFree::NtfFree(@markov.Kernel, store~ : @markov.Kernel, onto~ : @markov.Kernel) -> Self raise @markov.IllFormed
+pub fn NtfFree::run(Self) -> (@markov.Kernel, Double, Double)
+pub impl @markov.Notation for NtfFree
+pub impl @markov.Syntax for NtfFree
+
+pub struct PCParams {
   m0 : Double
   p0 : Double
   a : Double
   q : Double
   r : Double
 }
+pub fn PCParams::PCParams(m0~ : Double, p0~ : Double, a~ : Double, q~ : Double, r~ : Double) -> Self
 
-pub(all) struct VarFree {
+type Precision
+pub fn Precision::Precision(Array[Double], err~ : Array[Double]) -> Self raise @markov.IllFormed
+pub fn Precision::run(Self) -> Double
+pub impl @markov.Notation for Precision
+pub impl @markov.Syntax for Precision
+
+type PredCoding
+pub fn PredCoding::PredCoding(PCParams, y~ : Double, steps? : Int32, rate? : Double) -> Self raise @markov.IllFormed
+pub fn PredCoding::run(Self) -> Double
+pub impl @markov.Notation for PredCoding
+pub impl @markov.Syntax for PredCoding
+
+type Scratch
+pub fn Scratch::Scratch(Double) -> Self
+pub fn Scratch::run(Self, Array[Double], into~ : Array[Double]) -> Unit raise @markov.IllFormed
+pub impl @markov.Notation for Scratch
+pub impl @markov.Syntax for Scratch
+
+type Slave
+pub fn Slave::Slave(Array[Double], rank~ : Int32, fast? : Double, slow? : Double, dt? : Double, steps? : Int32) -> Self raise @markov.IllFormed
+pub fn Slave::run(Self) -> (Double, Double, Double)
+pub impl @markov.Notation for Slave
+pub impl @markov.Syntax for Slave
+
+type Surprise
+pub fn Surprise::Surprise(@markov.Law, at~ : Int32) -> Self raise @markov.IllFormed
+pub fn Surprise::run(Self) -> Double
+pub impl @markov.Notation for Surprise
+pub impl @markov.Syntax for Surprise
+
+type SyPack
+pub fn SyPack::SyPack(Array[Double]) -> Self raise @markov.IllFormed
+pub fn SyPack::run(Self, Array[Double]) -> Array[Double] raise @markov.IllFormed
+pub impl @markov.Notation for SyPack
+pub impl @markov.Syntax for SyPack
+
+type Sync
+pub fn Sync::Sync(@markov.Stoch, onto~ : @markov.Stoch) -> Self raise @markov.IllFormed
+pub fn Sync::run(Self) -> Array[Int32]?
+pub impl @markov.Notation for Sync
+pub impl @markov.Syntax for Sync
+
+type Value
+pub fn Value::Value(Fep, act~ : Int32) -> Self raise @markov.IllFormed
+pub fn Value::run(Self) -> Double
+pub impl @markov.Notation for Value
+pub impl @markov.Syntax for Value
+
+pub struct VarFree {
   x : Int32
   y : Int32
   mu : @markov.Kernel
   o : @markov.Kernel
 }
+pub fn VarFree::VarFree(prior~ : @markov.Kernel, likelihood~ : @markov.Kernel) -> Self
+
+type Vfe
+pub fn Vfe::Vfe(VarFree, guess~ : @markov.Law, obs~ : Int32) -> Self raise @markov.IllFormed
+pub fn Vfe::run(Self) -> Double
+pub impl @markov.Notation for Vfe
+pub impl @markov.Syntax for Vfe
 
 // Type aliases
 

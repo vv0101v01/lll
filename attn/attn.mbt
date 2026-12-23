@@ -283,7 +283,7 @@ pub fn cell3_window(
 }
 
 ///|
-/// 格4：段落級。以段落劃分（cat4 覆蓋，ops.mk_partition）把窗口權重粗化
+/// 格4：段落級。以段落劃分（cat4 覆蓋，ops.Partition）把窗口權重粗化
 /// （cat5 ops.push_partition），限制到質量最大的段（cat4 限制映射）。
 pub fn cell4_segment(
   scores : Array[Double],

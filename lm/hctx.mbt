@@ -56,7 +56,7 @@ pub fn t_hctx_1_check() -> Bool {
       0.0
     }
   })
-  let bank = slot_bank_new(hsz, 2, class_of, tk, 0.8, 0.0)
+  let bank = slot_bank_new(class_of, tk, lam=0.8, w_slot=0.0)
   let s2 = ssm5_new(hsz, 1, gc, 0.1, 0.4, 0.2, 0.3, tt, 2, Some(bank))
   let d2 = state_dyn_new(hsz, 0.5, 0.1, 0.4, 0.2, 0.3, tt, 2)
   if !t_hctx_1_lockstep(s2, d2, inputs, surps) {

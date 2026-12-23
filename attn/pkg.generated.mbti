@@ -16,14 +16,12 @@ pub fn cell5_put(Array[Array[Double]], Array[Double], Int32, Array[Double], Arra
 
 pub let max_dist : Int32
 
-pub fn ring_new(Int32) -> KvRing
-
 pub fn ring_push(KvRing, Int32, Array[Double], Array[Double]) -> Unit
 
 // Errors
 
 // Types and methods
-pub(all) struct AttnCfg {
+pub struct AttnCfg {
   heads : Int32
   d : Int32
   window : Int32
@@ -35,21 +33,24 @@ pub(all) struct AttnCfg {
   use_segment : Bool
   use_put : Bool
 }
+pub fn AttnCfg::AttnCfg(heads~ : Int32, gamma~ : Array[Double], window~ : Int32, seg~ : Int32, eta~ : Double, tau~ : Double, use_window? : Bool, use_segment? : Bool, use_put? : Bool) -> Self
 
-pub(all) struct AttnWeights {
+pub struct AttnWeights {
   wq : Array[Double]
   wk : Array[Double]
   wv : Array[Double]
   bias : Array[Double]
 }
+pub fn AttnWeights::AttnWeights(wq~ : Array[Double], wk~ : Array[Double], wv~ : Array[Double], bias? : Array[Double]) -> Self
 
-pub(all) struct KvRing {
+pub struct KvRing {
   cap : Int32
   mut len : Int32
   pos : Array[Int32]
   keys : Array[Array[Double]]
   vals : Array[Array[Double]]
 }
+pub fn KvRing::KvRing(Int32) -> Self
 
 // Type aliases
 

@@ -140,19 +140,7 @@ pub fn bisim_to_partition(
   n : Int32,
 ) -> Partition {
   let r = bisim_self(f, obs, n)
-  let reps = bisim_classes(r, n)
-  let rep_to_cls = Array::make(n, -1)
-  let mut k = 0
-  let class_of = Array::make(n, 0)
-  for i in 0..<n {
-    let rep = reps[i]
-    if rep_to_cls[rep] < 0 {
-      rep_to_cls[rep] = k
-      k = k + 1
-    }
-    class_of[i] = rep_to_cls[rep]
-  }
-  Partition(class_of)
+  Partition::of_labels(bisim_classes(r, n))
 }
 
 ///|

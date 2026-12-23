@@ -145,8 +145,6 @@ pub fn fusion_param_count(FusionEmb) -> Int32
 
 pub fn fusion_token_vec(FusionEmb, BpeModel, Int32) -> Array[Double]
 
-pub fn gate_cfg_default() -> GateCfg
-
 pub fn grammar_allowed(Grammar, Int32, BpeModel, Int32) -> Bool
 
 pub fn grammar_families() -> Int32
@@ -183,8 +181,6 @@ pub fn is_word_char(Int32) -> Bool
 
 pub fn legacy_special_alias() -> Array[(String, String)]
 
-pub fn lm5_config_default() -> Lm5Config
-
 pub fn lm5_edsl_witness(LmModel5) -> (Double, Double, Double, Double, Double, Double)
 
 pub fn lm5_online_context_adapt(LmModel5, OnlineNg, Array[Int32], Int32) -> (Double, Double, Double)
@@ -196,8 +192,6 @@ pub fn lm5_pretrain(String, Lm5Config, @markov.Arena) -> LmModel5
 pub fn lm5_val_nll(LmModel5, Int32, Int32) -> (Double, Int32)
 
 pub fn lm5_val_states(LmModel5, Int32) -> (Array[Double], Array[Int32])
-
-pub fn lm_config_default() -> LmConfig
 
 pub fn lm_embed_e2_5(LmModel5) -> Array[Array[Double]]
 
@@ -315,8 +309,6 @@ pub fn t_lkri_6_check() -> Bool
 
 pub fn t_train_lock_e2() -> Int64
 
-pub fn think_cfg_default() -> ThinkCfg
-
 pub fn think_colgen(Int32, Array[Double], Array[Double], Double) -> (Array[Double], Array[Int32], Int32, Double)
 
 pub fn thinker_new(Decoder, ThinkCfg) -> Thinker
@@ -344,7 +336,7 @@ pub fn whitelist_filter(Array[Double], Array[Bool]) -> Array[Double]
 // Errors
 
 // Types and methods
-pub(all) struct BpeModel {
+pub struct BpeModel {
   chars : Array[Char]
   char_id : @hashmap.HashMap[Char, Int32]
   merges : Array[(Int32, Int32)]
@@ -353,7 +345,7 @@ pub(all) struct BpeModel {
   specials : Array[String]
 }
 
-pub(all) struct CeCheckpoint {
+pub struct CeCheckpoint {
   leaf : Array[Double]
   gamma : Array[Double]
   a_val : Array[Double]
@@ -371,7 +363,7 @@ pub(all) struct CeCheckpoint {
   beta : Double
 }
 
-pub(all) struct CeTrainState {
+pub struct CeTrainState {
   b : BpeModel
   fe : FusionEmb
   ec : ECache
@@ -381,13 +373,13 @@ pub(all) struct CeTrainState {
   mom_a : Array[Double]
   mom_b : Array[Double]
   mom_bias : Array[Double]
-  mut rng : Rng
+  rng : Rng
   mut steps : Int64
   mut lr : Double
   mut beta : Double
 }
 
-pub(all) struct DecSnap {
+pub struct DecSnap {
   mu : Array[Double]
   xf : Array[Double]
   xs : Array[Double]
@@ -397,7 +389,7 @@ pub(all) struct DecSnap {
   gstate : Int32
 }
 
-pub(all) struct Decoder {
+pub struct Decoder {
   fep : @fep.Fep
   hd : Head
   temps : Array[Double]
@@ -405,7 +397,7 @@ pub(all) struct Decoder {
   mu0 : Array[Double]
   rng : Rng
   stdyn : StateDyn
-  mut ring : Array[Int32]
+  ring : Array[Int32]
   mut ring_len : Int32
   mut penalties : Int32
   mut floods : Int32
@@ -423,28 +415,29 @@ pub(all) struct Decoder {
   mut wl_sb0 : Int32
   mut gstate : Int32
 }
+pub fn Decoder::set_filters(Self, whitelist~ : Bool, mask~ : Bool) -> Unit
 
-pub(all) struct ECache {
+pub struct ECache {
   d : Int32
   vsz : Int32
   tab : Array[Double]
   mut version : Int32
 }
 
-pub(all) struct Embed {
+pub struct Embed {
   tab : @markov.Kernel
   vocab : Int32
   d : Int32
 }
 
-pub(all) struct FactorEmb {
+pub struct FactorEmb {
   d : Int32
   nleaf : Int32
   leaf : Array[Double]
   leaves_of : Array[Array[Int32]]
 }
 
-pub(all) struct FusionEmb {
+pub struct FusionEmb {
   d : Int32
   nleaf : Int32
   leaf : Array[Double]
@@ -454,20 +447,21 @@ pub(all) struct FusionEmb {
   b_val : Array[Double]
 }
 
-pub(all) struct GateCfg {
+pub struct GateCfg {
   rho_min : Double
   rho_max : Double
   s0 : Double
   tau_s : Double
   ema : Double
 }
+pub fn GateCfg::GateCfg(rho_min? : Double, rho_max? : Double, s0? : Double, tau_s? : Double, ema? : Double) -> Self
 
-pub(all) struct Grammar {
+pub struct Grammar {
   z : @markov.Zdd
   root : Int32
 }
 
-pub(all) struct Head {
+pub struct Head {
   w : Array[Double]
   hsz : Int32
   d : Int32
@@ -478,7 +472,7 @@ pub(all) struct Head {
   logtab : @fep.LogTab
 }
 
-pub(all) struct Head2Cfg {
+pub struct Head2Cfg {
   topk : Int32
   ridge_frac : Double
   n_cal : Int32
@@ -487,8 +481,9 @@ pub(all) struct Head2Cfg {
   cal_lr : Double
   cal_damp : Double
 }
+pub fn Head2Cfg::Head2Cfg(topk? : Int32, ridge_frac? : Double, n_cal? : Int32, cal_iters? : Int32, cal_kf? : Int32, cal_lr? : Double, cal_damp? : Double) -> Self
 
-pub(all) struct Lm5Config {
+pub struct Lm5Config {
   n_merges : Int32
   n_ctx : Int32
   d : Int32
@@ -518,8 +513,9 @@ pub(all) struct Lm5Config {
   slot_lam : Double
   w_slot : Double
 }
+pub fn Lm5Config::Lm5Config(n_merges? : Int32, n_ctx? : Int32, d? : Int32, n_states? : Int32, alpha? : Double, tau? : Double, train_frac? : Double, rho? : Double, rho_slow? : Double, w_slow? : Double, mix? : Double, gamma? : Double, t_sup? : Double, t_thresh? : Double, topk? : Int32, ridge_frac? : Double, n_cal? : Int32, cal_iters? : Int32, cal_kf? : Int32, cal_lr? : Double, cal_damp? : Double, bs_hint? : Int32, n_tokens? : Int32, gc? : GateCfg, n_layers? : Int32, n_slots? : Int32, slot_lam? : Double, w_slot? : Double) -> Self
 
-pub(all) struct LmConfig {
+pub struct LmConfig {
   n_merges : Int32
   n_ctx : Int32
   d : Int32
@@ -544,8 +540,9 @@ pub(all) struct LmConfig {
   cal_damp : Double
   bs_hint : Int32
 }
+pub fn LmConfig::LmConfig(n_merges? : Int32, n_ctx? : Int32, d? : Int32, n_states? : Int32, alpha? : Double, tau? : Double, ridge? : Double, train_frac? : Double, rho? : Double, rho_slow? : Double, w_slow? : Double, mix? : Double, gamma? : Double, t_sup? : Double, t_thresh? : Double, topk? : Int32, ridge_frac? : Double, n_cal? : Int32, cal_iters? : Int32, cal_kf? : Int32, cal_lr? : Double, cal_damp? : Double, bs_hint? : Int32) -> Self
 
-pub(all) struct LmModel {
+pub struct LmModel {
   bpe : BpeModel
   tokens : Array[Int32]
   emb : Embed
@@ -561,7 +558,7 @@ pub(all) struct LmModel {
   t_saves : Bool
 }
 
-pub(all) struct LmModel5 {
+pub struct LmModel5 {
   bpe : BpeModel
   tokens : Array[Int32]
   emb : Embed
@@ -584,18 +581,18 @@ pub(all) struct LmModel5 {
   ssm_res_mean : Double
 }
 
-pub(all) struct NormStats {
+pub struct NormStats {
   dropped : Int32
   spaces_collapsed : Int32
   mapped_punct : Int32
 }
 
-pub(all) struct OnlineNg {
+pub struct OnlineNg {
   hsz : Int32
   d : Int32
   vocab : Int32
   e : Array[Array[Double]]
-  mut dw : Array[Double]
+  dw : Array[Double]
   kf : Int32
   damp : Double
   lr : Double
@@ -605,17 +602,17 @@ pub(all) struct OnlineNg {
   mut last_resid : Double
 }
 
-pub(all) struct Rng {
+pub struct Rng {
   mut s : UInt64
 }
 
-pub(all) struct SliceFep {
+pub struct SliceFep {
   fep : @fep.Fep
   act : Array[Int32]
   toks : Array[Int32]
 }
 
-pub(all) struct SlotBank {
+pub struct SlotBank {
   hsz : Int32
   k : Int32
   part : @ops.Partition
@@ -627,7 +624,7 @@ pub(all) struct SlotBank {
   mut mass : Array[Double]
 }
 
-pub(all) struct Ssm5 {
+pub struct Ssm5 {
   hsz : Int32
   l : Int32
   gc : GateCfg
@@ -637,12 +634,12 @@ pub(all) struct Ssm5 {
   mut rho_last : Double
   mut steps : Int32
   mut last_res : Double
-  mut acc : Array[Double]
-  mut zbuf : Array[Double]
-  mut rbuf : Array[Double]
+  acc : Array[Double]
+  zbuf : Array[Double]
+  rbuf : Array[Double]
 }
 
-pub(all) struct StateDyn {
+pub struct StateDyn {
   hsz : Int32
   rho : Double
   rho_slow : Double
@@ -659,7 +656,7 @@ pub(all) struct StateDyn {
   mut xs : Array[Double]
 }
 
-pub(all) struct ThinkCfg {
+pub struct ThinkCfg {
   n_plan : Int32
   tau_layer : Double
   tau_attr : Double
@@ -671,8 +668,9 @@ pub(all) struct ThinkCfg {
   seed : UInt64
   trace_key : UInt64
 }
+pub fn ThinkCfg::ThinkCfg(n_plan? : Int32, tau_layer? : Double, tau_attr? : Double, tau_surf? : Double, surp_hi? : Double, persist? : Int32, max_backtracks? : Int32, budget? : Double, seed? : UInt64, trace_key? : UInt64) -> Self
 
-pub(all) struct ThinkResult {
+pub struct ThinkResult {
   toks : Array[Int32]
   acts : Array[Int32]
   g_mean : Double
@@ -688,11 +686,11 @@ pub(all) struct ThinkResult {
   trace_ok : Bool
 }
 
-pub(all) struct Thinker {
+pub struct Thinker {
   dc : Decoder
   cfg : ThinkCfg
-  mut rng : Rng
-  mut ring : Array[Int32]
+  rng : Rng
+  ring : Array[Int32]
   mut rlen : Int32
   mut streak : Int32
   mut bt_left : Int32

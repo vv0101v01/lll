@@ -49,7 +49,7 @@ fn micro_chain(
 }
 
 ///|
-/// 以 post1 分箱建分割（2^k 類）：class_of[x] = min(floor(post1[x]·nbins), nbins−1)。
+/// 以 post1 分箱建分割（至多 nbins 類，空箱略去）：class_of[x] = min(floor(post1[x]·nbins), nbins−1)。
 fn wbin_partition(post1 : Array[Double], nbins : Int32) -> @ops.Partition {
   let size = post1.length()
   let cls = Array::make(size, 0)
@@ -57,7 +57,7 @@ fn wbin_partition(post1 : Array[Double], nbins : Int32) -> @ops.Partition {
     let c = @math.floor(post1[x] * nbins.to_double()).to_int()
     cls[x] = if c < 0 { 0 } else if c >= nbins { nbins - 1 } else { c }
   }
-  @ops.Partition(cls)
+  @ops.Partition::of_labels(cls)
 }
 
 ///|

@@ -53,6 +53,16 @@ pub fn Partition::Partition(class_of : Array[Int32]) -> Partition {
 }
 
 ///|
+/// 由任意標籤誘導的分割：同標籤同類，類號依標籤由小到大重編。
+/// 分箱與聚類常留下沒有成員的標籤，由此建構即自動略去，「每類非空」不受影響。
+pub fn Partition::of_labels(labels : Array[Int32]) -> Partition {
+  let names = labels.copy()
+  names.sort()
+  names.dedup()
+  Partition(labels.map(l => names.search(l).unwrap()))
+}
+
+///|
 /// 類 c 的大小 |π⁻¹(c)|。
 pub fn class_size(part : Partition, c : Int32) -> Int32 {
   guard c >= 0 && c < part.n_classes else {

@@ -100,3 +100,13 @@ test "T5-qc-5/6/7 三空間特化：類均勻投影、交換圖配對、商同�
   assert_true(@ops.qc_dual_check(), msg="qc_dual 對偶")
   assert_true(@ops.qc_quot_check(), msg="qc_quot 商")
 }
+
+///|
+test "of_labels：空標籤略去、類號依標籤次序；已緊密時等於直接建構" {
+  assert_eq(@ops.Partition::of_labels([7, 2, 7, 5]).class_of, [2, 0, 2, 1])
+  assert_eq(@ops.Partition::of_labels([7, 2, 7, 5]).n_classes, 3)
+  assert_eq(
+    @ops.Partition::of_labels([0, 1, 1, 0]),
+    @ops.Partition([0, 1, 1, 0]),
+  )
+}
