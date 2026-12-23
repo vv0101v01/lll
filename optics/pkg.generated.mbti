@@ -161,8 +161,6 @@ pub fn lens_law_max(@markov.Lens) -> Double
 
 pub fn mono_of(@markov.Lens) -> MonoOptic
 
-pub fn n_classes(Array[Int32]) -> Int32
-
 pub fn ntf_algo_agreement_residual(@markov.Kernel, Int32) -> Double
 
 pub fn ntf_block_project(@markov.Kernel, @markov.Kernel, Int32) -> @markov.Kernel

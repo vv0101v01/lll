@@ -110,6 +110,8 @@ pub fn cf_query(Dag, Array[Kernel], Int32, Int32, Int32, Int32, Int32) -> Double
 
 pub fn ci_glue(Kernel, Int32, Kernel, Int32, Kernel, Int32) -> Kernel
 
+pub fn class_count(Array[Int32]) -> Int32
+
 pub fn collect_marg(Kernel, Int32) -> Array[Double]
 
 pub fn compose(Kernel, Kernel) -> Kernel

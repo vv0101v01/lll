@@ -2,109 +2,115 @@
 
 > 本文彙整全庫統一的數學記號、數值容差、編碼與命名慣例；新增定理／測試前先對照本檔。
 > 理論正文見 [theory.md](theory.md)；查表見 [catalog.md](catalog.md)；
-> 開發與文檔規則見 [AGENTS.md](../AGENTS.md)。
+> eDSL 設計規格見 [edsl.md](edsl.md)；開發與文檔規則見 [AGENTS.md](../AGENTS.md)。
 
 ## 1. 範疇論記號
 
+物件是有限集，以大小 `Int32` 表示；態射 `f : X → Y` 是列隨機矩陣 `Kernel`（|X| 列、|Y| 欄）。
+
 | 記號 | 含義 | 程式對應 |
 |---|---|---|
-| `f : X → Y` | 物件間態射 | `type F = Int -> Float`（物件＝`Int` 遮罩） |
-| `g ∘ f` | 合成（**f 先行**） | `g(compose(f,g))` 與 `compose(g,f)` 相等——`compose(g,f)` 之引數序為 `(先行,後行)` |
-| `⊗` | 張量（直積） | `tensor(g,f)`、`tensor_n(...)`（n 元） |
-| `Δ_X` | 複製（comonoid） | `dup()`、`dup_n(n)` |
-| `!_X` | 唯一到終對象 | `bang()` |
-| `f†` | 轉置／對偶 | `transpose()`、`transposed(f)` |
-| `1, ⊤, ⊥` | 單位與真假物件 | `true(), false()` |
-| `f*`、`Δ*` | 拉回／共變 | `pullback()`、`pushforward(g,f)` |
+| `g ∘ f` | 合成（**f 先行**） | `compose(g, f)`；引數順序與紙上記法相同 |
+| `f ⊗ g` | 張量（主序乘積，左因子主導） | `tensor(f, g)` |
+| `⟨f, g⟩` | 配對（共輸入 fork） | `pair(f, g)` |
+| `id_X`、`σ` | 恆等、交換 | `idn(n)`、`swap(x, y)` |
+| `Δ_X` | 複製 | `copy(n)` |
+| `!_X` | 捨棄（到終對象的唯一態射） | `discard(n)` |
+| `π₁, π₂` | 投影 | `fst(x, y)`、`snd(x, y)` |
+| `f†` | 貝氏反演（依先驗 μ） | `bayes(f, mu)`；隨機同構時 `dagger_iso(f)` |
+| `Fᵀ` | 線性伴隨 | `dual_adjoint(f)`、`TypedOp::adjoint` |
+| `f_*μ` | 推前分佈 | `pushforward(mu, f)` |
+
+描述值的運算子（`g * f`、`f & g`、`f ^ g` 等）見 [edsl.md](edsl.md) §2.4：
+它們只組出描述，不觸發計算。
 
 ## 2. 機率與資訊論
 
-| 記號 | 含義 |
-|---|---|
-| `μ, ν, p` | 機率核／分布（`type Kernel`、`type Dist`——**注意 `Dist` 是 `Kernel` 的別名底層型，無 `.tab` 館方法**） |
-| `cond(f,x)` | 條件化（參數 `x`）；`cond2`、`cond` 族 |
-| `I(X;Y)`、`I(X;Y|Z)` | 互資訊（`mutual_info`、`cond_mi(j,a,b,c)`——引數序 **j; a; b; c＝I(a;b|c)**） |
-| `H(p)` | 熵 |
-| `kl(μ‖ν)` | KL 散度（逐位重加權公式；μ 不重加權） |
-| `DPI` | 単調性（data processing inequality）：確定態射不增散度 |
-| `ε_δ` | 負對數指標：δ∈(0,1]、μ∈[0,1]、ε≥0 |
-| `P(X=x\|Y)`、`p(y\|x)` | 條件機率（`joint`, `pair`, `bcat`） |
+對數一律取自然對數（單位：奈特）。
+
+| 記號 | 含義 | 程式對應 |
+|---|---|---|
+| `μ : 1 → X` | 分佈＝單列的 `Kernel` | `Law(k)` 為已驗證的分佈 |
+| `H(p)` | 熵 | `entropy(p)` |
+| `KL(p‖q)` | KL 散度；`0·log 0 = 0`，`p > 0` 而 `q = 0` 時為 +∞ | `kl(p, q)` |
+| `I(X;Y)` | 互資訊 | `mutual_info(j, x_size)` |
+| `I(A;B\|C)` | 條件互資訊（三個遮罩互斥） | `cond_mi(j, a, b, c)` |
+| `f =_μ g` | 幾乎處處相等 | `AlmostSure(f, g, under=mu)` |
+| `e₁ ⪯ e₂` | 布萊克威爾序：e₁ 是 e₂ 的粗化 | `blackwell_le`、`Order(e1, below=e2)` |
 
 ## 3. 三空間特化（正交／對偶／商）
 
-沿 `linalg.mbt` 第一同構定理模板（2026-12-22 批次，14 族 ×3）：
+沿 `linalg.mbt` 第一同構定理的三種特化：
 
-| 空間 | 數學內容 | 執行殘差形式 | 優值 |
-|---|---|---|---|
-| **正交** | 投影、極小、單位球、自伴 | `‖P²−P‖`、`‖Pᵀ−P‖`、`‖v−Pv‖`、`‖P₁+P₂−I‖` | **最小**（0 最優） |
-| **對偶** | 配對、反序、伴隨 | `‖⟨f,v⟩−⟨v,f†v⟩‖`、`Δ(fg)=fΔg`、`D(fx,gy)≥D(x,y)` | **最大**（最優） |
-| **商** | 商映射、纖維、不變量 | `‖π∘π−π‖`、`π(x)=π(x')⇒…`、`ker/Im/rank` | 相等／包含 |
+| 空間 | 數學內容 | 殘差形式 |
+|---|---|---|
+| **正交** | 投影、極小、自伴 | `‖P²−P‖`、`‖Pᵀ−P‖`、`‖v−Pv‖` |
+| **對偶** | 配對、反序、伴隨 | `‖⟨f,v⟩−⟨v,f†v⟩‖`、`(gf)† = f†g†` |
+| **商** | 商映射、纖維、不變量 | `π(x)=π(x′) ⇒ …`、因子唯一性 |
 
-- 條件句一律 `if A { … }`，**`else` 留空不寫**。
-- 對偶族的「最優」以單側不等式（≥ 或 ≤）給出；商族以相等或纖維分離給出。
-- 型別約束：非退化核、對稱核、秩 r、連通分量 2——寫進 doc 與斷言。
+對偶族的最優性以單側不等式給出；商族以相等或纖維分離給出。
 
 ## 4. 層論記號（`sheaf/`）
 
 | 記號 | 含義 | 實作 |
 |---|---|---|
-| `α, β, γ` | 範疇態射 | `morph` |
-| `δ⁰, δ¹` | 1-細胞邊映射 | `d1` |
-| `L⁰, L¹` | 胞腔層／邊層 | `L0`, `L1` |
-| `ker, Im, rank` | 核、像、秩 | `ker_*`、`im_*`、`rank_*` |
-| `rank–nullity` | `dim ker = n − rank` | `nul_*` |
-| `⊕` 直和 | `L⁰⊕L¹` | `direct_sum_*` |
-| `⊠` 範疇積 | 積物件 | `cprod_*` |
-| `X ≅ Y` | 同構 | `iso_*` |
+| `s\|_U` | 截面限制（外點清零） | `fn_restrict` |
+| `α, β, γ` | 胞腔層的限制係數 | `CellSheaf(alpha~, beta~, gamma~)` |
+| `δ⁰, δ¹` | 上邊界 | 胞腔 `cell_delta0`、`cell_delta1`；切赫 `cech_delta0`、`cech_delta1` |
+| `L⁰, L¹` | 層拉普拉斯 | `sheaf_lap0`、`sheaf_lap1` |
+| `Ȟ⁰, Ȟ¹` | 切赫上同調維數 | `cech_h0_dim`、`cech_h1_dim` |
+| `i*, i₊` | 拉回、前推 | `pullback`、`pushforward` |
 
-## 5. 數值容差（嚴格分級）
+函式層是鬆弛層：任何覆蓋都有 `dim Ȟ⁰ = |X|`、`Ȟ¹ = 0`。
+要偵測局部截面互相矛盾，請用 `fn_eq` 或 `fn_glue`，不要用 `Ȟ¹`。
+
+## 5. 數值容差
 
 | 場景 | 門檻 | 說明 |
 |---|---|---|
-| 基線／相等律 | **`1.0e-12`** | 專案統一 epsilon；`assert_close`、`check_close*` |
-| CI 型不等式（KL≥0、DPI、單調） | `1.0e-9` | 三值不等式 `check_close3(a,b,c,d,eps=1.0e-9)`——`a≤b≤c` 與 `d` 比較 |
-| 嚴格正見證（> 0 的殘差／資訊） | `1.0e-6` | 如 `I>1e-6`、`res≤1e-6`、`p≥1e-9` |
-| 零平方／精確等式 | `1.0e-18` | 如 `‖v‖² ≤ 1e-18`、`0≤…≤1e-18` |
-| 容差一律**手動**比較 | — | **禁 `Double ==`**（IEEE：NaN≠NaN）；禁以 epsilon 掩飾應為恆等式之式子 |
+| 代數恆等式（短運算鏈） | `1.0e-12` | 預設 |
+| 迭代或長運算鏈、資訊量不等式 | `1.0e-9` | 描述值的 `Verdict::within` 也用這一級 |
+| 迭代逼近、查表誤差 | `1.0e-6`～`1.0e-3` | 須在測試內寫明理由 |
+| 嚴格正的反例見證 | `> 1.0e-6` | 確保反例不是捨入誤差 |
+| 完全相等 | `assert_eq` 或 `(a - b).abs() <= 0.0` | 只用於可精確表示的值與逐位律（零拷貝、雙緩衝） |
 
-- 跨後端（wasm/wasm-gc/js/native）只宣稱**容差內等值**，不宣稱逐位相同。
-- 大位移遮罩（rank packed）先 `1<<n` 再使用；`Int` shift 右側型別為 `Int`。
+- **禁 `Double ==`**（NaN ≠ NaN，且會掩蓋意圖）；容差一律在測試內明寫。
+- 殘差函式須傳播 NaN（`if e > d || e.is_nan()`），否則 NaN 會被當成 0 而通過。
+- 跨後端（wasm／wasm-gc／js／native）只宣稱容差內等值，不宣稱逐位相同。
 
 ## 6. 編碼與資料慣例
 
 | 慣例 | 說明 |
 |---|---|
-| `mask_size = 2^popcount` | 子物件枚舉上界＝遮罩內 1 的個數之 2 冪（**非** `size()`；本庫禁 `size()` 語法） |
-| `expand_key(a,b)` | 合成鍵；`rank_of(t)`＝位序；rank-packed 線性化 |
-| 主序乘積 | `prod_index_*`／`unrank_*`：多因子索引之字典序 |
-| TwinSeq / Arena / Strided | 第三輪起的三種編碼容器；**廢除全域位元遮罩** |
-| 編碼標籤 | 定理級「碼長/無歧義/可解碼」證據（`*_codec_*`） |
-| `bpe_special_id` | 特殊 token id **一律動態查**（禁硬編號） |
-| `get_view` | 嚴格切片：越界即錯，不做自動夾取 |
+| 主序乘積 | `col = x·\|Y\| + y`；`prod_encode(x, y, y_size~)`、`prod_decode(col, y_size~)` |
+| 緊密 rank 打包 | 變數集以遮罩表示；`mask_size(m) = 2^(1 的個數)`；`rank_of(key, mask)` 與 `expand_key(t, mask)` 互逆 |
+| 變數集型別 | 公開語法收 `Vars([0, 2])`，不收裸遮罩 |
+| 編碼標籤 | `TAG_PROD`、`TAG_RANK`、`TAG_STRIDED`、`TAG_TWIN`、`TAG_ARENA`；`recode_zero_copy` 換標籤不搬資料 |
+| 視圖 | `Kernel` 自帶 `off`、`rs`、`cs`；越界即中止，不自動夾取 |
+| 類別編號 | `equiv_classes` 依首次出現連續編號；任意標籤先經 `Partition::of_labels` 壓緊 |
+| 特殊 token | `bpe_special_id` 動態查，禁硬編號 |
 
 ## 7. 命名慣例
 
 | 對象 | 規則 | 例 |
 |---|---|---|
-| 定理 id | `T-<域>-<序號>`（域＝族縮寫） | `T-kp-6`、`T-ntf-8`、`T-lkri-3` |
-| cmd Thm | `id`＝定理 id（與測試同 id）；`name`＝繁中描述 | `Thm::{{ id: "T-bl-7", name: "…", ok: … }}` |
-| 分隔節 | `Thm::{{ id: "——", name: "…", ok: true }}`——**不計入定理數** | 現有 14 個分隔 |
-| 測試 | `test "<同 id>" {`——**測試 id ＝ 定理 id** | `test "T-kp-6"` |
-| eDSL 高階 | `e_<域>_<動作>`；高階包 `markov.<域>.*` | `e_lnse_foldr`、`markov.optics.fam` |
-| 內部定理輔助 | `pub fn <域>_*_check`（三空間批次） | `jp_orth_check` |
-| 模組 | 小寫＋底線；根包名 `markov`；`root` 套件只 import `core` | `markov.mbt`、`sheaf/junction.mbt` |
-| 專案禁則 | 禁 `typealias`、禁 `size()`、禁手動 `Show`；id 不得重複 | 見 AGENTS |
+| 定理 id | `T-<域>-<序號>` | `T-kp-6`、`T4-cech-1` |
+| 測試 | 標題以定理 id 開頭 | `test "T-kp-6 …"` |
+| 定理報告 | `id` 與測試同 id；`id: "——"` 為分隔節，**不計入定理數**（現有 15 個） | `cmd/main/main.mbt` |
+| eDSL 描述值 | 大駝峰型別，建構子與型別同名，`run` 執行 | `Dagger(f, prior=mu)` |
+| eDSL 名稱 | `Sign` 內的小寫短名，全庫唯一 | `dagger`、`ntf_tcore` |
+| 殘差函式 | `*_residual`：0 成立，> 0 為反例 | `garbling_residual` |
+| 見證函式 | `*_witness`、`*_check`：回傳 `Bool` | `zshare_witness`、`lap_orth_check` |
+| 就地函式 | `*_into`：寫進呼叫端緩衝 | `compose_into` |
 
 ## 8. MoonBit 程式慣例（本庫）
 
-- `///|` 區塊註解與 `moon fmt`；整數一律顯式 `Int32`（shift 右側為 `Int`）。
-- 字串插值用 `\{x}`；整數後綴 `U`（`1U << n`）；`to_int()` 結構化型別方法。
-- `mut struct` 欄位需 `mut`；`assert_true(cond, msg: "…")` 為全域斷言入口。
-- 測試內以 `@pkg.symbol` 指名（避免遮蔽）；跨包只動 `pub` API。
-- 測試檔：黑盒 `*_test.mbt`、白盒 `*_wbtest.mbt`、暫停閘 `pause_test.mbt`。
-- `#warnings("-alert_experimental")`、`options("allow-experimental-packages": [...])`
-  局部抑制；採用前先核查官方語法（見 README「工具鏈與語法基線」）。
-- 硬上限：`zdd` n≤16、`ipfp` n≤10、`has_join_tree` m≤6、Blackwell 編碼 >10000 拒絕。
+- `///|` 區塊註解與 `moon fmt`；整數一律 `Int32`。
+- 領域型別違約 `abort`；精化型別與描述值 `raise IllFormed`（附語法名與被違反的規則）。
+- 描述值只做檢查與快照；計算在 `run`；可變緩衝只從 `run` 的參數進來。
+- 熱迴圈（`lm/`、`attn/`）直接呼叫執行層，不為每個 token 重建描述值。
+- 測試檔：黑盒 `*_test.mbt`、白盒 `*_wbtest.mbt`。
+- 硬上限：`Zdd` n ≤ 16、`ipfp` 變數 ≤ 10、`has_join_tree` 情境 ≤ 6、`garbling_det` 窮舉 ≤ 10000。
 
 ## 9. 中英對照（核心詞）
 
@@ -114,9 +120,9 @@
 | 對稱單oidal | symmetric monoidal |
 | 餘單位／餘交換 | counit / cocommutativity |
 | 自然性 | naturality |
-| 負對數指標 | negative log indicator |
-| 單調性 | monotonicity |
-| 轉移閉包 | transition closure |
+| 描述值／執行層 | description value / execution layer |
+| 精化型別 | refined type |
+| 主張／裁決 | claim / verdict |
 | 族／參數化態射 | family / parametric morphism |
 | 三空間（正交／對偶／商） | three spaces (orthogonal / dual / quotient) |
 | 殘差 | residual |

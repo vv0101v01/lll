@@ -2,8 +2,8 @@
 
 > 本檔是**深度目錄**：給需要查表的讀者。入門從 [README.md](../README.md) 開始；
 > 數學正文見 [theory.md](theory.md)；記號約定見 [notation.md](notation.md)。
-> 計數基準（2026-12-23）：eDSL **103** 種、cmd 定理 **242** 項、測試 **522** 條
-> （wasm/native；wasm-gc/js 518）。
+> 計數基準（2026-12-23）：eDSL **103** 種、cmd 定理 **242** 項、測試 **548** 條
+> （wasm/native；wasm-gc/js 544）。
 
 ## 一、eDSL 語法目錄（103 種）
 
@@ -210,6 +210,13 @@
 | `lm/head2.mbt` | ⑤′投影頭（第四輪）：截斷嶺迴歸＋自然梯度校準（sypack×CG；`cg_packed` 與線上快權重共用） |
 | `lm/state.mbt` | ⑦多詞上下文狀態：leaky 雙層×OpenSys 串聯×BSR 稀疏（StateDyn） |
 | `lm/decode.mbt` | ⑥解碼器：EFE 動作選擇＋Kernel 採樣＋一致性自檢 |
+| `lm/ssm.mbt` / `think.mbt` / `online.mbt` | ⑧驚奇度門控 SSM×槽庫；⑨`<think>` 主動推理閉環；⑩推理期線上自然梯度 |
+| `lm/bpe_big.mbt` / `pretrain5.mbt` | ⑪增量 BPE 訓練；⑫第五輪預訓練管線（受暫停閘控制） |
+| `lm/factor_embed.mbt` / `ecache.mbt` / `ce_train.mbt` | 因子化嵌入與綁定輸出頭；E_cache 與有序融合；可微 CE 訓練步 |
+| `lm/grammar.mbt` / `inject.mbt` / `trace.mbt` | 語法硬遮罩；段落編碼器與 `inject_segment`；憑證鏈 `trace_verify` |
+| `lm/budget.mbt` / `sha256.mbt` | 呈現量與側流上限；SHA-256 指紋 |
+| `lm/hctx.mbt` 與 `optics`、`fep`、`sheaf` 之 `hctx.mbt` | 層級上下文定理 T-hctx-* / T-lkri-* 的檢查函式 |
+| `lm/corpus/corpus.mbt` | 語料 I/O（授權受限，只有 `lm/` 內部工具可用） |
 | `lm/pretrain.mbt` | 預訓練管線：PPMI 嵌入→k-means 狀態→gate→head→NLL 評估 |
 | `lm/sample_text.mbt` | 測試用確定性文字生成器（30 句） |
 | `lm/demo/main.mbt` | LM 示範程式（`@@HEADER/@@PRETRAIN/@@VAL/@@SAMPLE/@@GEN`） |
@@ -271,16 +278,16 @@
 | Cat 1–4 ↔ Cat 5 橋接 | `ops/{typed,circuit,poly,dyncat,bisim,tangent,sds,behavior}.mbt` | `T5-br-1/2/3/4` | `ops/bridge_and_algo_test.mbt` |
 | 範疇5 永久回歸測試 | `ops/{coarsen,dyncat,perf5,traced,colgen,odsys,circuit}.mbt` | `REG-1`..`REG-9` | `ops/regression_test.mbt` |
 
-## 四、測試目錄（522 條）
+## 四、測試目錄（548 條）
 
 | 後端 | 數量 | 備註 |
 |---|---|---|
-| wasm / native | 522 / 522 | `moonc v1.0.0-rc3` 下四目標 debug + release 均全數通過（含 native `panic` 測試） |
-| wasm-gc / js | 518 / 518 | 少 4：3 條 corpus async-IO ＋ 1 條 corpus whitebox 為 wasm+native only |
+| wasm / native | 548 / 548 | `moonc v1.0.0-rc3` 下四目標 debug + release 均全數通過（含 native `panic` 測試） |
+| wasm-gc / js | 544 / 544 | 少 4：3 條 corpus async-IO ＋ 1 條 corpus whitebox 為 wasm+native only |
 
 - 命名：**test id = 定理 id**（`T-lm-norm-1`、`T-kp-6`…）；新增測試沿用。
 - 分層：黑盒 `*_test.mbt`（走公開 API、共享 `close*` 輔助）、白盒 `*_wbtest.mbt`
   （內部不變量）、定理報告 `cmd/main`（同 id 獨立實例）。
-- 五範疇共享輔助：`check_close`/`check_kernel`（1）、`check_close2`/`check_kernel2`（2）、
-  `close3`/`kernel3`（3）、`close4`（4）、`close5`（5）；全域 `assert_true(cond, msg=…)`。
+- 測試輔助（各套件一份）：`check_close`/`check_kernel`（根）、`check_close2`/`check_kernel2`（optics）、
+  `close3`（fep）、`close4`（sheaf）、`close5`（ops）。
 - 恆真永綠審查：斷言須可證偽（獨立路徑計算、負見證、實測量測），見 README「測試與驗證策略」。

@@ -172,14 +172,14 @@ pub(open) trait Syntax : Notation {
 | pullback | `Pullback(s, along~, from~, to~)` | `Double` | 自然性 |
 | pushforward | `Pushforward(s, along~, from~, to~)` | `Double` | 單位自然性 |
 | cellular | `CellSheaf(alpha~, beta~, gamma~)` | `Double` | δ¹δ⁰ = 0 |
-| laplacian | `Laplacian(cell, x)` | `Double` | ⟨x,Lx⟩ = ‖δx‖² |
-| cech | `Cech(cover, n~)` | `Int32` | H⁰ 維數 = 連通分量數 |
+| laplacian | `Laplacian(cell, x)` | `(Double, Double)` | ⟨x,Lx⟩ = ‖δx‖² |
+| cech | `Cech(cover, n~)` | `Int32` | dim H⁰ = \|X\| 且 H¹ = 0（函式層鬆弛） |
 | vorobev | `Vorobev(contexts)` | `Bool` | 有連結樹 |
 | ci | `CiGlue(margs, over~, n~, sweeps?=50)` | `Kernel` | 邊緣復原 |
 | maxent | `MaxEnt(star, rival~, over~)` | `Bool` | p* 熵最大 |
 | behaviour | `Behaviour(n)` | `Double` | 限制函子性 |
 | bsr* | `Bsr(full, n~, block~)` | `run(x)` | 稀疏 = 稠密 |
-| dirty* | `Dirty(dag, weight~, bias~, value~, set~)` | `Double` | 增量 = 全量 |
+| dirty* | `Dirty(dag, weight~, bias~, value~, set~)` | `Array[Double]` | 增量 = 全量 |
 | zview* | `ZSlice(at~, len~)` | `run(v) → ZView` | 切片與複合對位 |
 | chord | `Chord(g)` | `Graph` | 弦性且只增邊 |
 | jtree | `JTree(g)` | `(Array[Int32], Array[Int32])` | running intersection |

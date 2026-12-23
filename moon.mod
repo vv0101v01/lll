@@ -13,7 +13,7 @@ name = "markov"
 
 version = "0.1.0"
 
-readme = "README.mbt.md"
+readme = "README.md"
 
 repository = "https://github.com/vv0101v01/systemlll"
 

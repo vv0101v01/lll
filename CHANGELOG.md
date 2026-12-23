@@ -7,6 +7,56 @@
 
 ## [Unreleased]
 
+### eDSL v2（2026-12-23；測試 **522/518→548/544**，cmd 242 不變）
+
+103 種語法全部改寫：每種語法是不可變的描述值，建構時驗證不變量，`run` 才計算。
+設計規格見 `docs/edsl.md`。
+
+#### Added
+
+- 底座：`Notation`、`Syntax`（`sign`／`judge`）、`Verdict`、`Sheet` 模板、`audit`；
+  精化型別 `Stoch`、`Law`、`Vars`、`FreeEnergy`；各範疇 `gallery()`。
+- `cmd/catalog`：走訪五個 `gallery()`，逐一裁決並印成 `docs/catalog.md` §1。
+- `Circuit` 運算子 `*`（合成）與 `&`（張量）；`circuit_infer`；`@pipe.Route`；
+  `Partition::of_labels`；`equiv_classes`、`class_count`；`cg_certificate_gap`。
+
+#### Changed（不相容）
+
+- 根套件的 `dagger(f, mu)` 等函式與其餘範疇的 `e_*` 函式改為描述值型別，
+  例：`dagger(f, mu)` → `Dagger(Stoch(f), prior=Law(mu)).run()`。
+- `mk_*` 建構函式改為同名建構子，例：`mk_flat` → `Kernel::flat`、`mk_op` → `TypedOp(...)`。
+- 多數 `pub(all) struct` 收成 `pub struct`：套件外可讀、不可偽造。
+- 接口：`Envelope` 的 `tag`／`marks` 改為 `Port`／`Layout`；`push`、`pull`、`roundtrip`、
+  `circulate*` 併為 `@pipe.Route`。
+- lm、attn 的設定改用帶預設值的建構子，`*_default` 移除；`slot_bank_new` 簽章改變。
+- think 的 `lp_gap` 改為完整憑證缺口（原始可行、對偶可行、強對偶三者最大值）。
+- `infer`／`shape` 拒絕 n < 1；`PCParams` 檢查變異數；`SlaveSys` 要求 fast ≥ slow ≥ 0、dt > 0；
+  `Partition` 的類數由資料推得。
+- `pipe/layers.mbt` 的層名去掉 `e_` 前綴。
+
+#### Fixed
+
+- **`cech_delta0`／`cech_delta1`**：交集含兩點以上時，舊版把多個點加總成同一行，H⁰、H¹ 皆算錯；
+  現在每個交點各立一行。後果：函式層的 H¹ 恆為 0，不能當衝突證書（兩份 Proposal 已加勘誤）。
+- **`world` 第 50 步稽核崩潰**、**`lm/demo5` 槽庫崩潰**：分類結果出現空類時觸發 `Partition`
+  的非空檢查；改用 `Partition::of_labels` 壓緊類號。
+
+#### Removed
+
+- `edsl*_export`、`eng_*`、`ll_*`、`dsl_*`／`core_*` 轉發、`ops/lowlevel.mbt`、根 `iface.mbt`。
+- 純轉發：`dist_max_diff`、`kernel_max_diff`、`sds_exact_stationary`、`ntf_sched_block`、
+  `ntf_free_optimal_eta`、`ntf_lens_put_free`、`online_likes`、`head2_cg_solve`、`op_adjoint`
+  （改用 `TypedOp::adjoint`）、`TypedOp::compose`／`tensor`（改用 `op_compose`／`op_tensor`）、
+  `@optics.n_classes`（改用 `@markov.class_count`）。
+- 無人使用：`recall`、`grammar_allowed`。
+- 重複實作：CG 解法、union-find、邊緣投影、類別計數各留一份。
+
+#### Docs
+
+- `moon.mod` 的 `readme` 改指現存的 `README.md`（原指向不存在的檔案）。
+- 新增 `docs/edsl.md`；重寫 `docs/notation.md`（舊版多處記載不存在的函式，合成的引數順序也寫反）；
+  `AGENTS.md` 的技術約束與測試輔助改為與現況一致；README 架構圖更新。
+
 ### Added
 
 - **範疇5 結構重構、深層審計除錯、衍生演算法與跨範疇橋接**（`ops/` + `cmd/main`；cmd **228→242**、測試 **504/500→522/518**）：

@@ -1,5 +1,10 @@
 # PROPOSAL — HCtx 層級上下文機制：雙向光學主動推論版（第八輪候選 v2）
 
+> **勘誤（2026-12-23）**：本文以 `cech_h1_dim > 0` 作為「窗口衝突證書」，此主張**不成立**。
+> 函式層是鬆弛層，任意覆蓋都有 dim H⁰ = |X|、H¹ = 0；舊版會在某些覆蓋算出非零 H¹，那是
+> `cech_delta0`／`cech_delta1` 的實作錯誤（同一交集的多個點被加總成一行），現已修正。
+> 偵測局部截面矛盾應比對重疊處（`fn_eq`）或看 `fn_glue` 是否有解。
+
 > **基線**（承接儲存點 `8d09563518227a4daf84859767d69132f7a36a2e` 實測）：
 > 工具鏈 `moon 0.1.20261207`；`moon check --deny-warn` 0 錯 0 警；
 > `moon test --target all` native **374/374** 全綠；`moon run cmd/main` **170/170** 定理全過。
@@ -32,7 +37,7 @@
 - 層級素材：`attn/` KvRing（表面環）、`lm/decode.mbt` sheaf 滑動視窗（8 token 截面）、
   `lm/pretrain.mbt` 槽庫分區、`optics/ntf*.mbt` 譜層（bond r、幾何尾巴、tcore 打包）；
 - 光學與自由能素材：`optics/residual.mbt` 貝氏更新、`optics/ntf_lens` get/put 態射、
-  `@fep.e_surprise` 與 `@fep.e_gfe`（變分／預期自由能）；
+  `@fep.surprisal` 與 `@fep.g_expect`（變分／預期自由能）；
 - 轉換素材：`encoding.mbt` 編碼標籤 + `recode_zero_copy`（靜態零拷貝）、
   `sheaf/perf4.mbt` BSR / `ntf_tcore` 打包（靜態物化）、`ops/coarsen.mbt` 商壓縮
   與 `lm/decode.mbt` active-set 切片（動態有界）。
@@ -110,7 +115,7 @@ pub(all) struct HCtx {
 **四個創新點**（相對現狀）：
 1. **上下文即層（Context-as-Sheaf）**：L0 滑動視窗升級為層論對象——局部截面在重疊處相容則**唯一黏合**，不相容則以 **H¹ 障礙類**（`sheaf/cech.mbt::cech_h1_dim`）給出**衝突證書**。
 2. **層級間 Blackwell 序**：`E_k = 歷史 → C_k`，**粗層 ⪯ 細層**（`E_{k+1} ⪯ E_k`），降層即沿序 garbling；資訊量隨層級單調變化且可機械證偽。
-3. **雙向光學主動推論**：跨層邊界統一為 `CtxLens`（`get` 先驗預測 / `put` 精確度加權更新），感知步最小化 `F`，行動／結構步最小化 `G(π)`，與 `optics/residual.mbt`、`ntf_lens`、`@fep.e_gfe` 原生銜接。
+3. **雙向光學主動推論**：跨層邊界統一為 `CtxLens`（`get` 先驗預測 / `put` 精確度加權更新），感知步最小化 `F`，行動／結構步最小化 `G(π)`，與 `optics/residual.mbt`、`ntf_lens`、`@fep.g_expect` 原生銜接。
 4. **形態轉換代數（雙通道憑證）**：所有「換表示」收斂到 `hctx_morph(c, level, to, mode)`，靜態精確（殘差 = 0）、動態有界且區分 `(l1, nll)` 量綱可加。
 
 ---
@@ -121,7 +126,7 @@ pub(all) struct HCtx {
 |----|------|----------|-----------------|----------------------------------|----------------------------------|
 | **L0 表面** | ring + 視窗 | 每 token | token id（**最細**） | 每步推入 + 預測誤差 `δ₀` | `pred₀`：預測下一 token 分佈 |
 | **L1 快** | `fast` 1×H | ρ_t ∈ [0.02, 0.25] | H=256 語意狀態 | `gate`：tok/δ₀ 精確度加權更新 `fast` | `lift₁₀`：輸出語意預測與驚奇基準 |
-| **L2 慢** | `slow` + `slots` 1×K | ρ₂=0.02、槽 EMA λ | K=16 槽 | `π₁₂`：`@ops.mk_partition` 分區更新槽 | `lift₂₁`：慢先驗約束 L1（絕熱奴役目標） |
+| **L2 慢** | `slow` + `slots` 1×K | ρ₂=0.02、槽 EMA λ | K=16 槽 | `π₁₂`：`@ops.Partition` 分區更新槽 | `lift₂₁`：慢先驗約束 L1（絕熱奴役目標） |
 | **L3 譜** | `spec`（tcore 打包） | 事件驅動（Δρ̄/G 超閾） | bond r 模態（**最粗**） | `π₂₃`：對槽過渡核做 NTF 摘要（`ntf_fuse_geo`） | `readout₃₂`：譜重建回投 L2（`ntf_lens` get） |
 
 **退化一致性**（採用前提——落地保險絲）：
@@ -146,7 +151,7 @@ pub(all) struct HCtx {
 
 ### 4.1 感知步（Perception：VFE 最小化）
 每當新 token `o_t` 到達：
-1. **前向預測（`get` sweep，L3 → L0）**：由高層先驗逐層下傳預測，計算預測分佈與預測誤差 `δ₀`、驚奇度 `surp = @fep.e_surprise`。
+1. **前向預測（`get` sweep，L3 → L0）**：由高層先驗逐層下傳預測，計算預測分佈與預測誤差 `δ₀`、驚奇度 `surp = @fep.surprisal`。
 2. **反向更新（`put` sweep，L0 → L3）**：依各邊界精確度 `prec[k]` 做精確度加權的貝氏／預測編碼更新——
    - 精確度高（信賴低層新證據）→ L1/L2 較大幅度更新（等同高學習率／大 `ρ_t`）；
    - 精確度低（高層先驗強、低層視為雜訊）→ 維持高層先驗穩定，誤差在低層吸收。
@@ -282,9 +287,9 @@ pub fn hctx_conflict(c : HCtx) -> Int32
 
 | 空間 | 算法特化 | 對應定理 | eDSL 落點（+5 → 總 **108**） |
 |------|----------|----------|------------------------------|
-| **正交** | 視窗截面正交化 → 黏合坐標 | T-hctx-1 | cat4 `e_ctx_glue`（高階 #23，`sheaf/edsl4.mbt`） |
+| **正交** | 視窗截面正交化 → 黏合坐標 | T-hctx-1 | cat4 `e_ctx_glue`（高階 #23，`sheaf/edsl.mbt`） |
 | **對偶** | Blackwell garbling = 對偶態射；**雙向光學 get/put = 前後向對偶** | T-hctx-2 / T-hctx-9 | cat1 `e_ctx_order`（高階 #27，`edsl.mbt`）＋ cat1 `e_ctx_optic`（高階 #28，`edsl.mbt`） |
-| **商** | 槽商 / 譜截斷 = 商形態；雙通道憑證耦合 GFE 模糊度 | T-hctx-3/6/7/10 | cat3 `e_ctx_refine`（高階 #20，`fep/edsl3.mbt`） |
+| **商** | 槽商 / 譜截斷 = 商形態；雙通道憑證耦合 GFE 模糊度 | T-hctx-3/6/7/10 | cat3 `e_ctx_refine`（高階 #20，`fep/edsl.mbt`） |
 | （底層） | 形態轉換引擎（recode + BSR + tcore 歸一） | T-hctx-5 | cat1 `e_ctx_morph`（**底層** #29） |
 
 > 計數連動：總數 T-dsl-5 103 → **108**（87 高階 + 21 底層）；`cmd/main` +10 條（T-hctx-1..10）→ **180**。
