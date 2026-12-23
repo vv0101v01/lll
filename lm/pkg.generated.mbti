@@ -299,8 +299,6 @@ pub fn surprise_gate(GateCfg, Double) -> (Double, Double)
 
 pub fn t_hctx_1_check() -> Bool
 
-pub fn t_hctx_8_check() -> Bool
-
 pub fn t_lkri_6_check() -> Bool
 
 pub fn t_train_lock_e2() -> Int64

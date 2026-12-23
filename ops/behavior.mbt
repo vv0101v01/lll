@@ -70,7 +70,7 @@ pub fn behavior_compose(
 }
 
 ///|
-/// 兩輸出序列最大逐元素差（委派 `vec_max_diff`）。
+/// 兩組向量的最大逐元素差（輸出序列、容器值共用；委派 `vec_max_diff`）。
 pub fn stream_max_diff(
   a : Array[Array[Double]],
   b : Array[Array[Double]],
@@ -80,7 +80,7 @@ pub fn stream_max_diff(
   }
   let mut d = 0.0
   for t in 0..<a.length() {
-    d = max_err(d, vec_max_diff(a[t], b[t]))
+    d = @markov.max_err(d, vec_max_diff(a[t], b[t]))
   }
   d
 }
@@ -230,7 +230,7 @@ pub fn behavior_sheaf_glue_residual(
     if !ok {
       return 1.0
     }
-    mx = max_err(mx, vec_max_diff(glued, full_ch))
+    mx = @markov.max_err(mx, vec_max_diff(glued, full_ch))
   }
   mx
 }

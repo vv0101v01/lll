@@ -119,3 +119,15 @@ test "回歸：資訊量遇 NaN 須傳播（不得當作 0 質量略過）" {
   let k = @markov.Kernel::flat(rows=2, cols=2, [nan, 0.5, 0.5, 0.5])
   assert_true(@markov.entropy_rate(k, q).is_nan(), msg="entropy_rate")
 }
+
+///|
+test "回歸：多項殘差取最大與列比對遇 NaN 須傳播" {
+  let nan = 0.0 / 0.0
+  let f = @markov.idn(2)
+  let g = @markov.Kernel::flat(rows=2, cols=2, [nan, 0.5, 0.5, 0.5])
+  // 反同態項為 NaN、對合項為 0：取大不得回報 0
+  assert_true(@markov.dual_chain_residual(f, g).is_nan(), msg="dual_chain")
+  // 含 NaN 的列不與任何列相等
+  let e = @markov.Kernel::flat(rows=2, cols=2, [nan, 1.0, 0.0, 1.0])
+  assert_eq(@markov.fiber_class(e), [0, 1])
+}

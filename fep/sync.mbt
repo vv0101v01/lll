@@ -83,9 +83,7 @@ pub fn sync_residual(
   for i in 0..<n {
     for j in 0..<n {
       let d = (@markov.at(p, i, j) - @markov.at(q, h[i], h[j])).abs()
-      if d > m || d.is_nan() {
-        m = d
-      }
+      m = @markov.max_err(m, d)
     }
   }
   m

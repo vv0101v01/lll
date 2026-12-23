@@ -76,9 +76,7 @@ pub fn bayes_identity_residual(c : Ctx) -> Double {
       for x in 0..<c.f.rows {
         let e = (w * @markov.at(post.mu, 0, x) -
         @markov.at(c.mu, 0, x) * @markov.at(c.f, x, y)).abs()
-        if e > d || e.is_nan() {
-          d = e
-        }
+        d = @markov.max_err(d, e)
       }
     }
   }

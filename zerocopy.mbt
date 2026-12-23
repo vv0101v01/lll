@@ -204,9 +204,7 @@ pub fn zc_max_abs(k : Kernel) -> Double {
   for i in 0..<k.rows {
     for j in 0..<k.cols {
       let v = at(k, i, j).abs()
-      if v > m || v.is_nan() {
-        m = v
-      }
+      m = max_err(m, v)
     }
   }
   m
@@ -305,9 +303,7 @@ pub fn zc_max_diff_into(out : Array[Double], x : Kernel, y : Kernel) -> Double {
   for i in 0..<x.rows {
     for j in 0..<x.cols {
       let e = (at(x, i, j) - at(y, i, j)).abs()
-      if e > d || e.is_nan() {
-        d = e
-      }
+      d = max_err(d, e)
     }
   }
   out[0] = d

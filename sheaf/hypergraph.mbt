@@ -290,7 +290,7 @@ pub fn hg_orth_check() -> Bool {
       marg[k] = marg[k] + pa[t]
     }
     for k in 0..<esz {
-      if (marg[k] - m_e[k]).abs() > 1.0e-12 {
+      if !((marg[k] - m_e[k]).abs() <= 1.0e-12) {
         ok = false
       }
     }
@@ -299,7 +299,7 @@ pub fn hg_orth_check() -> Bool {
     for t in 0..<8 {
       let r0 = a[t] - pa[t]
       let r1 = a[t ^ outside] - pa[t ^ outside]
-      if (r0 - r1).abs() > 1.0e-10 {
+      if !((r0 - r1).abs() <= 1.0e-10) {
         ok = false
       }
     }
@@ -316,7 +316,7 @@ pub fn hg_orth_check() -> Bool {
     }
     let pj = @markov.marg_project(jt, em, 3, m_e)
     for t in 0..<8 {
-      if (pj[t] - jt[t]).abs() > 1.0e-5 {
+      if !((pj[t] - jt[t]).abs() <= 1.0e-5) {
         ok = false
       }
     }
@@ -360,7 +360,7 @@ pub fn hg_dual_check() -> Bool {
       }
       rhs = rhs + u[v] * s
     }
-    if (lhs - rhs).abs() > 1.0e-12 {
+    if !((lhs - rhs).abs() <= 1.0e-12) {
       ok = false
     }
     if !dual_involution_witness(h) {

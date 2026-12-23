@@ -156,9 +156,9 @@ test "回歸：optics／ops 出向接口於轉置視圖保值" {
     @markov.strided_transpose(@markov.strided_of_kernel(k)),
   )
   let mono = @optics.iface_glue(@optics.iface_release(@optics.MonoOptic(t)))
-  assert_true(@markov.max_diff(mono.get, t) == 0.0, msg="optics")
+  assert_true(@markov.max_diff(mono.get, t) <= 0.0, msg="optics")
   let op = @ops.iface_glue(@ops.iface_release(@ops.TypedOp::of_matrix(t)))
-  assert_true(@markov.max_diff(op.m, t) == 0.0, msg="ops")
+  assert_true(@markov.max_diff(op.m, t) <= 0.0, msg="ops")
   // markov 步長封包跨接口：與緊湊核經同一路徑結果一致
   let tight = @markov.Kernel::flat(rows=3, cols=2, @markov.contiguous_buf(t))
   for target in [@markov.Optics, Ops] {

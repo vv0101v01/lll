@@ -175,18 +175,12 @@ pub fn invert_square(a : Kernel) -> Kernel {
 
 ///|
 /// 標準矩陣積 A·B（a: r×m、b: m×c）。列觀點：與馬可夫合成互為轉置方向
-/// （compose(b, a) 即 a 在左的矩陣積）。
+/// （compose(b, a) 即 a 在左的矩陣積，此處直接委派）。
 pub fn matmul(a : Kernel, b : Kernel) -> Kernel {
   if a.cols != b.rows {
     abort("matmul: shape mismatch")
   }
-  Kernel(rows=a.rows, cols=b.cols, fn(i, j) {
-    let mut s = 0.0
-    for k in 0..<a.cols {
-      s = s + at(a, i, k) * at(b, k, j)
-    }
-    s
-  })
+  compose(b, a)
 }
 
 ///|
@@ -221,9 +215,7 @@ pub fn first_iso_residual(f : Kernel) -> Double {
     for i in 0..<f.rows {
       for j in 0..<f.cols {
         let a = at(f, i, j).abs()
-        if a > d || a.is_nan() {
-          d = a
-        }
+        d = max_err(d, a)
       }
     }
     return d
@@ -287,11 +279,7 @@ pub fn dual_chain_residual(f : Kernel, g : Kernel) -> Double {
   let rhs = matmul(dual_adjoint(g), dual_adjoint(f))
   let a = max_diff(lhs, rhs)
   let b = max_diff(dual_adjoint(dual_adjoint(f)), f)
-  if a > b {
-    a
-  } else {
-    b
-  }
+  max_err(a, b)
 }
 
 ///|
@@ -374,19 +362,13 @@ pub fn orth_residual(f : Kernel) -> Double {
   let qqt = matmul(q, transpose(q))
   let ident = Kernel(rows=r, cols=r, fn(i, j) { if i == j { 1.0 } else { 0.0 } })
   let e1 = max_diff(qqt, ident)
-  if e1 > d || e1.is_nan() {
-    d = e1
-  }
+  d = max_err(d, e1)
   // P = Qᵀ·Q（Y×Y 正交投影）
   let p = matmul(transpose(q), q)
   let e2 = max_diff(matmul(p, p), p)
-  if e2 > d || e2.is_nan() {
-    d = e2
-  }
+  d = max_err(d, e2)
   let e3 = max_diff(transpose(p), p)
-  if e3 > d || e3.is_nan() {
-    d = e3
-  }
+  d = max_err(d, e3)
   d
 }
 
@@ -443,11 +425,7 @@ pub fn quot_residual(f : Kernel) -> Double {
   let e = max_diff(matmul(v, f), rr)
   let n3 = if rank_k(transpose(f)) == r { 0.0 } else { 1.0 }
   let mut mx = d
-  if e > mx || e.is_nan() {
-    mx = e
-  }
-  if n3 > mx {
-    mx = n3
-  }
+  mx = max_err(mx, e)
+  mx = max_err(mx, n3)
   mx
 }

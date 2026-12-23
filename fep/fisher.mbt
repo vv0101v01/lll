@@ -77,11 +77,7 @@ pub fn natural_invariance_residual(sig2 : Double, g : Array[Double]) -> Double {
   let got = natural_step(fphi, gphi)
   let d0 = (got[0] - expect[0]).abs()
   let d1 = (got[1] - expect[1]).abs()
-  if d0 > d1 {
-    d0
-  } else {
-    d1
-  }
+  @markov.max_err(d0, d1)
 }
 
 ///|
@@ -127,29 +123,29 @@ pub fn fig_orth_check() -> Bool {
   let fphi = congruence_f(ji, f)
   let mut ok = true
   // 對稱
-  if (fphi[1] - fphi[2]).abs() > 1.0e-12 {
+  if !((fphi[1] - fphi[2]).abs() <= 1.0e-12) {
     ok = false
   }
   // 正定：det > 0 且 trace > 0
   let det = fphi[0] * fphi[3] - fphi[1] * fphi[2]
   let tr = fphi[0] + fphi[3]
-  if det <= 0.0 || tr <= 0.0 {
+  if !(det > 0.0) || !(tr > 0.0) {
     ok = false
   }
   // FΔ = g：自然步不變（掃描多組 g）
   for g in [[1.0, 0.5], [-2.0, 3.0], [0.7, -1.4]] {
     let r = natural_invariance_residual(2.5, g)
-    if r > 1.0e-9 {
+    if !(r <= 1.0e-9) {
       ok = false
     }
   }
   // 正定性之直接面：F_φ⁻¹ 存在且 F_φ·F_φ⁻¹ = I
   let fi = inv2(fphi)
   let id2 = mul2(fphi, fi)
-  if (id2[0] - 1.0).abs() > 1.0e-12 || (id2[3] - 1.0).abs() > 1.0e-12 {
+  if !((id2[0] - 1.0).abs() <= 1.0e-12) || !((id2[3] - 1.0).abs() <= 1.0e-12) {
     ok = false
   }
-  if id2[1].abs() > 1.0e-12 || id2[2].abs() > 1.0e-12 {
+  if !(id2[1].abs() <= 1.0e-12) || !(id2[2].abs() <= 1.0e-12) {
     ok = false
   }
   ok
@@ -172,10 +168,10 @@ pub fn fig_dual_check() -> Bool {
     let gphi = mv2(jit, g)
     let fphi = congruence_f(ji, f)
     let as_covec = natural_step(fphi, gphi)
-    if (as_vec[0] - as_covec[0]).abs() > 1.0e-9 {
+    if !((as_vec[0] - as_covec[0]).abs() <= 1.0e-9) {
       ok = false
     }
-    if (as_vec[1] - as_covec[1]).abs() > 1.0e-9 {
+    if !((as_vec[1] - as_covec[1]).abs() <= 1.0e-9) {
       ok = false
     }
     // 普通梯度不按向量變換（嚴格失配見證）
@@ -209,11 +205,11 @@ pub fn fig_quot_check() -> Bool {
       let (p0, p1) = h(t0, t1)
       let (u0, u1) = hinv(p0, p1)
       // L̂(h(θ)) = L(θ)：經 h⁻¹ 復原後同物理能量
-      if (l(u0, u1) - l(t0, t1)).abs() > 1.0e-12 {
+      if !((l(u0, u1) - l(t0, t1)).abs() <= 1.0e-12) {
         ok = false
       }
       // h⁻¹∘h = id（商映射可逆）
-      if (u0 - t0).abs() > 1.0e-12 || (u1 - t1).abs() > 1.0e-12 {
+      if !((u0 - t0).abs() <= 1.0e-12) || !((u1 - t1).abs() <= 1.0e-12) {
         ok = false
       }
     }
@@ -223,12 +219,12 @@ pub fn fig_quot_check() -> Bool {
   let t1 = 1.0
   let (p0, p1) = h(t0, t1)
   let raw_phi = 0.5 * (p0 * p0 + 2.0 * p1 * p1)
-  if (raw_phi - l(t0, t1)).abs() <= 1.0e-6 {
+  if !((raw_phi - l(t0, t1)).abs() > 1.0e-6) {
     ok = false
   }
   // h 可逆（det ≠ 0）：商映射良定
   let jd = 1.0 * 1.0 - 2.0 * 3.0
-  if jd.abs() < 1.0e-12 {
+  if !(jd.abs() >= 1.0e-12) {
     ok = false
   }
   ok

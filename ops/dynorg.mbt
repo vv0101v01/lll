@@ -166,5 +166,5 @@ pub fn org_embedding_op_residual(
   let e_iso = op_max_diff(op_compose(ef.adjoint(), ef), op_id(ef.inn))
   let e_act = vec_max_diff(ef.apply(s), org_transport(f, nb, s))
   let e_fun = op_max_diff(egf, op_compose(eg, ef))
-  max_err(max_err(e_iso, e_act), e_fun)
+  @markov.max_err(@markov.max_err(e_iso, e_act), e_fun)
 }

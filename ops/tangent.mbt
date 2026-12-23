@@ -89,7 +89,7 @@ pub fn tangent_chain_residual(
   let (y1, dy1) = tangent_apply(gf, x, v)
   let (mid, dmid) = tangent_apply(f, x, v)
   let (y2, dy2) = tangent_apply(g, mid, dmid)
-  max_err(vec_max_diff(y1, y2), vec_max_diff(dy1, dy2))
+  @markov.max_err(vec_max_diff(y1, y2), vec_max_diff(dy1, dy2))
 }
 
 ///|
@@ -103,7 +103,7 @@ pub fn expm(m : Array[Double], n : Int32, t : Double) -> Array[Double] {
     for j in 0..<n {
       row_s = row_s + (m[i * n + j] * t).abs()
     }
-    inf_norm = max_err(inf_norm, row_s)
+    inf_norm = @markov.max_err(inf_norm, row_s)
   }
   let mut squarings = 0
   let mut h = t
@@ -125,8 +125,8 @@ pub fn expm(m : Array[Double], n : Int32, t : Double) -> Array[Double] {
     let mut t_max = 0.0
     let mut o_max = 0.0
     for i in 0..<term.length() {
-      t_max = max_err(t_max, term[i].abs())
-      o_max = max_err(o_max, out[i].abs())
+      t_max = @markov.max_err(t_max, term[i].abs())
+      o_max = @markov.max_err(o_max, out[i].abs())
     }
     if !t_max.is_nan() && t_max <= 1.0e-16 * (1.0 + o_max) {
       break

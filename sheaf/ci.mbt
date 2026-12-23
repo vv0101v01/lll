@@ -84,13 +84,9 @@ pub fn ipfp_marginal_residual(
     let mut d = 0.0
     for i in 0..<got.length() {
       let e = (got[i] - @markov.at(margs[k], 0, i)).abs()
-      if e > d || e.is_nan() {
-        d = e
-      }
+      d = @markov.max_err(d, e)
     }
-    if d > mx || d.is_nan() {
-      mx = d
-    }
+    mx = @markov.max_err(mx, d)
   }
   mx
 }

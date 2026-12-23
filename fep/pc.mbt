@@ -106,11 +106,7 @@ pub fn pc_convergence_residual(
   let (c, d) = pc_closed_form(p, y)
   let d0 = (a - c).abs()
   let d1 = (b - d).abs()
-  if d0 > d1 {
-    d0
-  } else {
-    d1
-  }
+  @markov.max_err(d0, d1)
 }
 
 ///|
@@ -135,9 +131,7 @@ pub fn pc_free_energy_rise(
     x1 = x1 - rate * g1
     let f = pc_free_energy(p, x0, x1, y)
     let dr = f - fprev
-    if dr > rise || dr.is_nan() {
-      rise = dr
-    }
+    rise = @markov.max_err(rise, dr)
     fprev = f
   }
   rise

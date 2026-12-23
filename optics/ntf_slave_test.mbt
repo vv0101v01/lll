@@ -58,7 +58,7 @@ test "T-ntf-2ts-2 絕熱消去：誤差 O(α_s/α_f)，α_f 加倍 ⇒ 誤差減
   // 收斂性：慢變量確實向資料靠近
   let mut near = true
   for i in 0..<2 {
-    if (st50.slow[i] - a[i]).abs() > 0.5 * a[i].abs() {
+    if !((st50.slow[i] - a[i]).abs() <= 0.5 * a[i].abs()) {
       near = false
     }
   }

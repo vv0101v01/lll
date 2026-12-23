@@ -219,8 +219,6 @@ pub fn repar2(@markov.Kernel, Param1, Param1) -> Bool
 
 pub fn repar2_residual(@markov.Kernel, Param1, Param1) -> Double
 
-pub fn repar_popt(@markov.Kernel, @markov.Kernel, ParamLens) -> ParamLens
-
 pub fn slave_adiabatic_bound(SlaveSys) -> Double
 
 pub fn slave_error(SlaveSys) -> Double

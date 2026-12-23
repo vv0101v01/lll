@@ -1,21 +1,9 @@
-# Git Hooks
+# Git hooks
 
-## Pre-commit Hook
+`pre-commit` 在提交前執行 `moon check --deny-warn`，與 CI 的第一關相同。
 
-This pre-commit hook performs automatic checks before finalizing your commit.
+啟用：
 
-### Usage Instructions
-
-To use this pre-commit hook:
-
-1. Make the hook executable if it isn't already:
-   ```bash
-   chmod +x .githooks/pre-commit
-   ```
-
-2. Configure Git to use the hooks in the .githooks directory:
-   ```bash
-   git config core.hooksPath .githooks
-   ```
-
-3. The hook will automatically run when you execute `git commit`
+```bash
+git config core.hooksPath .githooks
+```

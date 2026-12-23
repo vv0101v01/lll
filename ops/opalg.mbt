@@ -87,7 +87,7 @@ pub fn markov_closure_residual(ops : Array[TypedOp]) -> Double {
   let comp = chain_semantics(n0, ops)
   let mut err = row_stochastic_defect(comp)
   if ops.length() >= 2 {
-    err = max_err(err, row_stochastic_defect(op_tensor(ops[0], ops[1])))
+    err = @markov.max_err(err, row_stochastic_defect(op_tensor(ops[0], ops[1])))
   }
   err
 }

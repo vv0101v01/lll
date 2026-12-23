@@ -285,11 +285,7 @@ pub fn twin_consistency_residual(
   let jc = bn_do_joint(dag, cpds, s_mask, s_val)
   let a = max_diff(Kernel::flat(rows=1, cols=total, fact), jf)
   let b = max_diff(Kernel::flat(rows=1, cols=total, cf), jc)
-  if a > b {
-    a
-  } else {
-    b
-  }
+  max_err(a, b)
 }
 
 ///|

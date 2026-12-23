@@ -89,17 +89,24 @@ pub fn garbling_push(e1 : Kernel, e2 : Kernel) -> Kernel? {
 }
 
 ///|
+/// 第 i、j 兩列是否相同（容差 1e-9；含 NaN 的列不與任何列相同）。
+fn same_row(e : Kernel, i : Int32, j : Int32) -> Bool {
+  for c in 0..<e.cols {
+    if !((at(e, i, c) - at(e, j, c)).abs() <= 1.0e-9) {
+      return false
+    }
+  }
+  true
+}
+
+///|
 /// 構造：e1 各列全同（常數實驗）時取常數行 g（對任意 e2 成立）。
 pub fn garbling_const(e1 : Kernel, e2 : Kernel) -> Kernel? {
   if e1.rows != e2.rows {
     return None
   }
   for i in 1..<e1.rows {
-    for j in 0..<e1.cols {
-      if (at(e1, i, j) - at(e1, 0, j)).abs() > 1.0e-9 {
-        return None
-      }
-    }
+    guard same_row(e1, i, 0) else { return None }
   }
   let g = Kernel(rows=e2.cols, cols=e1.cols, fn(_, c) { at(e1, 0, c) })
   if garbling_residual(e1, e2, g) <= 1.0e-9 {
@@ -138,10 +145,8 @@ pub fn certify_no_garbling(e1 : Kernel, e2 : Kernel) -> Bool {
   // R-rows：e2 各列全同而 e1 列有相異者
   let mut e2_const = true
   for w in 1..<e2.rows {
-    for j in 0..<e2.cols {
-      if (at(e2, w, j) - at(e2, 0, j)).abs() > 1.0e-9 {
-        e2_const = false
-      }
+    if !same_row(e2, w, 0) {
+      e2_const = false
     }
   }
   if e2_const {
@@ -185,13 +190,7 @@ pub fn fiber_class(e : Kernel) -> Array[Int32] {
       cls[i] = next
       for j in (i + 1)..<e.rows {
         if cls[j] < 0 {
-          let mut same = true
-          for c in 0..<e.cols {
-            if (at(e, i, c) - at(e, j, c)).abs() > 1.0e-9 {
-              same = false
-            }
-          }
-          if same {
+          if same_row(e, i, j) {
             cls[j] = next
           }
         }
@@ -252,14 +251,7 @@ fn orth_pull_project(e : Kernel, h : Array[Double]) -> Array[Double] {
   for w in 0..<e.rows {
     let mut s = 0.0
     for w2 in 0..<e.rows {
-      //同纖維判定：列相同
-      let mut same = true
-      for y in 0..<e.cols {
-        if (at(e, w, y) - at(e, w2, y)).abs() > 1.0e-9 {
-          same = false
-        }
-      }
-      if same {
+      if same_row(e, w, w2) {
         s = s + h[w2]
       }
     }
@@ -273,13 +265,7 @@ fn orth_pull_project(e : Kernel, h : Array[Double]) -> Array[Double] {
 fn fiber_len(e : Kernel, w : Int32) -> Int32 {
   let mut c = 0
   for w2 in 0..<e.rows {
-    let mut same = true
-    for y in 0..<e.cols {
-      if (at(e, w, y) - at(e, w2, y)).abs() > 1.0e-9 {
-        same = false
-      }
-    }
-    if same {
+    if same_row(e, w, w2) {
       c = c + 1
     }
   }
@@ -327,7 +313,7 @@ pub fn bl_orth_check() -> Bool {
       orth_pull_project(e, phn)[w] / d.to_double()
     })
     for w in 0..<e.rows {
-      if (pph[w] - phn[w]).abs() > 1.0e-12 {
+      if !((pph[w] - phn[w]).abs() <= 1.0e-12) {
         ok = false
       }
     }
@@ -340,13 +326,13 @@ pub fn bl_orth_check() -> Bool {
       lhs = lhs + phn[w] * g[w]
       rhs = rhs + h[w] * pg[w]
     }
-    if (lhs - rhs).abs() > 1.0e-12 {
+    if !((lhs - rhs).abs() <= 1.0e-12) {
       ok = false
     }
     // 平凡纖維（fine）：Π = id
     if d == 1 {
       for w in 0..<e.rows {
-        if (phn[w] - h[w]).abs() > 1.0e-12 {
+        if !((phn[w] - h[w]).abs() <= 1.0e-12) {
           ok = false
         }
       }
@@ -356,7 +342,7 @@ pub fn bl_orth_check() -> Bool {
   let pc = orth_pull_project(coarse, h)
   let pcf = pullback(fine, pc) // fine* 恆等像（det identity）
   for w in 0..<4 {
-    if (pcf[w] - pc[w]).abs() > 1.0e-12 {
+    if !((pcf[w] - pc[w]).abs() <= 1.0e-12) {
       ok = false
     }
   }
@@ -396,13 +382,13 @@ pub fn bl_dual_check() -> Bool {
   for w in [w_id, w_blk, w_rnd] {
     let vf = exp_value(fine, mu, w)
     let vc = exp_value(coarse, mu, w)
-    if vc > vf + 1.0e-12 {
+    if !(vc <= vf + 1.0e-12) {
       ok = false
     }
   }
   // 嚴格分離：identity 支付下 fine 嚴格優於 coarse（反序失效之對偶證書）
   let strict = exp_value(fine, mu, w_id) - exp_value(coarse, mu, w_id)
-  if strict <= 1.0e-6 {
+  if !(strict > 1.0e-6) {
     ok = false
   }
   // g-中介同值：coarse = g∘fine 之兩路徑價值一致
@@ -410,7 +396,7 @@ pub fn bl_dual_check() -> Bool {
     Some(gg) => {
       let e1b = compose(gg, fine)
       let d0 = (exp_value(e1b, mu, w_id) - exp_value(coarse, mu, w_id)).abs()
-      if d0 > 1.0e-12 {
+      if !(d0 <= 1.0e-12) {
         ok = false
       }
     }
@@ -448,7 +434,7 @@ pub fn bl_quot_check() -> Bool {
       }
     })
     // e = m∘canon（第一同構）
-    if max_diff(e, compose(m, canon)) > 1.0e-12 {
+    if !(max_diff(e, compose(m, canon)) <= 1.0e-12) {
       ok = false
     }
     // 單射見證：m 各列 one-hot、無重複像
@@ -490,7 +476,7 @@ pub fn bl_quot_check() -> Bool {
       0.0
     }
   })
-  if max_diff(compose(gamma, canon_f), canon_c) > 1.0e-12 {
+  if !(max_diff(compose(gamma, canon_f), canon_c) <= 1.0e-12) {
     ok = false
   }
   // 反向：非細化 → 無單值 γ（功能障礙見證）

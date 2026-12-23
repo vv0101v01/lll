@@ -145,7 +145,7 @@ pub fn is_stochastic(k : Kernel) -> Bool {
       }
       s = s + x
     }
-    if (s - 1.0).abs() > 1.0e-9 {
+    if !((s - 1.0).abs() <= 1.0e-9) {
       return false
     }
   }
@@ -161,12 +161,20 @@ pub fn max_diff(a : Kernel, b : Kernel) -> Double {
   for i in 0..<a.rows {
     for j in 0..<a.cols {
       let e = (at(a, i, j) - at(b, i, j)).abs()
-      if e > d || e.is_nan() {
-        d = e
-      }
+      d = max_err(d, e)
     }
   }
   d
+}
+
+///|
+/// 兩個誤差取較大者；任一為 NaN 就回傳 NaN，不讓算壞的殘差冒充 0。
+pub fn max_err(a : Double, b : Double) -> Double {
+  if a.is_nan() || a > b {
+    a
+  } else {
+    b
+  }
 }
 
 ///|
@@ -379,11 +387,7 @@ pub fn law_tensor_functorial(
 pub fn law_tensor_unit(f : Kernel) -> Double {
   let a = max_diff(tensor(f, idn(1)), f)
   let b = max_diff(tensor(idn(1), f), f)
-  if a > b {
-    a
-  } else {
-    b
-  }
+  max_err(a, b)
 }
 
 ///|

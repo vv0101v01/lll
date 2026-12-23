@@ -97,9 +97,7 @@ pub fn functorial_residual(f : RestrictionSystem) -> Double {
       @markov.Kernel::flat(rows=m, cols=m, f.res[i * n + i]),
       @markov.Kernel::flat(rows=m, cols=m, id),
     )
-    if d > mx || d.is_nan() {
-      mx = d
-    }
+    mx = @markov.max_err(mx, d)
   }
   for i in 0..<n {
     for j in 0..<n {
@@ -113,9 +111,7 @@ pub fn functorial_residual(f : RestrictionSystem) -> Double {
               @markov.Kernel::flat(rows=m, cols=m, lhs),
               @markov.Kernel::flat(rows=m, cols=m, rhs),
             )
-            if d > mx || d.is_nan() {
-              mx = d
-            }
+            mx = @markov.max_err(mx, d)
           }
         }
       }

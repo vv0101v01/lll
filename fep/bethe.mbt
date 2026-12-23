@@ -305,13 +305,13 @@ pub fn bf_orth_check() -> Bool {
   let f0 = bethe_F_consistent(c, b1f)
   for x in [0.1, 0.25, 0.4, 0.6, 0.75, 0.9] {
     let fx = bethe_F_consistent(c, [x, 1.0 - x])
-    if fx < f0 - 1.0e-9 {
+    if !(fx >= f0 - 1.0e-9) {
       ok = false
     }
   }
   // 嚴格抬升（二次曲率見證）
   let up = bethe_F_consistent(c, [x0 + 0.05, 1.0 - (x0 + 0.05)])
-  if up - f0 < 1.0e-4 {
+  if !(up - f0 >= 1.0e-4) {
     ok = false
   }
   ok
@@ -372,12 +372,8 @@ pub fn bf_quot_check() -> Bool {
       }
       let e1 = (s1 - b1[j]).abs()
       let e2 = (s2 - b1[j]).abs()
-      if e1 > d {
-        d = e1
-      }
-      if e2 > d {
-        d = e2
-      }
+      d = @markov.max_err(d, e1)
+      d = @markov.max_err(d, e2)
     }
     d
   }

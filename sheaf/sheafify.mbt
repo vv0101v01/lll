@@ -69,9 +69,7 @@ pub fn sheafify_unit_natural(
   let mut mx = 0.0
   for i in 0..<n {
     let d = (left[i] - right[i]).abs()
-    if d > mx || d.is_nan() {
-      mx = d
-    }
+    mx = @markov.max_err(mx, d)
   }
   mx
 }

@@ -21,18 +21,6 @@ pub fn[M : OperadMorphism] operad_shape(m : M) -> (Int32, Int32) {
 }
 
 ///|
-/// 兩殘差取最大（嚴格 NaN 傳播：任一為 NaN 則回傳 NaN）。
-fn max_err(a : Double, b : Double) -> Double {
-  if a.is_nan() {
-    a
-  } else if b.is_nan() || b > a {
-    b
-  } else {
-    a
-  }
-}
-
-///|
 /// 平面列主序矩陣乘法：(ra × ca) · (rb × cb) -> (ra × cb)，要求 ca == rb。
 fn mat_mul_flat(
   a : Array[Double],
@@ -161,7 +149,7 @@ pub fn vec_max_diff(a : Array[Double], b : Array[Double]) -> Double {
   guard a.length() == b.length() else { abort("vec_max_diff: length mismatch") }
   let mut d = 0.0
   for i in 0..<a.length() {
-    d = max_err(d, (a[i] - b[i]).abs())
+    d = @markov.max_err(d, (a[i] - b[i]).abs())
   }
   d
 }

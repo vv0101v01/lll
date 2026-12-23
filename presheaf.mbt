@@ -246,7 +246,7 @@ pub fn pf_orth_check() -> Bool {
       marg[rank_of(t & sub, sub)] = marg[rank_of(t & sub, sub)] + pa[t]
     }
     for k in 0..<ssz {
-      if (marg[k] - target[k]).abs() > 1.0e-12 {
+      if !((marg[k] - target[k]).abs() <= 1.0e-12) {
         ok = false
       }
     }
@@ -254,14 +254,14 @@ pub fn pf_orth_check() -> Bool {
     for t in 0..<8 {
       let r0 = a[t] - pa[t]
       let r1 = a[t ^ outside] - pa[t ^ outside]
-      if (r0 - r1).abs() > 1.0e-10 {
+      if !((r0 - r1).abs() <= 1.0e-10) {
         ok = false
       }
     }
     // glue2 為共同不動點
     let pg = marg_project(gt, sub, 3, target)
     for t in 0..<8 {
-      if (pg[t] - gt[t]).abs() > 1.0e-12 {
+      if !((pg[t] - gt[t]).abs() <= 1.0e-12) {
         ok = false
       }
     }
@@ -292,7 +292,7 @@ pub fn pf_dual_check() -> Bool {
   for t in 0..<8 {
     rhs1 = rhs1 + at(j, 0, t) * eg[t]
   }
-  if (lhs1 - rhs1).abs() > 1.0e-12 {
+  if !((lhs1 - rhs1).abs() <= 1.0e-12) {
     ok = false
   }
   // 三遮罩鏈：⟨res_{M→K} j, h⟩ = ⟨res_{M→N} j, E_{N←K} h⟩ = ⟨j, E_{M←K} h⟩
@@ -311,12 +311,12 @@ pub fn pf_dual_check() -> Bool {
   for t in 0..<8 {
     rhs2 = rhs2 + at(j, 0, t) * eeh[t]
   }
-  if (lhs2 - mid).abs() > 1.0e-12 || (lhs2 - rhs2).abs() > 1.0e-12 {
+  if !((lhs2 - mid).abs() <= 1.0e-12) || !((lhs2 - rhs2).abs() <= 1.0e-12) {
     ok = false
   }
   // 限制結合（functorial 錨）
   let r2 = restrict(rj, mask_n, mask_k)
-  if max_diff(r2, rk) > 1.0e-12 {
+  if !(max_diff(r2, rk) <= 1.0e-12) {
     ok = false
   }
   ok
@@ -353,16 +353,16 @@ pub fn pf_quot_check() -> Bool {
   let j_minus = mk_parity(-1.0)
   let mut ok = true
   // (a) 邊緣保持：兩者之 M、N 邊緣 = μ
-  if max_diff(restrict(j_plus, 0b111, mask_m), mu_m) > 1.0e-12 {
+  if !(max_diff(restrict(j_plus, 0b111, mask_m), mu_m) <= 1.0e-12) {
     ok = false
   }
-  if max_diff(restrict(j_plus, 0b111, mask_n), mu_n) > 1.0e-12 {
+  if !(max_diff(restrict(j_plus, 0b111, mask_n), mu_n) <= 1.0e-12) {
     ok = false
   }
-  if max_diff(restrict(j_minus, 0b111, mask_m), mu_m) > 1.0e-12 {
+  if !(max_diff(restrict(j_minus, 0b111, mask_m), mu_m) <= 1.0e-12) {
     ok = false
   }
-  if max_diff(restrict(j_minus, 0b111, mask_n), mu_n) > 1.0e-12 {
+  if !(max_diff(restrict(j_minus, 0b111, mask_n), mu_n) <= 1.0e-12) {
     ok = false
   }
   // (a2) 商良定：同兩邊緣 → 同 glue2（j+ 與 j− 之邊緣餵入同結果）
@@ -378,7 +378,7 @@ pub fn pf_quot_check() -> Bool {
     restrict(j_minus, 0b111, mask_n),
     mask_n,
   )
-  if max_diff(g1, g2) > 1.0e-12 {
+  if !(max_diff(g1, g2) <= 1.0e-12) {
     ok = false
   }
   // (b) 回縮：glue2 作用於自身邊緣復原自身
@@ -388,14 +388,14 @@ pub fn pf_quot_check() -> Bool {
     restrict(j_ci, 0b111, mask_n),
     mask_n,
   )
-  if max_diff(back, j_ci) > 1.0e-12 {
+  if !(max_diff(back, j_ci) <= 1.0e-12) {
     ok = false
   }
   // (c) 纖維非單點：奇偶兩聯合同邊緣而相異；黏合只取其一
-  if max_diff(j_plus, j_minus) <= 1.0e-6 {
+  if !(max_diff(j_plus, j_minus) > 1.0e-6) {
     ok = false
   }
-  if max_diff(j_ci, j_plus) <= 1.0e-6 {
+  if !(max_diff(j_ci, j_plus) > 1.0e-6) {
     ok = false
   }
   ok

@@ -165,9 +165,7 @@ pub fn c_factorization_residual(m : SmModel) -> Double {
   for v in 0..<(1 << m.n_obs) {
     let got = c_factor_product(m, masks, v)
     let e = (got - at(p, 0, rank_of(v & obs_mask, obs_mask))).abs()
-    if e > d || e.is_nan() {
-      d = e
-    }
+    d = max_err(d, e)
   }
   d
 }
@@ -205,9 +203,7 @@ pub fn c_factor_chain_residual(m : SmModel) -> Double {
   for v in 0..<(1 << m.n_obs) {
     let got = c_factor_product(m, masks, v)
     let e = (got - at(j, 0, rank_of(v, (1 << m.n_obs) - 1))).abs()
-    if e > d || e.is_nan() {
-      d = e
-    }
+    d = max_err(d, e)
   }
   d
 }
@@ -324,9 +320,7 @@ pub fn cc_orth_marginal_residual(m : SmModel) -> Double {
     let pm = restrict(p, obs_mask, s_mask)
     for t in 0..<sz {
       let e = (got[t] - at(pm, 0, t)).abs()
-      if e > d || e.is_nan() {
-        d = e
-      }
+      d = max_err(d, e)
     }
   }
   d
@@ -345,7 +339,7 @@ pub fn cc_dual_pairing_witness(m : SmModel) -> Bool {
     let pv = at(p, 0, rank_of(v & obs_mask, obs_mask))
     let q = c_factor_product(m, masks, v)
     if pv > 1.0e-12 {
-      if q <= 1.0e-12 {
+      if !(q > 1.0e-12) {
         return false
       }
       supp = supp + 1
@@ -355,9 +349,7 @@ pub fn cc_dual_pairing_witness(m : SmModel) -> Bool {
         lsum = lsum + @math.ln(cc_factor_at(m, masks[i], v))
       }
       let e = (lsum - @math.ln(pv)).abs()
-      if e > max_log {
-        max_log = e
-      }
+      max_log = max_err(max_log, e)
     }
   }
   (pairing - supp.to_double()).abs() <= 1.0e-9 && max_log <= 1.0e-9

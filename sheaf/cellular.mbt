@@ -146,9 +146,7 @@ pub fn coboundary_residual(c : CellSheaf) -> Double {
   for k in 0..<3 {
     let e = Array::makei(3, fn(i) { if i == k { 1.0 } else { 0.0 } })
     let d = cell_delta1(c, cell_delta0(c, e)).abs()
-    if d > mx || d.is_nan() {
-      mx = d
-    }
+    mx = @markov.max_err(mx, d)
   }
   mx
 }

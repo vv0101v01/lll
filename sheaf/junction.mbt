@@ -167,9 +167,7 @@ pub fn eliminate_order_residual(f : Factor, a : Int32, b : Int32) -> Double {
   let mut mx = 0.0
   for i in 0..<r1.tab.length() {
     let d = (r1.tab[i] - r2.tab[i]).abs()
-    if d > mx || d.is_nan() {
-      mx = d
-    }
+    mx = @markov.max_err(mx, d)
   }
   mx
 }
@@ -187,9 +185,7 @@ pub fn eliminate_marginal_residual(f : Factor, v : Int32) -> Double {
   for k in 0..<sz {
     let i0 = (k >> p << (p + 1)) | (k & low)
     let d = (e.tab[k] - (f.tab[i0] + f.tab[i0 | (1 << p)])).abs()
-    if d > mx || d.is_nan() {
-      mx = d
-    }
+    mx = @markov.max_err(mx, d)
   }
   mx
 }
@@ -298,7 +294,7 @@ pub fn jt_orth_check() -> Bool {
       lhs = lhs + pa[t] * b[t]
       rhs = rhs + a[t] * pb[t]
     }
-    if (lhs - rhs).abs() > 1.0e-12 {
+    if !((lhs - rhs).abs() <= 1.0e-12) {
       ok = false
     }
     // 邊緣一致：Π_B f 之 B-邊緣 = f 之 B-邊緣（消去法雙徑）
@@ -309,7 +305,7 @@ pub fn jt_orth_check() -> Bool {
       ok = false
     } else {
       for t in 0..<m1.tab.length() {
-        if (m1.tab[t] - m2.tab[t]).abs() > 1.0e-12 {
+        if !((m1.tab[t] - m2.tab[t]).abs() <= 1.0e-12) {
           ok = false
         }
       }
@@ -365,7 +361,7 @@ pub fn jt_dual_check() -> Bool {
 pub fn jt_quot_check() -> Bool {
   let g = Graph(n=4, [(0, 1), (1, 2), (0, 2), (2, 3)])
   let (bags, par) = junction_tree(g)
-  if running_intersection_residual(bags, par, 4) > 1.0e-12 {
+  if !(running_intersection_residual(bags, par, 4) <= 1.0e-12) {
     return false
   }
   // 袋勢函數之積（正；對團樹分解之聯合）
@@ -415,9 +411,7 @@ pub fn jt_quot_check() -> Bool {
       }
     }
     let d = (num / den - p[t]).abs()
-    if d > worst || d.is_nan() {
-      worst = d
-    }
+    worst = @markov.max_err(worst, d)
   }
   worst <= 1.0e-12
 }

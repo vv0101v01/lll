@@ -105,17 +105,11 @@ pub fn harmonic_residual1(c : CellSheaf, t : Array[Double]) -> Double {
   for i in 0..<3 {
     let a = lt[i].abs()
     let b = dt[i].abs()
-    if a > ltn || a.is_nan() {
-      ltn = a
-    }
-    if b > cpn || b.is_nan() {
-      cpn = b
-    }
+    ltn = @markov.max_err(ltn, a)
+    cpn = @markov.max_err(cpn, b)
   }
   let c1 = cell_delta1(c, t).abs()
-  if c1 > cpn || c1.is_nan() {
-    cpn = c1
-  }
+  cpn = @markov.max_err(cpn, c1)
   if (ltn + cpn).is_nan() {
     return ltn + cpn
   }
@@ -208,32 +202,32 @@ pub fn lap_orth_check() -> Bool {
   let mut ok = true
   // PSD 精確恆等（有號向量）
   for x in [[1.0, -1.0, 2.0], [0.5, -2.0, 1.5], [-1.0, 0.5, 3.0]] {
-    if lap_psd_residual0(c, x) > 1.0e-12 {
+    if !(lap_psd_residual0(c, x) <= 1.0e-12) {
       ok = false
     }
     let l0 = sheaf_lap0(c)
     let lx = mv3(l0, x)
-    if dot3(x, lx) < -1.0e-12 {
+    if !(dot3(x, lx) >= -1.0e-12) {
       ok = false
     }
   }
   // 核向量 u = (1,1,−1)：δ⁰u = 0、L⁰u = 0
   let u = [1.0, 1.0, -1.0]
   for v in cell_delta0(c, u) {
-    if v.abs() > 1.0e-12 {
+    if !(v.abs() <= 1.0e-12) {
       ok = false
     }
   }
   let l0 = sheaf_lap0(c)
   for v in mv3(l0, u) {
-    if v.abs() > 1.0e-12 {
+    if !(v.abs() <= 1.0e-12) {
       ok = false
     }
   }
   // 對稱
   for i in 0..<3 {
     for j in 0..<3 {
-      if (l0[i * 3 + j] - l0[j * 3 + i]).abs() > 1.0e-12 {
+      if !((l0[i * 3 + j] - l0[j * 3 + i]).abs() <= 1.0e-12) {
         ok = false
       }
     }
@@ -244,7 +238,7 @@ pub fn lap_orth_check() -> Bool {
     for i in 0..<3 {
       ip = ip + u[i] * l0[i * 3 + j]
     }
-    if ip.abs() > 1.0e-12 {
+    if !(ip.abs() <= 1.0e-12) {
       ok = false
     }
   }
@@ -268,7 +262,7 @@ pub fn lap_dual_check() -> Bool {
       let lhs = dot3(d0x, t)
       let dt = delta0_transpose(c, t)
       let rhs = dot3(x, dt)
-      if (lhs - rhs).abs() > 1.0e-12 {
+      if !((lhs - rhs).abs() <= 1.0e-12) {
         ok = false
       }
     }
@@ -279,7 +273,7 @@ pub fn lap_dual_check() -> Bool {
       let l0 = sheaf_lap0(c)
       let lhs = dot3(x, mv3(l0, y))
       let rhs = dot3(cell_delta0(c, x), cell_delta0(c, y))
-      if (lhs - rhs).abs() > 1.0e-12 {
+      if !((lhs - rhs).abs() <= 1.0e-12) {
         ok = false
       }
     }
@@ -292,7 +286,7 @@ pub fn lap_dual_check() -> Bool {
       let dt = delta0_transpose(c, t)
       let ds = delta0_transpose(c, s)
       let rhs = dot3(dt, ds) + cell_delta1(c, t) * cell_delta1(c, s)
-      if (lhs - rhs).abs() > 1.0e-12 {
+      if !((lhs - rhs).abs() <= 1.0e-12) {
         ok = false
       }
     }
@@ -327,19 +321,19 @@ pub fn lap_quot_check() -> Bool {
   let u = [1.0, 1.0, -1.0]
   let x = [0.4, -1.1, 2.2]
   let xu = [x[0] + u[0], x[1] + u[1], x[2] + u[2]]
-  if max_diff_arrays(cell_delta0(c, x), cell_delta0(c, xu)) > 1.0e-12 {
+  if !(max_diff_arrays(cell_delta0(c, x), cell_delta0(c, xu)) <= 1.0e-12) {
     ok = false
   }
   // 異陪集 → 異像（商單射於 C⁰/ker）
   let v = [1.0, 0.0, 0.0] // ∉ ker
   let xv = [x[0] + v[0], x[1] + v[1], x[2] + v[2]]
-  if max_diff_arrays(cell_delta0(c, x), cell_delta0(c, xv)) <= 1.0e-6 {
+  if !(max_diff_arrays(cell_delta0(c, x), cell_delta0(c, xv)) > 1.0e-6) {
     ok = false
   }
   // (iii) ker L¹ = ker[δ⁰ᵀ; δ¹] 零集一致（harmonic_residual1 編碼）
   for
     t in [[1.0, 1.0, -1.0], [1.0, 2.0, -0.5], [0.0, 0.0, 0.0], [-2.0, 1.0, 3.0]] {
-    if harmonic_residual1(c, t) > 1.0e-9 {
+    if !(harmonic_residual1(c, t) <= 1.0e-9) {
       ok = false
     }
     // 組件面：L¹t = 0 ⟺ δ⁰ᵀt = 0 ∧ δ¹t = 0（逐分量）
@@ -348,15 +342,11 @@ pub fn lap_quot_check() -> Bool {
     let dt = delta0_transpose(c, t)
     let mut nlt = 0.0
     for a in lt {
-      if a.abs() > nlt {
-        nlt = a.abs()
-      }
+      nlt = @markov.max_err(nlt, a.abs())
     }
     let mut ndt = 0.0
     for a in dt {
-      if a.abs() > ndt {
-        ndt = a.abs()
-      }
+      ndt = @markov.max_err(ndt, a.abs())
     }
     let c1 = cell_delta1(c, t).abs()
     let z1 = nlt <= 1.0e-9
@@ -401,9 +391,7 @@ fn max_diff_arrays(a : Array[Double], b : Array[Double]) -> Double {
   let mut mx = 0.0
   for i in 0..<a.length() {
     let d = (a[i] - b[i]).abs()
-    if d > mx {
-      mx = d
-    }
+    mx = @markov.max_err(mx, d)
   }
   mx
 }

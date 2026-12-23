@@ -239,7 +239,7 @@ pub fn opensys_max_diff(x : OpenSys, y : OpenSys) -> Double {
         vec_max_diff(x.b, y.b),
         vec_max_diff(x.c, y.c),
       ] {
-      err = max_err(err, e)
+      err = @markov.max_err(err, e)
     }
   }
   err
@@ -260,7 +260,7 @@ pub fn series_associative_residual(
 ///|
 /// T5-odsys-2 串聯左右單位律殘差：max(‖id∘s − s‖, ‖s∘id − s‖)。
 pub fn series_unital_residual(s : OpenSys) -> Double {
-  max_err(
+  @markov.max_err(
     opensys_max_diff(opensys_series(opensys_identity(s.ni), s), s),
     opensys_max_diff(opensys_series(s, opensys_identity(s.no)), s),
   )
@@ -449,9 +449,7 @@ pub fn odsys_orth_check() -> Bool {
   let mut e_imp = 0.0
   for k in 0..<6 {
     let e = @markov.max_diff(h1[k], h2[k])
-    if e > e_imp {
-      e_imp = e
-    }
+    e_imp = @markov.max_err(e_imp, e)
   }
   e_orth < 1.0e-10 && e_imp < 1.0e-11 && smin.ns == 2
 }
@@ -478,9 +476,7 @@ pub fn odsys_dual_check() -> Bool {
   let mut e_h = 0.0
   for k in 0..<5 {
     let e = @markov.max_diff(h2[k], @markov.transpose(h1[k]))
-    if e > e_h {
-      e_h = e
-    }
+    e_h = @markov.max_err(e_h, e)
   }
   e_mat < 1.0e-12 && e_h < 1.0e-12
 }

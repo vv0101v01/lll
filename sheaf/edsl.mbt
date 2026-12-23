@@ -43,9 +43,7 @@ fn gap(a : Array[Double], b : Array[Double]) -> Double {
   let mut m = 0.0
   for i, x in a {
     let d = (x - b[i]).abs()
-    if d > m || d.is_nan() {
-      m = d
-    }
+    m = @markov.max_err(m, d)
   }
   m
 }

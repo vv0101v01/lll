@@ -146,7 +146,7 @@ pub fn op_markov_functor_residual(
   let rhs = op_compose(op_from_markov(g), op_from_markov(f))
   let tlhs = op_from_markov(@markov.tensor(f, g))
   let trhs = op_tensor(op_from_markov(f), op_from_markov(g))
-  max_err(op_max_diff(lhs, rhs), op_max_diff(tlhs, trhs))
+  @markov.max_err(op_max_diff(lhs, rhs), op_max_diff(tlhs, trhs))
 }
 
 ///|
@@ -180,7 +180,7 @@ pub fn swap_natural_residual(f : TypedOp, g : TypedOp) -> Double {
 ///|
 /// T5-typed-2(c) 左右單位律殘差：max(‖id∘f − f‖, ‖f∘id − f‖)。
 pub fn unital_residual(f : TypedOp) -> Double {
-  max_err(
+  @markov.max_err(
     op_max_diff(op_compose(op_id(f.out), f), f),
     op_max_diff(op_compose(f, op_id(f.inn)), f),
   )

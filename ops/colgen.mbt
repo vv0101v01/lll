@@ -189,14 +189,14 @@ pub fn cg_primal_residual(lp : Lp, r : CgResult) -> Double {
     for j in 0..<lp.n {
       ax = ax + cg_at(lp, i, j) * r.x[j]
     }
-    mx = max_err(mx, (ax - lp.b[i]).abs())
+    mx = @markov.max_err(mx, (ax - lp.b[i]).abs())
   }
   for j in 0..<lp.n {
     if r.x[j].is_nan() {
       return r.x[j]
     }
     if r.x[j] < 0.0 {
-      mx = max_err(mx, -r.x[j])
+      mx = @markov.max_err(mx, -r.x[j])
     }
   }
   mx
@@ -211,7 +211,7 @@ pub fn cg_dual_residual(lp : Lp, r : CgResult) -> Double {
     for i in 0..<lp.m {
       yaj = yaj + r.y[i] * cg_at(lp, i, j)
     }
-    mx = max_err(mx, yaj - lp.c[j])
+    mx = @markov.max_err(mx, yaj - lp.c[j])
   }
   mx
 }
@@ -234,8 +234,8 @@ pub fn cg_duality_gap(lp : Lp, r : CgResult) -> Double {
 /// 最優性憑證的缺口：原始可行、對偶可行、強對偶三者的最大違反量。
 /// 三者皆 0 ⟺ r 是最優解；不需要重解。
 pub fn cg_certificate_gap(lp : Lp, r : CgResult) -> Double {
-  max_err(
-    max_err(cg_primal_residual(lp, r), cg_dual_residual(lp, r)),
+  @markov.max_err(
+    @markov.max_err(cg_primal_residual(lp, r), cg_dual_residual(lp, r)),
     cg_duality_gap(lp, r),
   )
 }
@@ -384,7 +384,7 @@ pub fn cg_orth_price_residual(lp : Lp, r : CgResult) -> Double {
     for i in 0..<m {
       yaj = yaj + r.y[i] * cg_at(lp, i, j)
     }
-    dmax = max_err(dmax, (yprime_aj - yaj).abs())
+    dmax = @markov.max_err(dmax, (yprime_aj - yaj).abs())
   }
   dmax
 }

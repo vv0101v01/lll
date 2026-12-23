@@ -197,13 +197,13 @@ pub fn fb_orth_check() -> Bool {
     // 自伴：⟨Pf, g⟩ = ⟨f, Pg⟩
     let lhs = joint_ip(p, pf, g)
     let rhs = joint_ip(p, f, pg)
-    if (lhs - rhs).abs() > 1.0e-12 {
+    if !((lhs - rhs).abs() <= 1.0e-12) {
       ok = false
     }
     // 正交：⟨f − Pf, Pg⟩ = 0
     let resid = Array::makei(12, fn(t) { f[t] - pf[t] })
     let orth = joint_ip(p, resid, pg)
-    if orth.abs() > 1.0e-12 {
+    if !(orth.abs() <= 1.0e-12) {
       ok = false
     }
   }
@@ -233,7 +233,7 @@ pub fn fb_dual_check() -> Bool {
   for x in 0..<d.x {
     rhs = rhs + @markov.at(mu, 0, x) * f[x]
   }
-  if (lhs - rhs).abs() > 1.0e-12 {
+  if !((lhs - rhs).abs() <= 1.0e-12) {
     ok = false
   }
   // 推前配對：⟨ν, g⟩ = ⟨μ, o·g⟩
@@ -250,17 +250,17 @@ pub fn fb_dual_check() -> Bool {
     }
     r2 = r2 + @markov.at(mu, 0, x) * s
   }
-  if (l2 - r2).abs() > 1.0e-12 {
+  if !((l2 - r2).abs() <= 1.0e-12) {
     ok = false
   }
   // 推前對象一致：ex_predict = pushforward
-  if @markov.max_diff(nu, @markov.pushforward(mu, o)) > 1.0e-12 {
+  if !(@markov.max_diff(nu, @markov.pushforward(mu, o)) <= 1.0e-12) {
     ok = false
   }
   // 橋恆等式（配對面的錨）
   let q = @markov.Kernel::dist(4, fn(x) { [0.7, 0.1, 0.1, 0.1][x] })
   let l = FeedbackLoop(d, guess=q)
-  if (fb_bridge_lhs(l) - fb_bridge_rhs(l)).abs() > 1.0e-9 {
+  if !((fb_bridge_lhs(l) - fb_bridge_rhs(l)).abs() <= 1.0e-9) {
     ok = false
   }
   ok
@@ -280,10 +280,10 @@ pub fn fb_quot_check() -> Bool {
   for y in 0..<d.y {
     let a = fb_post_tau(l1, 1.0, y)
     let b = fb_post_tau(l2, 1.0, y)
-    if @markov.max_diff(a, b) > 1.0e-12 {
+    if !(@markov.max_diff(a, b) <= 1.0e-12) {
       ok = false
     }
-    if @markov.max_diff(a, ex_post(d, y)) > 1.0e-12 {
+    if !(@markov.max_diff(a, ex_post(d, y)) <= 1.0e-12) {
       ok = false
     }
   }

@@ -25,7 +25,7 @@ test "T-ae-1 =_μ 為等價關係（零測列可任意差異）" {
   assert_true(@markov.ae_eq(g, base, mu), msg="對稱（反向）")
   assert_true(@markov.ae_eq(g, h, mu), msg="傳遞性中介")
   assert_true(@markov.ae_eq(base, h, mu), msg="傳遞性結論")
-  assert_true(@markov.ae_gap(base, g, mu) == 0.0, msg="支援上零差距")
+  assert_true(@markov.ae_gap(base, g, mu) <= 0.0, msg="支援上零差距")
 }
 
 ///|

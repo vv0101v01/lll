@@ -86,9 +86,7 @@ pub fn ex_putget_residual(d : ExactBayes) -> Double {
     if w > 1.0e-9 {
       let pred2 = @markov.pushforward(ex_post(d, yy), d.o)
       let e = 1.0 - @markov.at(pred2, 0, yy)
-      if e > m || e.is_nan() {
-        m = e
-      }
+      m = @markov.max_err(m, e)
     }
   }
   m

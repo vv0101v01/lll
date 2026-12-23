@@ -283,9 +283,5 @@ pub fn geo_orthogonality_residual(layer : NtfLayer, r_core : Int32) -> Double {
   let add = (fro2(ntf_read(layer)) - tot).abs()
   let a = ip / den
   let b = add / den
-  if a > b {
-    a
-  } else {
-    b
-  }
+  @markov.max_err(a, b)
 }

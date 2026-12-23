@@ -126,7 +126,7 @@ pub fn vb_orth_check() -> Bool {
     zp = zp + v
   }
   let qpp = @markov.Kernel::dist(4, fn(x) { qp[x] / zp })
-  if kl_q_post(mu, o, 1, qpp) < k0 - 1.0e-12 {
+  if !(kl_q_post(mu, o, 1, qpp) >= k0 - 1.0e-12) {
     ok = false
   }
   if kl_q_post(mu, o, 1, qpp) - k0 < 1.0e-9 {
@@ -200,7 +200,7 @@ pub fn vb_dual_check() -> Bool {
   }
   let elbo_direct = elbo(mu, o, y0, q)
   let pairing = pair + @markov.entropy(q)
-  if (elbo_direct - pairing).abs() > 1.0e-12 {
+  if !((elbo_direct - pairing).abs() <= 1.0e-12) {
     ok = false
   }
   ok
@@ -221,7 +221,7 @@ pub fn vb_quot_check() -> Bool {
   }
   // 商掉 S 外質量：q*(S∖) = 0
   let off = @markov.at(qs, 0, 3)
-  if off.abs() > 1.0e-15 {
+  if !(off.abs() <= 1.0e-15) {
     return false
   }
   // 偵測：p 在 S 外有質量 ⟺ gap(q*) > 0
@@ -231,7 +231,7 @@ pub fn vb_quot_check() -> Bool {
   }
   // S = 全域：投影為恆等、gap = 0
   let full = project_to_support(p, 0b1111)
-  if @markov.max_diff(full, p) > 1.0e-12 {
+  if !(@markov.max_diff(full, p) <= 1.0e-12) {
     return false
   }
   let gap_full = kl_q_post(mu, o, 1, full)

@@ -55,9 +55,7 @@ pub fn axpy_scratch_residual(
   let mut m = 0.0
   for i in 0..<expect.length() {
     let d = (expect[i] - got[i]).abs()
-    if d > m || d.is_nan() {
-      m = d
-    }
+    m = @markov.max_err(m, d)
   }
   m
 }
@@ -139,9 +137,7 @@ pub fn logtab_max_error(t : LogTab) -> Double {
   for k in 0..<1000 {
     let x = t.lo * @math.exp(ratio * (k.to_double() + 0.5) / 1000.0)
     let e = (logtab_eval(t, x) - @math.ln(x)).abs()
-    if e > m || e.is_nan() {
-      m = e
-    }
+    m = @markov.max_err(m, e)
   }
   m
 }
@@ -216,9 +212,7 @@ pub fn sypack_matvec_residual(
   let mut m = 0.0
   for i in 0..<n {
     let d = (a[i] - b[i]).abs()
-    if d > m || d.is_nan() {
-      m = d
-    }
+    m = @markov.max_err(m, d)
   }
   m
 }

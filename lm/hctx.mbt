@@ -3,7 +3,6 @@
 /// T-hctx/T-lkri 可執行定理檢查（P1 落地；源自 PLAN §9.3 區塊）
 /// ---------------------------------------------------------------
 /// T-hctx-1 退化保險絲
-/// T-hctx-8 驚奇門控遲滯無環
 /// T-lkri-6 機制消融承重
 /// ================================================================
 
@@ -100,67 +99,6 @@ pub fn t_hctx_1_check() -> Bool {
     for x in 0..<3 {
       let man = @markov.at(mu, 0, x) * @markov.at(f, x, y) / z
       if (@markov.at(post, y, x) - man).abs() >= 1.0e-14 {
-        return false
-      }
-    }
-  }
-  true
-}
-
-///|
-/// T-hctx-8：驚奇門控遲滯無環
-pub fn t_hctx_8_check() -> Bool {
-  let surp : Array[Int32] = [0, 5, 9, 7, 4, 2, 8, 12, 6, 3, 1, 10]
-  let lo = 4
-  let hi = 8
-  let n = surp.length()
-  let out = Array::make(n, 0)
-  let mut state = 0
-  let mut switches = 0
-  for t in 0..<n {
-    if state == 0 && surp[t] >= hi {
-      state = 1
-      switches = switches + 1
-    } else if state == 1 && surp[t] < lo {
-      state = 0
-      switches = switches + 1
-    }
-    out[t] = state
-  }
-  // 精確 TV（0/1 序列）＝切換次數
-  let mut tv = 0
-  for t in 1..<n {
-    let d = if out[t] > out[t - 1] {
-      out[t] - out[t - 1]
-    } else {
-      out[t - 1] - out[t]
-    }
-    tv = tv + d
-  }
-  if tv != switches {
-    return false
-  }
-  // 明確整數界：切換 ≤ 上穿 hi 次數 + 下穿 lo 次數
-  let mut n_hi = 0
-  let mut n_lo = 0
-  for t in 0..<n {
-    if surp[t] >= hi {
-      n_hi = n_hi + 1
-    }
-    if surp[t] < lo {
-      n_lo = n_lo + 1
-    }
-  }
-  if switches > n_hi + n_lo {
-    return false
-  }
-  if switches < 1 {
-    return false
-  }
-  // 遲滯無環：帶內值永不引起切換
-  for t in 1..<n {
-    if surp[t] >= lo && surp[t] < hi {
-      if out[t] != out[t - 1] {
         return false
       }
     }

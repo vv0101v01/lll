@@ -1,4 +1,4 @@
-// T-hctx-2、T-hctx-3、T-hctx-6、T-hctx-7、T-hctx-10（P1 同名 test；呼叫 fep/hctx.mbt 檢查）
+// T-hctx-2、T-hctx-3、T-hctx-6、T-hctx-7、T-hctx-8、T-hctx-10（P1 同名 test；呼叫 fep/hctx.mbt 檢查）
 
 ///|
 test "T-hctx-2 層級 Blackwell 序：粗化後 E 一致、結合律、行和" {
@@ -18,6 +18,11 @@ test "T-hctx-6 動態形態轉換有界：子集重歸一恆等式、後驗 L1�
 ///|
 test "T-hctx-7 同單位 cert.l1 鏈式可加：三角/非擴張/L1∈[0,2]" {
   assert_true(@fep.t_hctx_7_check(), msg="T-hctx-7")
+}
+
+///|
+test "T-hctx-8 驚奇門控遲滯：TV=切換次數、切換≤上下穿、帶內不切、遲滯無環" {
+  assert_true(@fep.t_hctx_8_check(), msg="T-hctx-8")
 }
 
 ///|

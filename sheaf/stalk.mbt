@@ -33,9 +33,7 @@ pub fn germ_restrict_residual(
   for x in 0..<v.length() {
     if ((mask_v >> x) & 1) == 1 {
       let d = (germ_value(w, mask_v, x) - germ_value(v, mask_u, x)).abs()
-      if d > mx || d.is_nan() {
-        mx = d
-      }
+      mx = @markov.max_err(mx, d)
     }
   }
   mx
@@ -80,9 +78,7 @@ pub fn germ_presheaf_failure() -> Bool {
   let mut diff = 0.0
   for c in 0..<8 {
     let d = (@markov.at(e, 0, c) - @markov.at(o, 0, c)).abs()
-    if d > diff {
-      diff = d
-    }
+    diff = @markov.max_err(diff, d)
   }
   diff > 1.0e-9
 }

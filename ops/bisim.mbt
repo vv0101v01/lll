@@ -193,7 +193,7 @@ pub fn bisim_lumpability_bridge_residual(
       0.0
     }
   })
-  max_err(r_lump, @markov.max_diff(gbar, g_det))
+  @markov.max_err(r_lump, @markov.max_diff(gbar, g_det))
 }
 
 ///|
@@ -253,5 +253,5 @@ pub fn bisim_dynlens_bridge_residual(
     }
   }
   let tr_e = @optics.dyn_trace_residual(dl, dl, 2)
-  max_err(bad, tr_e)
+  @markov.max_err(bad, tr_e)
 }

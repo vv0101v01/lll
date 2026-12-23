@@ -85,11 +85,7 @@ pub fn circuit_shape(Circuit) -> (Int32, Int32)
 
 pub fn circuit_size(Circuit) -> Int32
 
-pub fn class_mass(@markov.Kernel, Partition, Int32, Int32) -> Double
-
 pub fn class_size(Partition, Int32) -> Int32
-
-pub fn cmap_max_diff(Array[Array[Double]], Array[Array[Double]]) -> Double
 
 pub fn coarsen_functor_l1(@markov.Kernel, @markov.Kernel, Partition) -> Double
 

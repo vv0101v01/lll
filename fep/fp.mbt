@@ -58,9 +58,7 @@ pub fn fp_stationary_residual(
   for i in 1..<(n - 1) {
     let r = (half(i) - half(i - 1)) / h
     let ar = r.abs()
-    if ar > m || ar.is_nan() {
-      m = ar
-    }
+    m = @markov.max_err(m, ar)
   }
   m
 }
@@ -160,9 +158,7 @@ pub fn helmholtz_div_residual(
   for i in 1..<(n - 1) {
     for j in 1..<(n - 1) {
       let r = backward_div(wx, wy, i, j).abs()
-      if r > m || r.is_nan() {
-        m = r
-      }
+      m = @markov.max_err(m, r)
     }
   }
   m
@@ -184,9 +180,7 @@ pub fn helmholtz_curl_residual(
     for j in 0..<(n - 1) {
       let c = gy[i + 1][j] - gy[i][j] - (gx[i][j + 1] - gx[i][j])
       let ac = c.abs()
-      if ac > m || ac.is_nan() {
-        m = ac
-      }
+      m = @markov.max_err(m, ac)
     }
   }
   m
@@ -274,7 +268,7 @@ pub fn fp_orth_check() -> Bool {
         nrm = nrm + ax * ax + ay * ay
       }
     }
-    if nrm < nrm0 - 1.0e-9 {
+    if !(nrm >= nrm0 - 1.0e-9) {
       ok = false
     }
   }
@@ -363,12 +357,8 @@ pub fn fp_quot_check() -> Bool {
     for j in 0..<n {
       let d1 = (vx[i][j] - g1x[i][j] - (vx2[i][j] - g2x[i][j])).abs()
       let d2 = (vy[i][j] - g1y[i][j] - (vy2[i][j] - g2y[i][j])).abs()
-      if d1 > worst {
-        worst = d1
-      }
-      if d2 > worst {
-        worst = d2
-      }
+      worst = @markov.max_err(worst, d1)
+      worst = @markov.max_err(worst, d2)
     }
   }
   worst <= 1.0e-9 &&

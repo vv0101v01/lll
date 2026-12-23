@@ -54,7 +54,7 @@ pub fn intertwiner_vertical_residual(
   let e2 = intertwiner_residual(t, b, c, n)
   let ts = mat_mul_flat(t, n, n, s, n, n)
   let e3 = intertwiner_residual(ts, a, c, n)
-  max_err(max_err(e1, e2), e3)
+  @markov.max_err(@markov.max_err(e1, e2), e3)
 }
 
 ///|
@@ -88,7 +88,7 @@ pub fn intertwiner_horizontal_residual(
     op_tensor(TypedOp(inn=n1, out=n1, b1), TypedOp(inn=n2, out=n2, b2)).m,
   )
   let e3 = intertwiner_residual(st, a12, b12, n1 * n2)
-  max_err(max_err(e1, e2), e3)
+  @markov.max_err(@markov.max_err(e1, e2), e3)
 }
 
 ///|

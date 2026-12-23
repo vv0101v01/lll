@@ -262,10 +262,10 @@ pub fn kp_orth_check() -> Bool {
   // q* = p_X⊗p_Y 達下界 I；且不大於任意 μ⊗ν
   let qstar = kproduct(px, py)
   let i0 = mutual_info(p, 2)
-  if (kl(p, qstar) - i0).abs() > 1.0e-12 {
+  if !((kl(p, qstar) - i0).abs() <= 1.0e-12) {
     ok = false
   }
-  if kl(p, kproduct(mu, nu)) < kl(p, qstar) - 1.0e-12 {
+  if !(kl(p, kproduct(mu, nu)) >= kl(p, qstar) - 1.0e-12) {
     ok = false
   }
   ok
@@ -285,13 +285,13 @@ pub fn kp_dual_check() -> Bool {
   // Y-先：KL(p‖μ⊗ν) = KL(p_Y‖ν) + KL(p‖μ⊗p_Y)
   let path_y = kl(py, nu) + kl(p, kproduct(mu, py))
   let mut ok = true
-  if (path_x - total).abs() > 1.0e-12 {
+  if !((path_x - total).abs() <= 1.0e-12) {
     ok = false
   }
-  if (path_y - total).abs() > 1.0e-12 {
+  if !((path_y - total).abs() <= 1.0e-12) {
     ok = false
   }
-  if (path_x - path_y).abs() > 1.0e-12 {
+  if !((path_x - path_y).abs() <= 1.0e-12) {
     ok = false
   }
   // 條件互信息配對：I(A;B|C) = E_A KL(p_{BC|A}‖ p_{B|A}⊗p_{C|A})
@@ -331,12 +331,12 @@ pub fn kp_dual_check() -> Bool {
   }
   // cond_mi(x,y,z) = I(x;y|z)：配對面取 I(B;C|A)（= 手算 E_A KL）
   let cmi_bc = cond_mi(j, 0b010, 0b100, 0b001)
-  if (pair - cmi_bc).abs() > 1.0e-12 || cmi_bc > 1.0e-9 {
+  if !((pair - cmi_bc).abs() <= 1.0e-12) || !(cmi_bc <= 1.0e-9) {
     ok = false
   }
   // 嚴格見證：星形 CI 下 I(A;B|C) > 0（A→B 之資訊在給定 C 後仍在）
   let cmi_ac = cond_mi(j, 0b001, 0b010, 0b100)
-  if cmi_ac <= 1.0e-6 {
+  if !(cmi_ac > 1.0e-6) {
     ok = false
   }
   ok
@@ -355,10 +355,10 @@ pub fn kp_quot_check() -> Bool {
     let py = marginal(p, 2, 1)
     let total = kl(p, kproduct(mu, nu))
     // DPI 雙向：商（邊緣）後散度不增
-    if kl(px, mu) > total + 1.0e-12 {
+    if !(kl(px, mu) <= total + 1.0e-12) {
       ok = false
     }
-    if kl(py, nu) > total + 1.0e-12 {
+    if !(kl(py, nu) <= total + 1.0e-12) {
       ok = false
     }
   }
@@ -367,16 +367,16 @@ pub fn kp_quot_check() -> Bool {
   let px = marginal(prod, 2, 0)
   let py = marginal(prod, 2, 1)
   let total0 = kl(prod, kproduct(mu, nu))
-  if (kl(py, nu) - total0).abs() > 1.0e-12 {
+  if !((kl(py, nu) - total0).abs() <= 1.0e-12) {
     ok = false
   }
-  if (kl(px, mu) - total0).abs() > 1.0e-12 {
+  if !((kl(px, mu) - total0).abs() <= 1.0e-12) {
     ok = false
   }
   // 非乘積：嚴格缺口見證（total − 商項 > 0）
   let dep2 = Kernel::dist(6, fn(k) { if k == 0 || k == 4 { 0.5 } else { 0.0 } })
   let gap = kl(dep2, kproduct(mu, nu)) - kl(marginal(dep2, 2, 1), nu)
-  if gap <= 1.0e-6 {
+  if !(gap > 1.0e-6) {
     ok = false
   }
   ok

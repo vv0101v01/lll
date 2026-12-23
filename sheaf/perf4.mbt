@@ -112,9 +112,7 @@ pub fn bsr_residual(
   let mut mx = 0.0
   for i in 0..<n {
     let d = (y1[i] - y2[i]).abs()
-    if d > mx || d.is_nan() {
-      mx = d
-    }
+    mx = @markov.max_err(mx, d)
   }
   mx
 }
@@ -251,9 +249,7 @@ pub fn dirty_equivalence_residual(
   let mut mx = 0.0
   for i in 0..<n {
     let d = (full[i] - inc[i]).abs()
-    if d > mx || d.is_nan() {
-      mx = d
-    }
+    mx = @markov.max_err(mx, d)
   }
   mx
 }
@@ -332,9 +328,7 @@ pub fn zview_readslice_residual(v : ZView) -> Double {
   let mut mx = 0.0
   for i in 0..<v.len {
     let d = (zview_get(v, i) - v.base[v.off + i]).abs()
-    if d > mx || d.is_nan() {
-      mx = d
-    }
+    mx = @markov.max_err(mx, d)
   }
   mx
 }
@@ -346,9 +340,7 @@ pub fn zview_compose_residual(v : ZView, i : Int32, m : Int32) -> Double {
   let mut mx = 0.0
   for j in 0..<m {
     let d = (zview_get(s, j) - zview_get(v, i + j)).abs()
-    if d > mx || d.is_nan() {
-      mx = d
-    }
+    mx = @markov.max_err(mx, d)
   }
   mx
 }

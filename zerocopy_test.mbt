@@ -184,7 +184,7 @@ test "panic T-zc 回歸：zc_pack_into 向後搬移蓋掉尚未讀取的元素" 
 
 ///|
 test "T-zc 回歸：安全的別名仍可原地運算" {
-  // 同佈局原地更新（world 的 θ ← θ − η·d 用法）
+  // 同佈局原地更新（θ ← θ − η·d）
   let pool = [1.0, 2.0, 3.0, 9.0, 9.0]
   let theta = @markov.Kernel::view(rows=1, cols=3, off=0, pool)
   let step = @markov.Kernel::flat(rows=1, cols=3, [0.5, 0.5, 0.5])

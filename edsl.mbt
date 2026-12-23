@@ -6,15 +6,6 @@
 /// `Lens`、`SmModel`、`Envelope` 本身就是領域型別，直接實作 `Syntax`。
 
 ///|
-fn worst(a : Double, b : Double) -> Double {
-  if a >= b || a.is_nan() {
-    a
-  } else {
-    b
-  }
-}
-
-///|
 /// 固定探針核：k(i, j) = 100·i + j。窗口型語法以它驗證對位與別名。
 fn probe(rows~ : Int32, cols~ : Int32) -> Kernel {
   Kernel(rows~, cols~, (i, j) => (100 * i + j).to_double())
@@ -68,7 +59,7 @@ pub impl Syntax for Dagger with fn judge(d) {
   for x in 0..<f.rows {
     for y in 0..<f.cols {
       let joint = at(mu, 0, x) * at(f, x, y)
-      gap = worst((joint - at(nu, 0, y) * at(back, y, x)).abs(), gap)
+      gap = max_err((joint - at(nu, 0, y) * at(back, y, x)).abs(), gap)
     }
   }
   Verdict::within(gap)
@@ -228,7 +219,7 @@ pub impl Syntax for Glue with fn judge(d) {
     let key = expand_key(r, ab.mask)
     let x = rank_of(key & d.a.mask, d.a.mask)
     let y = rank_of(key & d.b.mask, d.b.mask)
-    gap = worst((got - at(d.apex.k, 0, x) * at(d.left.k, x, y)).abs(), gap)
+    gap = max_err((got - at(d.apex.k, 0, x) * at(d.left.k, x, y)).abs(), gap)
   }
   Verdict::holds(is_stochastic(joint)) & Verdict::within(gap)
 }
@@ -440,9 +431,9 @@ pub impl Syntax for Fiberwise with fn judge(d) {
 ///|
 /// 三律（GetPut、PutGet、PutPut）的最大殘差。
 pub fn Lens::run(self : Lens) -> Double {
-  worst(
+  max_err(
     law_lens_getput(self),
-    worst(law_lens_putget(self), law_lens_putput(self)),
+    max_err(law_lens_putget(self), law_lens_putput(self)),
   )
 }
 

@@ -5,7 +5,7 @@
 /// 觀察（本專案前幾輪已量測）：兩條通道解决同一件事，但速度與容量相反——
 ///   * **自由能最小化**（範疇3）：把每個模態朝資料譜 a 拉，速率快（α_f），
 ///     但收縮使容量不足（T-ntf-4）；
-///   * **張量網絡儲存**（範疇1，正交投影 + bond 截斷）：容量守恆、無損，
+///   * **張量網絡儲存**（正交投影 + bond 截斷）：容量守恆、無損，
 ///     但只能以慢速率（α_s）吸收，且**只儲存 r 個序參數**。
 /// 於是做模態分解：前 r 個模態是**慢變量（序參數 order parameters）**，
 /// 其餘模態是**快變量**——它們沒有自己的長期動力學，被序參數「役使」
@@ -159,9 +159,7 @@ pub fn slave_error(st : SlaveSys) -> Double {
   let mut m = 0.0
   for i in 0..<st.r {
     let e = (st.fast[i] - st.slow[i]).abs()
-    if e > m || e.is_nan() {
-      m = e
-    }
+    m = @markov.max_err(m, e)
   }
   m
 }
@@ -175,9 +173,7 @@ pub fn slave_adiabatic_bound(st : SlaveSys) -> Double {
   let mut m = 0.0
   for i in 0..<st.r {
     let d = (st.slow[i] - st.a[i]).abs()
-    if d > m || d.is_nan() {
-      m = d
-    }
+    m = @markov.max_err(m, d)
   }
   st.as_ / st.af * m
 }
@@ -194,9 +190,7 @@ pub fn slave_manifold_residual(st : SlaveSys) -> Double {
   for i in 0..<st.r {
     let pred = st.slow[i] + eps * (st.slow[i] - st.a[i])
     let d = (st.fast[i] - pred).abs()
-    if d > m || d.is_nan() {
-      m = d
-    }
+    m = @markov.max_err(m, d)
   }
   m
 }

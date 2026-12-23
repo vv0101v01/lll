@@ -1,11 +1,12 @@
 ///|
 /// ================================================================
-/// T-hctx/T-lkri 可執行定理檢查（P1 落地；源自 PLAN §9.3 區塊）
+/// T-hctx 層級上下文定理的可執行檢查
 /// ---------------------------------------------------------------
 /// T-hctx-2 層級 Blackwell 序
 /// T-hctx-3 DPI 充分性缺口
 /// T-hctx-6 動態形態轉換有界
 /// T-hctx-7 同單位 cert.l1 鏈式可加
+/// T-hctx-8 驚奇門控遲滯無環
 /// T-hctx-10 VFE/EFE 一致性
 /// ================================================================
 
@@ -47,7 +48,7 @@ fn t_hctx_2_row_ok(m : Array[Array[Double]]) -> Bool {
     for j in 0..<m[r].length() {
       z = z + m[r][j]
     }
-    if (z - 1.0).abs() > 1.0e-12 {
+    if !((z - 1.0).abs() <= 1.0e-12) {
       return false
     }
   }
@@ -114,7 +115,7 @@ pub fn t_hctx_2_check() -> Bool {
   let ec = t_hctx_2_matmul(e0, g012)
   for r in 0..<3 {
     for c in 0..<3 {
-      if (ec[r][c] - e3[r][c]).abs() > 1.0e-12 {
+      if !((ec[r][c] - e3[r][c]).abs() <= 1.0e-12) {
         return false
       }
     }
@@ -191,16 +192,16 @@ pub fn t_hctx_3_check() -> Bool {
   let d1 = h1 - h0
   let d2 = h2 - h0
   let d3 = h3 - h0
-  if d0.abs() > 1.0e-12 {
+  if !(d0.abs() <= 1.0e-12) {
     return false
   }
-  if d1 < d0 - 1.0e-12 {
+  if !(d1 >= d0 - 1.0e-12) {
     return false
   }
-  if d2 < d1 - 1.0e-12 {
+  if !(d2 >= d1 - 1.0e-12) {
     return false
   }
-  if d3 < d2 - 1.0e-12 {
+  if !(d3 >= d2 - 1.0e-12) {
     return false
   }
   true
@@ -228,10 +229,10 @@ pub fn t_hctx_6_check() -> Bool {
   for i in 0..<5 {
     l1 = l1 + (p[i] - q[i]).abs()
   }
-  if (l1 - 2.0 * (1.0 - m)).abs() > 1.0e-12 {
+  if !((l1 - 2.0 * (1.0 - m)).abs() <= 1.0e-12) {
     return false
   }
-  if (l1 * 0.5 - (1.0 - m)).abs() > 1.0e-12 {
+  if !((l1 * 0.5 - (1.0 - m)).abs() <= 1.0e-12) {
     return false
   }
   // (2) 後驗 L1 ≤ c_l1 = 2
@@ -300,15 +301,15 @@ pub fn t_hctx_7_check() -> Bool {
   let l_ln = t_hctx_7_l1(lk, nu)
   let l_pmpn = t_hctx_7_l1(pm, pn)
   // 非擴張：‖f_*μ − f_*ν‖₁ ≤ ‖μ − ν‖₁
-  if l_pmpn > l_mn + 1.0e-12 {
+  if !(l_pmpn <= l_mn + 1.0e-12) {
     return false
   }
   // 三角（鏈式可加）：cert(μ,ν) ≤ cert(μ,λ) + cert(λ,ν)，僅 L1 單位
-  if l_mn > l_ml + l_ln + 1.0e-12 {
+  if !(l_mn <= l_ml + l_ln + 1.0e-12) {
     return false
   }
   // L1 憑證範圍 [0, 2]
-  if l_mn > 2.0 + 1.0e-12 {
+  if !(l_mn <= 2.0 + 1.0e-12) {
     return false
   }
   // nll（nats）單獨記：可超過 L1 範圍而不參與上式（量綱分離）
@@ -318,6 +319,67 @@ pub fn t_hctx_7_check() -> Bool {
   }
   if !(nll > 2.0) {
     return false
+  }
+  true
+}
+
+///|
+/// T-hctx-8：驚奇門控遲滯無環
+pub fn t_hctx_8_check() -> Bool {
+  let surp : Array[Int32] = [0, 5, 9, 7, 4, 2, 8, 12, 6, 3, 1, 10]
+  let lo = 4
+  let hi = 8
+  let n = surp.length()
+  let out = Array::make(n, 0)
+  let mut state = 0
+  let mut switches = 0
+  for t in 0..<n {
+    if state == 0 && surp[t] >= hi {
+      state = 1
+      switches = switches + 1
+    } else if state == 1 && surp[t] < lo {
+      state = 0
+      switches = switches + 1
+    }
+    out[t] = state
+  }
+  // 精確 TV（0/1 序列）＝切換次數
+  let mut tv = 0
+  for t in 1..<n {
+    let d = if out[t] > out[t - 1] {
+      out[t] - out[t - 1]
+    } else {
+      out[t - 1] - out[t]
+    }
+    tv = tv + d
+  }
+  if tv != switches {
+    return false
+  }
+  // 明確整數界：切換 ≤ 上穿 hi 次數 + 下穿 lo 次數
+  let mut n_hi = 0
+  let mut n_lo = 0
+  for t in 0..<n {
+    if surp[t] >= hi {
+      n_hi = n_hi + 1
+    }
+    if surp[t] < lo {
+      n_lo = n_lo + 1
+    }
+  }
+  if switches > n_hi + n_lo {
+    return false
+  }
+  if switches < 1 {
+    return false
+  }
+  // 遲滯無環：帶內值永不引起切換
+  for t in 1..<n {
+    if surp[t] >= lo && surp[t] < hi {
+      if out[t] != out[t - 1] {
+        return false
+      }
+    }
   }
   true
 }
@@ -417,7 +479,7 @@ pub fn t_hctx_10_check() -> Bool {
   for a in 0..<3 {
     let g0 = t_hctx_10_g_efe(b, a)
     let gn = -(epistemic_value(b, a) + pragmatic_value(b, a))
-    if (g0 - gn).abs() >= 1.0e-8 {
+    if !((g0 - gn).abs() < 1.0e-8) {
       return false
     }
   }
@@ -445,7 +507,7 @@ pub fn t_hctx_10_check() -> Bool {
   let f_prior = vfe(v, mu, 1)
   let post = vfe_post(v, 1)
   let f_post = vfe(v, post, 1)
-  if f_post > f_prior + 1.0e-9 {
+  if !(f_post <= f_prior + 1.0e-9) {
     return false
   }
   true

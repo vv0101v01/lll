@@ -127,23 +127,9 @@ pub fn poly_map(
 }
 
 ///|
-/// 兩容器值之最大絕對差（委派 `vec_max_diff`）。
-pub fn cmap_max_diff(
-  a : Array[Array[Double]],
-  b : Array[Array[Double]],
-) -> Double {
-  guard a.length() == b.length() else { abort("cmap_max_diff: outer mismatch") }
-  let mut d = 0.0
-  for i in 0..<a.length() {
-    d = max_err(d, vec_max_diff(a[i], b[i]))
-  }
-  d
-}
-
-///|
 /// T5-poly-2(a) 單位映射殘差：‖p(id)(x) − x‖。
 pub fn poly_map_id_residual(p : Poly, xs : Array[Array[Double]]) -> Double {
-  cmap_max_diff(poly_map(p, xs, fn(v) { v }), xs)
+  stream_max_diff(poly_map(p, xs, fn(v) { v }), xs)
 }
 
 ///|
@@ -156,7 +142,7 @@ pub fn poly_map_compose_residual(
 ) -> Double {
   let lhs = poly_map(p, xs, fn(v) { g(f(v)) })
   let rhs = poly_map(p, poly_map(p, xs, f), g)
-  cmap_max_diff(lhs, rhs)
+  stream_max_diff(lhs, rhs)
 }
 
 ///|

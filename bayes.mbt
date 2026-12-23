@@ -84,7 +84,7 @@ pub fn bayes_orth_check() -> Bool {
   for y in 0..<2 {
     for x in 0..<2 {
       let want = if x == y { 1.0 } else { 0.0 }
-      if (at(prod, x, y) - want).abs() > 1.0e-12 {
+      if !((at(prod, x, y) - want).abs() <= 1.0e-12) {
         ok = false
       }
     }
@@ -96,7 +96,7 @@ pub fn bayes_orth_check() -> Bool {
   for y in 0..<3 {
     for x in 0..<3 {
       let want = if x == y { 1.0 } else { 0.0 }
-      if (at(p3p, x, y) - want).abs() > 1.0e-12 {
+      if !((at(p3p, x, y) - want).abs() <= 1.0e-12) {
         ok = false
       }
     }
@@ -138,14 +138,14 @@ pub fn bayes_dual_check() -> Bool {
     }
     rhs = rhs + at(p, 0, w) * gh
   }
-  if (lhs - rhs).abs() > 1.0e-12 {
+  if !((lhs - rhs).abs() <= 1.0e-12) {
     ok = false
   }
   // dagger 合成反序：transpose(compose(p2,p1)) = compose(dagger p1, dagger p2)
   let f = Kernel(rows=2, cols=3, fn(y, w) { if w % 2 == y { 0.6 } else { 0.4 } })
   let lhs2 = transpose(compose(f, g)) // g 先行：Ω→Y→Ω′
   let rhs2 = compose(transpose(g), transpose(f))
-  if max_diff(lhs2, rhs2) > 1.0e-12 {
+  if !(max_diff(lhs2, rhs2) <= 1.0e-12) {
     ok = false
   }
   // 傳遞配對：⟨p·(f∘g), k⟩ = ⟨p·g, f·k⟩（同一路徑兩種括號）
@@ -161,7 +161,7 @@ pub fn bayes_dual_check() -> Bool {
   for i in 0..<3 {
     r3 = r3 + at(fgk, 0, i) * at(k, 0, i)
   }
-  if (l3 - r3).abs() > 1.0e-12 {
+  if !((l3 - r3).abs() <= 1.0e-12) {
     ok = false
   }
   ok
@@ -175,7 +175,7 @@ pub fn bayes_quot_check() -> Bool {
   let fd = transpose(f)
   let mut ok = true
   // dagger 對合
-  if max_diff(transpose(fd), f) > 1.0e-12 {
+  if !(max_diff(transpose(fd), f) <= 1.0e-12) {
     ok = false
   }
   // FᵀF 對稱且正比於冪等（正規化 = 觀測子空間之正交投影，非單位）
@@ -183,7 +183,7 @@ pub fn bayes_quot_check() -> Bool {
   let mut sym = true
   for y in 0..<2 {
     for x in 0..<2 {
-      if (at(fft, x, y) - at(fft, y, x)).abs() > 1.0e-12 {
+      if !((at(fft, x, y) - at(fft, y, x)).abs() <= 1.0e-12) {
         sym = false
       }
     }
@@ -193,7 +193,7 @@ pub fn bayes_quot_check() -> Bool {
   }
   let c = at(fft, 0, 0) // 本例 = |X| = 3
   let proj = Kernel(rows=2, cols=2, fn(x, y) { at(fft, x, y) / c })
-  if max_diff(compose(proj, proj), proj) > 1.0e-12 {
+  if !(max_diff(compose(proj, proj), proj) <= 1.0e-12) {
     ok = false
   }
   // 見證：正規化投影 ≠ 單位（觀測子空間為真子空間）
@@ -201,7 +201,7 @@ pub fn bayes_quot_check() -> Bool {
   for y in 0..<2 {
     for x in 0..<2 {
       let want = if x == y { 1.0 } else { 0.0 }
-      if (at(proj, x, y) - want).abs() > 1.0e-12 {
+      if !((at(proj, x, y) - want).abs() <= 1.0e-12) {
         is_id = false
       }
     }
@@ -212,7 +212,8 @@ pub fn bayes_quot_check() -> Bool {
   // 觀測等價 + 先驗 MAP 復原（支撐 = 全纖維）
   let prior = Kernel::dist(3, fn(x) { [0.4, 0.35, 0.25][x] })
   let obs = pushforward(prior, f) // = [1, 0]
-  if (at(obs, 0, 0) - 1.0).abs() > 1.0e-12 || at(obs, 0, 1).abs() > 1.0e-12 {
+  if !((at(obs, 0, 0) - 1.0).abs() <= 1.0e-12) ||
+    !(at(obs, 0, 1).abs() <= 1.0e-12) {
     ok = false
   }
   // MAP：纖維 {0,1,2} 上先驗極大（x=0、1 並列取先者）
@@ -226,7 +227,7 @@ pub fn bayes_quot_check() -> Bool {
     }
   }
   let map_pt = Kernel::dist(3, fn(x) { if x == map_x { 1.0 } else { 0.0 } })
-  if max_diff(pushforward(map_pt, f), obs) > 1.0e-12 {
+  if !(max_diff(pushforward(map_pt, f), obs) <= 1.0e-12) {
     ok = false
   }
   // 支撐恢復：posterior(ω) > 0 ⟺ F(y|ω) > 0（此例：全纖維）

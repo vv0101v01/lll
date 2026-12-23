@@ -88,7 +88,7 @@ test "L5 快取/雙緩衝/SRAM/PIM/融合" {
   close5(b.front[0], 5.0, 1.0e-12)
   @optics.swap_buf(b)
   assert_true(
-    b.front[0] == 0.0 && b.back[0] == 5.0,
+    b.front[0].abs() <= 0.0 && (b.back[0] - 5.0).abs() <= 0.0,
     msg="雙緩衝零拷貝切換",
   )
   let seq = [0, 1, 0, 2, 0]

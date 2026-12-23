@@ -3,7 +3,7 @@
 /// 融合層之「讀出／寫回」構成雙向光學（optic）：
 ///     get : K ↦ C = K·Qᵀ       （自張量讀出座標，rows×r）
 ///     put : C ↦ C·Q            （座標寫回張量）
-/// 寫回前先套自由能駐點收縮（範疇1 ntf.mbt 之 T-ntf-1），使「寫」亦遵守
+/// 寫回前先套自由能駐點收縮（ntf.mbt 之 T-ntf-1），使「寫」亦遵守
 /// 自由能最小化——此即貝氏透鏡 put 之自由能版本。
 ///
 /// 定理：
@@ -37,7 +37,7 @@ pub fn ntf_lens_roundtrip_residual(
 
 ///|
 /// T-ntf-lens-2 自由能收縮之能量比 ρ = Σσ*²/Σσ²（σ* 為 λ 下之駐點譜）。
-/// 委派同套件 `ntf_fe_store`（單一真實來源；原屬範疇1，修訂二版搬入範疇2）。
+/// 委派同套件 `ntf_fe_store`（單一真實來源）。
 pub fn ntf_lens_shrink_ratio(
   k : @markov.Kernel,
   lambda : Double,

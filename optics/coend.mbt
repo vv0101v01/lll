@@ -154,7 +154,7 @@ pub fn co_orth_check() -> Bool {
   let mut ok = true
   // 冪等
   for i in 0..<3 {
-    if (pv[i] - ppv[i]).abs() > 1.0e-12 {
+    if !((pv[i] - ppv[i]).abs() <= 1.0e-12) {
       ok = false
     }
   }
@@ -165,23 +165,21 @@ pub fn co_orth_check() -> Bool {
     lhs = lhs + pv[i] * w[i]
     rhs = rhs + v[i] * pw[i]
   }
-  if (lhs - rhs).abs() > 1.0e-12 {
+  if !((lhs - rhs).abs() <= 1.0e-12) {
     ok = false
   }
   // 不變 ⇔ 常數於類
   let vc = [3.0, 3.0, 3.0]
   let pvc = class_project(vc, cls)
   for i in 0..<3 {
-    if (pvc[i] - vc[i]).abs() > 1.0e-12 {
+    if !((pvc[i] - vc[i]).abs() <= 1.0e-12) {
       ok = false
     }
   }
   let mut moved = 0.0
   for i in 0..<3 {
     let d0 = (pv[i] - v[i]).abs()
-    if d0 > moved {
-      moved = d0
-    }
+    moved = @markov.max_err(moved, d0)
   }
   ok && moved > 1.0e-6
 }

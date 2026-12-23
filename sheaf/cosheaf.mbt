@@ -194,9 +194,7 @@ pub fn cosheaf_edge_residual(c : Cosheaf, k : Int32) -> Double {
   for i in 0..<sz {
     // 兩側皆為緊密 rank 打包（restrict 回傳 2^{|e|} 表）
     let d = (got[i] - @markov.at(marg_direct, 0, i)).abs()
-    if d > mx || d.is_nan() {
-      mx = d
-    }
+    mx = @markov.max_err(mx, d)
   }
   mx
 }
@@ -212,9 +210,7 @@ pub fn pot_product_assoc_residual(a : Factor, b : Factor, c : Factor) -> Double 
   let mut mx = 0.0
   for i in 0..<l.tab.length() {
     let d = (l.tab[i] - r.tab[i]).abs()
-    if d > mx || d.is_nan() {
-      mx = d
-    }
+    mx = @markov.max_err(mx, d)
   }
   mx
 }

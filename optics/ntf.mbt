@@ -13,7 +13,7 @@ using @markov {
 /// ================================================================
 /// 神經張量融合層（Neural Tensor Fusion Layer, NTF）
 /// ---------------------------------------------------------------
-/// 定位：本層**屬於既有五範疇的範疇1（馬可夫範疇核心張量）**，不另開新範疇。
+/// 定位：本層屬於**範疇2（雙向光學）**，不另開新範疇。
 /// 它新增的是一條「學習 → 儲存」通道：
 ///     自由能最小化在低維譜上快速高效學習（收縮、補全）
 ///       → 奇異值自動補全後正交投影（orthogonal projection）
@@ -212,9 +212,7 @@ pub fn svd_small(k : Kernel, sweeps : Int32) -> Spectrum {
   // 之 Kᵀu_j 多為捨入雜訊，正交化後塌縮即視為零模態）；零模態稍後補全
   let mut smax = 0.0
   for x in s {
-    if x > smax || x.is_nan() {
-      smax = x
-    }
+    smax = @markov.max_err(smax, x)
   }
   let tol = 1.0e-12 * smax
   let vt = Array::make(kk * n, 0.0)
@@ -579,11 +577,7 @@ pub fn projector_residual(q : Kernel) -> Double {
   let p = matmul(transpose(q), q)
   let a = max_diff(matmul(p, p), p)
   let b = max_diff(transpose(p), p)
-  if a > b {
-    a
-  } else {
-    b
-  }
+  @markov.max_err(a, b)
 }
 
 ///|
@@ -759,12 +753,8 @@ pub fn ntf_algo_agreement_residual(k : Kernel, r : Int32) -> Double {
   let d2 = max_diff(a1, a2)
   let d3 = max_diff(a2, kr)
   let mut m = d1
-  if d2 > m || d2.is_nan() {
-    m = d2
-  }
-  if d3 > m || d3.is_nan() {
-    m = d3
-  }
+  m = @markov.max_err(m, d2)
+  m = @markov.max_err(m, d3)
   m
 }
 

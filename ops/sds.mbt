@@ -101,7 +101,7 @@ pub fn sds_ness_bridge_residual(p : @markov.Kernel, steps : Int32) -> Double {
   let approx = dist_iterate(init, p, steps)
   let d1 = vec_max_diff(approx, @markov.contiguous_buf(exact))
   let d2 = @fep.stationary_residual(exact, p)
-  max_err(d1, d2)
+  @markov.max_err(d1, d2)
 }
 
 ///|

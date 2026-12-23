@@ -92,11 +92,9 @@ pub fn parity_witness() -> Bool {
   let mut diff = 0.0
   for c in 0..<8 {
     let d = (@markov.at(e, 0, c) - @markov.at(o, 0, c)).abs()
-    if d > diff {
-      diff = d
-    }
+    diff = @markov.max_err(diff, d)
   }
-  if diff < 1.0e-9 {
+  if !(diff >= 1.0e-9) {
     return false
   }
   // 三個成對邊緣全同

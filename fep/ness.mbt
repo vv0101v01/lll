@@ -127,9 +127,7 @@ pub fn reversibility_residual(
     for j in 0..<n {
       let d = (@markov.at(pi, 0, i) * @markov.at(p, i, j) -
       @markov.at(pi, 0, j) * @markov.at(p, j, i)).abs()
-      if d > m || d.is_nan() {
-        m = d
-      }
+      m = @markov.max_err(m, d)
     }
   }
   m

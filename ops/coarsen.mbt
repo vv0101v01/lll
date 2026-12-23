@@ -123,29 +123,6 @@ pub fn push_partition(mu : @markov.Kernel, part : Partition) -> @markov.Kernel {
 }
 
 ///|
-/// 單狀態 x 轉移至目標類 c' 之聚合機率 m(x, c') = (K·P)[x, c'] = Σ_{y ∈ c'} K(x, y)。
-pub fn class_mass(
-  k : @markov.Kernel,
-  part : Partition,
-  x : Int32,
-  c_to : Int32,
-) -> Double {
-  guard k.rows == part.n && k.cols == part.n else {
-    abort("class_mass: kernel shape != partition.n")
-  }
-  guard x >= 0 && x < part.n && c_to >= 0 && c_to < part.n_classes else {
-    abort("class_mass: index out of range")
-  }
-  let mut s = 0.0
-  for y in 0..<part.n {
-    if part.class_of[y] == c_to {
-      s = s + @markov.at(k, x, y)
-    }
-  }
-  s
-}
-
-///|
 /// 商核 Ḡ = U · K · P（k × k）：`Ḡ(c, c') = (1/|c|) Σ_{x ∈ c} Σ_{y ∈ c'} K(x, y)`。
 pub fn coarsen_kernel(k : @markov.Kernel, part : Partition) -> @markov.Kernel {
   guard k.rows == part.n && k.cols == part.n else {
@@ -190,7 +167,7 @@ fn coarsening_residual_with(
     for c2 in 0..<nc {
       row_l1 = row_l1 + (mrow[c2] - @markov.at(gbar, cx, c2)).abs()
     }
-    r = max_err(r, row_l1)
+    r = @markov.max_err(r, row_l1)
   }
   r
 }
@@ -274,7 +251,7 @@ pub fn coarsen_functor_l1(
     for c2 in 0..<nc {
       s = s + (@markov.at(g_comp, c, c2) - @markov.at(g12, c, c2)).abs()
     }
-    mx = max_err(mx, s)
+    mx = @markov.max_err(mx, s)
   }
   mx
 }
@@ -401,10 +378,10 @@ pub fn qc_orth_check() -> Bool {
     let sym_err = @markov.max_diff(@markov.transpose(proj), proj)
     let ukp = @markov.matmul(@markov.matmul(um, k), pm)
     let g_err = @markov.max_diff(coarsen_kernel(k, part), ukp)
-    if up_err > 1.0e-12 ||
-      idem_err > 1.0e-12 ||
-      sym_err > 1.0e-12 ||
-      g_err > 1.0e-12 {
+    if !(up_err <= 1.0e-12) ||
+      !(idem_err <= 1.0e-12) ||
+      !(sym_err <= 1.0e-12) ||
+      !(g_err <= 1.0e-12) {
       return false
     }
   }
@@ -426,7 +403,7 @@ pub fn qc_dual_check() -> Bool {
   for x in 0..<4 {
     rhs = rhs + @markov.at(mu, 0, x) * w[part.class_of[x]]
   }
-  if (lhs - rhs).abs() > 1.0e-12 {
+  if !((lhs - rhs).abs() <= 1.0e-12) {
     return false
   }
   // 精確可聚併鏈：L¹ = 0
@@ -443,7 +420,7 @@ pub fn qc_dual_check() -> Bool {
       0.3
     }
   })
-  if bounded_loss_l1(k, part, mu) > 1.0e-12 {
+  if !(bounded_loss_l1(k, part, mu) <= 1.0e-12) {
     return false
   }
   // 不可聚併鏈：對所有 Dirac 分佈 δ_x 檢驗 L¹ ≤ r₁，且最大者緊確等於 r₁
@@ -470,12 +447,10 @@ pub fn qc_dual_check() -> Bool {
   let mut max_dirac = 0.0
   for x in 0..<4 {
     let l1 = bounded_loss_l1(rk, part, @markov.dirac(4, x))
-    if l1 > r + 1.0e-12 {
+    if !(l1 <= r + 1.0e-12) {
       return false
     }
-    if l1 > max_dirac {
-      max_dirac = l1
-    }
+    max_dirac = @markov.max_err(max_dirac, l1)
   }
   (max_dirac - r).abs() <= 1.0e-12
 }
@@ -499,7 +474,7 @@ pub fn qc_quot_check() -> Bool {
     }
   })
   for s in 0..<4 {
-    if bounded_loss_l1(k, part, @markov.dirac(4, s)) > 1.0e-12 {
+    if !(bounded_loss_l1(k, part, @markov.dirac(4, s)) <= 1.0e-12) {
       return false
     }
   }

@@ -6,11 +6,13 @@ fn cell(text : String) -> String {
 }
 
 ///|
-fn table(title : String, items : Array[&@markov.Syntax]) -> Int32 {
+/// 回傳（底層種數, 不成立的主張數）。
+fn table(title : String, items : Array[&@markov.Syntax]) -> (Int32, Int32) {
   println("\n### \{title} · \{items.length()} 種\n")
   println("| # | 語法 | 模組 | 定理 | 記號（範例集） | 主張 |")
   println("|---|---|---|---|---|---|")
   let mut low = 0
+  let mut broken = 0
   for i, a in @markov.audit(items) {
     let star = match a.sign.tier {
       High => ""
@@ -19,12 +21,17 @@ fn table(title : String, items : Array[&@markov.Syntax]) -> Int32 {
         "*"
       }
     }
-    let mark = if a.verdict.ok { "成立" } else { "**不成立**" }
+    let mark = if a.verdict.ok {
+      "成立"
+    } else {
+      broken += 1
+      "**不成立**"
+    }
     println(
       "| \{i + 1} | `\{a.sign.name}`\{star} | \{a.sign.home} | \{a.sign.theorems} | \{cell(a.text)} | \{mark} |",
     )
   }
-  low
+  (low, broken)
 }
 
 ///|
@@ -39,11 +46,18 @@ fn main raise {
   println("<!-- 以下由 `moon run cmd/catalog` 產生，請勿手改 -->")
   let mut total = 0
   let mut low = 0
+  let mut broken = 0
   for g in groups {
-    low += table(g.0, g.1)
+    let (l, b) = table(g.0, g.1)
+    low += l
+    broken += b
     total += g.1.length()
   }
   println(
     "\n合計 \{total} 種：\{total - low} 種高階、\{low} 種底層（標 `*`）。",
   )
+  // 以非零狀態結束，CI 才攔得到
+  if broken > 0 {
+    abort("eDSL 目錄：\{broken} 個主張不成立")
+  }
 }

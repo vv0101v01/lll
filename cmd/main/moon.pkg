@@ -3,7 +3,6 @@ import {
   "markov",
   "markov/optics",
   "markov/fep",
-  "markov/lm",
   "markov/sheaf",
   "markov/ops",
   "markov/pipe",
