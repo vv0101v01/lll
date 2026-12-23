@@ -116,8 +116,6 @@ pub fn matmul_tiled(Array[Double], Array[Double], Int32, Int32) -> Array[Double]
 
 pub fn matmul_tiled_rect(Array[Double], Int32, Int32, Array[Double], Int32, Int32) -> Array[Double]
 
-pub fn naive_moves(Int32) -> Int32
-
 pub fn ntf_block_project(@markov.Kernel, @markov.Kernel, Int32) -> @markov.Kernel
 
 pub fn ntf_sched_lane_coverage(Int32) -> Double

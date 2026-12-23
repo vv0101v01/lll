@@ -308,6 +308,8 @@ pub fn twin_joint(Dag, Array[Kernel], Int32, Int32) -> Kernel
 
 pub fn uniform(Int32) -> Kernel
 
+pub fn wmc_posterior(Dag, Array[Kernel], rules? : Array[Clause]) -> (Double, Array[Double])?
+
 pub fn zdd_count(Zdd, Int32) -> Int64
 
 pub fn zdd_cube(Zdd, yes? : Array[Int32], no? : Array[Int32]) -> Int32

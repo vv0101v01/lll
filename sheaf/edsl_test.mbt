@@ -167,3 +167,40 @@ test "T4-DSL1 高階語法的 run 語意" {
   ]).run()
   assert_true(@markov.is_stochastic(p))
 }
+
+///|
+test "Contexts 與 Diffuse 的 run：矛盾語境的編號、精度加權的共識" {
+  let (ab, bc, ca) = (
+    @markov.Vars([0, 1]),
+    @markov.Vars([1, 2]),
+    @markov.Vars([0, 2]),
+  )
+  let same = @markov.Law::of([0.5, 0.0, 0.0, 0.5])
+  let differ = @markov.Law::of([0.0, 0.5, 0.5, 0.0])
+  // a=b、b=c、a≠c：三者缺一皆可黏合
+  let bad = @sheaf.Contexts([same, same, differ], over=[ab, bc, ca])
+  assert_eq(
+    bad
+    .run()
+    .map(c => {
+      c.sort()
+      c
+    }),
+    Some([0, 1, 2]),
+  )
+  assert_false((bad : &@markov.Syntax).judge().ok)
+  assert_eq(@sheaf.Contexts([same, same, same], over=[ab, bc, ca]).run(), None)
+  // 兩個來源對同一量說 0 與 4，精度 3:1 → 共識 1；相鄰頂點被等式帶到同一值
+  let one = @markov.idn(1)
+  let rest = @sheaf.Diffuse(
+    [1, 1],
+    links=[
+      @sheaf.Link::pin(0, [0.0], prec=[3.0]),
+      @sheaf.Link::pin(0, [4.0], prec=[1.0]),
+      @sheaf.Link(0, one, 1, one, prec=[5.0]),
+    ],
+    from=[7.0, -2.0],
+  ).run()
+  close4(rest[0], 1.0, 1.0e-12)
+  close4(rest[1], 1.0, 1.0e-12)
+}

@@ -304,3 +304,82 @@ test "panic cf_query：證據機率為 0" {
   let cpds = [cpd([0.0]), cpd([0.2, 0.7])]
   ignore(@markov.cf_query(dag, cpds, 1, given=[(0, 1)]))
 }
+
+///|
+test "T-zdd-5 BN 即加權計數：總重 1，邊際與規則後驗 = 展開聯合 = 變數消去" {
+  for seed in 0..<12 {
+    let (dag, cpds) = random_net(6, 2, 3, 700 + seed)
+    // 節點 2 改為確定性：權重 0 與 1 皆須正確
+    let cpds = cpds.mapi((v, k) => {
+      if v == 2 {
+        cpd(Array::makei(k.rows, r => (r & 1).to_double()))
+      } else {
+        k
+      }
+    })
+    let joint = @markov.bn_joint(dag, cpds)
+    let prior = @markov.wmc_posterior(dag, cpds).unwrap()
+    check_close(prior.0, 1.0, 1.0e-12)
+    let rules : Array[@markov.Clause] = [
+      Clause([0, 3], [5]),
+      Clause([], [1, 4]),
+    ]
+    let post = @markov.wmc_posterior(dag, cpds, rules~).unwrap()
+    let ok = x => {
+      let on = v => ((x >> v) & 1) == 1
+      (!(on(0) && on(3)) || on(5)) && (on(1) || on(4))
+    }
+    let mut mass = 0.0
+    for x in 0..<64 {
+      if ok(x) {
+        mass += @markov.at(joint, 0, x)
+      }
+    }
+    check_close(post.0, mass, 1.0e-12)
+    for y in 0..<6 {
+      let mut all = 0.0
+      let mut hit = 0.0
+      for x in 0..<64 {
+        if ((x >> y) & 1) == 1 {
+          all += @markov.at(joint, 0, x)
+          if ok(x) {
+            hit += @markov.at(joint, 0, x)
+          }
+        }
+      }
+      check_close(prior.1[y], all, 1.0e-12)
+      check_close(post.1[y], hit / mass, 1.0e-12)
+      check_exact(@markov.cf_query(dag, cpds, y, rules~), post.1[y], 1.0e-12)
+    }
+  }
+}
+
+///|
+test "T-zdd-5 規模：60 節點網路一次掃描得全部後驗；編號不必是拓撲序" {
+  let n = 60
+  // 鏈反向編號：59 → 58 → … → 0
+  let dag = @markov.Dag(n~, Array::makei(n - 1, k => (k + 1, k)))
+  let cpds = Array::makei(n, v => {
+    if v == n - 1 {
+      cpd([0.3])
+    } else {
+      cpd([0.1, 0.85])
+    }
+  })
+  let rules : Array[@markov.Clause] = [
+    Clause([50], [40]),
+    Clause([10, 20], []),
+    Clause([], [30]),
+  ]
+  let (_, post) = @markov.wmc_posterior(dag, cpds, rules~).unwrap()
+  for y in 0..<n {
+    check_exact(@markov.cf_query(dag, cpds, y, rules~), post[y], 1.0e-12)
+  }
+  check_close(post[30], 1.0, 1.0e-12)
+  // 互斥的規則：機率為 0
+  let none = @markov.wmc_posterior(dag, cpds, rules=[
+    Clause([], [3]),
+    Clause([3], []),
+  ])
+  assert_true(none is None)
+}

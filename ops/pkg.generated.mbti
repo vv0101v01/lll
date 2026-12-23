@@ -163,8 +163,6 @@ pub fn kernel_pow(@markov.Kernel, Int32) -> @markov.Kernel
 
 pub fn layer_semantics(Int32, Array[Array[TypedOp]]) -> TypedOp
 
-pub fn linear_jacobi(Array[Double]) -> Array[Double]
-
 pub fn lumpability_refine(@markov.Kernel, Partition, Double) -> Partition
 
 pub fn markov_closure_residual(Array[TypedOp]) -> Double

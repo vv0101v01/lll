@@ -32,9 +32,7 @@ test "T5-flow-2 切映射函子性 J(g∘f) = J(g)·J(f)" {
 ///|
 test "T5-flow-2 切 lift：(q,v) ↦ (f(q), J·v)" {
   let l = [1.0, 2.0, 0.0, -1.0]
-  let lifted = @ops.tangent_lift(l, @ops.linear_jacobi(l), [1.0, 1.0], [
-    0.0, 1.0,
-  ])
+  let lifted = @ops.tangent_lift(l, l, [1.0, 1.0], [0.0, 1.0])
   // f(q) = (1+2, 0−1) = (3, −1)；J·v = (2, −1)
   close5(lifted[0], 3.0, 1.0e-12)
   close5(lifted[1], -1.0, 1.0e-12)

@@ -1200,6 +1200,29 @@ fn tzdd_wmc() -> Bool {
 }
 
 ///|
+/// 灑水器網路：0 = 下雨、1 = 灑水、2 = 草濕。P(雨|草濕) = 0.16038/0.44838。
+fn tzdd_bn() -> Bool {
+  let dag = @markov.Dag(n=3, [(0, 1), (0, 2), (1, 2)])
+  let cpds = [
+    @markov.Kernel::flat(rows=1, cols=2, [0.8, 0.2]),
+    @markov.Kernel::flat(rows=2, cols=2, [0.6, 0.4, 0.99, 0.01]),
+    // 列號 = 雨 + 2·灑水
+    @markov.Kernel::flat(rows=4, cols=2, [
+      1.0, 0.0, 0.2, 0.8, 0.1, 0.9, 0.01, 0.99,
+    ]),
+  ]
+  guard @markov.wmc_posterior(dag, cpds) is Some((one, _)) &&
+    @markov.wmc_posterior(dag, cpds, rules=[Clause([], [2])])
+    is Some((wet, post)) else {
+    return false
+  }
+  z(one - 1.0) &&
+  z(wet - 0.44838) &&
+  z(post[0] - 0.16038 / 0.44838) &&
+  z(post[2] - 1.0)
+}
+
+///|
 fn tlogic() -> Bool {
   // 50 原子蘊涵鏈：模型為 51 個後綴，P(xᵢ) = (i+1)/51
   let chain = Array::makei(49, i => @markov.Clause([i], [i + 1]))
@@ -3044,6 +3067,11 @@ fn main {
       id: "T-zdd",
       name: "ZDD：正準/計數/加權/布林代數 + 三空間特化（正交/對偶/商）",
       ok: tzdd(),
+    },
+    Thm::{
+      id: "T-zdd-5",
+      name: "貝氏網路即加權計數：總重 1，規則後驗一次掃描得全部節點",
+      ok: tzdd_bn(),
     },
     Thm::{
       id: "T-zdd-9",

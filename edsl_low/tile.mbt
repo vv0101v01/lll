@@ -205,9 +205,3 @@ pub fn pim_moves(x_len : Int32, banks : Int32) -> Int32 {
     banks
   }
 }
-
-///|
-/// 朴素搬運量（所有操作數經匯流排搬運）。
-pub fn naive_moves(x_len : Int32) -> Int32 {
-  x_len
-}

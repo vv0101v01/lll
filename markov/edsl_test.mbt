@@ -229,3 +229,30 @@ test "Verdict：合取保留較差缺口，NaN 不成立" {
   assert_false(v.ok)
   check_close(v.gap, 0.5, 1.0e-15)
 }
+
+///|
+test "T-cf-4 Counter：混淆模型的觀測、介入與反事實三層各得其值" {
+  // Z → X、Z → Y、X → Y（節點 0、1、2）；父列第 0 位為 Z、第 1 位為 X
+  let dag = @markov.Dag(n=3, [(0, 1), (0, 2), (1, 2)])
+  let cpds : Array[@markov.Stoch] = [
+    Stoch(@markov.Kernel::flat(rows=1, cols=2, [0.5, 0.5])),
+    Stoch(@markov.Kernel::flat(rows=2, cols=2, [0.8, 0.2, 0.2, 0.8])),
+    Stoch(
+      @markov.Kernel::flat(rows=4, cols=2, [
+        0.9, 0.1, 0.6, 0.4, 0.4, 0.6, 0.1, 0.9,
+      ]),
+    ),
+  ]
+  // P(Y|do X=1) = ½·0.6 + ½·0.9；P(Y|X=1) = 0.2·0.6 + 0.8·0.9
+  let act = @markov.Counter(dag, cpds~, y=2, pin=[(1, 1)]).run()
+  check_close(act.lo, 0.75, 1.0e-12)
+  let see = @markov.Counter(dag, cpds~, y=2, given=[(1, 1)]).run()
+  check_close(see.lo, 0.84, 1.0e-12)
+  // 已見 X=0、Y=1，若當初 X=1：u 共享且 p 只增不減，故 Y′=1 必然
+  let twin = @markov.Counter(dag, cpds~, y=2, pin=[(1, 1)], given=[
+    (1, 0),
+    (2, 1),
+  ]).run()
+  check_close(twin.lo, 1.0, 1.0e-12)
+  assert_true(claim(@markov.Counter(dag, cpds~, y=2, pin=[(1, 1)])))
+}

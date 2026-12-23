@@ -49,10 +49,7 @@ test "T5-pim-1 PIM 部分和 = 全和；搬運 k < n；banks ≥ n 邊界" {
   // banks > |x|：多出 bank 為空部分和，總和不變
   let y = [1.0, 2.0, 3.0, 4.0]
   check_close(@edsl_low.pim_sum_residual(y, 6), 0.0, 1.0e-12)
-  assert_true(
-    @edsl_low.pim_moves(8, 3) < @edsl_low.naive_moves(8),
-    msg="搬運量 k < n",
-  )
+  assert_true(@edsl_low.pim_moves(8, 3) < 8, msg="搬運量 k < n")
   assert_true(@edsl_low.pim_moves(8, 3) == 3, msg="PIM 搬運 = bank 數")
   assert_true(@edsl_low.pim_moves(4, 8) == 4, msg="banks>n 搬運夾到 n")
 }
