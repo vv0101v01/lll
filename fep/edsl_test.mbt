@@ -48,8 +48,10 @@ test "主張不成立時 judge 必須回 false" {
   let skew = @markov.Kernel::flat(rows=1, cols=2, [2.0, 0.0])
   let zero = @markov.Kernel(rows=2, cols=2, (_, _) => 0.0)
   assert_false(claim(k |> @fep.NtfFree(store=zero, onto=skew)))
-  // 步長過大：自由能上升
-  assert_false(claim([2.0, 1.0] |> @fep.Slave(rank=1, dt=0.1, steps=3)))
+  // 時程不足：f 已學會，但儲存還沒吸收完
+  assert_false(claim([2.0, 1.0] |> @fep.Slave(rank=1, steps=2)))
+  // 不進儲存的模態不影響主張
+  assert_true(claim([2.0, 1.0] |> @fep.Slave(rank=0, steps=2)))
 }
 
 ///|
@@ -93,6 +95,8 @@ test "建構期拒絕" {
     ("ntf_free", () => ignore(@fep.NtfFree(k2, store=@markov.idn(3), onto=k2))),
     ("ntf_slave", () => ignore(@fep.Slave([1.0], rank=2))),
     ("ntf_slave", () => ignore(@fep.Slave([1.0], rank=1, fast=0.1))),
+    ("ntf_slave", () => ignore(@fep.Slave([1.0], rank=1, slow=0.0))),
+    ("ntf_slave", () => ignore(@fep.Slave([1.0], rank=1, prior=-1.0))),
   ]
   for i, c in cases {
     assert_eq(refused(c.1), c.0, msg="第 \{i} 例")

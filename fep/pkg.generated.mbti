@@ -263,7 +263,7 @@ pub impl @markov.Notation for PredCoding
 pub impl @markov.Syntax for PredCoding
 
 type Slave
-pub fn Slave::Slave(Array[Double], rank~ : Int32, fast? : Double, slow? : Double, dt? : Double, steps? : Int32) -> Self raise @markov.IllFormed
+pub fn Slave::Slave(Array[Double], rank~ : Int32, fast? : Double, slow? : Double, prior? : Double, dt? : Double, steps? : Int32) -> Self raise @markov.IllFormed
 pub fn Slave::run(Self) -> (Double, Double, Double)
 pub impl @markov.Notation for Slave
 pub impl @markov.Syntax for Slave

@@ -601,12 +601,13 @@ pub impl Syntax for NtfFree with fn judge(d) {
 }
 
 ///|
-/// 快慢奴役：序參數（慢，前 rank 個模態）役使快變量。
+/// 快學慢存：f 以 fast 追資料，儲存 s 以 slow 追 f，`prior` 為 s 對 f 的先驗彈性。
 struct Slave {
   a : Array[Double]
   rank : Int32
   fast : Double
   slow : Double
+  prior : Double
   dt : Double
   steps : Int32
 }
@@ -617,34 +618,35 @@ pub fn Slave::Slave(
   rank~ : Int32,
   fast~ : Double = 50.0,
   slow~ : Double = 0.5,
-  dt~ : Double = 1.0e-3,
-  steps~ : Int32 = 3000,
+  prior~ : Double = 5.0,
+  dt~ : Double = 0.5,
+  steps~ : Int32 = 120,
 ) -> Slave raise IllFormed {
   let by = "ntf_slave"
   require(rank >= 0 && rank <= a.length(), by~, "序參數個數須在 0..|a|")
-  require(slow >= 0.0 && fast >= slow, by~, "速率須 fast ≥ slow ≥ 0")
+  require(slow > 0.0 && fast >= slow, by~, "速率須 fast ≥ slow > 0")
+  require(prior >= 0.0, by~, "先驗彈性須非負")
   require(dt > 0.0 && steps >= 0, by~, "步長須為正、步數須非負")
-  { a: a.copy(), rank, fast, slow, dt, steps, }
+  { a: a.copy(), rank, fast, slow, prior, dt, steps, }
 }
 
 ///|
-/// （役使誤差, 絕熱界, 自由能上升量）。
+/// （學習誤差 |f − a|, 儲存誤差 |s − Πa|, 途中 Lyapunov 界的最大違反量）。
 pub fn Slave::run(self : Slave) -> (Double, Double, Double) {
-  let { a, rank, fast, slow, dt, steps, } = self
-  let st = @optics.slave_run(
-    @optics.SlaveSys(a, rank~, fast~, slow~, dt~),
-    steps,
-  )
-  (
-    @optics.slave_error(st),
-    @optics.slave_adiabatic_bound(st),
-    @optics.slave_lyapunov_violation(st),
-  )
+  let { a, rank, fast, slow, prior, dt, steps, } = self
+  let mut st = @optics.SlaveSys(a, rank~, fast~, slow~, prior~, dt~)
+  let mut rise = 0.0
+  for _ in 0..<steps {
+    rise = @markov.max_err(rise, @optics.slave_lyapunov_violation(st))
+    st = @optics.slave_step(st)
+  }
+  (@optics.slave_learn_error(st), @optics.slave_store_error(st), rise)
 }
 
 ///|
 pub impl Notation for Slave with fn notate(d, s) {
-  s <+ "ḟ=\{d.fast}(a−f), ṡ=\{d.slow}(a−s), r=\{d.rank}/\{d.a.length()}"
+  s <+
+    "ḟ=\{d.fast}(a−f)−\{d.prior}(f−s), ṡ=\{d.slow}(f−s), r=\{d.rank}/\{d.a.length()}"
 }
 
 ///|
@@ -653,10 +655,12 @@ pub impl Syntax for Slave with fn sign(_) {
 }
 
 ///|
-/// 自由能單調下降，且役使誤差不超過絕熱界。
+/// 在給定時程內學會且存妥，途中 V(t+h) ≤ e^{−ch}V(t)；時程不足即不成立。
 pub impl Syntax for Slave with fn judge(d) {
-  let (err, bound, rise) = d.run()
-  Verdict::within(rise, tol=1.0e-12) & Verdict::within(err - bound, tol=1.0e-12)
+  let (learn, store, rise) = d.run()
+  Verdict::within(learn) &
+  Verdict::within(store) &
+  Verdict::within(rise, tol=1.0e-12)
 }
 
 ///|

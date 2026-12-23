@@ -1274,6 +1274,19 @@ fn tzc_ops() -> Bool {
 }
 
 ///|
+/// T-ntf-2ts 的非平凡樣本：γ > 0，初值離平衡點遠。
+fn slave_sample() -> @optics.SlaveSys {
+  @optics.SlaveSys(
+    [3.0, 1.5, 0.75, 0.25, 0.1],
+    rank=3,
+    fast=20.0,
+    slow=0.5,
+    prior=4.0,
+    dt=0.02,
+  ).renew(fast=[1.0, -2.0, 0.5, 1.0, -1.0])
+}
+
+///|
 fn main {
   let sizes = everything().map(g => g.length()) catch { _ => [] }
   println(
@@ -3150,7 +3163,7 @@ fn main {
     },
     Thm::{
       id: "——",
-      name: "第七輪擴充：幾何尾巴守恆 · tcore 不物化 · 快慢奴役學習",
+      name: "第七輪擴充：幾何尾巴守恆 · tcore 不物化 · 快學慢存",
       ok: true,
     },
     Thm::{
@@ -3294,109 +3307,61 @@ fn main {
     },
     Thm::{
       id: "T-ntf-2ts-1",
-      name: "快慢奴役：快變量指數收斂（與解析 Euler 核一致）",
+      name: "快學慢存：精確流，半步兩次 = 一步",
       ok: {
-        let st = @optics.slave_seed(
-          @optics.SlaveSys(
-            [2.0, 1.0, 0.5, 0.25],
-            rank=2,
-            fast=5.0,
-            slow=0.0,
-            dt=0.1,
-          ),
-          [1.0, -1.0, 1.0, 1.0],
-        )
-        let e0 = @optics.slave_error(st)
-        let e1 = @optics.slave_error(@optics.slave_run(st, 1))
-        approx(e1, e0 * 0.5) &&
-        @optics.slave_error(@optics.slave_run(st, 20)) < 1.0e-3 * e0
+        let st = slave_sample()
+        let whole = @optics.slave_step(st)
+        let halves = @optics.slave_run(st.renew(dt=0.5 * st.dt), 2)
+        z(@edsl_low.vec_max_diff(whole.fast, halves.fast)) &&
+        z(@edsl_low.vec_max_diff(whole.slow, halves.slow))
       },
     },
     Thm::{
       id: "T-ntf-2ts-2",
-      name: "絕熱消去：誤差 O(α_s/α_f)，α_f 加倍 ⇒ 誤差減半",
+      name: "快學慢存：5/α_f 後 f 已學會（<1%），s 仍餘 >90%",
       ok: {
-        let a = [2.0, 1.0, 0.5, 0.25]
-        let s50 = @optics.slave_run(
-          @optics.SlaveSys(a, rank=2, fast=50.0, slow=0.5, dt=1.0e-3),
-          3000,
+        let st = @optics.slave_run(
+          @optics.SlaveSys([2.0, 1.0], rank=2, fast=50.0, slow=0.5, dt=0.01),
+          10,
         )
-        let s25 = @optics.slave_run(
-          @optics.SlaveSys(a, rank=2, fast=25.0, slow=0.5, dt=1.0e-3),
-          3000,
-        )
-        let ratio = @optics.slave_error(s25) / @optics.slave_error(s50)
-        @optics.slave_error(s50) <= @optics.slave_adiabatic_bound(s50) + 1.0e-12 &&
-        ratio > 1.8 &&
-        ratio < 2.2
+        @optics.slave_learn_error(st) < 0.02 &&
+        @optics.slave_store_error(st) > 1.8
       },
     },
     Thm::{
       id: "T-ntf-2ts-3",
-      name: "兩時間尺度 Lyapunov：自由能單調不增（離散亦成立）",
-      ok: {
-        let st0 = @optics.slave_seed(
-          @optics.SlaveSys(
-            [3.0, 1.5, 0.75, 0.25, 0.1],
-            rank=3,
-            fast=20.0,
-            slow=0.5,
-            dt=0.02,
-          ),
-          [1.0, -2.0, 0.5, 1.0, -1.0],
-        )
-        z(@optics.slave_lyapunov_violation(st0)) &&
-        @optics.slave_free_energy(@optics.slave_run(st0, 200)) <=
-        @optics.slave_free_energy(st0)
-      },
+      name: "全域 Lyapunov：V(t+h) ≤ e^{−ch}V(t)，c = α_sα_f/(α_f+γ)，步長不限",
+      ok: [0.02, 1.0, 40.0].all(dt => {
+        z(@optics.slave_lyapunov_violation(slave_sample().renew(dt~)))
+      }) &&
+      z(@optics.slave_free_energy(@optics.slave_run(slave_sample(), 5000))),
     },
     Thm::{
       id: "T-ntf-2ts-4",
-      name: "序參數歸屬：被役使模態能量佔比 ≤ δ（序參數個數 = bond 維度）",
+      name: "序參數歸屬：未進儲存的能量佔比 ≤ δ（序參數個數 = bond 維度）",
       ok: {
-        let sp = @optics.svd_small(@markov.random_kernel(6, 6, 1604), 64)
-        let sigma = @optics.ntf_spectrum_prime(sp, 0.0, 1.0e-3, -1.0)
-        let r = @optics.bond_choose(sigma, 1.0e-2)
-        @optics.slaved_energy_share(sigma, r) <= 1.0e-2 + 1.0e-12 &&
-        @optics.slaved_energy_share([3.0, 0.0, 0.0], 1).abs() <= 0.0
+        let layer = @optics.ntf_fuse(
+          @markov.random_kernel(6, 6, 1604),
+          0.0,
+          1.0e-3,
+          -1.0,
+          0.0,
+        )
+        let r = @optics.bond_choose(layer.sigma, 1.0e-2)
+        let (st, share) = @optics.slave_from_layer(layer, r, 10.0, 0.5, 0.01)
+        st.r == r && share > 0.0 && share <= 1.0e-2
       },
     },
     Thm::{
       id: "T-ntf-2ts-5",
-      name: "吸引流形：準穩態偏離 O(dt)，層啟動之被役使佔比 ∈ (0,1)",
+      name: "慢流形 e_f = κe_s 精確不變，偏離以 e^{−λ₂h} 衰減",
       ok: {
-        let st = @optics.slave_run(
-          @optics.SlaveSys(
-            [2.0, 1.0, 0.5, 0.25],
-            rank=2,
-            fast=50.0,
-            slow=0.5,
-            dt=0.01,
-          ),
-          400,
+        let st = slave_sample()
+        approx(
+          @optics.slave_manifold_residual(@optics.slave_step(st)),
+          @optics.slave_manifold_residual(st) *
+          @math.exp(-@optics.slave_rates(st).1 * st.dt),
         )
-        let layer = @optics.ntf_fuse(
-          @markov.random_kernel(4, 4, 1605),
-          0.0,
-          1.0e-3,
-          -1.0,
-          1.0e-3,
-        )
-        let n = layer.sigma.length()
-        let (sysn, sharen) = @optics.slave_from_layer(layer, n, 10.0, 0.5, 0.01)
-        let (sys, share) = @optics.slave_from_layer(
-          layer,
-          n - 1,
-          10.0,
-          0.5,
-          0.01,
-        )
-        @optics.slave_manifold_residual(st) <= 0.1 &&
-        sharen.abs() <= 0.0 &&
-        sysn.r == n &&
-        share > 0.0 &&
-        share < 1.0 &&
-        sys.r == n - 1
       },
     },
     // —— 層級上下文：T-hctx-2..10（檢查函式在 optics、fep、sheaf 的 hctx.mbt）——
@@ -3412,7 +3377,7 @@ fn main {
     },
     Thm::{
       id: "T-hctx-4",
-      name: "跨層兩時間尺度奴役：慢軌跡貼 a、快慢分歧、dt/2 收斂",
+      name: "跨層快學慢存：快層先到、慢層經快層吸收、結果與步長切法無關",
       ok: @optics.t_hctx_4_check(),
     },
     Thm::{

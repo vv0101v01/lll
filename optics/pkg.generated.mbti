@@ -188,25 +188,25 @@ pub fn repar2(@markov.Kernel, Param1, Param1) -> Bool
 
 pub fn repar2_residual(@markov.Kernel, Param1, Param1) -> Double
 
-pub fn slave_adiabatic_bound(SlaveSys) -> Double
-
-pub fn slave_error(SlaveSys) -> Double
+pub fn slave_decay_rate(SlaveSys) -> Double
 
 pub fn slave_free_energy(SlaveSys) -> Double
 
 pub fn slave_from_layer(NtfLayer, Int32, Double, Double, Double) -> (SlaveSys, Double)
 
+pub fn slave_learn_error(SlaveSys) -> Double
+
 pub fn slave_lyapunov_violation(SlaveSys) -> Double
 
 pub fn slave_manifold_residual(SlaveSys) -> Double
 
-pub fn slave_run(SlaveSys, Int32) -> SlaveSys
+pub fn slave_rates(SlaveSys) -> (Double, Double)
 
-pub fn slave_seed(SlaveSys, Array[Double]) -> SlaveSys
+pub fn slave_run(SlaveSys, Int32) -> SlaveSys
 
 pub fn slave_step(SlaveSys) -> SlaveSys
 
-pub fn slaved_energy_share(Array[Double], Int32) -> Double
+pub fn slave_store_error(SlaveSys) -> Double
 
 pub fn spectrum_rebuild(Spectrum, Int32, Int32, Int32) -> @markov.Kernel
 
@@ -427,9 +427,11 @@ pub struct SlaveSys {
   r : Int32
   af : Double
   as_ : Double
+  gamma : Double
   dt : Double
 }
-pub fn SlaveSys::SlaveSys(Array[Double], rank~ : Int32, fast~ : Double, slow~ : Double, dt~ : Double) -> Self
+pub fn SlaveSys::SlaveSys(Array[Double], rank~ : Int32, fast~ : Double, slow~ : Double, dt~ : Double, prior? : Double) -> Self
+pub fn SlaveSys::renew(Self, a? : Array[Double], fast? : Array[Double], dt? : Double) -> Self
 
 pub struct Spectrum {
   s : Array[Double]
