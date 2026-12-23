@@ -27,39 +27,66 @@ pub(all) enum Circuit {
 }
 
 ///|
-/// 線路輸入／輸出線寬 `(inn, out)`（含靜態形狀檢查）。
+/// 線路輸入／輸出線寬 `(inn, out)`；接不起來即中止。
 pub fn circuit_shape(c : Circuit) -> (Int32, Int32) {
+  circuit_infer(c) catch {
+    IllFormed(by~, rule~) => abort("\{by}: \{rule}")
+  }
+}
+
+///|
+/// 線寬推導：串聯須首尾相接、偏跡寬度須整除兩端，否則 `IllFormed`。
+pub fn circuit_infer(c : Circuit) -> (Int32, Int32) raise IllFormed {
+  let by = "circuit"
   match c {
     CWire(n) => {
-      guard n >= 1 else { abort("circuit_shape: wire width must be >= 1") }
+      require(n >= 1, by~, "線寬須 ≥ 1")
       (n, n)
     }
     CBox(op) => (op.inn, op.out)
     CSeq(f, g) => {
-      let (fi, fo) = circuit_shape(f)
-      let (gi, go) = circuit_shape(g)
-      guard fo == gi else { abort("circuit_shape: CSeq mismatch") }
+      let ((fi, fo), (gi, go)) = (circuit_infer(f), circuit_infer(g))
+      require(fo == gi, by~, "串聯 g∘f 須 out f = inn g")
       (fi, go)
     }
     CPar(f, g) => {
-      let (fi, fo) = circuit_shape(f)
-      let (gi, go) = circuit_shape(g)
+      let ((fi, fo), (gi, go)) = (circuit_infer(f), circuit_infer(g))
       (fi * gi, fo * go)
     }
     CSwap(m, n) => {
-      guard m >= 1 && n >= 1 else {
-        abort("circuit_shape: swap sizes must be >= 1")
-      }
+      require(m >= 1 && n >= 1, by~, "編織的線寬須 ≥ 1")
       (m * n, n * m)
     }
     CTrace(x, body) => {
-      guard x >= 1 else { abort("circuit_shape: trace wires must be >= 1") }
-      let (bi, bo) = circuit_shape(body)
-      guard bi % x == 0 && bo % x == 0 && bi / x >= 1 && bo / x >= 1 else {
-        abort("circuit_shape: trace width does not divide body shape")
-      }
+      require(x >= 1, by~, "回饋線寬須 ≥ 1")
+      let (bi, bo) = circuit_infer(body)
+      require(bi % x == 0 && bo % x == 0, by~, "回饋線寬須整除本體兩端")
       (bi / x, bo / x)
     }
+  }
+}
+
+///|
+/// `g * f` = g∘f（f 先行）。運算子只組圖，不檢查；合法性由 `circuit_infer` 判定。
+pub impl Mul for Circuit with fn mul(g, f) {
+  CSeq(f, g)
+}
+
+///|
+/// `f & g` = f ⊗ g。
+pub impl BitAnd for Circuit with fn land(f, g) {
+  CPar(f, g)
+}
+
+///|
+pub impl Notation for Circuit with fn notate(c, s) {
+  match c {
+    CWire(n) => s <+ "id\{n}"
+    CBox(op) => s <+ "[\{op.inn}→\{op.out}]"
+    CSeq(f, g) => s <+ "(\{g} ∘ \{f})"
+    CPar(f, g) => s <+ "(\{f} ⊗ \{g})"
+    CSwap(m, n) => s <+ "σ\{m},\{n}"
+    CTrace(x, f) => s <+ "Tr\{x}\{f}"
   }
 }
 

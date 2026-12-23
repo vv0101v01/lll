@@ -46,11 +46,6 @@ pub impl Notation for FreeEnergy with fn notate(fe, s) {
 }
 
 ///|
-fn fresh(k : Kernel) -> Kernel {
-  Kernel::flat(rows=k.rows, cols=k.cols, @markov.contiguous_buf(k).copy())
-}
-
-///|
 /// ‖M·Mᵀ − I‖：列向量組的正交缺口。
 fn frame_gap(m : Kernel) -> Double {
   max_diff(matmul(m, transpose(m)), @markov.idn(m.rows))
@@ -71,7 +66,7 @@ pub fn NtfLens::NtfLens(
   fe? : FreeEnergy = FreeEnergy::lossless(),
 ) -> NtfLens raise IllFormed {
   require(read.cols == k.cols, by="ntf_lens", "基底須為 r×cols")
-  { k: fresh(k), q: fresh(read), fe }
+  { k: k.snapshot(), q: read.snapshot(), fe }
 }
 
 ///|
@@ -111,7 +106,7 @@ pub fn NtfFill::NtfFill(
   k : Kernel,
   fe? : FreeEnergy = FreeEnergy::lossless(),
 ) -> NtfFill {
-  { k: fresh(k), fe }
+  { k: k.snapshot(), fe }
 }
 
 ///|
@@ -151,7 +146,7 @@ pub fn NtfProject::NtfProject(
   rank~ : Int32,
 ) -> NtfProject raise IllFormed {
   require(rank >= 1, by="ntf_project", "秩須 ≥ 1")
-  { k: fresh(k), rank }
+  { k: k.snapshot(), rank }
 }
 
 ///|
@@ -193,7 +188,7 @@ pub fn NtfPack::NtfPack(
 ) -> NtfPack raise IllFormed {
   require(onto.cols == k.cols, by="ntf_pack", "基底須為 r×cols")
   require(tile >= 1, by="ntf_pack", "分塊大小須 ≥ 1")
-  { k: fresh(k), q: fresh(onto), tile }
+  { k: k.snapshot(), q: onto.snapshot(), tile }
 }
 
 ///|
@@ -235,7 +230,7 @@ pub fn NtfTail::NtfTail(
 ) -> NtfTail raise IllFormed {
   require(scale > 0.0, by="ntf_tail", "尾巴起始比例須 > 0")
   require(underflow > 0.0, by="ntf_tail", "下溢門檻須 > 0")
-  { k: fresh(k), fe, scale, underflow }
+  { k: k.snapshot(), fe, scale, underflow }
 }
 
 ///|

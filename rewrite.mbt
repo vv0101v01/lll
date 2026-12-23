@@ -36,7 +36,10 @@ pub fn shape(e : Expr) -> (Int32, Int32) {
 /// 型別推導 (輸入, 輸出)；合成不接或配對輸入不同即 `IllFormed`。
 pub fn infer(e : Expr) -> (Int32, Int32) raise IllFormed {
   match e {
-    EId(n) => (n, n)
+    EId(n) => {
+      require(n >= 1, by="rewrite", "空間至少一點")
+      (n, n)
+    }
     EAtom(k) => (k.rows, k.cols)
     EComp(f, g) => {
       let ((fi, fo), (gi, go)) = (infer(f), infer(g))
@@ -52,8 +55,14 @@ pub fn infer(e : Expr) -> (Int32, Int32) raise IllFormed {
       require(fi == gi, by="rewrite", "配對 ⟨f,g⟩ 須共用輸入")
       (fi, fo * go)
     }
-    EDup(n) => (n, n * n)
-    EDisc(n) => (n, 1)
+    EDup(n) => {
+      require(n >= 1, by="rewrite", "空間至少一點")
+      (n, n * n)
+    }
+    EDisc(n) => {
+      require(n >= 1, by="rewrite", "空間至少一點")
+      (n, 1)
+    }
   }
 }
 

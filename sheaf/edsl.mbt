@@ -421,7 +421,7 @@ pub fn Cech::Cech(cover : Array[Vars], n~ : Int32) -> Cech raise IllFormed {
   let by = "cech"
   require(n >= 1 && n < 30, by~, "點數須在 1..29")
   let cover = masks(cover)
-  require(cech_cover_ok(cover, n), by~, "開集族須恰好覆蓋全空間")
+  require(cech_cover_ok(cover, n), by~, "開集族的聯集須恰為全空間")
   { cover, n }
 }
 
@@ -442,7 +442,7 @@ pub impl Syntax for Cech with fn sign(_) {
 }
 
 ///|
-/// 函式層的整體截面空間為 ℝ^X，故 dim H⁰ = |X|；H¹ = 0。
+/// 函式層是鬆弛層：對任意覆蓋皆有 dim H⁰ = |X|、H¹ = 0。
 pub impl Syntax for Cech with fn judge(d) {
   Verdict::holds(d.run() == d.n) &
   Verdict::holds(cech_h1_dim(d.cover, d.n) == 0)
@@ -933,7 +933,7 @@ pub fn NtfSection::NtfSection(
   fe? : FreeEnergy = FreeEnergy::lossless(),
 ) -> NtfSection raise IllFormed {
   require(rank >= 0, by="ntf_section", "模態數須非負")
-  { s, rank, fe }
+  { s: s.snapshot(), rank, fe }
 }
 
 ///|
@@ -992,7 +992,7 @@ pub fn gallery() -> Array[&Syntax] raise IllFormed {
     v |> Pushforward(along=low, from=all, to=low),
     cell,
     cell |> Laplacian([1.0, 0.5, -1.0]),
-    [ab, bc, ca] |> Cech(n=3),
+    [low, Vars([1, 2, 3])] |> Cech(n=4),
     Vorobev([ab, bc]),
     [coin2, coin2] |> CiGlue(over=[ab, bc], n=3),
     Law(@markov.uniform(8)) |> MaxEnt(rival=parity, over=[ab, bc, ca]),

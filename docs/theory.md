@@ -358,7 +358,7 @@ eDSL：見 README 範疇3 表（`fep/edsl3.mbt` 檔頭對照表）；
   PSD 恆等 ⟨x, L⁰x⟩ = ‖δ⁰x‖²、⟨t, L¹t⟩ = ‖δ⁰ᵀt‖² + (δ¹t)²（`lap_psd_residual* = 0`）；
   調和刻畫 L¹t = 0 ⟺ δ⁰ᵀt = 0 ∧ δ¹t = 0（`harmonic_residual1` 零集一致）。
 - **切赫上同調**（`cech.mbt`）：δ⁰/δ¹ 以高斯消元求秩，
-  H⁰ = |X|（單點與成對覆蓋）、好覆蓋 H¹ = 0（`cech_h1_dim = 0`）。
+  函式層鬆弛，故任意覆蓋皆 dim H⁰ = |X|、H¹ = 0（`cech_h1_dim = 0`）。
 - **沃羅比約夫定理**（`vorobev.mbt`）：連結樹情境 `glue_along_tree`
   （邊緣復原 `marginals_restored`）；三角環 `triangle_contextuality`
   → （無連結樹、不相容證書 = true）——μ_AB=B、μ_BC=C 函式、μ_AC=A≠C，

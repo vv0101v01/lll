@@ -11,19 +11,23 @@ struct Stoch {
 ///|
 pub fn Stoch::Stoch(k : Kernel) -> Stoch raise IllFormed {
   require(is_stochastic(k), by="Stoch", "每列非負且和為 1")
-  { k: snapshot(k) }
+  { k: k.snapshot() }
 }
 
 ///|
-/// 緊湊且不與來源共享緩衝的副本。
-fn snapshot(k : Kernel) -> Kernel {
-  Kernel::flat(rows=k.rows, cols=k.cols, contiguous_buf(k).copy())
+/// 緊湊且不與來源共享緩衝的副本；描述值收下核時用它隔離日後的寫入。
+pub fn Kernel::snapshot(self : Kernel) -> Kernel {
+  Kernel::flat(
+    rows=self.rows,
+    cols=self.cols,
+    contiguous_buf(self).copy(),
+  )
 }
 
 ///|
 /// 取出一份獨立的核；改寫它不影響本值。
 pub fn Stoch::kernel(self : Stoch) -> Kernel {
-  snapshot(self.k)
+  self.k.snapshot()
 }
 
 ///|
@@ -51,7 +55,7 @@ struct Law {
 pub fn Law::Law(k : Kernel) -> Law raise IllFormed {
   require(k.rows == 1, by="Law", "分佈是單列核 1→X")
   require(is_stochastic(k), by="Law", "機率非負且和為 1")
-  { k: snapshot(k) }
+  { k: k.snapshot() }
 }
 
 ///|
@@ -64,7 +68,7 @@ pub fn Law::of(weights : Array[Double]) -> Law raise IllFormed {
 ///|
 /// 取出一份獨立的核；改寫它不影響本值。
 pub fn Law::kernel(self : Law) -> Kernel {
-  snapshot(self.k)
+  self.k.snapshot()
 }
 
 ///|

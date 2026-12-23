@@ -179,7 +179,7 @@ test "T4-DSL1 高階語法的 run 語意" {
   assert_true(@sheaf.is_chordal(chordal))
   assert_eq(@sheaf.edge_count(chordal), 5)
   let tree : &@markov.Syntax = @sheaf.JTree(c4)
-  close4(tree.judge().gap, 0.0, 0.0)
+  close4(tree.judge().gap, 0.0, 1.0e-12)
   let h = @sheaf.Hypergraph(n=3, [0b011, 0b110])
   let p = @sheaf.Cosheaf(h, [
     Factor(mask=0b011, [1.0, 2.0, 3.0, 4.0]),

@@ -201,10 +201,10 @@ pub(open) trait Syntax : Notation {
 | flow | `Flow(m, s~, t~)` | `Double` | 流半群律 |
 | dyncat | `DynCat(s1~, s2~, t1~, t2~)` | `Double` | 交換律 |
 | bisim | `Bisim(f, obs~)` | `Array[Int32]`（類） | 等價關係 |
-| sds | `Sds(p, k~, m~)` | `Double` | Chapman–Kolmogorov |
+| sds | `Sds(p, s~, t~)` | `Double` | Chapman–Kolmogorov |
 | behav | `Behav(inputs)` | `Double` | 恆等行為 |
-| sram* | `Sram(seq, addrs~, cap~)` | `Int32` | 不劣於樸素 |
-| fuse* | `Fuse(f, after~)` | `run(x)` | 融合 = 兩趟 |
+| sram* | `Sram(seq, addrs~, cap~)` | `Int32` | 節省量 = 前 cap 高頻次之和（最優） |
+| fuse* | `Fuse(f, after~, probe?)` | `run(x)` | 融合 = 兩趟（函式須純） |
 | tile* | `Tile(block)` | `run(a, b, n~)` | 分塊 = 樸素 |
 | pim* | `Pim(banks)` | `run(x)` | 部分和歸約 = 全和 |
 | coarsen | `Coarsen(k, by~, tol?=1e-9)` | `Double` | 缺陷 ≤ tol |
