@@ -10,10 +10,10 @@
 ///   5) 軟門控 gate = softmax(cos/τ)；
 ///   6) 過渡核 T（v4 配方：leaky xf 支撐累積 → 列歸一＋閾值稀疏）；
 ///   7) 槽庫（slot_bank_from_tt：T 列 k-means 分 K 槽 → @ops.coarsen_kernel
-///      商核、@ops.e_coarsen 缺陷）；
+///      商核、@ops.coarsening_residual 缺陷）；
 ///   8) 教師模型：v4 StateDyn 走訓練段 → cnt1 → head1（head_new2）；
 ///   9) Ssm5 狀態循環（驚奇度門控＋L 層殘差堆疊＋槽庫）：
-///        surp_t = −ln Σ_h μ_{t−1}[h]·likes1[h][o_t]（@fep.e_surprise）
+///        surp_t = −ln Σ_h μ_{t−1}[h]·likes1[h][o_t]（@fep.surprisal）
 ///        μ_t = ssm5_step(u_t, surp_t)；cnt2[h][o_{t+1}] += μ_t[h]；
 ///   10) head2 = head_new2(cnt2)（截斷嶺＋NG 校準）；mu0 = 訓練段平均 μ；
 ///   11) 驗證段以 Ssm5 克隆續跑（lm5_val_nll：unigram／計數／投影）。
@@ -57,36 +57,75 @@ pub struct Lm5Config {
 }
 
 ///|
-pub fn lm5_config_default() -> Lm5Config {
-  Lm5Config::{
-    n_merges: merges_for_vocab(brain2_vocab()), // Brain-2 詞表 32,768（§6）
-    n_ctx: 512,
-    d: 128,
-    n_states: 256,
-    alpha: 4.0,
-    tau: 0.08,
-    train_frac: 0.8,
-    rho: 0.1,
-    rho_slow: 0.02,
-    w_slow: 0.5,
-    mix: 0.1,
-    gamma: 0.1,
-    t_sup: 1.0e-3,
-    t_thresh: 0.15,
-    topk: 256,
-    ridge_frac: 0.03,
-    n_cal: 32,
-    cal_iters: 3,
-    cal_kf: 128,
-    cal_lr: 0.5,
-    cal_damp: 0.05,
-    bs_hint: 8,
-    n_tokens: 2000000,
-    gc: gate_cfg_default(),
-    n_layers: 2,
-    n_slots: 16,
-    slot_lam: 0.8,
-    w_slot: 0.05,
+/// 省略的參數取預設值；不合法的組合即中止。
+pub fn Lm5Config::Lm5Config(
+  n_merges~ : Int32 = merges_for_vocab(brain2_vocab()),
+  n_ctx~ : Int32 = 512,
+  d~ : Int32 = 128,
+  n_states~ : Int32 = 256,
+  alpha~ : Double = 4.0,
+  tau~ : Double = 0.08,
+  train_frac~ : Double = 0.8,
+  rho~ : Double = 0.1,
+  rho_slow~ : Double = 0.02,
+  w_slow~ : Double = 0.5,
+  mix~ : Double = 0.1,
+  gamma~ : Double = 0.1,
+  t_sup~ : Double = 1.0e-3,
+  t_thresh~ : Double = 0.15,
+  topk~ : Int32 = 256,
+  ridge_frac~ : Double = 0.03,
+  n_cal~ : Int32 = 32,
+  cal_iters~ : Int32 = 3,
+  cal_kf~ : Int32 = 128,
+  cal_lr~ : Double = 0.5,
+  cal_damp~ : Double = 0.05,
+  bs_hint~ : Int32 = 8,
+  n_tokens~ : Int32 = 2000000,
+  gc~ : GateCfg = GateCfg(),
+  n_layers~ : Int32 = 2,
+  n_slots~ : Int32 = 16,
+  slot_lam~ : Double = 0.8,
+  w_slot~ : Double = 0.05,
+) -> Lm5Config {
+  guard n_ctx >= 1 && d >= 1 && n_states >= 1 && n_layers >= 1 && bs_hint >= 1 else {
+    abort("Lm5Config: sizes must be >= 1")
+  }
+  guard n_merges >= 0 && n_tokens >= 0 && n_slots >= 0 else {
+    abort("Lm5Config: counts must be >= 0")
+  }
+  guard tau > 0.0 && train_frac > 0.0 && train_frac <= 1.0 else {
+    abort("Lm5Config: need tau > 0 and train_frac in (0, 1]")
+  }
+  {
+    n_merges,
+    n_ctx,
+    d,
+    n_states,
+    alpha,
+    tau,
+    train_frac,
+    rho,
+    rho_slow,
+    w_slow,
+    mix,
+    gamma,
+    t_sup,
+    t_thresh,
+    topk,
+    ridge_frac,
+    n_cal,
+    cal_iters,
+    cal_kf,
+    cal_lr,
+    cal_damp,
+    bs_hint,
+    n_tokens,
+    gc,
+    n_layers,
+    n_slots,
+    slot_lam,
+    w_slot,
   }
 }
 
@@ -106,7 +145,7 @@ pub struct LmModel5 {
   tt : Array[Double]
   t_blocks : Int32
   t_saves : Bool
-  slot_defect : Double // @ops.e_coarsen(T, π)
+  slot_defect : Double // @ops.coarsening_residual(T, π)
   slot_k : Int32
   n_layers : Int32
   sdyn : StateDyn // 教師 StateDyn（v4 動力學；線上 NG 之 μ 序列用）
@@ -170,15 +209,15 @@ pub fn lm5_pretrain(
     eprintln("@@P4 tt done")
   }
   // 11) 教師（v4 StateDyn）→ head1
-  let h2cfg = Head2Cfg::{
-    topk: cfg.topk,
-    ridge_frac: cfg.ridge_frac,
-    n_cal: cfg.n_cal,
-    cal_iters: cfg.cal_iters,
-    cal_kf: cfg.cal_kf,
-    cal_lr: cfg.cal_lr,
-    cal_damp: cfg.cal_damp,
-  }
+  let h2cfg = Head2Cfg(
+    topk=cfg.topk,
+    ridge_frac=cfg.ridge_frac,
+    n_cal=cfg.n_cal,
+    cal_iters=cfg.cal_iters,
+    cal_kf=cfg.cal_kf,
+    cal_lr=cfg.cal_lr,
+    cal_damp=cfg.cal_damp,
+  )
   let (sdyn, t_blocks, t_saves, head1) = pretrain_teacher(
     base,
     toks,
@@ -230,17 +269,9 @@ pub fn lm5_pretrain(
   for h in 0..<hsz {
     prev_mu[h] = 1.0 / hsz.to_double()
   }
-  let one1 = Array::make(1, 0.0)
   for i in 0..<(train_n - 1) {
     let o = toks[i]
-    // 驚奇度：surp = −ln Σ_h prev_mu[h]·likes1[h][o]
-    let mut pm = 0.0
-    for h in 0..<hsz {
-      pm = pm + prev_mu[h] * @markov.at(head1.likes[h], 0, o)
-    }
-    let pmc = if pm <= 1.0e-300 { 1.0e-300 } else { pm }
-    one1[0] = if pmc > 1.0 { 1.0 } else { pmc }
-    let surp = @fep.e_surprise(@markov.Kernel::flat(rows=1, cols=1, one1), 0)
+    let surp = head_mix_surprisal(head1, prev_mu, o)
     let u = gate_vec(gate, o, hsz)
     let mu = ssm5_step(ssm, u, surp)
     let ov = toks[i + 1]
@@ -258,13 +289,7 @@ pub fn lm5_pretrain(
   // 補最後一步（tok[train_n−1]），使驗證首步狀態連續；並存 ssm 起點
   if train_n >= 1 && train_n <= nt {
     let o = toks[train_n - 1]
-    let mut pm = 0.0
-    for h in 0..<hsz {
-      pm = pm + prev_mu[h] * @markov.at(head1.likes[h], 0, o)
-    }
-    let pmc = if pm <= 1.0e-300 { 1.0e-300 } else { pm }
-    one1[0] = if pmc > 1.0 { 1.0 } else { pmc }
-    let surp = @fep.e_surprise(@markov.Kernel::flat(rows=1, cols=1, one1), 0)
+    let surp = head_mix_surprisal(head1, prev_mu, o)
     let u = gate_vec(gate, o, hsz)
     let _ = ssm5_step(ssm, u, surp)
   }
@@ -326,17 +351,10 @@ pub fn lm5_val_states(
   let mus : Array[Double] = []
   let tgts : Array[Int32] = []
   let mut prev_mu = Array::makei(hsz, fn(h) { m.mu0[h] })
-  let one1 = Array::make(1, 0.0)
   let mut i = m.train_n
   while i + 1 < nt {
     let o = m.tokens[i]
-    let mut pm = 0.0
-    for h in 0..<hsz {
-      pm = pm + prev_mu[h] * @markov.at(m.head1.likes[h], 0, o)
-    }
-    let pmc = if pm <= 1.0e-300 { 1.0e-300 } else { pm }
-    one1[0] = if pmc > 1.0 { 1.0 } else { pmc }
-    let surp = @fep.e_surprise(@markov.Kernel::flat(rows=1, cols=1, one1), 0)
+    let surp = head_mix_surprisal(m.head1, prev_mu, o)
     let u = gate_vec(m.gate, o, hsz)
     let mu = ssm5_step(ssm, u, surp)
     if (i - m.train_n) % stride == 0 {
@@ -423,7 +441,7 @@ fn lm5_online_ctx_states(
 
 ///|
 /// 第五輪端到端線上 NG：以 lm5 模型（教師 StateDyn）在 ctx 上建 (μ, 目標)，
-/// 執行 steps 步 @fep.e_sypack 線上自然梯度（快權重 ΔW）。
+/// 執行 steps 步 @fep.sypack_matvec 線上自然梯度（快權重 ΔW）。
 pub fn lm5_online_context_adapt(
   m : LmModel5,
   ol : OnlineNg,
@@ -463,13 +481,17 @@ pub fn lm5_online_context_adapt_w(
 pub fn lm5_edsl_witness(
   m : LmModel5,
 ) -> (Double, Double, Double, Double, Double, Double) {
-  // @ops.e_coarsen：槽庫粗粒化缺陷（以 T 重建）
+  // @ops.coarsening_residual：槽庫粗粒化缺陷（以 T 重建）
   let hsz = m.head.hsz
-  let tk = @markov.Kernel::flat(rows=hsz, cols=hsz, Array::makei(hsz * hsz, fn(idx) {
+  let tk = @markov.Kernel::flat(
+    rows=hsz,
+    cols=hsz,
+    Array::makei(hsz * hsz, fn(idx) {
       let i = idx / hsz
       let j = idx % hsz
       m.tt[j * hsz + i]
-    }))
+    }),
+  )
   let bank = slot_bank_from_tt(
     hsz,
     if m.slot_k > 0 {
@@ -482,10 +504,10 @@ pub fn lm5_edsl_witness(
     0.25,
   )
   let coarsen = match bank {
-    Some(sb) => @ops.e_coarsen(tk, sb.part)
+    Some(sb) => @ops.coarsening_residual(tk, sb.part)
     None => 0.0
   }
-  // @fep.e_sypack：線上 NG 的 packed CG 解殘差（對線上層的 Fisher 近似）
+  // @fep.sypack_matvec：線上 NG 的 packed CG 解殘差（對線上層的 Fisher 近似）
   let ol = online_new_for_model5(m)
   let d = ol.d
   let full = Array::make(d * d, 0.0)
@@ -500,7 +522,7 @@ pub fn lm5_edsl_witness(
   }
   let fpack = @fep.sypack_pack(full, d)
   let probe = Array::makei(d, fn(i) { 1.0 / (i + 1).to_double() })
-  let fx = @fep.e_sypack(fpack, d, probe)
+  let fx = @fep.sypack_matvec(fpack, d, probe)
   let mut syp = 0.0
   for i in 0..<d {
     let mut acc = 0.0
@@ -512,13 +534,13 @@ pub fn lm5_edsl_witness(
       syp = e
     }
   }
-  // @sheaf.e_bsr / @ops.e_odsys / @sheaf.e_zview：Ssm5 堆疊審計
+  // @sheaf.bsr_residual / @ops.series_associative_residual / @sheaf.ZView：Ssm5 堆疊審計
   let s5 = ssm5_clone(m.ssm_start)
   let (bsr, odsys, zview) = ssm5_audit(s5)
-  // @ops.e_colgen：一個小 LP 的憑證間隙（與 world 同型）
+  // @ops.cg_solve：一個小 LP 的憑證間隙（與 world 同型）
   let lp = @ops.Lp(a=[1.0, 1.0, 0.0, 0.0, 0.5, 1.0], b=[1.0, 0.5], c=[
     2.0, 1.5, 0.0,
   ])
-  let (_obj, _opt, gap) = @ops.e_colgen(lp, [0, 2], 16)
+  let gap = @ops.cg_certificate_gap(lp, @ops.cg_solve(lp, [0, 2], 16))
   (coarsen, syp, bsr, odsys, zview, gap)
 }

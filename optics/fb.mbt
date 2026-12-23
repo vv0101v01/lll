@@ -21,7 +21,7 @@ pub fn FeedbackLoop::FeedbackLoop(
   if guess.rows != 1 || guess.cols != d.x || !@markov.is_stochastic(guess) {
     abort("FeedbackLoop: guess must be a Dist on X")
   }
-  { d, q: guess }
+  { d, q: guess, }
 }
 
 ///|

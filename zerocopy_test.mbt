@@ -19,12 +19,20 @@ test "T-zc-2 compose_into：回傳同一緩衝且等值於 compose" {
   let out = Array::make(12, 0.0)
   let r = @markov.compose_into(out, g, f)
   assert_true(physical_equal(r, out), msg="回傳同一緩衝（零分配）")
-  check_kernel(@markov.Kernel::flat(rows=3, cols=4, r), @markov.compose(g, f), 1.0e-12)
+  check_kernel(
+    @markov.Kernel::flat(rows=3, cols=4, r),
+    @markov.compose(g, f),
+    1.0e-12,
+  )
   // 就地轉置（f : 3×2 → 6 元）
   let t = Array::make(6, 0.0)
   let rt = @markov.transpose_into(t, f)
   assert_true(physical_equal(rt, t), msg="轉置回傳同一緩衝")
-  check_kernel(@markov.Kernel::flat(rows=2, cols=3, rt), @markov.transpose(f), 1.0e-12)
+  check_kernel(
+    @markov.Kernel::flat(rows=2, cols=3, rt),
+    @markov.transpose(f),
+    1.0e-12,
+  )
 }
 
 ///|
@@ -167,7 +175,11 @@ test "panic T-zc 回歸：zc_linc_into 讀取落後於寫入" {
 ///|
 test "panic T-zc 回歸：zc_pack_into 向後搬移蓋掉尚未讀取的元素" {
   let buf = [1.0, 2.0, 3.0, 4.0, 0.0]
-  let _ = @markov.zc_pack_into(buf, 1, @markov.Kernel::view(rows=2, cols=2, off=0, buf))
+  let _ = @markov.zc_pack_into(
+    buf,
+    1,
+    @markov.Kernel::view(rows=2, cols=2, off=0, buf),
+  )
 }
 
 ///|
@@ -180,7 +192,11 @@ test "T-zc 回歸：安全的別名仍可原地運算" {
   assert_eq(pool, [0.5, 1.5, 2.5, 9.0, 9.0])
   // 向前緊縮：來源在寫入位置之後
   let buf = [0.0, 1.0, 2.0, 3.0, 4.0]
-  let _ = @markov.zc_pack_into(buf, 0, @markov.Kernel::view(rows=2, cols=2, off=1, buf))
+  let _ = @markov.zc_pack_into(
+    buf,
+    0,
+    @markov.Kernel::view(rows=2, cols=2, off=1, buf),
+  )
   assert_eq(buf, [1.0, 2.0, 3.0, 4.0, 4.0])
   // 轉置視圖原地「轉置」= 位置不變
   let sq = [1.0, 2.0, 3.0, 4.0]

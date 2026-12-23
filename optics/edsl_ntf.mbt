@@ -13,10 +13,10 @@ pub struct FreeEnergy {
 
 ///|
 pub fn FreeEnergy::FreeEnergy(
-  lambda? : Double = 0.0,
-  eps? : Double = 1.0e-3,
+  lambda~ : Double = 0.0,
+  eps~ : Double = 1.0e-3,
   tau? : Double,
-  delta? : Double = 0.0,
+  delta~ : Double = 0.0,
 ) -> FreeEnergy raise IllFormed {
   let by = "FreeEnergy"
   require(lambda >= 0.0, by~, "λ 須 ≥ 0")
@@ -25,13 +25,13 @@ pub fn FreeEnergy::FreeEnergy(
   if tau is Some(t) {
     require(t >= 0.0, by~, "τ 須 ≥ 0（省略即停用補全）")
   }
-  { lambda, eps, tau, delta }
+  { lambda, eps, tau, delta, }
 }
 
 ///|
 /// 無損設定：λ = 0、δ = 0、不補全。
 pub fn FreeEnergy::lossless() -> FreeEnergy {
-  { lambda: 0.0, eps: 1.0e-3, tau: None, delta: 0.0 }
+  { lambda: 0.0, eps: 1.0e-3, tau: None, delta: 0.0, }
 }
 
 ///|
@@ -63,10 +63,10 @@ struct NtfLens {
 pub fn NtfLens::NtfLens(
   k : Kernel,
   read~ : Kernel,
-  fe? : FreeEnergy = FreeEnergy::lossless(),
+  fe~ : FreeEnergy = FreeEnergy::lossless(),
 ) -> NtfLens raise IllFormed {
   require(read.cols == k.cols, by="ntf_lens", "基底須為 r×cols")
-  { k: k.snapshot(), q: read.snapshot(), fe }
+  { k: k.snapshot(), q: read.snapshot(), fe, }
 }
 
 ///|
@@ -104,9 +104,9 @@ struct NtfFill {
 ///|
 pub fn NtfFill::NtfFill(
   k : Kernel,
-  fe? : FreeEnergy = FreeEnergy::lossless(),
+  fe~ : FreeEnergy = FreeEnergy::lossless(),
 ) -> NtfFill {
-  { k: k.snapshot(), fe }
+  { k: k.snapshot(), fe, }
 }
 
 ///|
@@ -146,7 +146,7 @@ pub fn NtfProject::NtfProject(
   rank~ : Int32,
 ) -> NtfProject raise IllFormed {
   require(rank >= 1, by="ntf_project", "秩須 ≥ 1")
-  { k: k.snapshot(), rank }
+  { k: k.snapshot(), rank, }
 }
 
 ///|
@@ -184,11 +184,11 @@ struct NtfPack {
 pub fn NtfPack::NtfPack(
   k : Kernel,
   onto~ : Kernel,
-  tile? : Int32 = 4,
+  tile~ : Int32 = 4,
 ) -> NtfPack raise IllFormed {
   require(onto.cols == k.cols, by="ntf_pack", "基底須為 r×cols")
   require(tile >= 1, by="ntf_pack", "分塊大小須 ≥ 1")
-  { k: k.snapshot(), q: onto.snapshot(), tile }
+  { k: k.snapshot(), q: onto.snapshot(), tile, }
 }
 
 ///|
@@ -224,13 +224,13 @@ struct NtfTail {
 ///|
 pub fn NtfTail::NtfTail(
   k : Kernel,
-  fe? : FreeEnergy = FreeEnergy::lossless(),
-  scale? : Double = 1.0,
-  underflow? : Double = 1.0e-30,
+  fe~ : FreeEnergy = FreeEnergy::lossless(),
+  scale~ : Double = 1.0,
+  underflow~ : Double = 1.0e-30,
 ) -> NtfTail raise IllFormed {
   require(scale > 0.0, by="ntf_tail", "尾巴起始比例須 > 0")
   require(underflow > 0.0, by="ntf_tail", "下溢門檻須 > 0")
-  { k: k.snapshot(), fe, scale, underflow }
+  { k: k.snapshot(), fe, scale, underflow, }
 }
 
 ///|
@@ -243,11 +243,7 @@ pub fn NtfTail::run(self : NtfTail) -> (Double, Int32, Double) {
   let cap = sigma.length() - r
   let tail = geo_tail_build(sigma, r, self.scale, self.underflow, 96, cap)
   let head = tail.c * tail.sigma_r
-  (
-    tail.rho,
-    tail.j_max,
-    geo_conservation_residual(head, tail.rho, tail.target),
-  )
+  (tail.rho, tail.j_max, geo_conservation_residual(head, tail.rho, tail.target))
 }
 
 ///|
@@ -284,7 +280,7 @@ pub fn NtfTcore::NtfTcore(
     by="ntf_tcore",
     "x、y 長度須為 rows、cols",
   )
-  { layer, x: x.copy(), y: y.copy() }
+  { layer, x: x.copy(), y: y.copy(), }
 }
 
 ///|

@@ -5,20 +5,20 @@ test "T-idx-1 索引範疇函子性：逐點單位與結合" {
   let src = [2, 3, 2]
   let mid = [3, 2, 4]
   let f = @markov.FiberMap([
-      @markov.random_kernel(2, 3, 131),
-      @markov.random_kernel(3, 2, 132),
-      @markov.random_kernel(2, 4, 133),
-    ])
+    @markov.random_kernel(2, 3, 131),
+    @markov.random_kernel(3, 2, 132),
+    @markov.random_kernel(2, 4, 133),
+  ])
   let g = @markov.FiberMap([
-      @markov.random_kernel(3, 2, 134),
-      @markov.random_kernel(2, 2, 135),
-      @markov.random_kernel(4, 3, 136),
-    ])
+    @markov.random_kernel(3, 2, 134),
+    @markov.random_kernel(2, 2, 135),
+    @markov.random_kernel(4, 3, 136),
+  ])
   let h = @markov.FiberMap([
-      @markov.random_kernel(2, 2, 137),
-      @markov.random_kernel(2, 5, 138),
-      @markov.random_kernel(3, 2, 139),
-    ])
+    @markov.random_kernel(2, 2, 137),
+    @markov.random_kernel(2, 5, 138),
+    @markov.random_kernel(3, 2, 139),
+  ])
   let lhs = @markov.fiber_seq(@markov.fiber_seq(f, g), h)
   let rhs = @markov.fiber_seq(f, @markov.fiber_seq(g, h))
   check_close(@markov.fiber_max_diff(lhs, rhs), 0.0, 1.0e-9)

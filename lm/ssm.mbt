@@ -8,14 +8,14 @@
 ///         s̄_t = ema·s̄_{t−1} + (1−ema)·surp_t      （驚奇度平滑）
 ///         g_t = σ((s̄_t − s0)/τ_s)                   （門：高驚奇 → 開）
 ///         ρ_t = ρ_min + (ρ_max − ρ_min)·(1 − g_t)   （動態遺忘）
-///       surp_t = −ln p(tok_t | μ_{t−1})（@fep.e_surprise 之同式；
+///       surp_t = −ln p(tok_t | μ_{t−1})（@fep.surprisal 之同式；
 ///       以混合似然評估，見 pretrain 的 pass B）。
 ///       每層狀態以 `state_step_rho`（@sheaf.bsr 稀疏 matvec＋動態 ρ 修正）
 ///       遞推：與 v4 `state_step` 在 ρ_t ≡ ρ 時逐位等價。
 ///   (2) 慢層粗粒化槽庫（SlotBank）：
 ///         分割 π : {0..H−1} → {0..K−1}（@ops.mk_partition）
 ///         商核 Ḡ = @ops.coarsen_kernel(T, π)（K×K）
-///         粗粒化缺陷 r(T, π) = @ops.e_coarsen(T, π)（lumpability 審計）
+///         粗粒化缺陷 r(T, π) = @ops.coarsening_residual(T, π)（lumpability 審計）
 ///         每步：z = π_*(μ)（槽質量）→ 駐留 m ← λ·m + (1−λ)·z
 ///               → 槽預測 z' = m·Ḡ（@markov.pushforward）
 ///               → 提升 lift[h] = z'[π(h)] / |π(h)|
@@ -24,17 +24,17 @@
 ///         z_1 = u；acc = u
 ///         for l in 0..<L:
 ///           h_l = state_step_rho(layer_l, z_l, ρ_t)
-///           r_l = h_l − z_l（層殘差）；acc += r_l（@fep.e_scratch 就地）；
+///           r_l = h_l − z_l（層殘差）；acc += r_l（@fep.axpy_into 就地）；
 ///           z_{l+1} ← h_l（下一層輸入=前一層輸出，機率分佈、非負）
 ///         μ = normalize(acc)
 ///       ∑r_l 有界（|r_l|₁ ≤ 2）→ 不爆炸。L=1、w_slot=0 時堆疊退化
 ///       為單層（與 v4 等價）。層間緩衝（z/acc/r）跨步重用（zero-copy：
-///       `physical_equal` 見證，步內以 @fep.e_scratch 就地累加）。
+///       `physical_equal` 見證，步內以 @fep.axpy_into 就地累加）。
 /// 不變量（ssm_test.mbt）：
 ///   T-lm-ssm-1 動態 ρ：ρ_t ∈ [ρ_min, ρ_max]，驚奇度升高 ⇒ ρ_t 下降（單調）。
 ///   T-lm-ssm-2 靜態極限：state_step_rho(d,u,ρ) == state_step(d,u)（<1e-15）。
 ///   T-lm-ssm-3 堆疊退化：L=1、bank=None 時 ssm5_step == 單層 v4 遞推。
-///   T-lm-ssm-4 槽庫：質量守恆、defect = @ops.e_coarsen 一致、edsl 快慢等價。
+///   T-lm-ssm-4 槽庫：質量守恆、defect = @ops.coarsening_residual 一致、edsl 快慢等價。
 ///   T-lm-ssm-5 zero-copy：緩衝跨步不重新配置（physical_equal）。
 /// ================================================================
 
@@ -49,8 +49,21 @@ pub struct GateCfg {
 }
 
 ///|
-pub fn gate_cfg_default() -> GateCfg {
-  GateCfg::{ rho_min: 0.02, rho_max: 0.25, s0: 3.0, tau_s: 0.75, ema: 0.9, }
+/// 省略的參數取預設值；不合法的組合即中止。
+pub fn GateCfg::GateCfg(
+  rho_min~ : Double = 0.02,
+  rho_max~ : Double = 0.25,
+  s0~ : Double = 3.0,
+  tau_s~ : Double = 0.75,
+  ema~ : Double = 0.9,
+) -> GateCfg {
+  guard 0.0 <= rho_min && rho_min <= rho_max && rho_max <= 1.0 else {
+    abort("GateCfg: need 0 <= rho_min <= rho_max <= 1")
+  }
+  guard tau_s > 0.0 && ema >= 0.0 && ema <= 1.0 else {
+    abort("GateCfg: need tau_s > 0 and ema in [0, 1]")
+  }
+  { rho_min, rho_max, s0, tau_s, ema, }
 }
 
 ///|
@@ -144,7 +157,7 @@ pub struct SlotBank {
   k : Int32
   part : @ops.Partition // 分割 π（@ops.mk_partition）
   gbar : @markov.Kernel // 商核 Ḡ = @ops.coarsen_kernel(T, π)
-  defect : Double // 粗粒化缺陷 @ops.e_coarsen(T, π)
+  defect : Double // 粗粒化缺陷 @ops.coarsening_residual(T, π)
   inv_sz : Array[Double] // 1/|c|（槽大小倒數）
   lam : Double // 槽質量遺忘
   w_slot : Double // 槽回憶混合權
@@ -166,7 +179,7 @@ pub fn slot_bank_new(
   }
   let part = @ops.Partition(class_of)
   let gbar = @ops.coarsen_kernel(tk, part)
-  let defect = @ops.e_coarsen(tk, part)
+  let defect = @ops.coarsening_residual(tk, part)
   let inv_sz = Array::make(k, 0.0)
   for c in 0..<k {
     let sz = @ops.class_size(part, c)
@@ -226,7 +239,11 @@ pub fn slot_bank_step(sb : SlotBank, mu : Array[Double]) -> Array[Double] {
 /// 槽步（eDSL 見證路徑）：以 @ops.push_partition 與 @markov.pushforward
 /// 重算同一語意，供與快路徑等值審計（T-lm-ssm-4）。
 pub fn slot_bank_step_edsl(sb : SlotBank, mu : Array[Double]) -> Array[Double] {
-  let mu_k = @markov.Kernel::flat(rows=1, cols=sb.hsz, Array::makei(sb.hsz, fn(i) { mu[i] }))
+  let mu_k = @markov.Kernel::flat(
+    rows=1,
+    cols=sb.hsz,
+    Array::makei(sb.hsz, fn(i) { mu[i] }),
+  )
   let z = @ops.push_partition(mu_k, sb.part)
   let m_new = Array::make(sb.k, 0.0)
   let mut mz = 0.0
@@ -240,7 +257,11 @@ pub fn slot_bank_step_edsl(sb : SlotBank, mu : Array[Double]) -> Array[Double] {
       m_new[c] = m_new[c] / mz
     }
   }
-  let mm = @markov.Kernel::flat(rows=1, cols=sb.k, Array::makei(sb.k, fn(c) { m_new[c] }))
+  let mm = @markov.Kernel::flat(
+    rows=1,
+    cols=sb.k,
+    Array::makei(sb.k, fn(c) { m_new[c] }),
+  )
   let pred = @markov.pushforward(mm, sb.gbar)
   let lift = Array::make(sb.hsz, 0.0)
   for h in 0..<sb.hsz {
@@ -348,7 +369,7 @@ pub fn slot_partition_kmeans(
 
 ///|
 /// 由 Tᵀ（tt）建槽庫：以每狀態的過渡分佈（T 的列，H 維）做 k-means 分 K 槽，
-/// 槽間核 ＝ @ops.coarsen_kernel(T, π)（商核）；缺陷 ＝ @ops.e_coarsen。
+/// 槽間核 ＝ @ops.coarsen_kernel(T, π)（商核）；缺陷 ＝ @ops.coarsening_residual。
 /// tt[j*hsz+i] = T[i][j]（v4 佈局）。K 大於 hsz 時夾到 hsz（避免空槽分走質量）。
 pub fn slot_bank_from_tt(
   hsz : Int32,
@@ -448,14 +469,14 @@ pub fn ssm5_step(d : Ssm5, u : Array[Double], surp : Double) -> Array[Double] {
     d.acc[i] = u[i]
   }
   // 層殘差堆疊：第 l 層輸入 = 前一層輸出（機率分佈、非負），
-  // 層殘差 r_l = h_l − z_l 累加進 acc（@fep.e_scratch 就地）；z_{l+1} ← h_l。
+  // 層殘差 r_l = h_l − z_l 累加進 acc（@fep.axpy_into 就地）；z_{l+1} ← h_l。
   // 與 ResNet 同構；∑r_l 有界（|r_l|₁ ≤ 2）→ 不爆炸。
   for li in 0..<d.l {
     let hl = state_step_rho(d.layers[li], d.zbuf, rho_t)
     for i in 0..<h {
       d.rbuf[i] = hl[i] - d.zbuf[i]
     }
-    @fep.e_scratch(1.0, d.rbuf, d.acc)
+    @fep.axpy_into(1.0, d.rbuf, d.acc)
     for i in 0..<h {
       d.zbuf[i] = hl[i]
     }
@@ -541,26 +562,36 @@ pub fn ssm5_clone(d : Ssm5) -> Ssm5 {
 }
 
 ///|
-/// 堆疊審計：回傳 (每層 BSR 殘差最大值, 層間串聯結合律殘差 @ops.e_odsys,
-/// zero-copy 視圖殘差 @sheaf.e_zview)。
+/// 堆疊審計：回傳 (每層 BSR 殘差最大值, 層間串聯結合律殘差 @ops.series_associative_residual,
+/// zero-copy 視圖殘差 @sheaf.ZView)。
 pub fn ssm5_audit(d : Ssm5) -> (Double, Double, Double) {
   let n = 2 * d.hsz
   let x = Array::makei(n, fn(i) { 1.0 / (i + 1).to_double() })
   let mut bsr_max = 0.0
   for li in 0..<d.l {
-    let r = @sheaf.e_bsr(d.layers[li].series.a, n, d.layers[li].ab.bs, x)
+    let r = @sheaf.bsr_residual(d.layers[li].series.a, n, d.layers[li].ab.bs, x)
     if r > bsr_max || r.is_nan() {
       bsr_max = r
     }
   }
-  // 層間結合律（@ops.e_odsys）：以第 0 層的 (s1,s2) 與第 1 層 s1 見證
+  // 層間結合律（@ops.series_associative_residual）：以第 0 層的 (s1,s2) 與第 1 層 s1 見證
   let od = if d.l >= 2 {
-    @ops.e_odsys(d.layers[0].s1, d.layers[0].s2, d.layers[1].s1)
+    @ops.series_associative_residual(
+      d.layers[0].s1,
+      d.layers[0].s2,
+      d.layers[1].s1,
+    )
   } else {
-    @ops.e_odsys(d.layers[0].s1, d.layers[0].s2, d.layers[0].s1)
+    @ops.series_associative_residual(
+      d.layers[0].s1,
+      d.layers[0].s2,
+      d.layers[0].s1,
+    )
   }
-  // zero-copy 視圖（@sheaf.e_zview）：acc 緩衝上的偏移視圖
+  // zero-copy 視圖（@sheaf.ZView）：acc 緩衝上的偏移視圖
   let zv = @sheaf.ZView(d.acc, off=0, len=d.hsz)
-  let zr = @sheaf.e_zview(zv, 0, if d.hsz > 1 { d.hsz - 1 } else { 1 })
+  let zr = @sheaf.zview_readslice_residual(zv).max(
+    @sheaf.zview_compose_residual(zv, 0, if d.hsz > 1 { d.hsz - 1 } else { 1 }),
+  )
   (bsr_max, od, zr)
 }

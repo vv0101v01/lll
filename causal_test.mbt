@@ -4,7 +4,13 @@
 /// 混淆模型：Z→X、Z→Y、X→Y（confounder 例）之二元 CPD 三元組。
 fn conf_model() -> (@markov.Dag, Array[@markov.Kernel]) {
   let dag = @markov.Dag(n=3, [(0, 2), (0, 1), (1, 2)]) // 0=Z, 1=X, 2=Y
-  let pz = @markov.Kernel(rows=1, cols=2, fn(_, v) { if v == 0 { 0.4 } else { 0.6 } })
+  let pz = @markov.Kernel(rows=1, cols=2, fn(_, v) {
+    if v == 0 {
+      0.4
+    } else {
+      0.6
+    }
+  })
   // X | Z：Z=0 → P(X=1)=0.2；Z=1 → P(X=1)=0.8
   let px = @markov.Kernel(rows=2, cols=2, fn(r, v) {
     let p = if r == 0 { 0.2 } else { 0.8 }
@@ -55,7 +61,13 @@ test "T-cf-2 後門調整：Σ_z P(y|x,z)P(z) = P(y|do(x))（無混淆時 Σ 退
   assert_true((naive - p_do).abs() > 1.0e-3, msg="混淆偏差存在")
   // 無混淆模型：X → Y 單邊
   let dag2 = @markov.Dag(n=2, [(0, 1)])
-  let px = @markov.Kernel(rows=1, cols=2, fn(_, v) { if v == 0 { 0.5 } else { 0.5 } })
+  let px = @markov.Kernel(rows=1, cols=2, fn(_, v) {
+    if v == 0 {
+      0.5
+    } else {
+      0.5
+    }
+  })
   let py = @markov.Kernel(rows=2, cols=2, fn(r, v) {
     let p = if r == 0 { 0.2 } else { 0.7 }
     if v == 1 {

@@ -4,7 +4,9 @@
 /// 洪泛解碼器 fixture：極端溫度（0.05），使取樣塌縮到單一 token → 表面洪泛。
 fn flood_decoder() -> @lm.Decoder {
   let hd = toy_head()
-  let gate = @markov.Kernel::flat(rows=4, cols=2, [0.9, 0.1, 0.8, 0.2, 0.2, 0.8, 0.1, 0.9])
+  let gate = @markov.Kernel::flat(rows=4, cols=2, [
+    0.9, 0.1, 0.8, 0.2, 0.2, 0.8, 0.1, 0.9,
+  ])
   // 溫度：常溫列（V=4 下 surp 上限 ln4≈1.39，門檻 1.0 可觸發）
   let temps = [0.9, 1.0, 1.2]
   @lm.decoder_new(hd, gate, [0.5, 0.5], temps, 11UL)
@@ -13,7 +15,7 @@ fn flood_decoder() -> @lm.Decoder {
 ///|
 test "T-lm-think-1 規劃長度：無矛盾常溫下回傳恰 n_plan token、動作合法" {
   let dc = toy_decoder()
-  let cfg = @lm.think_cfg_default()
+  let cfg = @lm.ThinkCfg()
   let t = @lm.thinker_new(dc, cfg)
   let r = @lm.thinker_plan(t, 0, 12)
   assert_eq(r.toks.length(), 12)
@@ -33,18 +35,7 @@ test "T-lm-think-1 規劃長度：無矛盾常溫下回傳恰 n_plan token、動
 ///|
 test "T-lm-think-2 矛盾回溯：低溫洪泛觸發矛盾 → accept > 0 且離開洪泛" {
   let dc = flood_decoder()
-  let cfg = @lm.ThinkCfg::{
-    n_plan: 20,
-    tau_layer: 0.35,
-    tau_attr: 0.05,
-    tau_surf: 0.5,
-    surp_hi: 1.0,
-    persist: 2,
-    max_backtracks: 3,
-    budget: 0.5,
-    seed: 7UL,
-    trace_key: 7UL,
-  }
+  let cfg = @lm.ThinkCfg(n_plan=20, surp_hi=1.0, seed=7UL, trace_key=7UL)
   let t = @lm.thinker_new(dc, cfg)
   let r = @lm.thinker_plan(t, 0, 20)
   assert_eq(r.toks.length(), 20)
@@ -62,7 +53,7 @@ test "T-lm-think-2 矛盾回溯：低溫洪泛觸發矛盾 → accept > 0 且離
 
 ///|
 test "T-lm-think-3 決定性：同種子同序列同計數" {
-  let c1 = @lm.think_cfg_default()
+  let c1 = @lm.ThinkCfg()
   let d1 = toy_decoder()
   let t1 = @lm.thinker_new(d1, c1)
   let r1 = @lm.thinker_plan(t1, 0, 15)
@@ -158,18 +149,7 @@ test "T-lm-think-4 回歸：欄數多於迭代數時 x 與作用欄等長且最�
 
 ///|
 test "T-lm-think-2 回歸：回溯後快照 = token 序列重放（snaps[j] 為 j token 後之態）" {
-  let cfg = @lm.ThinkCfg::{
-    n_plan: 20,
-    tau_layer: 0.35,
-    tau_attr: 0.05,
-    tau_surf: 0.5,
-    surp_hi: 1.0,
-    persist: 2,
-    max_backtracks: 3,
-    budget: 0.5,
-    seed: 7UL,
-    trace_key: 7UL,
-  }
+  let cfg = @lm.ThinkCfg(n_plan=20, surp_hi=1.0, seed=7UL, trace_key=7UL)
   let t = @lm.thinker_new(flood_decoder(), cfg)
   let r = @lm.thinker_plan(t, 0, 20)
   assert_true(r.accept > 0)
@@ -189,12 +169,7 @@ test "T-lm-think-2 回歸：回溯後快照 = token 序列重放（snaps[j] 為 
 
 ///|
 test "T-lm-think-1 回歸：n_plan 超過 cfg.n_plan 不得越界" {
-  let cfg = {
-    ..@lm.think_cfg_default(),
-    n_plan: 4,
-    max_backtracks: 1000,
-    surp_hi: 1.0,
-  }
+  let cfg = @lm.ThinkCfg(n_plan=4, max_backtracks=1000, surp_hi=1.0)
   let t = @lm.thinker_new(flood_decoder(), cfg)
   let r = @lm.thinker_plan(t, 0, 40)
   assert_eq(r.toks.length(), 40)
@@ -205,18 +180,7 @@ test "T-lm-think-1 回歸：n_plan 超過 cfg.n_plan 不得越界" {
 /// 與暴力對拍（逐前綴 min）、Δ 單調非嚴格、Stay 取等由 min 構造式
 /// 自動成立；原始單次採樣 NLL 可非單調（宣稱邊界：單調只限 Δ）。
 test "T-lkri-3 推理補償 best-so-far（真實回溯截斷）" {
-  let cfg = @lm.ThinkCfg::{
-    n_plan: 20,
-    tau_layer: 0.35,
-    tau_attr: 0.05,
-    tau_surf: 0.5,
-    surp_hi: 1.0,
-    persist: 2,
-    max_backtracks: 3,
-    budget: 0.5,
-    seed: 7UL,
-    trace_key: 7UL,
-  }
+  let cfg = @lm.ThinkCfg(n_plan=20, surp_hi=1.0, seed=7UL, trace_key=7UL)
   let t = @lm.thinker_new(flood_decoder(), cfg)
   let r = @lm.thinker_plan(t, 0, 20)
   assert_true(r.accept > 0, msg="回溯發生（截斷路徑被測）")
@@ -290,18 +254,7 @@ fn trace_rechain(
 /// 閘規則（kind2 緊接 kind3）、四類篡改全攔（payload／連結／重排／
 /// 持鑰繞閘）、錯金鑰不可驗。
 test "T-lkri-5 憑證鏈守恆（真實 thinker 鏈＋四類篡改＋金鑰）" {
-  let cfg = @lm.ThinkCfg::{
-    n_plan: 20,
-    tau_layer: 0.35,
-    tau_attr: 0.05,
-    tau_surf: 0.5,
-    surp_hi: 1.0,
-    persist: 2,
-    max_backtracks: 3,
-    budget: 0.5,
-    seed: 7UL,
-    trace_key: 7UL,
-  }
+  let cfg = @lm.ThinkCfg(n_plan=20, surp_hi=1.0, seed=7UL, trace_key=7UL)
   let t = @lm.thinker_new(flood_decoder(), cfg)
   let r = @lm.thinker_plan(t, 0, 20)
   assert_true(r.trace_ok, msg="plan 尾自驗通過")

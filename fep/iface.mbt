@@ -17,10 +17,5 @@ pub fn iface_glue(env : @markov.Envelope) -> VarFree {
 ///|
 /// 黏合（出向，零拷貝）：共享打包緩衝。
 pub fn iface_release(v : VarFree) -> @markov.Envelope {
-  @markov.Envelope(
-    v.mu.buf,
-    layout=Dense(v.x, v.y),
-    port=In(Fep),
-    off=v.mu.off,
-  )
+  @markov.Envelope(v.mu.buf, layout=Dense(v.x, v.y), port=In(Fep), off=v.mu.off)
 }

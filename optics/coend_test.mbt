@@ -5,7 +5,11 @@ test "T2-co-1 泛性質：雙自然 h 分解唯一、非雙自然無因子" {
   // 兩物件：P(0,0) = {0,1}、P(1,1) = {0}；
   // u : 0→1 誘導配對 (0, l_u[0]=1) ~ (1, r_u[0]=0)，再加生成元 (0,0)-(0,1) 使全體連通
   let seed = @optics.CoendData(n=2, pts=[2, 1], edges=[])
-  let d = @optics.CoendData(n=2, pts=[2, 1], edges=@optics.dina_pairs(seed, 0, 1, [1], [0]) + [(0, 1)])
+  let d = @optics.CoendData(
+    n=2,
+    pts=[2, 1],
+    edges=@optics.dina_pairs(seed, 0, 1, [1], [0]) + [(0, 1)],
+  )
   let cls = @optics.coend_classes(d)
   assert_true(@optics.n_classes(cls) == 1, msg="配對後單類")
   // 雙自然 h（同類同值）→ 有唯一因子

@@ -22,7 +22,7 @@ pub fn Param1::Param1(f : @markov.Kernel, p~ : Int32) -> Param1 {
   if p < 1 || f.rows % p != 0 || f.cols % p != 0 {
     abort("Param1: f must be X×P → Y×P")
   }
-  { x: f.rows / p, y: f.cols / p, p, f }
+  { x: f.rows / p, y: f.cols / p, p, f, }
 }
 
 ///|

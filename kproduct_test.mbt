@@ -25,7 +25,9 @@ test "T-kp-2 KL 可加性" {
 test "T-kp-3 鏈式法則 KL(p‖μ⊗ν) = KL(p_X‖μ) + KL(p‖p_X⊗ν)" {
   let p = @markov.Kernel::dist(6, fn(k) { [0.1, 0.2, 0.15, 0.25, 0.1, 0.2][k] })
   let mu = @markov.Kernel::dist(2, fn(x) { [0.4, 0.6][x] })
-  let nu = @markov.Kernel::dist(3, fn(y) { [1.0 / 3.0, 1.0 / 3.0, 1.0 / 3.0][y] })
+  let nu = @markov.Kernel::dist(3, fn(y) {
+    [1.0 / 3.0, 1.0 / 3.0, 1.0 / 3.0][y]
+  })
   let px = @markov.marginal(p, 2, 0)
   let lhs = @markov.kl(p, @markov.kproduct(mu, nu))
   // 鏈式：KL(p‖μ⊗ν) = KL(p_X‖μ) + KL(p‖p_X⊗ν)
@@ -57,8 +59,20 @@ test "T-kp-4 獨立刻畫：I(X;Y)=0 ⟺ 乘積；相依 > 0" {
 test "T-kp-5 條件互信息：CI 黏合為 0、相依為正" {
   // B⊥C|A 由 ci_glue 構造：A bit0, B bit1, C bit2（輸出為滿宇宙 3 變數主序乘積）
   let mu_a = @markov.Kernel::dist(2, fn(a) { [0.4, 0.6][a] })
-  let kb = @markov.Kernel(rows=2, cols=2, fn(a, b) { if a == b { 0.8 } else { 0.2 } })
-  let kc = @markov.Kernel(rows=2, cols=2, fn(a, c) { if a == c { 0.7 } else { 0.3 } })
+  let kb = @markov.Kernel(rows=2, cols=2, fn(a, b) {
+    if a == b {
+      0.8
+    } else {
+      0.2
+    }
+  })
+  let kc = @markov.Kernel(rows=2, cols=2, fn(a, c) {
+    if a == c {
+      0.7
+    } else {
+      0.3
+    }
+  })
   let j = @markov.ci_glue(mu_a, 1, kb, 2, kc, 4)
   assert_true(@markov.is_stochastic(j), msg="黏合分佈")
   check_close(@markov.cond_mi(j, 2, 4, 1), 0.0, 1.0e-9) // I(B;C|A) = 0

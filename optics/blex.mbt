@@ -22,7 +22,7 @@ pub fn ExactBayes::ExactBayes(
   if prior.rows != 1 || prior.cols != likelihood.rows {
     abort("ExactBayes: prior must be a Dist on the domain of likelihood")
   }
-  { x: likelihood.rows, y: likelihood.cols, mu: prior, o: likelihood }
+  { x: likelihood.rows, y: likelihood.cols, mu: prior, o: likelihood, }
 }
 
 ///|

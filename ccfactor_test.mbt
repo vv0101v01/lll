@@ -5,7 +5,13 @@
 /// 邊：U→X、X→M、M→Y、U→Y。c-component = {X,Y}（共享 U）、{M}。
 fn frontdoor_sm() -> @markov.SmModel {
   let dag = @markov.Dag(n=4, [(3, 0), (0, 1), (1, 2), (3, 2)])
-  let pu = @markov.Kernel(rows=1, cols=2, fn(_, v) { if v == 0 { 0.5 } else { 0.5 } })
+  let pu = @markov.Kernel(rows=1, cols=2, fn(_, v) {
+    if v == 0 {
+      0.5
+    } else {
+      0.5
+    }
+  })
   let px = @markov.Kernel(rows=2, cols=2, fn(r, v) {
     let p = if r == 0 { 0.8 } else { 0.2 }
     if v == 1 {
@@ -56,7 +62,13 @@ test "T-cc-2 分量分割：union-find 與 BFS 雙向一致；無混淆 → 單�
   assert_true(cls[1] != cls[0], msg="M 自成一塊")
   // 無混淆：鏈 X0→X1→X2 觀測全節點
   let dag = @markov.Dag(n=3, [(0, 1), (1, 2)])
-  let c0 = @markov.Kernel(rows=1, cols=2, fn(_, v) { if v == 0 { 0.3 } else { 0.7 } })
+  let c0 = @markov.Kernel(rows=1, cols=2, fn(_, v) {
+    if v == 0 {
+      0.3
+    } else {
+      0.7
+    }
+  })
   let c1 = @markov.Kernel(rows=2, cols=2, fn(r, v) {
     let p = if r == 0 { 0.2 } else { 0.8 }
     if v == 1 {
@@ -84,7 +96,13 @@ test "T-cc-2 分量分割：union-find 與 BFS 雙向一致；無混淆 → 單�
 ///|
 test "T-cc-3 無混淆：c-factor 乘積 = BN 鏈式聯合" {
   let dag = @markov.Dag(n=3, [(0, 1), (1, 2), (0, 2)])
-  let c0 = @markov.Kernel(rows=1, cols=2, fn(_, v) { if v == 0 { 0.3 } else { 0.7 } })
+  let c0 = @markov.Kernel(rows=1, cols=2, fn(_, v) {
+    if v == 0 {
+      0.3
+    } else {
+      0.7
+    }
+  })
   let c1 = @markov.Kernel(rows=2, cols=2, fn(r, v) {
     let p = if r == 0 { 0.2 } else { 0.8 }
     if v == 1 {
@@ -131,7 +149,13 @@ test "T-cc-5/6/7 三空間特化：正交分量邊際、對偶配對、商纖維
   assert_true(@markov.cc_quotient_factor_witness(m), msg="商纖維常值")
   // 無混淆模型同樣成立
   let dag = @markov.Dag(n=2, [(0, 1)])
-  let c0 = @markov.Kernel(rows=1, cols=2, fn(_, v) { if v == 0 { 0.4 } else { 0.6 } })
+  let c0 = @markov.Kernel(rows=1, cols=2, fn(_, v) {
+    if v == 0 {
+      0.4
+    } else {
+      0.6
+    }
+  })
   let c1 = @markov.Kernel(rows=2, cols=2, fn(r, v) {
     let p = if r == 0 { 0.3 } else { 0.7 }
     if v == 1 {

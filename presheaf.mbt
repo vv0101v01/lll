@@ -275,7 +275,9 @@ pub fn pf_dual_check() -> Bool {
   let mask_k = 0b001
   let mask_n = 0b011
   let mask_m = 0b111
-  let j = Kernel::flat(rows=1, cols=8, [0.05, 0.1, 0.15, 0.12, 0.18, 0.14, 0.16, 0.10])
+  let j = Kernel::flat(rows=1, cols=8, [
+    0.05, 0.1, 0.15, 0.12, 0.18, 0.14, 0.16, 0.10,
+  ])
   let g = Array::makei(4, fn(t) { (t * 5 % 6).to_double() * 0.4 - 0.9 })
   let h = Array::makei(2, fn(t) { (t * 7 % 5).to_double() * 0.5 - 0.8 })
   let mut ok = true

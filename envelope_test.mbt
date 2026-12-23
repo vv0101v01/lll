@@ -27,6 +27,9 @@ test "主序乘積編碼與解碼互逆" {
 ///|
 test "panic 載荷佈局越界：步長視圖最後一格超出緩衝" {
   ignore(
-    @markov.Envelope([1.0, 2.0, 3.0], layout=Stepped(rows=2, cols=2, rs=2, cs=1)),
+    @markov.Envelope(
+      [1.0, 2.0, 3.0],
+      layout=Stepped(rows=2, cols=2, rs=2, cs=1),
+    ),
   )
 }

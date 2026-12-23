@@ -23,7 +23,7 @@ pub fn CellSheaf::CellSheaf(
   if alpha.length() != 3 || beta.length() != 3 || gamma.length() != 3 {
     abort("CellSheaf: need 3 edges")
   }
-  { alpha, beta, gamma }
+  { alpha, beta, gamma, }
 }
 
 ///|

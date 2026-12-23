@@ -3,42 +3,25 @@
 ///|
 /// 微型 Lm5Config：與 pretrain_test 的 tiny_cfg 同值（除新欄位）。
 fn tiny5_cfg() -> @lm.Lm5Config {
-  @lm.Lm5Config::{
-    n_merges: 96,
-    n_ctx: 16,
-    d: 8,
-    n_states: 4,
-    alpha: 2.0,
-    tau: 0.1,
-    train_frac: 0.8,
-    rho: 0.1,
-    rho_slow: 0.02,
-    w_slow: 0.5,
-    mix: 0.1,
-    gamma: 0.1,
-    t_sup: 1.0e-3,
-    t_thresh: 0.15,
-    topk: 64,
-    ridge_frac: 0.05,
-    n_cal: 2,
-    cal_iters: 1,
-    cal_kf: 32,
-    cal_lr: 0.5,
-    cal_damp: 0.05,
-    bs_hint: 4,
-    n_tokens: 0,
-    gc: @lm.GateCfg::{
-      rho_min: 0.1,
-      rho_max: 0.1,
-      s0: 3.0,
-      tau_s: 0.75,
-      ema: 0.9,
-    },
-    n_layers: 1,
-    n_slots: 0,
-    slot_lam: 0.8,
-    w_slot: 0.0,
-  }
+  @lm.Lm5Config(
+    n_merges=96,
+    n_ctx=16,
+    d=8,
+    n_states=4,
+    alpha=2.0,
+    tau=0.1,
+    topk=64,
+    ridge_frac=0.05,
+    n_cal=2,
+    cal_iters=1,
+    cal_kf=32,
+    bs_hint=4,
+    n_tokens=0,
+    gc=@lm.GateCfg(rho_min=0.1, rho_max=0.1),
+    n_layers=1,
+    n_slots=0,
+    w_slot=0.0,
+  )
 }
 
 ///|
@@ -49,31 +32,21 @@ fn excerpt5() -> String {
 
 ///|
 fn tiny_cfg_v4() -> @lm.LmConfig {
-  @lm.LmConfig::{
-    n_merges: 96,
-    n_ctx: 16,
-    d: 8,
-    n_states: 4,
-    alpha: 2.0,
-    tau: 0.1,
-    ridge: 0.05,
-    train_frac: 0.8,
-    rho: 0.1,
-    rho_slow: 0.02,
-    w_slow: 0.5,
-    mix: 0.1,
-    gamma: 0.1,
-    t_sup: 1.0e-3,
-    t_thresh: 0.15,
-    topk: 64,
-    ridge_frac: 0.05,
-    n_cal: 2,
-    cal_iters: 1,
-    cal_kf: 32,
-    cal_lr: 0.5,
-    cal_damp: 0.05,
-    bs_hint: 4,
-  }
+  @lm.LmConfig(
+    n_merges=96,
+    n_ctx=16,
+    d=8,
+    n_states=4,
+    alpha=2.0,
+    tau=0.1,
+    ridge=0.05,
+    topk=64,
+    ridge_frac=0.05,
+    n_cal=2,
+    cal_iters=1,
+    cal_kf=32,
+    bs_hint=4,
+  )
 }
 
 ///|
@@ -105,53 +78,39 @@ test "T-lm-p5-1 退化等價：L=1、無槽、ρ 固定 ⇒ lm5 ≡ v4（NLL 逐
 ///|
 test "T-lm-p5-2 機制審計：槽缺陷 = e_coarsen；BSR 殘差≈0；層殘差 ≥ 0" {
   let arena = @markov.Arena(1 << 16)
-  let cfg = @lm.Lm5Config::{
-    n_merges: 96,
-    n_ctx: 16,
-    d: 8,
-    n_states: 4,
-    alpha: 2.0,
-    tau: 0.1,
-    train_frac: 0.8,
-    rho: 0.1,
-    rho_slow: 0.02,
-    w_slow: 0.5,
-    mix: 0.1,
-    gamma: 0.1,
-    t_sup: 1.0e-3,
-    t_thresh: 0.15,
-    topk: 64,
-    ridge_frac: 0.05,
-    n_cal: 2,
-    cal_iters: 1,
-    cal_kf: 32,
-    cal_lr: 0.5,
-    cal_damp: 0.05,
-    bs_hint: 4,
-    n_tokens: 0,
-    gc: @lm.GateCfg::{
-      rho_min: 0.05,
-      rho_max: 0.2,
-      s0: 3.0,
-      tau_s: 0.75,
-      ema: 0.9,
-    },
-    n_layers: 2,
-    n_slots: 2,
-    slot_lam: 0.8,
-    w_slot: 0.25,
-  }
+  let cfg = @lm.Lm5Config(
+    n_merges=96,
+    n_ctx=16,
+    d=8,
+    n_states=4,
+    alpha=2.0,
+    tau=0.1,
+    topk=64,
+    ridge_frac=0.05,
+    n_cal=2,
+    cal_iters=1,
+    cal_kf=32,
+    bs_hint=4,
+    n_tokens=0,
+    gc=@lm.GateCfg(rho_min=0.05, rho_max=0.2),
+    n_slots=2,
+    w_slot=0.25,
+  )
   let m = @lm.lm5_pretrain(excerpt5(), cfg, arena)
-  // 槽缺陷 = @ops.e_coarsen(T, π)：以 m.tt 重建 T 後重算（同建槽路徑）
+  // 槽缺陷 = @ops.coarsening_residual(T, π)：以 m.tt 重建 T 後重算（同建槽路徑）
   assert_true(m.slot_defect >= 0.0, msg="defect nonneg")
   assert_true(m.slot_defect <= 1.0 + 1.0e-9, msg="defect ≤ 1")
   // 重建 T：T[i][j] = tt[j*hsz+i]
   let hsz = m.head.hsz
-  let tk = @markov.Kernel::flat(rows=hsz, cols=hsz, Array::makei(hsz * hsz, fn(idx) {
+  let tk = @markov.Kernel::flat(
+    rows=hsz,
+    cols=hsz,
+    Array::makei(hsz * hsz, fn(idx) {
       let i = idx / hsz
       let j = idx % hsz
       m.tt[j * hsz + i]
-    }))
+    }),
+  )
   let bank = @lm.slot_bank_from_tt(
     hsz,
     cfg.n_slots,
@@ -161,7 +120,7 @@ test "T-lm-p5-2 機制審計：槽缺陷 = e_coarsen；BSR 殘差≈0；層殘�
   )
   match bank {
     Some(sb) => {
-      let d2 = @ops.e_coarsen(tk, sb.part)
+      let d2 = @ops.coarsening_residual(tk, sb.part)
       assert_true((sb.defect - d2).abs() < 1.0e-12, msg="defect = e_coarsen")
       // 槽庫缺陷與模型記錄一致
       assert_true(
@@ -190,36 +149,24 @@ test "T-lm-p5-2 機制審計：槽缺陷 = e_coarsen；BSR 殘差≈0；層殘�
 ///|
 test "T-lm-p5-3 詞表與 token：vocab = bpe_vocab + 1；n_tokens 截斷生效" {
   let arena = @markov.Arena(1 << 16)
-  let cfg = @lm.Lm5Config::{
-    n_merges: 64,
-    n_ctx: 16,
-    d: 8,
-    n_states: 4,
-    alpha: 2.0,
-    tau: 0.1,
-    train_frac: 0.8,
-    rho: 0.1,
-    rho_slow: 0.02,
-    w_slow: 0.5,
-    mix: 0.1,
-    gamma: 0.1,
-    t_sup: 1.0e-3,
-    t_thresh: 0.15,
-    topk: 64,
-    ridge_frac: 0.05,
-    n_cal: 2,
-    cal_iters: 1,
-    cal_kf: 32,
-    cal_lr: 0.5,
-    cal_damp: 0.05,
-    bs_hint: 4,
-    n_tokens: 1500,
-    gc: @lm.gate_cfg_default(),
-    n_layers: 2,
-    n_slots: 2,
-    slot_lam: 0.8,
-    w_slot: 0.2,
-  }
+  let cfg = @lm.Lm5Config(
+    n_merges=64,
+    n_ctx=16,
+    d=8,
+    n_states=4,
+    alpha=2.0,
+    tau=0.1,
+    topk=64,
+    ridge_frac=0.05,
+    n_cal=2,
+    cal_iters=1,
+    cal_kf=32,
+    bs_hint=4,
+    n_tokens=1500,
+    gc=@lm.GateCfg(),
+    n_slots=2,
+    w_slot=0.2,
+  )
   let m = @lm.lm5_pretrain(excerpt5(), cfg, arena)
   assert_eq(m.vocab, @lm.bpe_vocab(m.bpe) + 1)
   assert_true(m.tokens.length() <= 1500, msg="n_tokens cap enforced")

@@ -132,7 +132,14 @@ pub fn trace_dinaturality_residual(
     }
     g_mat[k * y + l] = 1.0
   }
-  trace_dinaturality_op(TypedOp(inn=a * x, out=b * y, f), TypedOp(inn=y, out=x, g_mat), a, b, x, y)
+  trace_dinaturality_op(
+    TypedOp(inn=a * x, out=b * y, f),
+    TypedOp(inn=y, out=x, g_mat),
+    a,
+    b,
+    x,
+    y,
+  )
 }
 
 ///|
@@ -264,9 +271,13 @@ pub fn trace_orth_check() -> Bool {
 ///|
 /// [對偶空間] 偏跡與伴隨交換：Tr^X(f†) = (Tr^X(f))†，且 (Tr_fb(M))† = Tr_fb(M†)。
 pub fn trace_dual_check() -> Bool {
-  let f = TypedOp(inn=4, out=6, [
+  let f = TypedOp(
+    inn=4,
+    out=6,
+    [
       for idx in 0..<24 => ((idx * 7 + 3) % 11 - 5).to_double() * 0.25
-    ])
+    ],
+  )
   let lhs = partial_trace_op(op_adjoint(f), 3, 2, 2)
   let rhs = op_adjoint(partial_trace_op(f, 2, 3, 2))
   let e1 = op_max_diff(lhs, rhs)

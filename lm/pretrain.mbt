@@ -7,7 +7,7 @@
 /// 計數似然 → 截斷嶺迴歸投影頭＋自然梯度校準 → 解碼評估。
 /// ---------------------------------------------------------------
 /// 設計目標：全部運算僅依賴 markov 庫（Arena 嵌入、zc_matmul_into 投影、
-/// @fep.e_gfe 解碼、@ops.odsys 串聯、@sheaf.bsr 稀疏）與 std core；
+/// @fep.g_expect 解碼、@ops.odsys 串聯、@sheaf.bsr 稀疏）與 std core；
 /// 訓練結果決定性（無亂數依賴排序）。
 /// 切分：前 80% token 作訓練、後 20% 作驗證（NLL 比較：unigram／計數似然／
 /// 投影似然；第四輪均以 leaky 多詞狀態 μ 評估）。
@@ -53,31 +53,62 @@ pub struct LmConfig {
 }
 
 ///|
-pub fn lm_config_default() -> LmConfig {
-  LmConfig::{
-    n_merges: merges_for_vocab(brain1_vocab()), // Brain-1 詞表 16,384（§6）
-    n_ctx: 128,
-    d: 128,
-    n_states: 256,
-    alpha: 4.0,
-    tau: 0.08,
-    ridge: 0.03,
-    train_frac: 0.8,
-    rho: 0.1,
-    rho_slow: 0.02,
-    w_slow: 0.5,
-    mix: 0.1,
-    gamma: 0.1,
-    t_sup: 1.0e-3,
-    t_thresh: 0.15,
-    topk: 256,
-    ridge_frac: 0.03,
-    n_cal: 32,
-    cal_iters: 3,
-    cal_kf: 128,
-    cal_lr: 0.5,
-    cal_damp: 0.05,
-    bs_hint: 8,
+/// 省略的參數取預設值；不合法的組合即中止。
+pub fn LmConfig::LmConfig(
+  n_merges~ : Int32 = merges_for_vocab(brain1_vocab()),
+  n_ctx~ : Int32 = 128,
+  d~ : Int32 = 128,
+  n_states~ : Int32 = 256,
+  alpha~ : Double = 4.0,
+  tau~ : Double = 0.08,
+  ridge~ : Double = 0.03,
+  train_frac~ : Double = 0.8,
+  rho~ : Double = 0.1,
+  rho_slow~ : Double = 0.02,
+  w_slow~ : Double = 0.5,
+  mix~ : Double = 0.1,
+  gamma~ : Double = 0.1,
+  t_sup~ : Double = 1.0e-3,
+  t_thresh~ : Double = 0.15,
+  topk~ : Int32 = 256,
+  ridge_frac~ : Double = 0.03,
+  n_cal~ : Int32 = 32,
+  cal_iters~ : Int32 = 3,
+  cal_kf~ : Int32 = 128,
+  cal_lr~ : Double = 0.5,
+  cal_damp~ : Double = 0.05,
+  bs_hint~ : Int32 = 8,
+) -> LmConfig {
+  guard n_ctx >= 1 && d >= 1 && n_states >= 1 && bs_hint >= 1 && n_merges >= 0 else {
+    abort("LmConfig: sizes must be >= 1 and n_merges >= 0")
+  }
+  guard tau > 0.0 && train_frac > 0.0 && train_frac <= 1.0 else {
+    abort("LmConfig: need tau > 0 and train_frac in (0, 1]")
+  }
+  {
+    n_merges,
+    n_ctx,
+    d,
+    n_states,
+    alpha,
+    tau,
+    ridge,
+    train_frac,
+    rho,
+    rho_slow,
+    w_slow,
+    mix,
+    gamma,
+    t_sup,
+    t_thresh,
+    topk,
+    ridge_frac,
+    n_cal,
+    cal_iters,
+    cal_kf,
+    cal_lr,
+    cal_damp,
+    bs_hint,
   }
 }
 
@@ -518,15 +549,15 @@ pub fn lm_pretrain(
   )
   let { freq, fsum, p1, emb, hsz, gate, tt, } = base
   // 12–13) 多詞上下文狀態動力學與投影頭
-  let h2cfg = Head2Cfg::{
-    topk: cfg.topk,
-    ridge_frac: cfg.ridge_frac,
-    n_cal: cfg.n_cal,
-    cal_iters: cfg.cal_iters,
-    cal_kf: cfg.cal_kf,
-    cal_lr: cfg.cal_lr,
-    cal_damp: cfg.cal_damp,
-  }
+  let h2cfg = Head2Cfg(
+    topk=cfg.topk,
+    ridge_frac=cfg.ridge_frac,
+    n_cal=cfg.n_cal,
+    cal_iters=cfg.cal_iters,
+    cal_kf=cfg.cal_kf,
+    cal_lr=cfg.cal_lr,
+    cal_damp=cfg.cal_damp,
+  )
   let (sdyn, t_blocks, t_saves, head) = pretrain_teacher(
     base,
     toks,

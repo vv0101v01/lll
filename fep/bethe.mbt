@@ -43,7 +43,7 @@ pub fn BetheChain::BetheChain(
       abort("BetheChain: potentials must be positive")
     }
   }
-  { k, u0, u1, u2, p01, p12 }
+  { k, u0, u1, u2, p01, p12, }
 }
 
 ///|
@@ -280,7 +280,13 @@ fn bethe_F_consistent(c : BetheChain, b1 : Array[Double]) -> Double {
 ///|
 /// T3-bf-3 正交特化：一致流形上固定點為駐點與嚴格極小。
 pub fn bf_orth_check() -> Bool {
-  let c = BetheChain(u0=[1.2, 0.8], u1=[0.9, 1.1], u2=[1.0, 1.0], p01=[1.0, 0.4, 0.4, 1.0], p12=[1.0, 0.6, 0.6, 1.0])
+  let c = BetheChain(
+    u0=[1.2, 0.8],
+    u1=[0.9, 1.1],
+    u2=[1.0, 1.0],
+    p01=[1.0, 0.4, 0.4, 1.0],
+    p12=[1.0, 0.6, 0.6, 1.0],
+  )
   let (mab, mcb) = bethe_messages(c)
   let (_, b1f, _, _, _) = bethe_beliefs(c, mab, mcb)
   let x0 = b1f[0]
@@ -314,7 +320,13 @@ pub fn bf_orth_check() -> Bool {
 ///|
 /// T3-bf-4 對偶特化：強間隙 0 ＋ 弱間隙非負（一致族全域）。
 pub fn bf_dual_check() -> Bool {
-  let c = BetheChain(u0=[1.2, 0.8], u1=[0.9, 1.1], u2=[1.0, 1.0], p01=[1.0, 0.4, 0.4, 1.0], p12=[1.0, 0.6, 0.6, 1.0])
+  let c = BetheChain(
+    u0=[1.2, 0.8],
+    u1=[0.9, 1.1],
+    u2=[1.0, 1.0],
+    p01=[1.0, 0.4, 0.4, 1.0],
+    p12=[1.0, 0.6, 0.6, 1.0],
+  )
   let (mab, mcb) = bethe_messages(c)
   let (_, b1f, _, _, _) = bethe_beliefs(c, mab, mcb)
   let lz = @math.ln(bethe_z(c))
@@ -337,7 +349,13 @@ pub fn bf_dual_check() -> Bool {
 ///|
 /// T3-bf-5 商特化：邊緣相容纖維——固定點相容、擾動消息不相容（見證）。
 pub fn bf_quot_check() -> Bool {
-  let c = BetheChain(u0=[1.2, 0.8], u1=[0.9, 1.1], u2=[1.0, 1.0], p01=[1.0, 0.4, 0.4, 1.0], p12=[1.0, 0.6, 0.6, 1.0])
+  let c = BetheChain(
+    u0=[1.2, 0.8],
+    u1=[0.9, 1.1],
+    u2=[1.0, 1.0],
+    p01=[1.0, 0.4, 0.4, 1.0],
+    p12=[1.0, 0.6, 0.6, 1.0],
+  )
   let k = c.k
   let (mab0, mcb0) = bethe_messages(c)
   let consist = fn(mab : Array[Double], mcb : Array[Double]) -> Double {

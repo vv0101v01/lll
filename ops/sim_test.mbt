@@ -86,7 +86,15 @@ test "T5-behav-2 串聯行為複合 B(s₂∘s₁) = B(s₂)∘B(s₁)" {
 
 ///|
 test "T5-behav-3 共軛不變：座標變換下行為相同" {
-  let s = @ops.OpenSys(ns=2, ni=1, no=1, a=[0.9, 0.1, 0.0, 0.5], b=[1.0, 0.5], c=[1.0, 0.0], d=[0.0])
+  let s = @ops.OpenSys(
+    ns=2,
+    ni=1,
+    no=1,
+    a=[0.9, 0.1, 0.0, 0.5],
+    b=[1.0, 0.5],
+    c=[1.0, 0.0],
+    d=[0.0],
+  )
   close5(
     @ops.behavior_conjugacy_residual(s, [2.0, 3.0], inputs3()),
     0.0,
@@ -99,7 +107,15 @@ test "回歸：ops 差量度遇 NaN 須傳播；零縮放共軛不得回報 0" {
   let nan = 0.0 / 0.0
   assert_true(@ops.dist_max_diff([nan, 1.0], [0.0, 1.0]).is_nan())
   assert_true(@ops.stream_max_diff([[nan]], [[0.0]]).is_nan())
-  let s = @ops.OpenSys(ns=2, ni=1, no=1, a=[0.9, 0.1, 0.0, 0.5], b=[1.0, 0.5], c=[1.0, 0.0], d=[0.0])
+  let s = @ops.OpenSys(
+    ns=2,
+    ni=1,
+    no=1,
+    a=[0.9, 0.1, 0.0, 0.5],
+    b=[1.0, 0.5],
+    c=[1.0, 0.0],
+    d=[0.0],
+  )
   let r = @ops.behavior_conjugacy_residual(s, [0.0, 3.0], inputs3())
   assert_false(r <= 1.0e-9, msg="S 不可逆")
 }

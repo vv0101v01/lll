@@ -102,7 +102,13 @@ test "T-bl 回歸：確定映射空間超過上限時 blackwell_le 回 None（�
   let e2 = @markov.random_kernel(7, 7, 2041) // 嚴格正：非隨機同構
   assert_true(@markov.blackwell_le(e1, e2) is None)
   // 超限時構造類仍可用：常數實驗
-  let c = @markov.Kernel(rows=7, cols=4, fn(_, j) { if j == 0 { 1.0 } else { 0.0 } })
+  let c = @markov.Kernel(rows=7, cols=4, fn(_, j) {
+    if j == 0 {
+      1.0
+    } else {
+      0.0
+    }
+  })
   assert_true(@markov.blackwell_le(c, e2) is Some(_))
 }
 

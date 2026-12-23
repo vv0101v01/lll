@@ -132,7 +132,11 @@ pub fn glue_cosheaf(c : Cosheaf) -> @markov.Kernel {
   if z <= 1.0e-300 {
     abort("glue_cosheaf: zero partition function")
   }
-  @markov.Kernel::flat(rows=1, cols=w.length(), Array::makei(w.length(), fn(t) { w[t] / z }))
+  @markov.Kernel::flat(
+    rows=1,
+    cols=w.length(),
+    Array::makei(w.length(), fn(t) { w[t] / z }),
+  )
 }
 
 ///|

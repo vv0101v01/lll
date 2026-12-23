@@ -38,7 +38,7 @@ pub fn Interchange::Interchange(
 ) -> Interchange raise IllFormed {
   require(f.out == f2.inn, by="typed", "須 out f = inn f₂")
   require(g.out == g2.inn, by="typed", "須 out g = inn g₂")
-  { f, g, f2, g2 }
+  { f, g, f2, g2, }
 }
 
 ///|
@@ -108,16 +108,18 @@ struct OpClosure {
 }
 
 ///|
-pub fn OpClosure::OpClosure(
-  ops : Array[TypedOp],
-) -> OpClosure raise IllFormed {
+pub fn OpClosure::OpClosure(ops : Array[TypedOp]) -> OpClosure raise IllFormed {
   let by = "opalg"
   require(ops.length() >= 1, by~, "至少一個算子")
   for i, op in ops {
     require(is_markov_op(op), by~, "每個算子須列隨機")
-    require(i == 0 || ops[i - 1].out == op.inn, by~, "相鄰算子須首尾相接")
+    require(
+      i == 0 || ops[i - 1].out == op.inn,
+      by~,
+      "相鄰算子須首尾相接",
+    )
   }
-  { ops: ops.copy() }
+  { ops: ops.copy(), }
 }
 
 ///|
@@ -221,11 +223,15 @@ pub fn Transport::Transport(
   into~ : Int32,
 ) -> Transport raise IllFormed {
   let by = "dynorg"
-  require(s.length() >= 1 && f.length() == s.length(), by~, "f 須定義在每個狀態上")
+  require(
+    s.length() >= 1 && f.length() == s.length(),
+    by~,
+    "f 須定義在每個狀態上",
+  )
   require(is_injective_map(f, via), by~, "f 須為到 via 的單射")
   require(g.length() == via, by~, "g 須定義在整個 via 上")
   require(is_injective_map(g, into), by~, "g 須為到 into 的單射")
-  { s: s.copy(), f: f.copy(), via, g: g.copy(), into }
+  { s: s.copy(), f: f.copy(), via, g: g.copy(), into, }
 }
 
 ///|
@@ -265,7 +271,7 @@ pub fn Series3::Series3(
 ) -> Series3 raise IllFormed {
   require(s1.no == s2.ni, by="odsys", "須 out s₁ = in s₂")
   require(s2.no == s3.ni, by="odsys", "須 out s₂ = in s₃")
-  { s1, s2, s3 }
+  { s1, s2, s3, }
 }
 
 ///|
@@ -305,7 +311,7 @@ struct Flow {
 ///|
 pub fn Flow::Flow(m : Kernel, s~ : Double, t~ : Double) -> Flow raise IllFormed {
   let a = square(m, by="flow")
-  { m: a, n: m.rows, s, t }
+  { m: a, n: m.rows, s, t, }
 }
 
 ///|
@@ -356,19 +362,12 @@ pub fn DynCat::DynCat(
   )
   require(s1.rows == s2.rows, by~, "s₁、s₂ 須同階")
   require(t1.rows == t2.rows, by~, "t₁、t₂ 須同階")
-  { s1: a1, s2: a2, t1: b1, t2: b2, n1: s1.rows, n2: t1.rows }
+  { s1: a1, s2: a2, t1: b1, t2: b2, n1: s1.rows, n2: t1.rows, }
 }
 
 ///|
 pub fn DynCat::run(self : DynCat) -> Double {
-  interchange_law_residual(
-    self.s1,
-    self.s2,
-    self.t1,
-    self.t2,
-    self.n1,
-    self.n2,
-  )
+  interchange_law_residual(self.s1, self.s2, self.t1, self.t2, self.n1, self.n2)
 }
 
 ///|
@@ -402,7 +401,7 @@ pub fn Bisim::Bisim(
   let n = f.length()
   require(n >= 1 && obs.length() == n, by~, "每個狀態須有後繼與觀測")
   require(f.all(y => y >= 0 && y < n), by~, "後繼須在狀態空間內")
-  { f: f.copy(), obs: obs.copy() }
+  { f: f.copy(), obs: obs.copy(), }
 }
 
 ///|
@@ -442,8 +441,12 @@ struct Sds {
 pub fn Sds::Sds(p : Stoch, s~ : Int32, t~ : Int32) -> Sds raise IllFormed {
   let by = "sds"
   require(p.dom() == p.cod(), by~, "須為自態射 X ⇝ X")
-  require(s >= 0 && t >= 0 && s + t >= 0, by~, "步數須非負且總和不溢位")
-  { p: p.kernel(), s, t }
+  require(
+    s >= 0 && t >= 0 && s + t >= 0,
+    by~,
+    "步數須非負且總和不溢位",
+  )
+  { p: p.kernel(), s, t, }
 }
 
 ///|
@@ -480,8 +483,12 @@ pub fn Behav::Behav(inputs : Array[Array[Double]]) -> Behav raise IllFormed {
     "輸入流須非空",
   )
   let n = inputs[0].length()
-  require(inputs.all(u => u.length() == n), by="behav", "每個時刻的輸入須同寬")
-  { inputs: inputs.map(u => u.copy()) }
+  require(
+    inputs.all(u => u.length() == n),
+    by="behav",
+    "每個時刻的輸入須同寬",
+  )
+  { inputs: inputs.map(u => u.copy()), }
 }
 
 ///|
@@ -520,7 +527,7 @@ pub fn Sram::Sram(
 ) -> Sram raise IllFormed {
   require(addrs >= 1 && cap >= 0, by="sram", "須有位址，且容量非負")
   require(seq.all(a => a >= 0 && a < addrs), by="sram", "位址須在範圍內")
-  { seq: seq.copy(), addrs, cap }
+  { seq: seq.copy(), addrs, cap, }
 }
 
 ///|
@@ -564,10 +571,10 @@ struct Fuse {
 pub fn Fuse::Fuse(
   f : (Double) -> Double,
   after~ : (Double) -> Double,
-  probe? : Array[Double] = [0.5, 1.0, 2.0, 3.0],
+  probe~ : Array[Double] = [0.5, 1.0, 2.0, 3.0],
 ) -> Fuse raise IllFormed {
   require(probe.length() >= 1, by="fuse", "至少一個探針")
-  { f, g: after, probe: probe.copy() }
+  { f, g: after, probe: probe.copy(), }
 }
 
 ///|
@@ -685,7 +692,7 @@ struct Coarsen {
 pub fn Coarsen::Coarsen(
   k : Stoch,
   by~ : Partition,
-  tol? : Double = 1.0e-9,
+  tol~ : Double = 1.0e-9,
 ) -> Coarsen raise IllFormed {
   require(
     k.dom() == by.n && k.cod() == by.n,
@@ -693,7 +700,7 @@ pub fn Coarsen::Coarsen(
     "鏈須定義在被分割的狀態上",
   )
   require(tol >= 0.0, by="coarsen", "容差須非負")
-  { k: k.kernel(), part: by, tol }
+  { k: k.kernel(), part: by, tol, }
 }
 
 ///|
@@ -730,12 +737,16 @@ struct ColGen {
 pub fn ColGen::ColGen(
   lp : Lp,
   basis~ : Array[Int32],
-  max_iter? : Int32 = 64,
+  max_iter~ : Int32 = 64,
 ) -> ColGen raise IllFormed {
   let by = "colgen"
   require(max_iter >= 1, by~, "迭代上限須 ≥ 1")
   require(basis.length() == lp.m, by~, "基的大小須等於約束數")
-  require(basis.all(j => j >= 0 && j < lp.n), by~, "基須由既有的欄組成")
+  require(
+    basis.all(j => j >= 0 && j < lp.n),
+    by~,
+    "基須由既有的欄組成",
+  )
   require(
     @markov.rank_k(cg_basis_kernel(lp, basis)) == lp.m,
     by~,
@@ -743,7 +754,7 @@ pub fn ColGen::ColGen(
   )
   let (_, xb, _) = cg_solve_basis(lp, basis)
   require(xb.all(x => x >= -1.0e-9), by~, "起始基須可行（x_B ≥ 0）")
-  { lp, basis: basis.copy(), max_iter }
+  { lp, basis: basis.copy(), max_iter, }
 }
 
 ///|
@@ -766,9 +777,7 @@ pub impl Syntax for ColGen with fn sign(_) {
 pub impl Syntax for ColGen with fn judge(d) {
   let r = d.run()
   Verdict::holds(r.optimal) &
-  Verdict::within(cg_primal_residual(d.lp, r), tol=1.0e-8) &
-  Verdict::within(cg_dual_residual(d.lp, r), tol=1.0e-8) &
-  Verdict::within(cg_duality_gap(d.lp, r), tol=1.0e-8)
+  Verdict::within(cg_certificate_gap(d.lp, r), tol=1.0e-8)
 }
 
 ///|
@@ -783,11 +792,11 @@ struct NtfSched {
 pub fn NtfSched::NtfSched(
   k : Kernel,
   onto~ : Kernel,
-  tile? : Int32 = 4,
+  tile~ : Int32 = 4,
 ) -> NtfSched raise IllFormed {
   require(onto.cols == k.cols, by="ntf_sched", "基底須為 r×cols")
   require(tile >= 1, by="ntf_sched", "分塊大小須 ≥ 1")
-  { k: k.snapshot(), q: onto.snapshot(), tile }
+  { k: k.snapshot(), q: onto.snapshot(), tile, }
 }
 
 ///|
@@ -806,13 +815,7 @@ pub impl Notation for NtfSched with fn notate(d, s) {
 
 ///|
 pub impl Syntax for NtfSched with fn sign(_) {
-  Sign(
-    "ntf_sched",
-    cat=Ops,
-    tier=Low,
-    home="ntf_sched",
-    theorems="T-ntf-sch-1",
-  )
+  Sign("ntf_sched", cat=Ops, tier=Low, home="ntf_sched", theorems="T-ntf-sch-1")
 }
 
 ///|
@@ -829,14 +832,12 @@ pub fn gallery() -> Array[&Syntax] raise IllFormed {
   let g2 = TypedOp(inn=2, out=4, [1.0, 0.0, 0.0, 1.0, 0.5, 0.0, 0.0, 2.0])
   let p = markov_op([0.7, 0.2, 0.1, 0.1, 0.8, 0.1, 0.2, 0.2, 0.6], 3)
   let mat2 = xs => Kernel::flat(rows=2, cols=2, xs)
-  let lag = (a, d) => {
-    OpenSys(ns=1, ni=1, no=1, a=[a], b=[1.0], c=[1.0], d=[d])
-  }
+  let lag = (a, d) => OpenSys(ns=1, ni=1, no=1, a=[a], b=[1.0], c=[1.0], d=[d])
   // 同一類的狀態到各類的機率相同，故可精確聚併
   let lumpable = Stoch(
     Kernel::flat(rows=4, cols=4, [
-      0.6, 0.2, 0.1, 0.1, 0.6, 0.2, 0.1, 0.1, 0.15, 0.15, 0.4, 0.3, 0.15, 0.15,
-      0.4, 0.3,
+      0.6, 0.2, 0.1, 0.1, 0.6, 0.2, 0.1, 0.1, 0.15, 0.15, 0.4, 0.3, 0.15, 0.15, 0.4,
+      0.3,
     ]),
   )
   let k = @markov.random_kernel(4, 4, 19)
@@ -846,8 +847,7 @@ pub fn gallery() -> Array[&Syntax] raise IllFormed {
     OpClosure([p, p]),
     Yank(3),
     Poly([2, 1]),
-    [1.0, 2.0, 3.0]
-    |> Transport(f=[0, 1, 2], via=4, g=[0, 1, 2, 3], into=5),
+    [1.0, 2.0, 3.0] |> Transport(f=[0, 1, 2], via=4, g=[0, 1, 2, 3], into=5),
     Series3(lag(0.5, 0.0), lag(0.3, 0.5), lag(0.2, 0.0)),
     mat2([0.0, -1.0, 1.0, 0.0]) |> Flow(s=0.3, t=0.5),
     DynCat(

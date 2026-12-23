@@ -35,8 +35,12 @@ struct Dagger {
 
 ///|
 pub fn Dagger::Dagger(f : Stoch, prior~ : Law) -> Dagger raise IllFormed {
-  require(prior.size() == f.dom(), by="dagger", "先驗須在 f 的定義域上")
-  { f, prior }
+  require(
+    prior.size() == f.dom(),
+    by="dagger",
+    "先驗須在 f 的定義域上",
+  )
+  { f, prior, }
 }
 
 ///|
@@ -80,7 +84,7 @@ struct Dis {
 ///|
 pub fn Dis::Dis(f : Stoch, tail~ : Int32) -> Dis raise IllFormed {
   require(tail >= 1 && f.cod() % tail == 0, by="dis", "|Z| 須整除值域")
-  { f, tail }
+  { f, tail, }
 }
 
 ///|
@@ -120,7 +124,7 @@ pub fn AlmostSure::AlmostSure(
   let by = "ae"
   require(f.dom() == g.dom() && f.cod() == g.cod(), by~, "f、g 須同型")
   require(under.size() == f.dom(), by~, "測度須在定義域上")
-  { f, g, under }
+  { f, g, under, }
 }
 
 ///|
@@ -171,13 +175,17 @@ pub fn Glue::Glue(
   )
   let size = mask_size(a.mask)
   require(apex.size() == size, by~, "頂點分佈須在 2^|A| 上")
-  require(left.dom() == size && right.dom() == size, by~, "兩翼須自 A 出發")
+  require(
+    left.dom() == size && right.dom() == size,
+    by~,
+    "兩翼須自 A 出發",
+  )
   require(
     left.cod() == mask_size(b.mask) && right.cod() == mask_size(c.mask),
     by~,
     "兩翼值域須為 2^|B|、2^|C|",
   )
-  { apex, left, right, a, b, c }
+  { apex, left, right, a, b, c, }
 }
 
 ///|
@@ -239,14 +247,14 @@ pub fn Query::Query(
   dag : Dag,
   v~ : Int32,
   w~ : Int32,
-  given? : Vars = Vars::{ mask: 0 },
+  given~ : Vars = Vars::{ mask: 0, },
 ) -> Query raise IllFormed {
   let by = "query"
   require(v >= 0 && v < dag.n && w >= 0 && w < dag.n, by~, "節點須在圖內")
   require(v != w, by~, "兩端須相異")
   require(!given[v] && !given[w], by~, "端點不得同時為條件")
   require(given.mask >> dag.n == 0, by~, "條件集須在圖內")
-  { dag, v, w, given }
+  { dag, v, w, given, }
 }
 
 ///|
@@ -278,8 +286,12 @@ struct Order {
 
 ///|
 pub fn Order::Order(e : Stoch, below~ : Stoch) -> Order raise IllFormed {
-  require(e.dom() == below.dom(), by="order", "兩實驗須共用同一狀態空間")
-  { e, below }
+  require(
+    e.dom() == below.dom(),
+    by="order",
+    "兩實驗須共用同一狀態空間",
+  )
+  { e, below, }
 }
 
 ///|
@@ -315,7 +327,7 @@ struct Indep {
 
 ///|
 pub fn Indep::Indep(mu : Law, nu : Law) -> Indep {
-  { mu, nu }
+  { mu, nu, }
 }
 
 ///|
@@ -352,7 +364,7 @@ struct Lift {
 
 ///|
 pub fn Lift::Lift(f : Stoch, params~ : Law) -> Lift {
-  { f, params }
+  { f, params, }
 }
 
 ///|
@@ -397,7 +409,7 @@ pub fn Fiberwise::Fiberwise(
   for i, k in f.ks {
     require(k.cols == after.ks[i].rows, by~, "逐纖維須可合成")
   }
-  { f, after }
+  { f, after, }
 }
 
 ///|
@@ -461,12 +473,12 @@ struct Evolve {
 pub fn Evolve::Evolve(
   c : Stoch,
   out~ : Int32,
-  steps? : Int32 = 1,
+  steps~ : Int32 = 1,
 ) -> Evolve raise IllFormed {
   let by = "evolve"
   require(out >= 1 && c.cod() == c.dom() * out, by~, "須為 c : X → X×Y")
   require(steps >= 1, by~, "步數須 ≥ 1")
-  { c, out, steps }
+  { c, out, steps, }
 }
 
 ///|
@@ -486,9 +498,7 @@ pub impl Syntax for Evolve with fn sign(_) {
 
 ///|
 pub impl Syntax for Evolve with fn judge(d) {
-  Verdict::within(
-    max_diff(d.run(), behavior_paths(d.c.k, d.out, d.steps)),
-  )
+  Verdict::within(max_diff(d.run(), behavior_paths(d.c.k, d.out, d.steps)))
 }
 
 ///|
@@ -502,7 +512,7 @@ struct Det {
 pub fn Det::Det(table : Array[Int32], cod~ : Int32) -> Det raise IllFormed {
   require(table.length() >= 1, by="det", "定義域非空")
   require(table.all(y => y >= 0 && y < cod), by="det", "像須在值域內")
-  { table: table.copy(), cod }
+  { table: table.copy(), cod, }
 }
 
 ///|
@@ -550,13 +560,7 @@ pub impl Notation for Rewrite with fn notate(d, s) {
 
 ///|
 pub impl Syntax for Rewrite with fn sign(_) {
-  Sign(
-    "rewrite",
-    cat=Markov,
-    tier=Low,
-    home="rewrite",
-    theorems="T-rw-1..3",
-  )
+  Sign("rewrite", cat=Markov, tier=Low, home="rewrite", theorems="T-rw-1..3")
 }
 
 ///|
@@ -591,13 +595,7 @@ pub impl Notation for View with fn notate(d, s) {
 
 ///|
 pub impl Syntax for View with fn sign(_) {
-  Sign(
-    "view",
-    cat=Markov,
-    tier=Low,
-    home="zerocopy",
-    theorems="T-zc-1..3",
-  )
+  Sign("view", cat=Markov, tier=Low, home="zerocopy", theorems="T-zc-1..3")
 }
 
 ///|
@@ -624,7 +622,7 @@ pub fn Reblanket::Reblanket(
   dag : Dag,
   at~ : Int32,
   edge~ : (Int32, Int32),
-  edit? : Edit = Add,
+  edit~ : Edit = Add,
 ) -> Reblanket raise IllFormed {
   let by = "reblanket"
   let (u, w) = edge
@@ -638,7 +636,7 @@ pub fn Reblanket::Reblanket(
       "增邊後須仍無環",
     )
   }
-  { dag, at, edge, edit }
+  { dag, at, edge, edit, }
 }
 
 ///|
@@ -648,7 +646,7 @@ fn Reblanket::edited(self : Reblanket) -> Dag {
 
 ///|
 pub fn Reblanket::run(self : Reblanket) -> Vars {
-  Vars::{ mask: blanket(self.edited(), self.at) }
+  Vars::{ mask: blanket(self.edited(), self.at), }
 }
 
 ///|
@@ -690,12 +688,12 @@ struct Migrate {
 
 ///|
 pub fn Migrate::Migrate(
-  at? : (Int32, Int32) = (0, 0),
+  at~ : (Int32, Int32) = (0, 0),
   size~ : (Int32, Int32),
 ) -> Migrate raise IllFormed {
   require(at.0 >= 0 && at.1 >= 0, by="migrate", "起點須 ≥ 0")
   require(size.0 >= 1 && size.1 >= 1, by="migrate", "窗口非空")
-  { at, size }
+  { at, size, }
 }
 
 ///|
@@ -758,7 +756,7 @@ pub fn Twin::Twin(
   }
   require(pin.mask >> dag.n == 0, by~, "干預集須在圖內")
   require(to.within(pin), by~, "取值 1 的節點須屬於干預集")
-  { dag, cpds: cpds.map(c => c.k), pin, to }
+  { dag, cpds: cpds.map(c => c.k), pin, to, }
 }
 
 ///|
@@ -798,7 +796,7 @@ pub fn Reinterpret::Reinterpret(
   cols~ : Int32,
 ) -> Reinterpret raise IllFormed {
   require(rows >= 1 && cols >= 1, by="reinterpret", "形狀非空")
-  { rows, cols }
+  { rows, cols, }
 }
 
 ///|
@@ -880,7 +878,7 @@ pub fn SetFam::SetFam(
 ) -> SetFam raise IllFormed {
   require(n >= 1 && n <= 16, by="zdd", "變數數須在 1..16")
   require(members.all(m => m.mask >> n == 0), by="zdd", "成員須在宇宙內")
-  { n, body: Members(members.map(m => m.mask)) }
+  { n, body: Members(members.map(m => m.mask)), }
 }
 
 ///|
@@ -889,7 +887,7 @@ fn SetFam::join(
   b : SetFam,
   op : (FamTree, FamTree) -> FamTree,
 ) -> SetFam {
-  { n: if a.n >= b.n { a.n } else { b.n }, body: op(a.body, b.body) }
+  { n: if a.n >= b.n { a.n } else { b.n }, body: op(a.body, b.body), }
 }
 
 ///|
@@ -911,11 +909,13 @@ pub impl Sub for SetFam with fn sub(a, b) {
 /// 編譯成零抑制決策圖，回傳（圖, 根節點）。
 pub fn SetFam::run(self : SetFam) -> (Zdd, Int32) {
   let z = Zdd(self.n)
-  letrec go = (body : FamTree) => match body {
-    Members(ms) => zdd_of_masks(z, ms)
-    Union(a, b) => zdd_union(z, go(a), go(b))
-    Meet(a, b) => zdd_inter(z, go(a), go(b))
-    Minus(a, b) => zdd_diff(z, go(a), go(b))
+  letrec go = (body : FamTree) => {
+    match body {
+      Members(ms) => zdd_of_masks(z, ms)
+      Union(a, b) => zdd_union(z, go(a), go(b))
+      Meet(a, b) => zdd_inter(z, go(a), go(b))
+      Minus(a, b) => zdd_diff(z, go(a), go(b))
+    }
   }
   (z, go(self.body))
 }

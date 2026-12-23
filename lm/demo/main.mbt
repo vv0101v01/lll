@@ -5,7 +5,7 @@ fn main {
   let corpus = @lm.sample_text(250)
   println("@@HEADER corpus_chars=\{corpus.char_length()}")
   let arena = @markov.Arena(1 << 20)
-  let cfg = @lm.lm_config_default()
+  let cfg = @lm.LmConfig()
   let t0 = @env.now()
   let m = @lm.lm_pretrain(corpus, cfg, arena)
   let t1 = @env.now()
@@ -45,7 +45,7 @@ fn main {
       }
     }),
   ])
-  let bsr_diff = @sheaf.e_bsr(
+  let bsr_diff = @sheaf.bsr_residual(
     m.stdyn.series.a,
     2 * m.head.hsz,
     m.stdyn.ab.bs,

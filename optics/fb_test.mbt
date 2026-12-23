@@ -41,7 +41,10 @@ test "T2-fb 回歸：似然含 NaN 時橋恆等兩側皆為 NaN（不得略過�
   let mu = @markov.Kernel::flat(rows=1, cols=2, [0.5, 0.5])
   let o = @markov.Kernel::flat(rows=2, cols=2, [0.0 / 0.0, 1.0, 0.5, 0.5])
   let q = @markov.Kernel::flat(rows=1, cols=2, [0.5, 0.5])
-  let l = @optics.FeedbackLoop(@optics.ExactBayes(prior=mu, likelihood=o), guess=q)
+  let l = @optics.FeedbackLoop(
+    @optics.ExactBayes(prior=mu, likelihood=o),
+    guess=q,
+  )
   assert_true(@optics.fb_bridge_lhs(l).is_nan(), msg="lhs")
   assert_true(@optics.fb_bridge_rhs(l).is_nan(), msg="rhs")
 }

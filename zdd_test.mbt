@@ -92,7 +92,13 @@ test "T-zdd-4 布林代數：union/inter/diff 成員判定一致" {
 test "T-zdd-5 支撐壓縮：BN 聯合之支撐族 ZDD 加權計數 = 1（機率和）" {
   // 3 節點鏈 X0→X1→X2，全支援 CPD → 支撐 = 全族（8 集合）
   let dag = @markov.Dag(n=3, [(0, 1), (1, 2)])
-  let c0 = @markov.Kernel(rows=1, cols=2, fn(_, v) { if v == 0 { 0.3 } else { 0.7 } })
+  let c0 = @markov.Kernel(rows=1, cols=2, fn(_, v) {
+    if v == 0 {
+      0.3
+    } else {
+      0.7
+    }
+  })
   let c1 = @markov.Kernel(rows=2, cols=2, fn(r, v) {
     let p = if r == 0 { 0.2 } else { 0.8 }
     if v == 1 {
@@ -126,9 +132,27 @@ test "T-zdd-5 支撐壓縮：BN 聯合之支撐族 ZDD 加權計數 = 1（機率
   let ones = [1.0, 1.0, 1.0]
   check_close(@markov.zdd_weighted(z, r, ones), 8.0, 1.0e-12)
   // 稀疏族（確定 CPD）：支撐為單一配置，ZDD 節點數 ≤ n
-  let c0d = @markov.Kernel(rows=1, cols=2, fn(_, v) { if v == 0 { 1.0 } else { 0.0 } })
-  let c1d = @markov.Kernel(rows=2, cols=2, fn(_, v) { if v == 0 { 1.0 } else { 0.0 } })
-  let c2d = @markov.Kernel(rows=2, cols=2, fn(_, v) { if v == 0 { 1.0 } else { 0.0 } })
+  let c0d = @markov.Kernel(rows=1, cols=2, fn(_, v) {
+    if v == 0 {
+      1.0
+    } else {
+      0.0
+    }
+  })
+  let c1d = @markov.Kernel(rows=2, cols=2, fn(_, v) {
+    if v == 0 {
+      1.0
+    } else {
+      0.0
+    }
+  })
+  let c2d = @markov.Kernel(rows=2, cols=2, fn(_, v) {
+    if v == 0 {
+      1.0
+    } else {
+      0.0
+    }
+  })
   let jd = @markov.bn_joint(dag, [c0d, c1d, c2d])
   let sup_d = Array::make(0, 0)
   for col in 0..<8 {

@@ -13,8 +13,9 @@
 /// ================================================================
 
 ///|
-/// 鏡記錄。
-pub struct TraceRec {
+/// 鏈記錄，也是待驗證的憑證：欄位可由外部任意填寫，是否可信一律由
+/// `trace_verify` 裁決（因此刻意保持 `pub(all)`）。
+pub(all) struct TraceRec {
   step : Int32
   kind : Int32 // 1=plain、2=受閘動作、3=核准
   payload : Int32

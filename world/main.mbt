@@ -6,9 +6,9 @@
 ///     zc_linc_into 原地更新 θ（θ ← θ − η·F⁻¹∇VFE）。
 ///  2) sheaf 障礙（@sheaf.ipfp 黏合殘差）持續 > τ → 呼叫 twin（@markov.twin_joint /
 ///     cf_query 反事實 ACE）+ 全域似然歸因 → 接受則 @markov.reblanket 重劃馬可夫毯。
-///  3) 變數膨脹（t=300，n=4→8）→ @ops.e_coarsen 有界損失商圖壓縮 + @sheaf.e_jtree
+///  3) 變數膨脹（t=300，n=4→8）→ @ops.coarsening_residual 有界損失商圖壓縮 + @sheaf.junction_tree
 ///     團樹（running intersection / 消去=邊緣化審計）。
-///  4) 既有策略列無法壓低 EFE → @ops.e_colgen / cg_solve 對偶定價生成新極射線列。
+///  4) 既有策略列無法壓低 EFE → @ops.cg_solve 對偶定價生成新極射線列。
 
 ///|
 fn has_mask(arr : Array[Int32], m : Int32) -> Bool {
@@ -101,7 +101,9 @@ fn main {
     }
     // ── ① pipe 反向路徑（θ 封套：optics→ops→sheaf→markov，零拷貝）
     let back = @markov.iface_glue(
-      @pipe.Route([Optics, Ops, Sheaf, Markov]).run(@markov.iface_release(theta)),
+      @pipe.Route([Optics, Ops, Sheaf, Markov]).run(
+        @markov.iface_release(theta),
+      ),
     )
     let pipe_ok = physical_equal(back.buf, arena.pool) && back.off == theta.off
     if pipe_ok {
@@ -265,7 +267,7 @@ fn main {
       if !has_mask(act, full) {
         act.push(full)
       }
-      let (obj0, yy0, yy1, _opt0, _gap0) = solve_rmp(act, ugs, umasks, n)
+      let (obj0, yy0, yy1) = solve_rmp(act, ugs, umasks, n)
       efe0 = obj0
       let mut y0c = yy0
       let mut y1c = yy1
@@ -293,7 +295,7 @@ fn main {
         act.push(bsk)
         active_cols.push(bsk)
         nadd = nadd + 1
-        let (o2, y0b, y1b, _optb, _gapb) = solve_rmp(act, ugs, umasks, n)
+        let (o2, y0b, y1b) = solve_rmp(act, ugs, umasks, n)
         objc = o2
         y0c = y0b
         y1c = y1b

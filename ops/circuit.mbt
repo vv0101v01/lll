@@ -60,7 +60,11 @@ pub fn circuit_infer(c : Circuit) -> (Int32, Int32) raise IllFormed {
     CTrace(x, body) => {
       require(x >= 1, by~, "回饋線寬須 ≥ 1")
       let (bi, bo) = circuit_infer(body)
-      require(bi % x == 0 && bo % x == 0, by~, "回饋線寬須整除本體兩端")
+      require(
+        bi % x == 0 && bo % x == 0,
+        by~,
+        "回饋線寬須整除本體兩端",
+      )
       (bi / x, bo / x)
     }
   }

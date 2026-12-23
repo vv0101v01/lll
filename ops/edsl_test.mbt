@@ -84,11 +84,9 @@ test "建構期拒絕" {
   let coin = @markov.Stoch(@markov.uniform(2))
   let stay = @markov.Stoch(@markov.idn(2))
   let lp = @ops.Lp(a=[1.0, 2.0, -1.0], b=[1.0], c=[1.0, 1.0, 1.0])
-  let deg = @ops.Lp(
-    a=[1.0, 2.0, 0.0, 1.0, 2.0, 1.0],
-    b=[1.0, 1.0],
-    c=[1.0, 1.0, 1.0],
-  )
+  let deg = @ops.Lp(a=[1.0, 2.0, 0.0, 1.0, 2.0, 1.0], b=[1.0, 1.0], c=[
+    1.0, 1.0, 1.0,
+  ])
   let cases : Array[(String, () -> Unit raise @markov.IllFormed)] = [
     ("typed", () => ignore(@ops.Interchange(f~, g=id2, f2=id2, g2=id2))),
     ("typed", () => ignore(@ops.Interchange(f=id2, g=f, f2=id2, g2=id2))),
@@ -104,12 +102,11 @@ test "建構期拒絕" {
     // 兩個狀態擠到同一點
     (
       "dynorg",
-      () => ignore(@ops.Transport([1.0, 2.0], f=[0, 0], via=2, g=[0, 1], into=2)),
+      () => {
+        ignore(@ops.Transport([1.0, 2.0], f=[0, 0], via=2, g=[0, 1], into=2))
+      },
     ),
-    (
-      "dynorg",
-      () => ignore(@ops.Transport([1.0], f=[0], via=2, g=[0], into=2)),
-    ),
+    ("dynorg", () => ignore(@ops.Transport([1.0], f=[0], via=2, g=[0], into=2))),
     (
       "dynorg",
       () => ignore(@ops.Transport([1.0], f=[0], via=2, g=[0, 2], into=2)),
@@ -173,8 +170,8 @@ test "T5-DSL1 高階語法的 run 語意" {
   // 觀測相同但後繼的觀測不同，須分開
   assert_eq(@ops.Bisim([2, 1, 2], obs=[0, 0, 1]).run(), [0, 1, 2])
   let r = @ops.Lp(a=[1.0, 1.0, 0.0, 0.0, 1.0, 1.0], b=[1.0, 1.0], c=[
-    2.0, 1.0, 3.0,
-  ])
+      2.0, 1.0, 3.0,
+    ])
     |> @ops.ColGen(basis=[0, 1])
     |> @ops.ColGen::run
   assert_true(r.optimal)

@@ -27,7 +27,7 @@ fn toy_tk4() -> @markov.Kernel {
 
 ///|
 test "T-lm-ssm-1 動態 ρ：門控單調（驚奇度升 ⇒ ρ 降）；ρ 落在區間" {
-  let gc = @lm.gate_cfg_default()
+  let gc = @lm.GateCfg()
   let (g0, r0) = @lm.surprise_gate(gc, 1.0)
   let (g1, r1) = @lm.surprise_gate(gc, 3.0)
   let (g2, r2) = @lm.surprise_gate(gc, 6.0)
@@ -83,13 +83,7 @@ test "T-lm-ssm-2 靜態極限：state_step_rho(ρ) ≡ state_step（< 1e-15）" 
 ///|
 test "T-lm-ssm-3 堆疊退化：L=1、無槽庫時 ssm5_step ≡ v4 單層（ρ 固定 0.5 極限）" {
   let tt = toy_tt4()
-  let gc = @lm.GateCfg::{
-    rho_min: 0.5,
-    rho_max: 0.5,
-    s0: 3.0,
-    tau_s: 0.75,
-    ema: 0.9,
-  }
+  let gc = @lm.GateCfg(rho_min=0.5, rho_max=0.5)
   let s = @lm.ssm5_new(4, 1, gc, 0.1, 0.4, 0.2, 0.3, tt, 2, None)
   // GC 常數 ρ=0.5 ⇒ 每步等於 v4 state_step（含槽無）
   let d = @lm.state_dyn_new(4, 0.5, 0.1, 0.4, 0.2, 0.3, tt, 2)
@@ -129,12 +123,12 @@ test "T-lm-ssm-3 堆疊退化：L=1、無槽庫時 ssm5_step ≡ v4 單層（ρ 
 }
 
 ///|
-test "T-lm-ssm-4 槽庫：質量守恆、defect 與 @ops.e_coarsen 一致、快慢路徑等值" {
+test "T-lm-ssm-4 槽庫：質量守恆、defect 與 @ops.coarsening_residual 一致、快慢路徑等值" {
   let tk = toy_tk4()
   // 2 槽分割：{0,1} / {2,3}
   let sb = @lm.slot_bank_new(4, 2, [0, 0, 1, 1], tk, 0.8, 0.3)
   assert_true(
-    (sb.defect - @ops.e_coarsen(tk, sb.part)).abs() < 1.0e-15,
+    (sb.defect - @ops.coarsening_residual(tk, sb.part)).abs() < 1.0e-15,
     msg="defect = e_coarsen",
   )
   assert_true(sb.defect >= 0.0, msg="defect nonneg")
@@ -189,7 +183,7 @@ test "T-lm-ssm-5 k-means 分槽：指派合法、決定性" {
 ///|
 test "T-lm-ssm-6 zero-copy 緩衝重用與審計：acc/zbuf 跨步同實體；BSR 殘差≈0" {
   let tt = toy_tt4()
-  let gc = @lm.gate_cfg_default()
+  let gc = @lm.GateCfg()
   let s = @lm.ssm5_new(4, 2, gc, 0.1, 0.4, 0.2, 0.3, tt, 2, None)
   let acc0 = s.acc
   let zb0 = s.zbuf

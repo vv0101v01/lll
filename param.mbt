@@ -25,7 +25,7 @@ pub fn Family::Family(ks : Array[Kernel]) -> Family {
       abort("Family: kernels must share shape")
     }
   }
-  { p: ks.length(), ks }
+  { p: ks.length(), ks, }
 }
 
 ///|

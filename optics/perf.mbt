@@ -88,7 +88,7 @@ pub fn DblBuf::DblBuf(n : Int32) -> DblBuf {
   if n < 1 {
     abort("DblBuf: size must be >= 1")
   }
-  { front: Array::make(n, 0.0), back: Array::make(n, 0.0) }
+  { front: Array::make(n, 0.0), back: Array::make(n, 0.0), }
 }
 
 ///|

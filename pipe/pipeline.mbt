@@ -14,7 +14,7 @@ pub struct Route {
 
 ///|
 pub fn Route::Route(stops : Array[@markov.Cat]) -> Route {
-  { stops: stops.copy() }
+  { stops: stops.copy(), }
 }
 
 ///|
@@ -26,7 +26,7 @@ pub fn Route::full() -> Route {
 ///|
 /// 路徑串接。
 pub impl Add for Route with fn add(a, b) {
-  { stops: [..a.stops, ..b.stops] }
+  { stops: [..a.stops, ..b.stops], }
 }
 
 ///|

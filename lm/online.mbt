@@ -3,7 +3,7 @@
 /// ⑩ 推理期線上自然梯度（第五輪：快權重投影層）
 /// ---------------------------------------------------------------
 /// 取代「靜態記憶」：推論前以 1–3 步帶 Fisher 阻尼的線上自然梯度
-/// （@fep.sypack_pack / @fep.e_sypack packed matvec ＋ CG）把
+/// （@fep.sypack_pack / @fep.sypack_matvec packed matvec ＋ CG）把
 /// 「上下文結構」直接編碼進快權重投影層 ΔW（hsz×d，零初始化）：
 ///   p_h(o) = softmax_o( (W_h + ΔW_h)·e_o + ln p1[o] )      （投影似然）
 ///   上下文序列（自監督）：ctx_i → 目標 ctx_{i+1}；
@@ -11,7 +11,7 @@
 ///     g_h  = (1/mass_h)·Σ_i μ_i[h]·Eᵀ(p_h − onehot(ctx_{i+1}))
 ///     p̄_h  = (1/mass_h)·Σ_i μ_i[h]·p_h = p_h（投影分佈只依狀態 h）
 ///     F_h  = Eᵀ diag(p̄_h|top-Kf) E − (Eᵀp̄_h)(Eᵀp̄_h)ᵀ + damp·I
-///     F_h 打包上三角（@fep.sypack_pack）→ CG（@fep.e_sypack）解 F_h Δ = g_h
+///     F_h 打包上三角（@fep.sypack_pack）→ CG（@fep.sypack_matvec）解 F_h Δ = g_h
 ///     ΔW_h ← ΔW_h − lr·Δ
 /// 不變量（online_test.mbt）：
 ///   T-lm-online-1 適應下降：重複上下文上 NLL_after ≤ NLL_before（1–3 步）。
@@ -258,7 +258,7 @@ pub fn online_adapt_w(
         }
         f[a * d + a] = f[a * d + a] + ol.damp
       }
-      // 打包上三角 → CG（@fep.e_sypack 做 packed matvec）
+      // 打包上三角 → CG（@fep.sypack_matvec 做 packed matvec）
       let fpack = @fep.sypack_pack(f, d)
       let dlt = online_cg(fpack, d, g, ol.iters)
       cg_res = online_cg_resid(fpack, d, dlt, g)
@@ -290,7 +290,7 @@ pub fn online_adapt(
 }
 
 ///|
-/// CG（packed 上三角；@fep.e_sypack matvec）：解 FΔ = b。
+/// CG（packed 上三角；@fep.sypack_matvec matvec）：解 FΔ = b。
 fn online_cg(
   packed : Array[Double],
   n : Int32,
@@ -312,7 +312,7 @@ fn online_cg(
     if stop {
       break
     }
-    let ad = @fep.e_sypack(packed, n, dv)
+    let ad = @fep.sypack_matvec(packed, n, dv)
     let mut dad = 0.0
     for i in 0..<n {
       dad = dad + dv[i] * ad[i]
@@ -350,7 +350,7 @@ fn online_cg_resid(
   x : Array[Double],
   b : Array[Double],
 ) -> Double {
-  let fx = @fep.e_sypack(packed, n, x)
+  let fx = @fep.sypack_matvec(packed, n, x)
   let mut mx = 0.0
   for i in 0..<n {
     let r = (fx[i] - b[i]).abs()

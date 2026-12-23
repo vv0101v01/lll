@@ -39,7 +39,7 @@ pub fn SmModel::SmModel(
   if observed < 1 || observed > dag.n {
     abort("SmModel: observed must be 1..|V|")
   }
-  { dag, cpds, n_obs: observed }
+  { dag, cpds, n_obs: observed, }
 }
 
 ///|

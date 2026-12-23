@@ -78,7 +78,7 @@ pub fn Lens::Lens(get~ : Kernel, put~ : Kernel) -> Lens {
   if put.rows != s * a || put.cols != s {
     abort("Lens: put must be S×A → S for get : S → A")
   }
-  { s, a, get, put }
+  { s, a, get, put, }
 }
 
 ///|

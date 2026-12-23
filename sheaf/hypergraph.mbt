@@ -271,7 +271,9 @@ fn marg_project(
 /// T4-hg-5 正交特化：投影對稱冪等 + IPFP 聯合為共同不動點。
 pub fn hg_orth_check() -> Bool {
   let h = Hypergraph(n=3, [0b011, 0b110])
-  let mu01 = @markov.Kernel(rows=1, cols=4, fn(_, col) { [0.3, 0.1, 0.2, 0.4][col] })
+  let mu01 = @markov.Kernel(rows=1, cols=4, fn(_, col) {
+    [0.3, 0.1, 0.2, 0.4][col]
+  })
   let mu12 = @markov.Kernel(rows=1, cols=4, fn(_, col) {
     let b = col % 2
     let c = col / 2

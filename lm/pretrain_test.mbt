@@ -2,32 +2,22 @@
 
 ///|
 /// 小型配置（測試用）：語料片段 + 小網路。
-fn tiny_cfg() -> @lm.LmConfig {
-  @lm.LmConfig::{
-    n_merges: 96,
-    n_ctx: 16,
-    d: 8,
-    n_states: 4,
-    alpha: 2.0,
-    tau: 0.1,
-    ridge: 0.05,
-    train_frac: 0.8,
-    rho: 0.1,
-    rho_slow: 0.02,
-    w_slow: 0.5,
-    mix: 0.1,
-    gamma: 0.1,
-    t_sup: 1.0e-3,
-    t_thresh: 0.15,
-    topk: 64,
-    ridge_frac: 0.05,
-    n_cal: 2,
-    cal_iters: 1,
-    cal_kf: 32,
-    cal_lr: 0.5,
-    cal_damp: 0.05,
-    bs_hint: 4,
-  }
+fn tiny_cfg(n_ctx~ : Int32 = 16) -> @lm.LmConfig {
+  @lm.LmConfig(
+    n_merges=96,
+    n_ctx~,
+    d=8,
+    n_states=4,
+    alpha=2.0,
+    tau=0.1,
+    ridge=0.05,
+    topk=64,
+    ridge_frac=0.05,
+    n_cal=2,
+    cal_iters=1,
+    cal_kf=32,
+    bs_hint=4,
+  )
 }
 
 ///|
@@ -229,6 +219,6 @@ test "T-lm-pre-7 狀態動力學審計：leaky 級聯存在、BSR 稀疏有效�
 ///|
 test "T-lm-pre-1 回歸：n_ctx 超過詞表時夾至詞表大小" {
   let arena = @markov.Arena(1 << 16)
-  let m = @lm.lm_pretrain(excerpt(), { ..tiny_cfg(), n_ctx: 1 << 20, }, arena)
+  let m = @lm.lm_pretrain(excerpt(), tiny_cfg(n_ctx=1 << 20), arena)
   assert_true(m.vocab < 1 << 20)
 }

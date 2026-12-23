@@ -11,11 +11,7 @@ pub(all) suberror IllFormed {
 
 ///|
 /// 建構規則：不滿足即拒絕建構。
-pub fn require(
-  ok : Bool,
-  by~ : String,
-  rule : String,
-) -> Unit raise IllFormed {
+pub fn require(ok : Bool, by~ : String, rule : String) -> Unit raise IllFormed {
   guard ok else { raise IllFormed(by~, rule~) }
 }
 
@@ -27,7 +23,7 @@ struct Sheet {
 
 ///|
 pub fn Sheet::Sheet() -> Sheet {
-  { buf: StringBuilder() }
+  { buf: StringBuilder(), }
 }
 
 ///|
@@ -108,11 +104,11 @@ pub struct Sign {
 pub fn Sign::Sign(
   name : String,
   cat~ : Cat,
-  tier? : Tier = High,
+  tier~ : Tier = High,
   home~ : String,
   theorems~ : String,
 ) -> Sign {
-  { name, cat, tier, home, theorems }
+  { name, cat, tier, home, theorems, }
 }
 
 ///|
@@ -125,20 +121,20 @@ pub struct Verdict {
 
 ///|
 /// 缺口不超過 tol 即成立；NaN 一律不成立。
-pub fn Verdict::within(gap : Double, tol? : Double = 1.0e-9) -> Verdict {
-  { ok: gap <= tol, gap }
+pub fn Verdict::within(gap : Double, tol~ : Double = 1.0e-9) -> Verdict {
+  { ok: gap <= tol, gap, }
 }
 
 ///|
 /// 沒有數值缺口的主張。
 pub fn Verdict::holds(ok : Bool) -> Verdict {
-  { ok, gap: 0.0 }
+  { ok, gap: 0.0, }
 }
 
 ///|
 /// 合取：全部成立才成立，保留較差的缺口。
 pub impl BitAnd for Verdict with fn land(a, b) {
-  { ok: a.ok && b.ok, gap: if a.gap >= b.gap { a.gap } else { b.gap } }
+  { ok: a.ok && b.ok, gap: if a.gap >= b.gap { a.gap } else { b.gap }, }
 }
 
 ///|
@@ -168,5 +164,5 @@ pub struct Audit {
 ///|
 /// 逐一驗證一組異質語法。
 pub fn audit(items : Array[&Syntax]) -> Array[Audit] {
-  items.map(it => { sign: it.sign(), text: it.text(), verdict: it.judge() })
+  items.map(it => { sign: it.sign(), text: it.text(), verdict: it.judge(), })
 }

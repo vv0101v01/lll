@@ -3,7 +3,7 @@
 /// 此處載 train split 93 檔，val 8 檔待 P3 接 lm5_val 語料參數）→ BPE 8192 →
 /// lm5_pretrain（Ssm5 × L 層殘差堆疊 × 槽庫 ×
 /// StateDyn 教師）→ 驗證 NLL（三模式）→ Ssm5 解碼取樣 → <think> 閉環 →
-/// 推理期線上 NG（@fep.e_sypack）→ eDSL 見證。
+/// 推理期線上 NG（@fep.sypack_matvec）→ eDSL 見證。
 /// 用法：moon run lm/train --release --target native
 
 ///|
@@ -13,37 +13,7 @@ fn v5_cfg(
   n_slots : Int32,
   w_slot : Double,
 ) -> @lm.Lm5Config {
-  let d = @lm.lm5_config_default()
-  @lm.Lm5Config::{
-    n_merges: d.n_merges,
-    n_ctx: d.n_ctx,
-    d: d.d,
-    n_states: d.n_states,
-    alpha: d.alpha,
-    tau: d.tau,
-    train_frac: d.train_frac,
-    rho: d.rho,
-    rho_slow: d.rho_slow,
-    w_slow: d.w_slow,
-    mix: d.mix,
-    gamma: d.gamma,
-    t_sup: d.t_sup,
-    t_thresh: d.t_thresh,
-    topk: d.topk,
-    ridge_frac: d.ridge_frac,
-    n_cal: d.n_cal,
-    cal_iters: d.cal_iters,
-    cal_kf: d.cal_kf,
-    cal_lr: d.cal_lr,
-    cal_damp: d.cal_damp,
-    bs_hint: d.bs_hint,
-    n_tokens,
-    gc: d.gc,
-    n_layers,
-    n_slots,
-    slot_lam: d.slot_lam,
-    w_slot,
-  }
+  @lm.Lm5Config(n_tokens~, n_layers~, n_slots~, w_slot~)
 }
 
 ///|
@@ -126,7 +96,7 @@ async fn main {
     "@@GEN5 g_mean=\{gmean} c2_max=\{c2max} surp_mean=\{surp} penalties=\{dc.penalties} floods=\{dc.floods}",
   )
   // <think> 主動推理閉環
-  let tcfg = @lm.think_cfg_default()
+  let tcfg = @lm.ThinkCfg()
   let dct = @lm.decoder_new_ssm(
     m.head,
     m.gate,

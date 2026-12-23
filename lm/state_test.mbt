@@ -49,8 +49,8 @@ test "T-lm-state-2 BSR 等價：bsr_matvec(A_b,x) = A·x；稀疏審計通過" {
     }
     assert_true((got[i] - acc).abs() < 1.0e-12, msg="bsr = dense")
   }
-  // e_bsr 殘差審計（@sheaf.e_bsr(full,n,bs,x) 回傳 max-abs 殘差）
-  let res = @sheaf.e_bsr(d.series.a, n, d.ab.bs, x)
+  // e_bsr 殘差審計（@sheaf.bsr_residual(full,n,bs,x) 回傳 max-abs 殘差）
+  let res = @sheaf.bsr_residual(d.series.a, n, d.ab.bs, x)
   assert_true(res < 1.0e-12, msg="e_bsr residual")
   let (nblk, vals, saves) = @lm.state_bsr_audit(d)
   assert_true(nblk > 0, msg="blocks > 0")

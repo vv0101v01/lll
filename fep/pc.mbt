@@ -29,7 +29,7 @@ pub fn PCParams::PCParams(
   if !(p0 > 0.0 && q > 0.0 && r > 0.0) {
     abort("PCParams: variances must be positive")
   }
-  { m0, p0, a, q, r }
+  { m0, p0, a, q, r, }
 }
 
 ///|

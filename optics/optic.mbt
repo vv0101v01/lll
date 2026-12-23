@@ -16,7 +16,7 @@ pub struct MonoOptic {
 
 ///|
 pub fn MonoOptic::MonoOptic(get : @markov.Kernel) -> MonoOptic {
-  { s: get.rows, a: get.cols, get }
+  { s: get.rows, a: get.cols, get, }
 }
 
 ///|

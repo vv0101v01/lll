@@ -33,13 +33,7 @@ pub fn t_hctx_1_check() -> Bool {
   let tt = [
     0.5, 0.3, 0.2, 0.0, 0.1, 0.6, 0.3, 0.0, 0.0, 0.2, 0.5, 0.3, 0.2, 0.0, 0.1, 0.7,
   ]
-  let gc = GateCfg::{
-    rho_min: 0.5,
-    rho_max: 0.5,
-    s0: 3.0,
-    tau_s: 0.75,
-    ema: 0.9,
-  }
+  let gc = GateCfg(rho_min=0.5, rho_max=0.5)
   let inputs = [
     [0.4, 0.3, 0.2, 0.1],
     [0.1, 0.1, 0.4, 0.4],

@@ -45,7 +45,9 @@ test "T-cg-3 三空間特化：正交定價、對偶見證、商母問題同值"
   // 商空間：作用欄商母問題同 obj
   close5(@ops.cg_quotient_opt(lp, r), r.obj, 1.0e-8)
   // 3 欄 3 等式（需換基多次）的例子
-  let lp3 = @ops.Lp(a=[1.0, 2.0, 0.0, 1.0, 0.0, 1.0, 1.0, 1.0], b=[1.5, 1.5], c=[5.0, 1.0, 4.0, 1.0])
+  let lp3 = @ops.Lp(a=[1.0, 2.0, 0.0, 1.0, 0.0, 1.0, 1.0, 1.0], b=[1.5, 1.5], c=[
+    5.0, 1.0, 4.0, 1.0,
+  ])
   let r3 = @ops.cg_solve(lp3, [0, 2], 50)
   assert_true(r3.optimal, msg="lp3 收斂")
   close5(r3.obj, @ops.cg_brute_opt2(lp3), 1.0e-9)
@@ -54,7 +56,9 @@ test "T-cg-3 三空間特化：正交定價、對偶見證、商母問題同值"
 
 ///|
 test "T-cg-4 列生成結構：新增欄歷史 ≤ n，最優 rc ≥ −eps" {
-  let lp3 = @ops.Lp(a=[1.0, 2.0, 0.0, 1.0, 0.0, 1.0, 1.0, 1.0], b=[1.5, 1.5], c=[5.0, 1.0, 4.0, 1.0])
+  let lp3 = @ops.Lp(a=[1.0, 2.0, 0.0, 1.0, 0.0, 1.0, 1.0, 1.0], b=[1.5, 1.5], c=[
+    5.0, 1.0, 4.0, 1.0,
+  ])
   // 初始基選最差之欄（[0, 2]）以觸發列生成
   let r = @ops.cg_solve(lp3, [0, 2], 50)
   assert_true(@ops.cg_structure_witness(lp3, r), msg="結構見證")
@@ -99,7 +103,13 @@ test "T-cg-5 機率極射線列生成：δ_v 為極射線，最優組合係數 =
   close5(res, 0.0, 1.0e-15)
   // c-factorization 視角：Q_S 極射線之乘積生成聯合（與 T-cc-1 一致）
   let dag = @markov.Dag(n=3, [(0, 1), (1, 2)])
-  let c0 = @markov.Kernel(rows=1, cols=2, fn(_, v) { if v == 0 { 0.3 } else { 0.7 } })
+  let c0 = @markov.Kernel(rows=1, cols=2, fn(_, v) {
+    if v == 0 {
+      0.3
+    } else {
+      0.7
+    }
+  })
   let c1 = @markov.Kernel(rows=2, cols=2, fn(r2, v) {
     let pr = if r2 == 0 { 0.2 } else { 0.8 }
     if v == 1 {
@@ -135,7 +145,9 @@ test "回歸：含 NaN 之解不得通過列生成憑證" {
 
 ///|
 test "T-cg-1 回歸：達迭代上限時 x、y 仍為末基之基本解" {
-  let lp = @ops.Lp(a=[1.0, 2.0, 1.0, 0.0, 3.0, 1.0, 0.0, 1.0], b=[4.0, 6.0], c=[-2.0, -3.0, 0.0, 0.0])
+  let lp = @ops.Lp(a=[1.0, 2.0, 1.0, 0.0, 3.0, 1.0, 0.0, 1.0], b=[4.0, 6.0], c=[
+    -2.0, -3.0, 0.0, 0.0,
+  ])
   for max_iter in 0..<6 {
     let r = @ops.cg_solve(lp, [2, 3], max_iter)
     close5(@ops.cg_primal_residual(lp, r), 0.0, 1.0e-9)

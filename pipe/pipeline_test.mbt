@@ -20,14 +20,8 @@ test "P2 markov → ops → markov 往返（矩陣表示不變）" {
   let k = @markov.random_kernel(3, 2, 701)
   let env = @markov.iface_release(k)
   let pushed = @pipe.Route([Ops]).run(env)
-  assert_true(
-    pushed.port == In(Ops),
-    msg="推送後 tag 應改為目標接口",
-  )
-  assert_true(
-    pushed.layout == Dense(3, 2),
-    msg="layout = Dense(inn, out)",
-  )
+  assert_true(pushed.port == In(Ops), msg="推送後 tag 應改為目標接口")
+  assert_true(pushed.layout == Dense(3, 2), msg="layout = Dense(inn, out)")
   assert_true(pushed.values.length() == 6, msg="矩陣攤平長度不變")
   let back = @pipe.Route([Markov]).run(pushed)
   close_pipe(@markov.max_diff(@markov.iface_glue(back), k), 0.0, 1.0e-12)
@@ -39,14 +33,17 @@ test "P2 markov → ops → markov 往返（矩陣表示不變）" {
 ///|
 test "P3 markov 分佈 → sheaf 截面 → markov" {
   // 1×4 分佈可作為遮罩 1、長度 4 的 sheaf 截面
-  let d = @markov.Kernel(rows=1, cols=4, fn(_, j) { if j == 1 { 0.7 } else { 0.1 } })
+  let d = @markov.Kernel(rows=1, cols=4, fn(_, j) {
+    if j == 1 {
+      0.7
+    } else {
+      0.1
+    }
+  })
   let env = @markov.iface_release(d)
   let pushed = @pipe.Route([Sheaf]).run(env)
   assert_true(pushed.port == In(Sheaf), msg="tag 改掛")
-  assert_true(
-    pushed.layout == Dense(1, 4),
-    msg="layout = Dense(mask, len)",
-  )
+  assert_true(pushed.layout == Dense(1, 4), msg="layout = Dense(mask, len)")
   let back = @pipe.Route([Markov]).run(pushed)
   close_pipe(@markov.max_diff(@markov.iface_glue(back), d), 0.0, 1.0e-12)
 }

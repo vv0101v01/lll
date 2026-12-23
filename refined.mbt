@@ -11,17 +11,13 @@ struct Stoch {
 ///|
 pub fn Stoch::Stoch(k : Kernel) -> Stoch raise IllFormed {
   require(is_stochastic(k), by="Stoch", "每列非負且和為 1")
-  { k: k.snapshot() }
+  { k: k.snapshot(), }
 }
 
 ///|
 /// 緊湊且不與來源共享緩衝的副本；描述值收下核時用它隔離日後的寫入。
 pub fn Kernel::snapshot(self : Kernel) -> Kernel {
-  Kernel::flat(
-    rows=self.rows,
-    cols=self.cols,
-    contiguous_buf(self).copy(),
-  )
+  Kernel::flat(rows=self.rows, cols=self.cols, contiguous_buf(self).copy())
 }
 
 ///|
@@ -55,7 +51,7 @@ struct Law {
 pub fn Law::Law(k : Kernel) -> Law raise IllFormed {
   require(k.rows == 1, by="Law", "分佈是單列核 1→X")
   require(is_stochastic(k), by="Law", "機率非負且和為 1")
-  { k: k.snapshot() }
+  { k: k.snapshot(), }
 }
 
 ///|
@@ -130,17 +126,17 @@ pub fn Vars::is_empty(self : Vars) -> Bool {
 
 ///|
 pub impl BitOr for Vars with fn lor(a, b) {
-  { mask: a.mask | b.mask }
+  { mask: a.mask | b.mask, }
 }
 
 ///|
 pub impl BitAnd for Vars with fn land(a, b) {
-  { mask: a.mask & b.mask }
+  { mask: a.mask & b.mask, }
 }
 
 ///|
 pub impl Sub for Vars with fn sub(a, b) {
-  { mask: a.mask & b.mask.lnot() }
+  { mask: a.mask & b.mask.lnot(), }
 }
 
 ///|

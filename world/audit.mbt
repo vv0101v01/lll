@@ -6,7 +6,7 @@
 ///    轉移核 K（以「tick 內 regime 每樣本以 SIG 抖動」的生成假設）：
 ///      K(x,y) = (1−wx)·[(1−σ)p0(y) + σ p1(y)] + wx·[(1−σ)p1(y) + σ p0(y)]
 ///    其中 wx = post1(x)（pattern x 的 regime 後驗）。
-/// 2) partition：把微觀狀態按 wx 分箱（w-bin）分 2^k 類，用 @ops.e_coarsen
+/// 2) partition：把微觀狀態按 wx 分箱（w-bin）分 2^k 類，用 @ops.coarsening_residual
 ///    算粗粒化缺陷 r(K,π)（有界損失），並以 @ops.bounded_loss_l1 驗證 L¹ ≤ r。
 /// 3) junction：把作用變數的互動結構（經驗顯著邊）畫成無向圖，
 ///    用 @sheaf.e_jtree 檢查團樹 running intersection，並用 @sheaf.eliminate
@@ -62,19 +62,21 @@ fn wbin_partition(post1 : Array[Double], nbins : Int32) -> @ops.Partition {
 
 ///|
 /// 對整段 (n=4 觀測) 做粗粒化審計：回傳 (r_bin2, r_bin4, r_bin8, L1≤r 見證 bool, homomorphism_ok)。
-/// （e_coarsen 直接對 K 與分割算 r；bounded_loss_l1 是 L¹ 界見證。）
+/// （coarsening_residual 直接對 K 與分割算 r；bounded_loss_l1 是 L¹ 界見證。）
 fn coarsen_audit(
   k : @markov.Kernel,
   post1 : Array[Double],
 ) -> (Double, Double, Double, Bool) {
   let size = k.rows
-  let mu = @markov.Kernel(rows=1, cols=size, fn(_, _x) { 1.0 / size.to_double() })
+  let mu = @markov.Kernel(rows=1, cols=size, fn(_, _x) {
+    1.0 / size.to_double()
+  })
   let p2 = wbin_partition(post1, 2)
   let p4 = wbin_partition(post1, 4)
   let p8 = wbin_partition(post1, 8)
-  let r2 = @ops.e_coarsen(k, p2)
-  let r4 = @ops.e_coarsen(k, p4)
-  let r8 = @ops.e_coarsen(k, p8)
+  let r2 = @ops.coarsening_residual(k, p2)
+  let r4 = @ops.coarsening_residual(k, p4)
+  let r8 = @ops.coarsening_residual(k, p8)
   // L¹ ≤ r（T5-qc-2）：對 p4 檢驗 bounded_loss_l1 ≤ r4
   let l1 = @ops.bounded_loss_l1(k, p4, mu)
   (r2, r4, r8, l1 <= r4 + 1.0e-9)
@@ -139,7 +141,7 @@ fn interaction_graph(
 }
 
 ///|
-/// 團樹審計：對互動圖建弦化團樹（@sheaf.e_jtree → running intersection 殘差），
+/// 團樹審計：對互動圖建弦化團樹（@sheaf.junction_tree → running intersection 殘差），
 /// 並用 @sheaf.eliminate 做精確變數消去，對照直接邊緣化
 /// （eliminate_marginal_residual 應為 0 ⇒ 消去=邊緣化，團樹精確推論）。
 /// 回傳 (jtree_residual, elim_residual, n_cliques)。
@@ -150,7 +152,8 @@ fn jtree_audit(
   tau_edge : Double,
 ) -> (Double, Double, Int32) {
   let g = interaction_graph(cnt, n_total, n, tau_edge)
-  let rj = @sheaf.e_jtree(g)
+  let (bags, parents) = @sheaf.junction_tree(g)
+  let rj = @sheaf.running_intersection_residual(bags, parents, g.n)
   // 因子系統：單一因子 = 經驗聯合表（mask = 全變數）
   let size = 1 << n
   let tab = Array::make(size, 0.0)

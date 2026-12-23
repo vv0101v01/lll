@@ -141,7 +141,13 @@ test "T-lin-1 回歸：秩判定與分解不隨整體縮放改變" {
 
 ///|
 test "T-lin-5 回歸：小尺度滿秩算子之正交解不得誤判奇異" {
-  let f = @markov.Kernel(rows=2, cols=2, fn(i, j) { if i == j { 1.0e-7 } else { 0.0 } })
+  let f = @markov.Kernel(rows=2, cols=2, fn(i, j) {
+    if i == j {
+      1.0e-7
+    } else {
+      0.0
+    }
+  })
   let u = @markov.orth_solve(f, [1.0e-7, 2.0e-7])
   check_close(u[0], 1.0, 1.0e-9)
   check_close(u[1], 2.0, 1.0e-9)

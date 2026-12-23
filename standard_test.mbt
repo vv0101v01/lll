@@ -13,9 +13,15 @@ test "T-std-1 公理總檢：(A1)-(A4) 全 PASS、(A5) 非自然性為正" {
 ///|
 test "T-std-2/3 線路圖：合成核對、恆等層不變、確定封閉" {
   let sizes = [2, 2]
-  let b1 = [@markov.Kernel::det([1, 0], cod=2), @markov.Kernel::det([0, 1], cod=2)]
+  let b1 = [
+    @markov.Kernel::det([1, 0], cod=2),
+    @markov.Kernel::det([0, 1], cod=2),
+  ]
   let perm1 = [1, 0] // 交換兩線
-  let b2 = [@markov.Kernel::det([0, 1], cod=2), @markov.Kernel::det([1, 0], cod=2)]
+  let b2 = [
+    @markov.Kernel::det([0, 1], cod=2),
+    @markov.Kernel::det([1, 0], cod=2),
+  ]
   let perm2 = [0, 1]
   let w = @markov.Wiring(sizes~, layers=[b1, b2], perms=[perm1, perm2])
   let ev = @markov.eval_wiring(w)
@@ -25,7 +31,11 @@ test "T-std-2/3 線路圖：合成核對、恆等層不變、確定封閉" {
   check_kernel(ev, @markov.compose(g2, g1), 1.0e-12)
   // 恆等層插入不變（結合律推論）
   let idbox = [@markov.idn(2), @markov.idn(2)]
-  let w2 = @markov.Wiring(sizes~, layers=[b1, idbox, b2], perms=[perm1, [0, 1], perm2])
+  let w2 = @markov.Wiring(sizes~, layers=[b1, idbox, b2], perms=[
+    perm1,
+    [0, 1],
+    perm2,
+  ])
   check_kernel(@markov.eval_wiring(w2), ev, 1.0e-12)
   // 隨機盒版：求值 = 層核合成
   let rb = [@markov.random_kernel(2, 2, 191), @markov.random_kernel(2, 2, 192)]

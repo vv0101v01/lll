@@ -4,7 +4,9 @@
 /// 小型解碼器 fixture：toy_head 的 H=2、V=4 模型，gate 對稱。
 fn toy_decoder() -> @lm.Decoder {
   let hd = toy_head()
-  let gate = @markov.Kernel::flat(rows=4, cols=2, [0.9, 0.1, 0.8, 0.2, 0.2, 0.8, 0.1, 0.9])
+  let gate = @markov.Kernel::flat(rows=4, cols=2, [
+    0.9, 0.1, 0.8, 0.2, 0.2, 0.8, 0.1, 0.9,
+  ])
   let mu0 = [0.5, 0.5]
   let temps = [0.9, 1.0, 1.1]
   @lm.decoder_new(hd, gate, mu0, temps, 42UL)
@@ -76,7 +78,9 @@ test "T-lm-dec-5 確定性：同種子同序列；不同種子有差異" {
   }
   let dcb = {
     let hd = toy_head()
-    let gate = @markov.Kernel::flat(rows=4, cols=2, [0.9, 0.1, 0.8, 0.2, 0.2, 0.8, 0.1, 0.9])
+    let gate = @markov.Kernel::flat(rows=4, cols=2, [
+      0.9, 0.1, 0.8, 0.2, 0.2, 0.8, 0.1, 0.9,
+    ])
     @lm.decoder_new(hd, gate, [0.5, 0.5], [0.9, 1.0, 1.1], 43UL)
   }
   let (t3, _a3, _g3, _c3, _s3) = @lm.decoder_generate(dcb, 0, 30)
@@ -185,7 +189,7 @@ test "T-lm-dec 回歸：n = 0 之生成回傳零均值（非 NaN）" {
 ///|
 /// 暖啟動的 2 狀態 Ssm5（走 5 步使快慢狀態非零）。
 fn toy_warm_ssm() -> @lm.Ssm5 {
-  let gc = @lm.gate_cfg_default()
+  let gc = @lm.GateCfg()
   let s = @lm.ssm5_new(
     2,
     2,
@@ -221,7 +225,9 @@ fn toy_ssm_expect(
 ///|
 test "T-lm-dec 回歸：reset 回到建構時的 SSM 狀態（保留暖啟動）" {
   let hd = toy_head()
-  let gate = @markov.Kernel::flat(rows=4, cols=2, [0.9, 0.1, 0.8, 0.2, 0.2, 0.8, 0.1, 0.9])
+  let gate = @markov.Kernel::flat(rows=4, cols=2, [
+    0.9, 0.1, 0.8, 0.2, 0.2, 0.8, 0.1, 0.9,
+  ])
   let warm = toy_warm_ssm()
   let ref_ssm = @lm.ssm5_clone(warm)
   let dc = @lm.decoder_new_ssm(hd, gate, [0.5, 0.5], [1.0], 1UL, warm, 0, 0)
@@ -243,11 +249,15 @@ test "T-lm-dec 回歸：門控驚奇度用 surp_head（訓練時的教師頭）"
   let teacher = @lm.head_new(
     [[0.5, 2.0, 5.0, 10.0], [10.0, 5.0, 2.0, 0.5]],
     [0.4, 0.3, 0.2, 0.1],
-    @markov.Kernel::flat(rows=4, cols=2, [1.0, 0.0, 0.8, 0.2, 0.2, 0.8, 0.0, 1.0]),
+    @markov.Kernel::flat(rows=4, cols=2, [
+      1.0, 0.0, 0.8, 0.2, 0.2, 0.8, 0.0, 1.0,
+    ]),
     0.5,
     0.01,
   )
-  let gate = @markov.Kernel::flat(rows=4, cols=2, [0.9, 0.1, 0.8, 0.2, 0.2, 0.8, 0.1, 0.9])
+  let gate = @markov.Kernel::flat(rows=4, cols=2, [
+    0.9, 0.1, 0.8, 0.2, 0.2, 0.8, 0.1, 0.9,
+  ])
   let mu0 = [0.9, 0.1]
   let warm = toy_warm_ssm()
   let ref_teacher = @lm.ssm5_clone(warm)
@@ -372,8 +382,7 @@ test "T-lkri-2 引用白名單硬過濾（過濾器契約＋真實 decode loop�
   assert_true(st == dc.gstate, msg="重放終態 = 解碼器 gstate")
 
   // ModelActionMask 疊層（§6.2）：與 W_t 分層、可獨立生效（mask-only）
-  dc.wl_on = false
-  dc.mask_on = true
+  dc.set_filters(whitelist=false, mask=true)
   let wl_m = @lm.decoder_whitelist(dc)
   assert_true(!wl_m[unk], msg="mask 層排除 unk")
   assert_true(!wl_m[sb0 + 0], msg="mask 層排除靜態閘（system）")
@@ -386,8 +395,7 @@ test "T-lkri-2 引用白名單硬過濾（過濾器契約＋真實 decode loop�
     }
   }
   // 生產態：雙層疊加（mask ∧ W_t）仍過濾
-  dc.wl_on = true
-  dc.mask_on = true
+  dc.set_filters(whitelist=true, mask=true)
   let wl_both = @lm.decoder_whitelist(dc)
   assert_true(!wl_both[unk], msg="雙層疊加仍排除 unk")
 }
@@ -405,7 +413,7 @@ test "T-lkri-4 一把尺政策（真實 e_gfe 同泛函＋共享 argmin）" {
     let sl = @lm.build_slice_fep(dc, mu, dc.k_active, dc.k_tokens)
     let gs = Array::make(na, 0.0)
     for a in 0..<na {
-      gs[a] = @fep.e_gfe(sl.fep, a)
+      gs[a] = @fep.g_expect(sl.fep, a)
       // 同量綱證：G 與 E[C]−E[A] 同一期望公式（nats），全動作一把尺
       assert_true(
         @fep.g_decomp_residual(sl.fep, a) < 1.0e-8,

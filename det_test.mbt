@@ -29,8 +29,14 @@ test "T-det-3 特徵定理：保 copy ⟺ 確定（樣本族雙向驗證）" {
     @markov.idn(3),
     @markov.copy(2),
     @markov.discard(3),
-    @markov.tensor(@markov.Kernel::det([1, 0], cod=2), @markov.Kernel::det([0, 1], cod=2)),
-    @markov.compose(@markov.Kernel::det([1, 0], cod=2), @markov.random_kernel(3, 2, 63)),
+    @markov.tensor(
+      @markov.Kernel::det([1, 0], cod=2),
+      @markov.Kernel::det([0, 1], cod=2),
+    ),
+    @markov.compose(
+      @markov.Kernel::det([1, 0], cod=2),
+      @markov.random_kernel(3, 2, 63),
+    ),
   ]
   for f in samples {
     let preserves = @markov.preserves_copy(f)

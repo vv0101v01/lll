@@ -100,15 +100,6 @@ fn efe_universe(
 }
 
 ///|
-fn dabs(x : Double) -> Double {
-  if x < 0.0 {
-    -x
-  } else {
-    x
-  }
-}
-
-///|
 fn min_d(a : Double, b : Double) -> Double {
   if a < b {
     a
@@ -173,7 +164,7 @@ fn solve_rmp(
   gs : Array[Double],
   universe_masks : Array[Int32],
   n : Int32,
-) -> (Double, Double, Double, Bool, Double) {
+) -> (Double, Double, Double) {
   let (a, c, b, slack) = build_rmp(act, gs, universe_masks, n)
   let lp = @ops.Lp(a~, b~, c~)
   // 初始基：找成本 0 的列（keep-all）
@@ -188,11 +179,5 @@ fn solve_rmp(
     }
   }
   let r = @ops.cg_solve(lp, [keep_col, slack], 64)
-  let gap = @ops.cg_duality_gap(lp, r)
-  // eDSL 憑證：@ops.e_colgen 獨立重解同一 LP，回傳 (obj, optimal, gap)；
-  // 與 cg_solve 結果一致性核對（cert_err 應 ≈ 0）。
-  let (eobj, eopt, egap) = @ops.e_colgen(lp, [keep_col, slack], 64)
-  let cert_err = dabs(eobj - r.obj) + dabs(egap - gap)
-  let _ = eopt
-  (r.obj, r.y[0], r.y[1], r.optimal, gap + cert_err)
+  (r.obj, r.y[0], r.y[1])
 }

@@ -8,7 +8,10 @@ test "T-ntf-2ts-6 Slave 端到端（絕熱界＋Lyapunov）" {
   )
   close3(viol, 0.0, 1.0e-12)
   // 與直接呼叫低階 API 一致（單一真實來源）
-  let st = @optics.slave_run(@optics.SlaveSys(a, rank=2, fast=50.0, slow=0.5, dt=1.0e-3), 3000)
+  let st = @optics.slave_run(
+    @optics.SlaveSys(a, rank=2, fast=50.0, slow=0.5, dt=1.0e-3),
+    3000,
+  )
   close3(err, @optics.slave_error(st), 1.0e-15)
   close3(bound, @optics.slave_adiabatic_bound(st), 1.0e-15)
 }

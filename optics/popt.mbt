@@ -27,7 +27,7 @@ pub fn ParamLens::ParamLens(
     put.cols != get.rows {
     abort("ParamLens: need get : S×P → A and put : S×P×A → S×P")
   }
-  { s: get.rows / p, a, p, get, put }
+  { s: get.rows / p, a, p, get, put, }
 }
 
 ///|

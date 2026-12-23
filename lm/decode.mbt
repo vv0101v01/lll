@@ -17,7 +17,7 @@
 ///         o == 前一 token → ×0.25；連續三同 → 再 ×0.1；
 ///         視窗內已出現同 bigram → ×0.5；同 trigram → ×0.25。
 ///       懲罰後重新歸一，再以逆 CDF 採樣（penalties/floods 計數於 Decoder）。
-///   (3) active-set e_gfe：H=256 全量 @fep.e_gfe 每次 ~125ms（過慢）；
+///   (3) active-set e_gfe：H=256 全量 @fep.g_expect 每次 ~125ms（過慢）；
 ///       每步取 μ 的 top-k 狀態（k=16）與 q 的 top-K 結果（K=256）切片，
 ///       在切片 Fep 上呼叫 @fep.select_g / e_gfe / g_collapse_residual /
 ///       predict_out（精確推斷塌縮 G = H(Q_slice)）；並回報捕獲質量。
@@ -194,7 +194,7 @@ pub fn decoder_gate_vec(dc : Decoder, tok : Int32) -> Array[Double] {
 ///|
 /// 狀態遞推一步：u = gate(tok) → μ（leaky＋級聯＋過渡回饋）。
 /// 第五輪：若 dc.ssm 存在，改以驚奇度門控 SSM（多層堆疊＋槽庫）遞推；
-/// 驚奇度 surp = −ln Σ_h μ_cur[h]·surp_hd.likes[h][tok]（@fep.e_surprise 同式）。
+/// 驚奇度 surp = −ln Σ_h μ_cur[h]·surp_hd.likes[h][tok]（@fep.surprisal 同式）。
 pub fn decoder_state_mu(dc : Decoder, tok : Int32) -> Array[Double] {
   let u = decoder_gate_vec(dc, tok)
   match dc.ssm {
@@ -615,6 +615,17 @@ pub fn decoder_enable_action_mask(dc : Decoder, b : BpeModel) -> Unit {
 }
 
 ///|
+/// 各自開關兩層過濾（消融用）；合法集須已由 `decoder_enable_*` 建好。
+pub fn Decoder::set_filters(
+  self : Decoder,
+  whitelist~ : Bool,
+  mask~ : Bool,
+) -> Unit {
+  self.wl_on = whitelist
+  self.mask_on = mask
+}
+
+///|
 /// 目前狀態的候選白名單 `W_t`：靜態閘 ∧（special 依 `grammar_step`、
 /// 普通 token 恆真）。
 pub fn decoder_whitelist(dc : Decoder) -> Array[Bool] {
@@ -703,7 +714,7 @@ pub fn decoder_observe(dc : Decoder, tok : Int32) -> Unit {
 
 ///|
 /// 一把尺政策（T-lkri-4 生產函式）：所有候選以**同一 G 泛函**
-/// （`@fep.e_gfe`，Risk+Amb 同量綱）打分後共享 argmin；平手取最小索引；
+/// （`@fep.g_expect`，Risk+Amb 同量綱）打分後共享 argmin；平手取最小索引；
 /// 不可用動作即使最低也不選；全不可用 → Abstain(5)。
 pub fn one_scale_pick(g : Array[Double], avail : Array[Bool]) -> Int32 {
   let mut best = -1
@@ -802,7 +813,7 @@ pub fn decoder_generate(
     let gs = Array::make(na, 0.0)
     let av = Array::make(na, true)
     for ai in 0..<na {
-      gs[ai] = @fep.e_gfe(sl.fep, ai)
+      gs[ai] = @fep.g_expect(sl.fep, ai)
     }
     let a = one_scale_pick(gs, av)
     let g = gs[a]
@@ -897,7 +908,7 @@ pub fn decoder_consistency(
     let mean = acc / n_mc.to_double()
     let vc = acc2 / n_mc.to_double() - mean * mean
     let se = (vc.max(0.0) / n_mc.to_double()).sqrt()
-    let g = @fep.e_gfe(fep, a)
+    let g = @fep.g_expect(fep, a)
     let gap = (mean - g).abs() / (se + 1.0e-9)
     if gap > c4max || gap.is_nan() {
       c4max = gap

@@ -34,7 +34,7 @@ pub fn TangentMap::TangentMap(
   guard dim_in >= 1 && dim_out >= 1 else {
     abort("TangentMap: dimensions must be >= 1")
   }
-  { dim_in, dim_out, eval, jac }
+  { dim_in, dim_out, eval, jac, }
 }
 
 ///|
@@ -59,7 +59,11 @@ pub fn tangent_compose(g : TangentMap, f : TangentMap) -> TangentMap {
   guard f.dim_out == g.dim_in else {
     abort("tangent_compose: f.dim_out != g.dim_in")
   }
-  TangentMap(dim_in=f.dim_in, dim_out=g.dim_out, eval=fn(x) { (g.eval)((f.eval)(x)) }, jac=fn(x) {
+  TangentMap(
+    dim_in=f.dim_in,
+    dim_out=g.dim_out,
+    eval=fn(x) { (g.eval)((f.eval)(x)) },
+    jac=fn(x) {
       let fx = (f.eval)(x)
       mat_mul_flat(
         (g.jac)(fx),
@@ -69,7 +73,8 @@ pub fn tangent_compose(g : TangentMap, f : TangentMap) -> TangentMap {
         f.dim_out,
         f.dim_in,
       )
-    })
+    },
+  )
 }
 
 ///|
@@ -215,13 +220,24 @@ pub fn tangent_linear_map(l : Array[Double], n : Int32) -> TangentMap {
   guard n >= 1 && l.length() == n * n else {
     abort("tangent_linear_map: shape mismatch")
   }
-  TangentMap(dim_in=n, dim_out=n, eval=fn(x) { mat_vec_flat(l, n, n, x) }, jac=fn(_) { [ for v in l => v ] })
+  TangentMap(dim_in=n, dim_out=n, eval=fn(x) { mat_vec_flat(l, n, n, x) }, jac=fn(
+    _,
+  ) {
+    [
+      for v in l => v
+    ]
+  })
 }
 
 ///|
 /// `quad_sin` 映射 `[x₀², sin(x₁)]` 之 `TangentMap`。
 pub fn tangent_quad_sin_map() -> TangentMap {
-  TangentMap(dim_in=2, dim_out=2, eval=fn(x) { [x[0] * x[0], @math.sin(x[1])] }, jac=quad_sin_jacobi)
+  TangentMap(
+    dim_in=2,
+    dim_out=2,
+    eval=fn(x) { [x[0] * x[0], @math.sin(x[1])] },
+    jac=quad_sin_jacobi,
+  )
 }
 
 ///|

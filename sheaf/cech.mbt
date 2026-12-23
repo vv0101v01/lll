@@ -137,9 +137,7 @@ pub fn cech_delta1(
   for i in 0..<k {
     for j in (i + 1)..<k {
       for l in (j + 1)..<k {
-        let at = (p, q, x) => {
-          pair[p * k + q] + local_index(cov[p] & cov[q], x)
-        }
+        let at = (p, q, x) => pair[p * k + q] + local_index(cov[p] & cov[q], x)
         for x in points(cov[i] & cov[j] & cov[l], n) {
           let row = Array::make(cols, 0.0)
           row[at(i, j, x)] = 1.0

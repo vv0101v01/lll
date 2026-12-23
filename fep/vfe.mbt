@@ -30,10 +30,12 @@ pub fn VarFree::VarFree(
   }
   let x = likelihood.rows
   let y = likelihood.cols
-  let buf = Array::makei(x + x * y, t => if t < x {
-    @markov.at(prior, 0, t)
-  } else {
-    @markov.at(likelihood, (t - x) / y, (t - x) % y)
+  let buf = Array::makei(x + x * y, t => {
+    if t < x {
+      @markov.at(prior, 0, t)
+    } else {
+      @markov.at(likelihood, (t - x) / y, (t - x) % y)
+    }
   })
   {
     x,

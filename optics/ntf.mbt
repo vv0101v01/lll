@@ -152,7 +152,10 @@ fn jacobi_sym(a0 : Kernel, sweeps : Int32) -> (Array[Double], Kernel) {
       }
     }
   }
-  (Array::makei(n, fn(i) { a[i * n + i] }), @markov.Kernel::flat(rows=n, cols=n, v))
+  (
+    Array::makei(n, fn(i) { a[i * n + i] }),
+    @markov.Kernel::flat(rows=n, cols=n, v),
+  )
 }
 
 ///|
@@ -302,7 +305,7 @@ pub fn spectrum_rebuild(
   cols : Int32,
 ) -> Kernel {
   let rr = if r < 0 { 0 } else if r > sp.s.length() { sp.s.length() } else { r }
-  @markov.Kernel(rows=rows, cols=cols, fn(i, c) {
+  @markov.Kernel(rows~, cols~, fn(i, c) {
     let mut acc = 0.0
     for t in 0..<rr {
       acc = acc + sp.s[t] * at(sp.u, i, t) * at(sp.vt, t, c)
@@ -545,7 +548,7 @@ pub fn ntf_read(layer : NtfLayer) -> Kernel {
   let r = layer.sigma.length()
   let rows = layer.dims[0]
   let cols = layer.dims[1]
-  @markov.Kernel(rows=rows, cols=cols, fn(i, c) {
+  @markov.Kernel(rows~, cols~, fn(i, c) {
     let mut acc = 0.0
     for t in 0..<r {
       acc = acc + layer.sigma[t] * at(layer.u, i, t) * at(layer.q, t, c)
@@ -588,7 +591,9 @@ pub fn projector_residual(q : Kernel) -> Double {
 pub fn orthogonality_residual(k : Kernel, q : Kernel) -> Double {
   let p = matmul(transpose(q), q)
   let pk = matmul(k, p)
-  let resid = @markov.Kernel(rows=k.rows, cols=k.cols, fn(i, j) { at(k, i, j) - at(pk, i, j) })
+  let resid = @markov.Kernel(rows=k.rows, cols=k.cols, fn(i, j) {
+    at(k, i, j) - at(pk, i, j)
+  })
   let ip = inner_m(resid, pk).abs()
   let den = if fro2(k) > 1.0 { fro2(k) } else { 1.0 }
   ip / den
@@ -670,7 +675,9 @@ pub fn ntf_dual_step(
     abort("ntf_dual_step: shape mismatch")
   }
   let p = matmul(transpose(q), q)
-  let e = @markov.Kernel(rows=k.rows, cols=k.cols, fn(i, j) { at(k, i, j) - at(t, i, j) })
+  let e = @markov.Kernel(rows=k.rows, cols=k.cols, fn(i, j) {
+    at(k, i, j) - at(t, i, j)
+  })
   let pe = matmul(e, p)
   let num = inner_m(pe, e)
   let den = fro2(pe)
@@ -678,7 +685,9 @@ pub fn ntf_dual_step(
   let t2 = @markov.Kernel(rows=t.rows, cols=t.cols, fn(i, j) {
     at(t, i, j) + eta * at(pe, i, j)
   })
-  let e2 = @markov.Kernel(rows=k.rows, cols=k.cols, fn(i, j) { at(k, i, j) - at(t2, i, j) })
+  let e2 = @markov.Kernel(rows=k.rows, cols=k.cols, fn(i, j) {
+    at(k, i, j) - at(t2, i, j)
+  })
   (t2, fro2(e).sqrt(), fro2(e2).sqrt())
 }
 
@@ -715,7 +724,9 @@ pub fn dual_optimal_eta(e : Kernel, q : Kernel) -> Double {
 pub fn ntf_quot_compress(k : Kernel, r : Int32) -> (Kernel, Double) {
   let sp = svd_small(k, 64)
   let kr = spectrum_rebuild(sp, r, k.rows, k.cols)
-  let d = @markov.Kernel(rows=k.rows, cols=k.cols, fn(i, j) { at(k, i, j) - at(kr, i, j) })
+  let d = @markov.Kernel(rows=k.rows, cols=k.cols, fn(i, j) {
+    at(k, i, j) - at(kr, i, j)
+  })
   (kr, fro2(d))
 }
 
@@ -815,7 +826,7 @@ pub fn ntf_block_project(k : Kernel, q : Kernel, bs : Int32) -> Kernel {
     }
     i0 = i1
   }
-  @markov.Kernel(rows=k.rows, cols=cols, fn(i, c) {
+  @markov.Kernel(rows=k.rows, cols~, fn(i, c) {
     let mut acc = 0.0
     for t in 0..<r {
       acc = acc + coords[i * r + t] * at(q, t, c)

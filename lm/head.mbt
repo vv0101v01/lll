@@ -11,8 +11,8 @@
 ///   - 投影計算以 `zc_matmul_into`（零配置原地矩陣乘）完成：
 ///        Z = wmat · Eᵀ   （hsz×d · d×vsz → hsz×vsz，寫進 Arena 切出的 out 緩衝）
 ///     再經行 softmax（含 log p₁ 偏置）得 P_proj。
-///   - 對數機率與驚奇度：以 `@fep.e_logtab`（對數查表）評估
-///     ln P(o|s) ≈ logtab(P)，並用 `@fep.e_surprise`（−ln p）互為印證；
+///   - 對數機率與驚奇度：以 `@fep.logtab_eval`（對數查表）評估
+///     ln P(o|s) ≈ logtab(P)，並用 `@fep.surprisal`（−ln p）互為印證；
 ///     logtab 誤差界 `@fep.logtab_error_bound` 供審計。
 /// 不變量（測試）：
 ///   T-lm-head-1 ① 每列 likes 為機率分佈（列隨機）；
@@ -133,12 +133,12 @@ pub fn head_new(
 }
 
 ///|
-/// 對數機率 ln P_proj(o | h)，以 `@fep.e_logtab`（查表）評估。
+/// 對數機率 ln P_proj(o | h)，以 `@fep.logtab_eval`（查表）評估。
 /// 誤差 ≤ `@fep.logtab_error_bound`（此表約 3e-8）；機率低於 1e-6 時夾到
 /// 1e-6。取樣與驚奇度路徑仍用精確 `@math.ln`。
 pub fn head_logprob_tab(hd : Head, h : Int32, o : Int32) -> Double {
   let p = @markov.at(hd.likes_proj[h], 0, o)
-  @fep.e_logtab(hd.logtab, if p <= 1.0e-6 { 1.0e-6 } else { p })
+  @fep.logtab_eval(hd.logtab, if p <= 1.0e-6 { 1.0e-6 } else { p })
 }
 
 ///|
@@ -149,10 +149,20 @@ pub fn head_logprob(hd : Head, h : Int32, o : Int32) -> Double {
 }
 
 ///|
-/// 驚奇度 −ln P(o | h)（以 @fep.e_surprise 計算；與查表互證）。
+/// 驚奇度 −ln P(o | h)（以 @fep.surprisal 計算；與查表互證）。
 pub fn head_surprisal(hd : Head, h : Int32, o : Int32) -> Double {
   let row = @markov.subkernel(hd.likes[h], 0, 0, 1, hd.vocab)
-  @fep.e_surprise(row, o)
+  @fep.surprisal(row, o)
+}
+
+///|
+/// 混合預測下的驚奇度 −ln Σ_h mu[h]·likes[h][o]，機率夾在 [1e-300, 1]。
+fn head_mix_surprisal(hd : Head, mu : Array[Double], o : Int32) -> Double {
+  let mut p = 0.0
+  for h in 0..<hd.hsz {
+    p = p + mu[h] * @markov.at(hd.likes[h], 0, o)
+  }
+  -@math.ln(if p <= 1.0e-300 { 1.0e-300 } else if p > 1.0 { 1.0 } else { p })
 }
 
 ///|

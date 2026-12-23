@@ -270,7 +270,10 @@ pub fn jt_orth_check() -> Bool {
   let g = Graph(n=4, [(0, 1), (1, 2), (0, 2), (2, 3)])
   let (bags, _par) = junction_tree(g)
   let v_mask = 0b1111
-  let f = Factor(mask=v_mask, Array::makei(16, fn(t) { 0.25 + (t * 7 % 5).to_double() * 0.5 }))
+  let f = Factor(
+    mask=v_mask,
+    Array::makei(16, fn(t) { 0.25 + (t * 7 % 5).to_double() * 0.5 }),
+  )
   let a = Array::makei(16, fn(t) { (t * 5 % 7).to_double() * 0.3 - 0.9 })
   let b = Array::makei(16, fn(t) { (t * 3 % 11).to_double() * 0.2 - 1.1 })
   let mut ok = true
@@ -319,7 +322,10 @@ pub fn jt_orth_check() -> Bool {
 /// T4-jt-6 對偶特化：消去–擴張配對恆等式與複合反序。
 pub fn jt_dual_check() -> Bool {
   let v_mask = 0b1111
-  let f = Factor(mask=v_mask, Array::makei(16, fn(t) { 0.5 + (t * 11 % 6).to_double() * 0.4 }))
+  let f = Factor(
+    mask=v_mask,
+    Array::makei(16, fn(t) { 0.5 + (t * 11 % 6).to_double() * 0.4 }),
+  )
   let u = 0
   let v = 2
   let mask_u = v_mask ^ (1 << u)

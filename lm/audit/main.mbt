@@ -151,7 +151,9 @@ fn ablation_report() -> Unit {
   let mask = [1.0, 1.0, 0.0, 0.0, 1.0, 1.0, 1.0, 1.0]
   let e2 = [[1.0, 0.0], [0.8, 0.2], [0.2, 0.8], [0.0, 1.0]]
   let cnt = [[10.0, 5.0, 2.0, 0.5], [0.5, 2.0, 5.0, 10.0]]
-  let emb = @markov.Kernel::flat(rows=4, cols=2, [1.0, 0.0, 0.8, 0.2, 0.2, 0.8, 0.0, 1.0])
+  let emb = @markov.Kernel::flat(rows=4, cols=2, [
+    1.0, 0.0, 0.8, 0.2, 0.2, 0.8, 0.0, 1.0,
+  ])
   let hd = @lm.head_new(cnt, [0.4, 0.3, 0.2, 0.1], emb, 0.5, 0.01)
   let ol1 = @lm.online_new(2, 2, 4, e2, 4, 0.5, 0.05, 8, 2)
   let (s_on, _) = @lm.online_nll_w(ol1, hd, mus, n, tgts, mask)

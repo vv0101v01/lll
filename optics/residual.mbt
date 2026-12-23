@@ -17,7 +17,7 @@ pub fn Ctx::Ctx(f : @markov.Kernel, prior~ : @markov.Kernel) -> Ctx {
   if prior.rows != 1 || prior.cols != f.rows {
     abort("Ctx: prior must be a Dist on the domain of f")
   }
-  { mu: prior, f }
+  { mu: prior, f, }
 }
 
 ///|

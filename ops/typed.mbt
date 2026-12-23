@@ -39,7 +39,7 @@ pub impl OperadMorphism for TypedOp with fn to_kernel(self) -> @markov.Kernel {
 ///|
 /// 零拷貝包覆既有核 `m`（rows == out, cols == inn）。
 pub fn TypedOp::of_matrix(m : @markov.Kernel) -> TypedOp {
-  { inn: m.cols, out: m.rows, m }
+  { inn: m.cols, out: m.rows, m, }
 }
 
 ///|
@@ -49,7 +49,7 @@ pub fn TypedOp::TypedOp(
   out~ : Int32,
   vals : Array[Double],
 ) -> TypedOp {
-  { inn, out, m: @markov.Kernel::flat(rows=out, cols=inn, vals) }
+  { inn, out, m: @markov.Kernel::flat(rows=out, cols=inn, vals), }
 }
 
 ///|

@@ -74,7 +74,7 @@ pub fn Wiring::Wiring(
     }
     total = total * s
   }
-  { sizes, layers, perms }
+  { sizes, layers, perms, }
 }
 
 ///|

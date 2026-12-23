@@ -29,17 +29,13 @@ pub struct Lp {
 }
 
 ///|
-pub fn Lp::Lp(
-  a~ : Array[Double],
-  b~ : Array[Double],
-  c~ : Array[Double],
-) -> Lp {
+pub fn Lp::Lp(a~ : Array[Double], b~ : Array[Double], c~ : Array[Double]) -> Lp {
   let m = b.length()
   let n = c.length()
   guard m >= 1 && n >= m && a.length() == m * n else {
     abort("Lp: need A : m×n with n >= m >= 1")
   }
-  { m, n, a, b, c }
+  { m, n, a, b, c, }
 }
 
 ///|
@@ -232,6 +228,16 @@ pub fn cg_duality_gap(lp : Lp, r : CgResult) -> Double {
     by = by + lp.b[i] * r.y[i]
   }
   (cx - by).abs()
+}
+
+///|
+/// 最優性憑證的缺口：原始可行、對偶可行、強對偶三者的最大違反量。
+/// 三者皆 0 ⟺ r 是最優解；不需要重解。
+pub fn cg_certificate_gap(lp : Lp, r : CgResult) -> Double {
+  max_err(
+    max_err(cg_primal_residual(lp, r), cg_dual_residual(lp, r)),
+    cg_duality_gap(lp, r),
+  )
 }
 
 ///|

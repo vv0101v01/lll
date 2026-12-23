@@ -67,7 +67,7 @@ pub fn Restrict::Restrict(
   let by = "restrict"
   require_section(v, [from], by~)
   require(to.within(from), by~, "須 V ⊆ U")
-  { v: v.copy(), from, to }
+  { v: v.copy(), from, to, }
 }
 
 ///|
@@ -139,7 +139,7 @@ pub fn Descent::Descent(
   let by = "descent"
   require(left.length() == right.length(), by~, "兩截面須在同一空間")
   require_section(left, [u, v], by~)
-  { left: left.copy(), u, right: right.copy(), v }
+  { left: left.copy(), u, right: right.copy(), v, }
 }
 
 ///|
@@ -179,7 +179,7 @@ pub fn Germ::Germ(
 ) -> Germ raise IllFormed {
   require_section(v, [from], by="germ")
   require(to.within(from), by="germ", "須 V ⊆ U")
-  { v: v.copy(), from, to }
+  { v: v.copy(), from, to, }
 }
 
 ///|
@@ -222,7 +222,7 @@ pub fn Sheafify::Sheafify(
   require(n >= 1 && n < 30, by~, "點數須在 1..29")
   require((from.mask & space(n)) == from.mask, by~, "開集須落在空間內")
   require(to.within(from), by~, "須 V ⊆ U")
-  { c, from, to, n }
+  { c, from, to, n, }
 }
 
 ///|
@@ -267,7 +267,7 @@ pub fn Pullback::Pullback(
   for i, x in s {
     require(from[i] || x == 0.0, by~, "截面須支撐在 U 上")
   }
-  { s: s.copy(), along, from, to }
+  { s: s.copy(), along, from, to, }
 }
 
 ///|
@@ -314,17 +314,12 @@ pub fn Pushforward::Pushforward(
   let by = "pushforward"
   require_section(s, [along, from], by~)
   require(to.within(from), by~, "須 V′ ⊆ V")
-  { s: s.copy(), along, from, to }
+  { s: s.copy(), along, from, to, }
 }
 
 ///|
 pub fn Pushforward::run(self : Pushforward) -> Double {
-  unit_natural_residual(
-    self.s,
-    self.along.mask,
-    self.from.mask,
-    self.to.mask,
-  )
+  unit_natural_residual(self.s, self.along.mask, self.from.mask, self.to.mask)
 }
 
 ///|
@@ -375,17 +370,18 @@ pub fn Laplacian::Laplacian(
   cell : CellSheaf,
   x : Array[Double],
 ) -> Laplacian raise IllFormed {
-  require(x.length() == 3, by="laplacian", "三角胞腔的餘鏈有 3 個分量")
-  { cell, x: x.copy() }
+  require(
+    x.length() == 3,
+    by="laplacian",
+    "三角胞腔的餘鏈有 3 個分量",
+  )
+  { cell, x: x.copy(), }
 }
 
 ///|
 /// （0 階缺口, 1 階缺口）。
 pub fn Laplacian::run(self : Laplacian) -> (Double, Double) {
-  (
-    lap_psd_residual0(self.cell, self.x),
-    lap_psd_residual1(self.cell, self.x),
-  )
+  (lap_psd_residual0(self.cell, self.x), lap_psd_residual1(self.cell, self.x))
 }
 
 ///|
@@ -422,7 +418,7 @@ pub fn Cech::Cech(cover : Array[Vars], n~ : Int32) -> Cech raise IllFormed {
   require(n >= 1 && n < 30, by~, "點數須在 1..29")
   let cover = masks(cover)
   require(cech_cover_ok(cover, n), by~, "開集族的聯集須恰為全空間")
-  { cover, n }
+  { cover, n, }
 }
 
 ///|
@@ -461,7 +457,7 @@ pub fn Vorobev::Vorobev(contexts : Array[Vars]) -> Vorobev raise IllFormed {
     by="vorobev",
     "窮舉範圍為 1..6 個語境",
   )
-  { contexts: masks(contexts) }
+  { contexts: masks(contexts), }
 }
 
 ///|
@@ -500,7 +496,7 @@ pub fn CiGlue::CiGlue(
   margs : Array[Law],
   over~ : Array[Vars],
   n~ : Int32,
-  sweeps? : Int32 = 50,
+  sweeps~ : Int32 = 50,
 ) -> CiGlue raise IllFormed {
   let by = "ci"
   require(n >= 1 && n <= 10, by~, "變數數須在 1..10")
@@ -511,7 +507,11 @@ pub fn CiGlue::CiGlue(
     "每個語境恰有一個邊緣",
   )
   for i, v in over {
-    require((v.mask & space(n)) == v.mask, by~, "語境須落在變數範圍內")
+    require(
+      (v.mask & space(n)) == v.mask,
+      by~,
+      "語境須落在變數範圍內",
+    )
     require(
       margs[i].size() == @markov.mask_size(v.mask),
       by~,
@@ -539,7 +539,7 @@ pub fn CiGlue::CiGlue(
       )
     }
   }
-  { margs, over, n, sweeps }
+  { margs, over, n, sweeps, }
 }
 
 ///|
@@ -581,9 +581,13 @@ pub fn MaxEnt::MaxEnt(
   require(rival.size() == size, by~, "兩分佈須在同一空間")
   require((size & (size - 1)) == 0, by~, "空間須為 {0,1}ⁿ")
   for v in over {
-    require((v.mask & (size - 1)) == v.mask, by~, "語境須落在變數範圍內")
+    require(
+      (v.mask & (size - 1)) == v.mask,
+      by~,
+      "語境須落在變數範圍內",
+    )
   }
-  { star: star.kernel(), rival: rival.kernel(), over: masks(over) }
+  { star: star.kernel(), rival: rival.kernel(), over: masks(over), }
 }
 
 ///|
@@ -615,7 +619,11 @@ struct Behaviour {
 
 ///|
 pub fn Behaviour::Behaviour(n : Int32) -> Behaviour raise IllFormed {
-  require(n >= 6 && n < 30, by="behaviour", "檢驗用區間 [1,5] 需 6..29 個時刻")
+  require(
+    n >= 6 && n < 30,
+    by="behaviour",
+    "檢驗用區間 [1,5] 需 6..29 個時刻",
+  )
   { n, }
 }
 
@@ -656,7 +664,7 @@ pub fn BlockSparse::BlockSparse(
   let by = "bsr"
   require(n >= 1 && full.length() == n * n, by~, "矩陣須為 n×n")
   require(block >= 1 && n % block == 0, by~, "塊大小須整除 n")
-  { full: full.copy(), n, block }
+  { full: full.copy(), n, block, }
 }
 
 ///|
@@ -716,8 +724,16 @@ pub fn Dirty::Dirty(
     "每個節點須有前驅表、權重、偏置與現值",
   )
   for v, preds in dag {
-    require(preds.length() == weight[v].length(), by~, "每條入邊恰有一個權重")
-    require(preds.all(u => u >= 0 && u < v), by~, "前驅編號須小於節點（拓撲序）")
+    require(
+      preds.length() == weight[v].length(),
+      by~,
+      "每條入邊恰有一個權重",
+    )
+    require(
+      preds.all(u => u >= 0 && u < v),
+      by~,
+      "前驅編號須小於節點（拓撲序）",
+    )
   }
   require(set.0 >= 0 && set.0 < n, by~, "被改的節點須存在")
   {
@@ -772,7 +788,7 @@ struct ZSlice {
 ///|
 pub fn ZSlice::ZSlice(at~ : Int32, len~ : Int32) -> ZSlice raise IllFormed {
   require(at >= 0 && len >= 0, by="zview", "窗口須非負")
-  { at, len }
+  { at, len, }
 }
 
 ///|
@@ -804,7 +820,8 @@ pub impl Syntax for ZSlice with fn judge(d) {
   if d.len == 0 {
     return out
   }
-  out & Verdict::holds(zview_alias_witness(sub, 0, -7.0) && base[d.at + 1] < 0.0)
+  out &
+  Verdict::holds(zview_alias_witness(sub, 0, -7.0) && base[d.at + 1] < 0.0)
 }
 
 ///|
@@ -930,10 +947,10 @@ struct NtfSection {
 pub fn NtfSection::NtfSection(
   s : Kernel,
   rank~ : Int32,
-  fe? : FreeEnergy = FreeEnergy::lossless(),
+  fe~ : FreeEnergy = FreeEnergy::lossless(),
 ) -> NtfSection raise IllFormed {
   require(rank >= 0, by="ntf_section", "模態數須非負")
-  { s: s.snapshot(), rank, fe }
+  { s: s.snapshot(), rank, fe, }
 }
 
 ///|

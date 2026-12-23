@@ -310,13 +310,21 @@ pub fn opensys_controllability(s : OpenSys) -> @markov.Kernel {
 /// 脈衝響應（Markov 參數）：h_0 = D，h_k = C · A^{k-1} · B（k = 1..horizon-1）。
 pub fn opensys_impulse(s : OpenSys, horizon : Int32) -> Array[@markov.Kernel] {
   guard horizon >= 1 else { abort("opensys_impulse: horizon must be >= 1") }
-  let out : Array[@markov.Kernel] = [@markov.Kernel::flat(rows=s.no, cols=s.ni, s.d)]
+  let out : Array[@markov.Kernel] = [
+    @markov.Kernel::flat(rows=s.no, cols=s.ni, s.d),
+  ]
   if horizon == 1 {
     return out
   }
   if s.ns == 0 {
     for _k in 1..<horizon {
-      out.push(@markov.Kernel::flat(rows=s.no, cols=s.ni, Array::make(s.no * s.ni, 0.0)))
+      out.push(
+        @markov.Kernel::flat(
+          rows=s.no,
+          cols=s.ni,
+          Array::make(s.no * s.ni, 0.0),
+        ),
+      )
     }
     return out
   }
@@ -422,7 +430,15 @@ pub fn opensys_minimize(s : OpenSys) -> OpenSys {
 /// [正交空間] 可觀測子空間正交投影基 Q 滿足 Q·Qᵀ = I_r 且投影後脈衝響應不變。
 pub fn odsys_orth_check() -> Bool {
   // 3 態系統中第 3 態不可觀測（C 僅觀測 x₀+x₁，x₂ 不耦合至 x₀, x₁）
-  let s = OpenSys(ns=3, ni=1, no=1, a=[0.5, 0.2, 0.0, 0.0, 0.4, 0.0, 0.3, -0.1, 0.9], b=[1.0, 0.5, 2.0], c=[1.0, 1.0, 0.0], d=[0.25])
+  let s = OpenSys(
+    ns=3,
+    ni=1,
+    no=1,
+    a=[0.5, 0.2, 0.0, 0.0, 0.4, 0.0, 0.3, -0.1, 0.9],
+    b=[1.0, 0.5, 2.0],
+    c=[1.0, 1.0, 0.0],
+    d=[0.25],
+  )
   let obs = opensys_observability(s)
   let (_, qk) = @markov.orth_factor(obs)
   let qqt = @markov.matmul(qk, @markov.transpose(qk))
@@ -443,7 +459,15 @@ pub fn odsys_orth_check() -> Bool {
 ///|
 /// [對偶空間] Kalman 可控–可觀測對偶：Obs(s†) = Ctrl(s)ᵀ 且 h_{s†}(k) = h_s(k)ᵀ。
 pub fn odsys_dual_check() -> Bool {
-  let s = OpenSys(ns=2, ni=2, no=1, a=[0.6, 0.1, -0.2, 0.5], b=[1.0, 0.3, -0.4, 0.8], c=[0.7, -0.5], d=[0.2, 0.4])
+  let s = OpenSys(
+    ns=2,
+    ni=2,
+    no=1,
+    a=[0.6, 0.1, -0.2, 0.5],
+    b=[1.0, 0.3, -0.4, 0.8],
+    c=[0.7, -0.5],
+    d=[0.2, 0.4],
+  )
   let sd = opensys_dual(s)
   let e_mat = @markov.max_diff(
     opensys_observability(sd),
@@ -464,7 +488,15 @@ pub fn odsys_dual_check() -> Bool {
 ///|
 /// [商空間] 極小實現演算法將 3 態（含不可觀測核）壓縮至 2 態，對任意輸入流行為誤差 = 0。
 pub fn odsys_quot_check() -> Bool {
-  let s = OpenSys(ns=3, ni=1, no=1, a=[0.5, 0.2, 0.0, 0.0, 0.4, 0.0, 0.3, -0.1, 0.9], b=[1.0, 0.5, 2.0], c=[1.0, 1.0, 0.0], d=[0.25])
+  let s = OpenSys(
+    ns=3,
+    ni=1,
+    no=1,
+    a=[0.5, 0.2, 0.0, 0.0, 0.4, 0.0, 0.3, -0.1, 0.9],
+    b=[1.0, 0.5, 2.0],
+    c=[1.0, 1.0, 0.0],
+    d=[0.25],
+  )
   let smin = opensys_minimize(s)
   let us = [[1.0], [-0.5], [0.8], [0.2], [-1.2], [0.4]]
   let y1 = behavior(s, [0.0, 0.0, 0.0], us)

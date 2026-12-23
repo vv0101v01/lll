@@ -49,7 +49,7 @@ pub fn Partition::Partition(class_of : Array[Int32]) -> Partition {
     seen[c] = true
   }
   guard seen.all(s => s) else { abort("Partition: empty class") }
-  { n, n_classes, class_of: class_of.copy() }
+  { n, n_classes, class_of: class_of.copy(), }
 }
 
 ///|

@@ -4,14 +4,14 @@
 /// ---------------------------------------------------------------
 /// 把 world/main.mbt 的四機制移植到「思考段」生成：
 ///   (1) 多步規劃：每步以狀態 μ 建 active-set 切片 Fep，動作 a = 溫度列
-///       （τ ∈ temps），G(a) = @fep.e_gfe；以受限母問題 LP（@ops.cg_solve）
+///       （τ ∈ temps），G(a) = @fep.g_expect；以受限母問題 LP（@ops.cg_solve）
 ///       最小化 Σ G_a x_a、Σ x_a = 1、Σ cost_a x_a + s = B
 ///       （cost_a = |τ_a − 1|·10、B = budget）；定價 rc_a = G_a − (y₀ + y₁·c_a)
 ///       由 @ops.e_colgen 出憑證（obj, optimal, gap）；某動作非最優列且
 ///       rc < −eps 時加列（colgen_cols++）——world colgen 之移植。
 ///   (2) 矛盾偵測：
 ///         s 表面：sheaf 滑動視窗殘差（週期 1/2，@sheaf.fn_restrict/fn_eq）；
-///         l 層殘差：@fep.e_gfe 塌縮殘差（|G(a) − H(nu)|，切片 Fep）——此即
+///         l 層殘差：@fep.g_expect 塌縮殘差（|G(a) − H(nu)|，切片 Fep）——此即
 ///            「層殘差」：模型預測與塌縮分佈之差；歷史 r_hist 記錄之；
 ///        s ∨ (l > tau_layer) ⇒ streak++；連續 persist 步 ⇒ 觸發回溯。
 ///   (3) 矛盾回溯（accept/abstain）：
@@ -45,18 +45,33 @@ pub struct ThinkCfg {
 }
 
 ///|
-pub fn think_cfg_default() -> ThinkCfg {
-  ThinkCfg::{
-    n_plan: 24,
-    tau_layer: 0.35,
-    tau_attr: 0.05,
-    tau_surf: 0.5,
-    surp_hi: 4.9,
-    persist: 2,
-    max_backtracks: 3,
-    budget: 0.5,
-    seed: 20261215UL,
-    trace_key: 20261222UL,
+/// 省略的參數取預設值；不合法的組合即中止。
+pub fn ThinkCfg::ThinkCfg(
+  n_plan~ : Int32 = 24,
+  tau_layer~ : Double = 0.35,
+  tau_attr~ : Double = 0.05,
+  tau_surf~ : Double = 0.5,
+  surp_hi~ : Double = 4.9,
+  persist~ : Int32 = 2,
+  max_backtracks~ : Int32 = 3,
+  budget~ : Double = 0.5,
+  seed~ : UInt64 = 20261215UL,
+  trace_key~ : UInt64 = 20261222UL,
+) -> ThinkCfg {
+  guard n_plan >= 0 && persist >= 1 && max_backtracks >= 0 && budget >= 0.0 else {
+    abort("ThinkCfg: need n_plan, max_backtracks, budget >= 0 and persist >= 1")
+  }
+  {
+    n_plan,
+    tau_layer,
+    tau_attr,
+    tau_surf,
+    surp_hi,
+    persist,
+    max_backtracks,
+    budget,
+    seed,
+    trace_key,
   }
 }
 
@@ -203,7 +218,7 @@ pub fn think_colgen(
       }
     }
     let r = @ops.cg_solve(lp, [cheap, act.length()], 32 + 2 * act.length())
-    gap = @ops.cg_duality_gap(lp, r)
+    gap = @ops.cg_certificate_gap(lp, r)
     let y0 = r.y[0]
     let y1 = r.y[1]
     let mut best_rc = 0.0
@@ -233,21 +248,7 @@ pub fn think_colgen(
     act.push(best_a)
     added = added + 1
   }
-  // 憑證：@ops.e_colgen 獨立重解（一致即 gap ≈ 0）
-  let lp = think_rmp_lp(act, gs, costs, budget)
-  let mut cheap = 0
-  for j in 1..<act.length() {
-    if costs[act[j]] < costs[act[cheap]] {
-      cheap = j
-    }
-  }
-  let (_eobj, _eopt, egap) = @ops.e_colgen(
-    lp,
-    [cheap, act.length()],
-    32 + 2 * act.length(),
-  )
-  let gap_cert = if egap > gap || egap.is_nan() { egap } else { gap }
-  (x_last, act, added, gap_cert)
+  (x_last, act, added, gap)
 }
 
 ///|
@@ -306,7 +307,7 @@ pub fn thinker_plan(
     let gs = Array::make(na, 0.0)
     let costs = Array::make(na, 0.0)
     for a in 0..<na {
-      gs[a] = @fep.e_gfe(sl.fep, a)
+      gs[a] = @fep.g_expect(sl.fep, a)
       costs[a] = (t.dc.temps[a] - 1.0).abs() * 10.0
     }
     // 一把尺：同一 e_gfe 泛函打分 → 共享 argmin（修 g_expect 塌縮分歧，§7）

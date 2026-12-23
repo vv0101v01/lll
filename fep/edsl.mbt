@@ -34,11 +34,7 @@ struct Vfe {
 }
 
 ///|
-pub fn Vfe::Vfe(
-  v : VarFree,
-  guess~ : Law,
-  obs~ : Int32,
-) -> Vfe raise IllFormed {
+pub fn Vfe::Vfe(v : VarFree, guess~ : Law, obs~ : Int32) -> Vfe raise IllFormed {
   let by = "vfe"
   require(guess.size() == v.x, by~, "猜測須在隱狀態上")
   require(obs >= 0 && obs < v.y, by~, "觀測須在值域內")
@@ -50,7 +46,7 @@ pub fn Vfe::Vfe(
     by~,
     "猜測的支撐須在後驗支撐內（否則 F = +∞）",
   )
-  { v, q, obs }
+  { v, q, obs, }
 }
 
 ///|
@@ -83,7 +79,7 @@ struct Surprise {
 ///|
 pub fn Surprise::Surprise(p : Law, at~ : Int32) -> Surprise raise IllFormed {
   require(at >= 0 && at < p.size(), by="surprise", "樣本點須在空間內")
-  { p: p.kernel(), at }
+  { p: p.kernel(), at, }
 }
 
 ///|
@@ -129,7 +125,7 @@ pub fn Complexity::Complexity(
     by~,
     "猜測的支撐須在先驗支撐內（否則 KL = +∞）",
   )
-  { v, q }
+  { v, q, }
 }
 
 ///|
@@ -174,7 +170,7 @@ struct Gfe {
 ///|
 pub fn Gfe::Gfe(b : Fep, act~ : Int32) -> Gfe raise IllFormed {
   require_act(b, act, by="gfe")
-  { b, act }
+  { b, act, }
 }
 
 ///|
@@ -209,7 +205,7 @@ struct Value {
 ///|
 pub fn Value::Value(b : Fep, act~ : Int32) -> Value raise IllFormed {
   require_act(b, act, by="value")
-  { b, act }
+  { b, act, }
 }
 
 ///|
@@ -246,9 +242,13 @@ pub fn Precision::Precision(
   err~ : Array[Double],
 ) -> Precision raise IllFormed {
   let by = "precision"
-  require(gamma.length() >= 1 && gamma.length() == err.length(), by~, "Γ 與 e 須同長且非空")
+  require(
+    gamma.length() >= 1 && gamma.length() == err.length(),
+    by~,
+    "Γ 與 e 須同長且非空",
+  )
   require(gamma.all(g => g >= 0.0), by~, "精度須非負")
-  { gamma: gamma.copy(), err: err.copy() }
+  { gamma: gamma.copy(), err: err.copy(), }
 }
 
 ///|
@@ -294,9 +294,13 @@ pub fn Fisher::Fisher(
   grad : Array[Double],
   variance~ : Double,
 ) -> Fisher raise IllFormed {
-  require(grad.length() == 2, by="fisher", "梯度須為 (∂m, ∂σ) 兩分量")
+  require(
+    grad.length() == 2,
+    by="fisher",
+    "梯度須為 (∂m, ∂σ) 兩分量",
+  )
   require(variance > 0.0, by="fisher", "變異數須為正")
-  { grad: grad.copy(), variance }
+  { grad: grad.copy(), variance, }
 }
 
 ///|
@@ -330,7 +334,7 @@ struct Ness {
 pub fn Ness::Ness(chain : Stoch, at~ : Law) -> Ness raise IllFormed {
   require(chain.dom() == chain.cod(), by="ness", "鏈須為 X ⇝ X")
   require(at.size() == chain.dom(), by="ness", "分佈須在 X 上")
-  { chain: chain.kernel(), at: at.kernel() }
+  { chain: chain.kernel(), at: at.kernel(), }
 }
 
 ///|
@@ -369,16 +373,16 @@ struct FokkerPlanck {
 pub fn FokkerPlanck::FokkerPlanck(
   rho : Array[Double],
   step~ : Double,
-  drift? : Double = 1.0,
-  diffusion? : Double = 1.0,
-  tol? : Double = 1.0e-3,
+  drift~ : Double = 1.0,
+  diffusion~ : Double = 1.0,
+  tol~ : Double = 1.0e-3,
 ) -> FokkerPlanck raise IllFormed {
   let by = "fp"
   require(rho.length() >= 3, by~, "網格至少 3 點")
   require(step > 0.0, by~, "網距須為正")
   require(drift > 0.0 && diffusion > 0.0, by~, "漂移與擴散係數須為正")
   require(tol > 0.0, by~, "容差須為正")
-  { rho: rho.copy(), step, drift, diffusion, tol }
+  { rho: rho.copy(), step, drift, diffusion, tol, }
 }
 
 ///|
@@ -414,7 +418,7 @@ pub fn GenCoord::GenCoord(
   t~ : Double,
 ) -> GenCoord raise IllFormed {
   require(coeffs.length() >= 1, by="gencoord", "多項式至少一項")
-  { coeffs: coeffs.copy(), t }
+  { coeffs: coeffs.copy(), t, }
 }
 
 ///|
@@ -454,7 +458,7 @@ pub fn Sync::Sync(p : Stoch, onto~ : Stoch) -> Sync raise IllFormed {
     "兩條鏈須同在 X ⇝ X",
   )
   require(n <= 6, by~, "窮舉上限 6 個狀態")
-  { p: p.kernel(), onto: onto.kernel() }
+  { p: p.kernel(), onto: onto.kernel(), }
 }
 
 ///|
@@ -493,11 +497,15 @@ struct PredCoding {
 pub fn PredCoding::PredCoding(
   p : PCParams,
   y~ : Double,
-  steps? : Int32 = 2000,
-  rate? : Double = 0.15,
+  steps~ : Int32 = 2000,
+  rate~ : Double = 0.15,
 ) -> PredCoding raise IllFormed {
-  require(steps >= 1 && rate > 0.0, by="pc", "步數須 ≥ 1、步長須為正")
-  { p, y, steps, rate }
+  require(
+    steps >= 1 && rate > 0.0,
+    by="pc",
+    "步數須 ≥ 1、步長須為正",
+  )
+  { p, y, steps, rate, }
 }
 
 ///|
@@ -616,8 +624,12 @@ pub fn SyPack::SyPack(packed : Array[Double]) -> SyPack raise IllFormed {
   while sypack_len(n) < packed.length() {
     n = n + 1
   }
-  require(sypack_len(n) == packed.length(), by="sypack", "長度須為三角數 n(n+1)/2")
-  { packed: packed.copy(), n }
+  require(
+    sypack_len(n) == packed.length(),
+    by="sypack",
+    "長度須為三角數 n(n+1)/2",
+  )
+  { packed: packed.copy(), n, }
 }
 
 ///|
@@ -667,9 +679,13 @@ pub fn NtfFree::NtfFree(
   onto~ : Kernel,
 ) -> NtfFree raise IllFormed {
   let by = "ntf_free"
-  require(store.rows == k.rows && store.cols == k.cols, by~, "儲存須與 K 同形")
+  require(
+    store.rows == k.rows && store.cols == k.cols,
+    by~,
+    "儲存須與 K 同形",
+  )
   require(onto.cols == k.cols, by~, "基底須為 r×cols")
-  { k, store, onto }
+  { k, store, onto, }
 }
 
 ///|
@@ -714,22 +730,22 @@ struct Slave {
 pub fn Slave::Slave(
   a : Array[Double],
   rank~ : Int32,
-  fast? : Double = 50.0,
-  slow? : Double = 0.5,
-  dt? : Double = 1.0e-3,
-  steps? : Int32 = 3000,
+  fast~ : Double = 50.0,
+  slow~ : Double = 0.5,
+  dt~ : Double = 1.0e-3,
+  steps~ : Int32 = 3000,
 ) -> Slave raise IllFormed {
   let by = "ntf_slave"
   require(rank >= 0 && rank <= a.length(), by~, "序參數個數須在 0..|a|")
   require(slow >= 0.0 && fast >= slow, by~, "速率須 fast ≥ slow ≥ 0")
   require(dt > 0.0 && steps >= 0, by~, "步長須為正、步數須非負")
-  { a: a.copy(), rank, fast, slow, dt, steps }
+  { a: a.copy(), rank, fast, slow, dt, steps, }
 }
 
 ///|
 /// （役使誤差, 絕熱界, 自由能上升量）。
 pub fn Slave::run(self : Slave) -> (Double, Double, Double) {
-  let { a, rank, fast, slow, dt, steps } = self
+  let { a, rank, fast, slow, dt, steps, } = self
   let st = @optics.slave_run(
     @optics.SlaveSys(a, rank~, fast~, slow~, dt~),
     steps,
@@ -755,8 +771,7 @@ pub impl Syntax for Slave with fn sign(_) {
 /// 自由能單調下降，且役使誤差不超過絕熱界。
 pub impl Syntax for Slave with fn judge(d) {
   let (err, bound, rise) = d.run()
-  Verdict::within(rise, tol=1.0e-12) &
-  Verdict::within(err - bound, tol=1.0e-12)
+  Verdict::within(rise, tol=1.0e-12) & Verdict::within(err - bound, tol=1.0e-12)
 }
 
 ///|
@@ -786,20 +801,11 @@ pub fn gallery() -> Array[&Syntax] raise IllFormed {
     [1.0, 2.0, 3.0] |> GenCoord(t=0.5),
     cycle |> Sync(onto=Stoch(conjugate(cycle.kernel(), [1, 2, 0]))),
     PCParams(m0=1.0, p0=2.0, a=0.8, q=1.5, r=0.5) |> PredCoding(y=2.5),
-    BetheChain(
-      u0=[1.0, 2.0],
-      u1=[1.0, 1.0],
-      u2=[0.5, 1.0],
-      p01=flat,
-      p12=flat,
-    ),
+    BetheChain(u0=[1.0, 2.0], u1=[1.0, 1.0], u2=[0.5, 1.0], p01=flat, p12=flat),
     Scratch(0.5),
     LogTab(lo=1.0, hi=2.0, n=64),
     SyPack([1.0, 0.5, 2.0]),
-    k |> NtfFree(
-      store=Kernel(rows=4, cols=4, (_, _) => 0.0),
-      onto=basis,
-    ),
+    k |> NtfFree(store=Kernel(rows=4, cols=4, (_, _) => 0.0), onto=basis),
     [2.0, 1.0, 0.5, 0.25] |> Slave(rank=2),
   ]
 }

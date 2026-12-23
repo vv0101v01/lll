@@ -53,7 +53,7 @@ pub fn Kernel::Kernel(
       buf[i * cols + j] = f(i, j)
     }
   }
-  { rows, cols, buf, off: 0, rs: cols, cs: 1, tag: 0 }
+  { rows, cols, buf, off: 0, rs: cols, cs: 1, tag: 0, }
 }
 
 ///|
@@ -104,7 +104,7 @@ pub fn subkernel(
 pub fn Kernel::view(
   rows~ : Int32,
   cols~ : Int32,
-  off? : Int32 = 0,
+  off~ : Int32 = 0,
   buf : Array[Double],
 ) -> Kernel {
   if rows < 1 || cols < 1 {
@@ -113,7 +113,7 @@ pub fn Kernel::view(
   if off < 0 || off + rows * cols > buf.length() {
     abort("Kernel::view: buffer range mismatch")
   }
-  { rows, cols, buf, off, rs: cols, cs: 1, tag: 0 }
+  { rows, cols, buf, off, rs: cols, cs: 1, tag: 0, }
 }
 
 ///|

@@ -77,7 +77,9 @@ test "T-enc-3 CSR 競技場：單池切片零拷貝、互不重疊、與獨立�
   assert_eq(@markov.at(b, 0, 0), 100.0)
   assert_eq(@markov.at(a, 1, 2), 5.0)
   // 與獨立建構同值
-  let indep = @markov.Kernel(rows=3, cols=2, fn(i, j) { (100 + i * 2 + j).to_double() })
+  let indep = @markov.Kernel(rows=3, cols=2, fn(i, j) {
+    (100 + i * 2 + j).to_double()
+  })
   check_kernel(b, indep, 0.0)
   // 競技場別名語意：改 a 不影響 b
   assert_eq(@markov.at(a, 0, 0), 0.0)
@@ -102,7 +104,11 @@ test "T-enc-4 編碼標籤：同標籤零轉換、異標籤重讀保語意、Ker
   assert_eq(@markov.tag_name(@markov.TAG_RANK), "rank")
   assert_eq(@markov.tag_name(@markov.TAG_TWIN), "twinseq")
   // 建構子標籤：mk_flat 未標記；arena 標 TAG_ARENA
-  let k = @markov.Kernel::flat(rows=2, cols=3, Array::makei(6, fn(t) { t.to_double() }))
+  let k = @markov.Kernel::flat(
+    rows=2,
+    cols=3,
+    Array::makei(6, fn(t) { t.to_double() }),
+  )
   assert_eq(k.tag, @markov.TAG_NONE)
   let ar = @markov.Arena(8)
   let ka = @markov.arena_alloc(ar, 2, 2)
@@ -139,7 +145,13 @@ test "T-enc-5 雙生序列節點序：twinseq_col/split 與 twin_joint 位元序
   assert_eq(@markov.twinseq_label(ts, 3), "C_1")
   // 與 causal.twin_joint 一致：n=2 孿生表 16 欄 = 2^{2n}；事實邊緣 = 原 BN
   let dag = @markov.Dag(n=2, [(0, 1)])
-  let p0 = @markov.Kernel(rows=1, cols=2, fn(_, v) { if v == 0 { 0.3 } else { 0.7 } })
+  let p0 = @markov.Kernel(rows=1, cols=2, fn(_, v) {
+    if v == 0 {
+      0.3
+    } else {
+      0.7
+    }
+  })
   let p1 = @markov.Kernel(rows=2, cols=2, fn(r, v) {
     let p = if r == 0 { 0.2 } else { 0.8 }
     if v == 1 {

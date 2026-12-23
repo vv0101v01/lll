@@ -53,7 +53,7 @@ test "T-ntf-sch-3 工作集（Tile）上界" {
   // eDSL 語法：回報 (等值殘差, lane 覆蓋率)
   let k = @markov.random_kernel(4, 6, 932)
   let (_, q) = @optics.ntf_project_store(k, 2)
-  let (res, cov) = @ops.e_ntf_sched(k, q, 2)
+  let (res, cov) = @ops.NtfSched(k, onto=q, tile=2).run()
   assert_true(res < 1.0e-12, msg="eDSL 等值殘差為 0")
   assert_eq(cov, 1.0)
 }

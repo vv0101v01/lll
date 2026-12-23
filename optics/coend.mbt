@@ -18,7 +18,7 @@ pub struct CoendData {
 pub fn CoendData::CoendData(
   n~ : Int32,
   pts~ : Array[Int32],
-  edges? : Array[(Int32, Int32)] = [],
+  edges~ : Array[(Int32, Int32)] = [],
 ) -> CoendData {
   if n < 1 || pts.length() != n || !pts.all(p => p >= 0) {
     abort("CoendData: need one non-negative point count per object")
@@ -29,7 +29,7 @@ pub fn CoendData::CoendData(
       abort("CoendData: edge endpoint out of range")
     }
   }
-  { n, pts, edges }
+  { n, pts, edges, }
 }
 
 ///|
@@ -240,7 +240,11 @@ pub fn co_orth_check() -> Bool {
 /// T2-co-4 對偶特化：配對相容 ⟺ 分解存在（雙向機械驗證）。
 pub fn co_dual_check() -> Bool {
   let seed = CoendData(n=2, pts=[2, 1], edges=[])
-  let d = CoendData(n=2, pts=[2, 1], edges=dina_pairs(seed, 0, 1, [1], [0]) + [(0, 1)])
+  let d = CoendData(
+    n=2,
+    pts=[2, 1],
+    edges=dina_pairs(seed, 0, 1, [1], [0]) + [(0, 1)],
+  )
   let cls = coend_classes(d)
   let mut ok = true
   // (a) 所有配對被商消沒

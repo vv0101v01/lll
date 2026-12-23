@@ -51,7 +51,11 @@ test "T2-dy-2/4 雙模擬：不動點與深度軌跡不變量" {
   assert_true(diag_ok, msg="同構系統：對角雙模擬（自反）")
   check_close2(@optics.dyn_trace_residual(l, g, 3), 0.0, 1.0e-12)
   // 異構系統：軌跡不變量見證雙模擬的必要性
-  let g2 = @optics.DynLens(get=@markov.Kernel::det([1, 0, 1, 0], cod=2), put=l.put, step=l.step)
+  let g2 = @optics.DynLens(
+    get=@markov.Kernel::det([1, 0, 1, 0], cod=2),
+    put=l.put,
+    step=l.step,
+  )
   let p2 = @optics.dyn_bisim(l, g2)
   let mut any = false
   for v in p2 {
@@ -76,7 +80,11 @@ test "T2-dy-3 重新打開：標籤化狀態三律保持" {
 ///|
 test "T2-dy-2 回歸：X′ 小於 X 時不得越界" {
   let l = dyn_sys(false)
-  let small = @optics.DynLens(get=l.o, put=l.put, step=@markov.Kernel::det([0, 1, 0, 1], cod=2))
+  let small = @optics.DynLens(
+    get=l.o,
+    put=l.put,
+    step=@markov.Kernel::det([0, 1, 0, 1], cod=2),
+  )
   let p = @optics.dyn_bisim(small, small)
   assert_eq(p.length(), 16) // X×X
   for s in 0..<4 {
@@ -139,7 +147,11 @@ test "T2-dy-3 回歸：隨機 put 之重新打開保留分佈（PutPut 殘差同
         1.0 - w
       }
     })
-    let l = @optics.DynLens(get=@markov.Kernel::det([0, 1], cod=2), put~, step=@markov.Kernel::det([0, 1], cod=2))
+    let l = @optics.DynLens(
+      get=@markov.Kernel::det([0, 1], cod=2),
+      put~,
+      step=@markov.Kernel::det([0, 1], cod=2),
+    )
     let pp = @optics.dyn_law_putput(l)
     assert_true(pp > 0.1 && pp < 0.5)
     check_close2(@optics.dyn_reopen_law_max(l), pp, 1.0e-12)

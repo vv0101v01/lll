@@ -39,8 +39,20 @@ test "T-pf-2 兩集黏合：邊緣復原 + 給定交集 CI + CI 耦合選取" {
 ///|
 test "T-pf-3 CI 點黏合之邊緣復原（接 kproduct T-kp-5）" {
   let mu_a = @markov.Kernel::dist(2, fn(a) { [0.4, 0.6][a] })
-  let kb = @markov.Kernel(rows=2, cols=2, fn(a, b) { if a == b { 0.8 } else { 0.2 } })
-  let kc = @markov.Kernel(rows=2, cols=2, fn(a, c) { if a == c { 0.7 } else { 0.3 } })
+  let kb = @markov.Kernel(rows=2, cols=2, fn(a, b) {
+    if a == b {
+      0.8
+    } else {
+      0.2
+    }
+  })
+  let kc = @markov.Kernel(rows=2, cols=2, fn(a, c) {
+    if a == c {
+      0.7
+    } else {
+      0.3
+    }
+  })
   let j = @markov.ci_glue(mu_a, 1, kb, 2, kc, 4)
   check_kernel(@markov.restrict(j, 7, 1), mu_a, 1.0e-9)
   check_close(@markov.cond_mi(j, 2, 4, 1), 0.0, 1.0e-9)

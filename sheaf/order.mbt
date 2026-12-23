@@ -54,11 +54,14 @@ pub fn subset_poset(n : Int32) -> Poset {
     abort("subset_poset: n must be in 1..10")
   }
   let m = 1 << n
-  Poset(n=m, Array::makei(m * m, fn(t) {
+  Poset(
+    n=m,
+    Array::makei(m * m, fn(t) {
       let i = t / m
       let j = t % m
       (i & j) == i // i ⊆ j
-    }))
+    }),
+  )
 }
 
 ///|

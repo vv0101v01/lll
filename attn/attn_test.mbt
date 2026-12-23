@@ -27,10 +27,10 @@ fn zeros_bias() -> Array[Double] {
 
 ///|
 fn base_cfg(
-  window? : Int32 = 2,
-  use_window? : Bool = true,
-  use_segment? : Bool = true,
-  use_put? : Bool = true,
+  window~ : Int32 = 2,
+  use_window~ : Bool = true,
+  use_segment~ : Bool = true,
+  use_put~ : Bool = true,
 ) -> @attn.AttnCfg {
   AttnCfg(
     heads=2,

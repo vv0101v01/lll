@@ -41,7 +41,10 @@ test "記號" {
   let chain : &@markov.Syntax = @optics.Optic(l).then(
     @markov.projection_lens(2, 1),
   )
-  assert_eq(chain.text(), "\{(l : &@markov.Syntax).text()} ⨟ \{(@markov.projection_lens(2, 1) : &@markov.Syntax).text()}")
+  assert_eq(
+    chain.text(),
+    "\{(l : &@markov.Syntax).text()} ⨟ \{(@markov.projection_lens(2, 1) : &@markov.Syntax).text()}",
+  )
   let r : &@markov.Syntax = @markov.Stoch(@markov.random_kernel(3, 4, 1))
     |> @optics.Residual(prior=@markov.Law::of([0.2, 0.5, 0.3]))
   assert_eq(r.text(), "Σ_y ν(y)·post_y = μ, f : 3→4")
@@ -90,13 +93,25 @@ test "建構期拒絕" {
     ("pdouble", () => ignore(@optics.PDouble(cell=eye3, from=pid, to=pid))),
     ("repar2", () => ignore(@optics.Repar2(f, state=2))),
     ("repar2", () => ignore(@optics.Repar2(eye3, state=0))),
-    ("optic", () => ignore(@optics.Optic(l).then(@markov.projection_lens(3, 1)))),
+    (
+      "optic",
+      () => ignore(@optics.Optic(l).then(@markov.projection_lens(3, 1))),
+    ),
     ("residual", () => ignore(@optics.Residual(f, prior=mu2))),
     ("tambara", () => ignore(@optics.Tambara(f, along=0, base=1))),
-    ("bvar", () => ignore(@optics.Elbo(prior=mu2, likelihood=obs, obs=0, guess=mu2))),
-    ("bvar", () => ignore(@optics.Elbo(prior=mu3, likelihood=obs, obs=2, guess=mu3))),
+    (
+      "bvar",
+      () => ignore(@optics.Elbo(prior=mu2, likelihood=obs, obs=0, guess=mu2)),
+    ),
+    (
+      "bvar",
+      () => ignore(@optics.Elbo(prior=mu3, likelihood=obs, obs=2, guess=mu3)),
+    ),
     // 證據為零：後驗無定義
-    ("bvar", () => ignore(@optics.Elbo(prior=mu3, likelihood=obs, obs=1, guess=mu3))),
+    (
+      "bvar",
+      () => ignore(@optics.Elbo(prior=mu3, likelihood=obs, obs=1, guess=mu3)),
+    ),
     ("cl", () => ignore(@optics.CacheLine([], lines=2))),
     ("cl", () => ignore(@optics.CacheLine([1.0], lines=0))),
     ("dma", () => ignore(@optics.Dma(len=2, stage=0))),

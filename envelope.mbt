@@ -95,8 +95,8 @@ pub struct Envelope {
 pub fn Envelope::Envelope(
   values : Array[Double],
   layout~ : Layout,
-  port? : Port = External,
-  off? : Int32 = 0,
+  port~ : Port = External,
+  off~ : Int32 = 0,
 ) -> Envelope {
   let inside = match layout {
     Dense(a, b) => a >= 0 && b >= 1 && off <= values.length()
@@ -110,7 +110,7 @@ pub fn Envelope::Envelope(
   if off < 0 || !inside {
     abort("Envelope: layout out of range")
   }
-  { port, values, layout, off }
+  { port, values, layout, off, }
 }
 
 ///|
@@ -119,7 +119,7 @@ pub fn iface_glue(env : Envelope) -> Kernel {
   match env.layout {
     Dense(rows, cols) => Kernel::view(rows~, cols~, off=env.off, env.values)
     Stepped(rows~, cols~, rs~, cs~) =>
-      { rows, cols, buf: env.values, off: env.off, rs, cs, tag: 0 }
+      { rows, cols, buf: env.values, off: env.off, rs, cs, tag: 0, }
   }
 }
 
@@ -150,9 +150,7 @@ pub fn Envelope::of_kernel(
 
 ///|
 /// 入向的共用步驟：取 (a, b) 與緊湊載荷；步長封包先壓成行主序（此時才複製）。
-pub fn Envelope::dense(
-  self : Envelope,
-) -> (Int32, Int32, Array[Double], Int32) {
+pub fn Envelope::dense(self : Envelope) -> (Int32, Int32, Array[Double], Int32) {
   match self.layout {
     Dense(a, b) => (a, b, self.values, self.off)
     Stepped(rows~, cols~, ..) =>

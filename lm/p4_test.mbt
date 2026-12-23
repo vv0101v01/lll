@@ -108,18 +108,7 @@ test "P4 三平面閉環 e2e：語言段落→知識過濾→推理注入/憑證
   )
   assert_true(st3 == 0, msg="推理平面：注入段閉合回 ∅")
 
-  let cfg = @lm.ThinkCfg::{
-    n_plan: 12,
-    tau_layer: 0.35,
-    tau_attr: 0.05,
-    tau_surf: 0.5,
-    surp_hi: 4.9,
-    persist: 2,
-    max_backtracks: 3,
-    budget: 0.5,
-    seed: 7UL,
-    trace_key: 7UL,
-  }
+  let cfg = @lm.ThinkCfg(n_plan=12, seed=7UL, trace_key=7UL)
   let t = @lm.thinker_new(dc, cfg)
   let r = @lm.thinker_plan(t, 0, 12)
   assert_true(r.trace_ok, msg="推理平面：plan 尾憑證鏈自驗")

@@ -146,7 +146,15 @@ test "REG-6 coarsen: lumpability_refine 對 tol > 0 須嚴格滿足 coarsening_r
 test "REG-7 odsys: opensys_minimize 同時消除不可控與不可觀測狀態（完整 Kalman 極小實現）" {
   // 狀態 0 可控可觀測；狀態 1 不可控（B[1]=0、A 對角）但可觀測（C[1]=1）；
   // 狀態 2 不可觀測（C[2]=0）但可控（B[2]=2）→ 真正 Kalman 極小維度為 1（非 2）！
-  let s = @ops.OpenSys(ns=3, ni=1, no=1, a=[0.5, 0.0, 0.0, 0.0, 0.9, 0.0, 0.0, 0.0, 0.7], b=[1.0, 0.0, 2.0], c=[1.0, 1.0, 0.0], d=[0.2])
+  let s = @ops.OpenSys(
+    ns=3,
+    ni=1,
+    no=1,
+    a=[0.5, 0.0, 0.0, 0.0, 0.9, 0.0, 0.0, 0.0, 0.7],
+    b=[1.0, 0.0, 2.0],
+    c=[1.0, 1.0, 0.0],
+    d=[0.2],
+  )
   let smin = @ops.opensys_minimize(s)
   assert_true(
     smin.ns == 1,

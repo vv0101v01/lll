@@ -35,7 +35,7 @@ pub fn Fep::Fep(
       abort("Fep: likes[a] must be S→O")
     }
   }
-  { s: prior.cols, o: pref.cols, na: likes.length(), mu: prior, likes, pref }
+  { s: prior.cols, o: pref.cols, na: likes.length(), mu: prior, likes, pref, }
 }
 
 ///|

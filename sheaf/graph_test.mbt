@@ -82,7 +82,9 @@ test "T4-hg-4 超圖最大熵黏合：IPFP 邊際復原" {
   // μ12 為 1×4（遮罩 {1,2}，rank = b + 2c）。
   // 相容邊緣取自聯合 P(a,b,c) = P(a)P(b|a)P(c=b)：
   // μ01(a,b)：P(00)=0.3, P(01)=0.1, P(10)=0.2, P(11)=0.4（rank 索引同序）
-  let mu01 = @markov.Kernel(rows=1, cols=4, fn(_, col) { [0.3, 0.1, 0.2, 0.4][col] })
+  let mu01 = @markov.Kernel(rows=1, cols=4, fn(_, col) {
+    [0.3, 0.1, 0.2, 0.4][col]
+  })
   // μ12(b,c)：b=0→c=0 機率 1（邊緣 0.4）；b=1→c=1（邊緣 0.6）
   let mu12 = @markov.Kernel(rows=1, cols=4, fn(_, col) {
     let b = col % 2
@@ -193,7 +195,10 @@ test "T4-coh-1 回歸：未覆蓋頂點之消去法分割函數" {
 ///|
 test "T4-jt-3 不連續遮罩：每個位元位置的消去皆等於直接邊緣化" {
   // 變數 {0,2,3,5}；表值兩兩相異，切片取錯即非零
-  let f = @sheaf.Factor(mask=0b101101, Array::makei(16, fn(t) { (t * t + 1).to_double() }))
+  let f = @sheaf.Factor(
+    mask=0b101101,
+    Array::makei(16, fn(t) { (t * t + 1).to_double() }),
+  )
   for v in [0, 2, 3, 5] {
     assert_eq(@sheaf.eliminate_marginal_residual(f, v), 0.0)
   }

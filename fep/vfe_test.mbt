@@ -107,7 +107,13 @@ test "回歸：驚奇度與貝特能量遇 NaN 須傳播" {
   let nan = 0.0 / 0.0
   let p = @markov.Kernel::flat(rows=1, cols=2, [nan, 0.5])
   assert_true(@fep.expected_surprisal(p).is_nan(), msg="expected_surprisal")
-  let c = @fep.BetheChain(u0=[1.0, 1.0], u1=[1.0, 1.0], u2=[1.0, 1.0], p01=[1.0, 2.0, 2.0, 1.0], p12=[1.0, 2.0, 2.0, 1.0])
+  let c = @fep.BetheChain(
+    u0=[1.0, 1.0],
+    u1=[1.0, 1.0],
+    u2=[1.0, 1.0],
+    p01=[1.0, 2.0, 2.0, 1.0],
+    p12=[1.0, 2.0, 2.0, 1.0],
+  )
   let (mab, mcb) = @fep.bethe_messages(c)
   let (b0, b1, b2, b01, b12) = @fep.bethe_beliefs(c, mab, mcb)
   b1[0] = nan

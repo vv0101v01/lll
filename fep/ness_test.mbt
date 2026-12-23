@@ -115,7 +115,9 @@ test "T3-ness-1 回歸：非雙隨機鏈解 πP = π（非均勻）" {
   assert_true((@markov.at(pi2, 0, 0) - 0.25).abs() < 1.0e-12)
   assert_true((@markov.at(pi2, 0, 1) - 0.75).abs() < 1.0e-12)
   // 含暫態之鏈：暫態質量為 0
-  let p3 = @markov.Kernel::flat(rows=3, cols=3, [0.0, 1.0, 0.0, 0.0, 0.6, 0.4, 0.0, 0.2, 0.8])
+  let p3 = @markov.Kernel::flat(rows=3, cols=3, [
+    0.0, 1.0, 0.0, 0.0, 0.6, 0.4, 0.0, 0.2, 0.8,
+  ])
   let pi3 = @fep.stationary(p3)
   assert_true(@fep.stationary_residual(pi3, p3) < 1.0e-12)
   assert_true(@markov.at(pi3, 0, 0).abs() < 1.0e-12)

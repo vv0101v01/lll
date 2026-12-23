@@ -12,7 +12,7 @@
 ///       梯度 g = Eᵀ(p−t)，費雪 F = Eᵀ diag(p) E − (Eᵀp)(Eᵀp)ᵀ；
 ///       只取 top-Kf（Kf=128）概率 token 建 F（截斷費雪，對角阻尼 damp）；
 ///       F 打包成上三角 packed（@fep.sypack_pack）後以共軛梯度
-///       （@fep.e_sypack 做 packed matvec）解 F Δ = g，
+///       （@fep.sypack_matvec 做 packed matvec）解 F Δ = g，
 ///       W_h ← W_h − lr·Δ。3 輪 × 32 狀態。
 /// 不變量（head2_test.mbt）：
 ///   T-lm-head2-1 截斷嶺：投影權重有限（無 NaN/Inf）、每列 softmax 行和 1；
@@ -30,6 +30,26 @@ pub struct Head2Cfg {
   cal_kf : Int32 // 截斷費雪 token 數 Kf
   cal_lr : Double // 學習率
   cal_damp : Double // Fisher 對角阻尼
+}
+
+///|
+/// 省略的參數取預設值；不合法的組合即中止。
+pub fn Head2Cfg::Head2Cfg(
+  topk~ : Int32 = 256,
+  ridge_frac~ : Double = 0.03,
+  n_cal~ : Int32 = 32,
+  cal_iters~ : Int32 = 3,
+  cal_kf~ : Int32 = 128,
+  cal_lr~ : Double = 0.5,
+  cal_damp~ : Double = 0.05,
+) -> Head2Cfg {
+  guard topk >= 1 && cal_kf >= 1 && n_cal >= 0 && cal_iters >= 0 else {
+    abort("Head2Cfg: need topk, cal_kf >= 1 and n_cal, cal_iters >= 0")
+  }
+  guard ridge_frac >= 0.0 && cal_lr >= 0.0 && cal_damp >= 0.0 else {
+    abort("Head2Cfg: rates must be >= 0")
+  }
+  { topk, ridge_frac, n_cal, cal_iters, cal_kf, cal_lr, cal_damp, }
 }
 
 ///|
@@ -56,13 +76,13 @@ fn softmax_rows_into(out : Array[Double], z : Array[Double], n : Int32) -> Unit 
 
 ///|
 /// packed 上三角 matvec（與 @fep.sypack_matvec 同式；供 CG 內部使用，
-/// 也可直接用 @fep.e_sypack）。
+/// 也可直接用 @fep.sypack_matvec）。
 fn pk_matvec(
   packed : Array[Double],
   n : Int32,
   x : Array[Double],
 ) -> Array[Double] {
-  @fep.e_sypack(packed, n, x)
+  @fep.sypack_matvec(packed, n, x)
 }
 
 ///|
@@ -252,7 +272,9 @@ pub fn head_new2(
       z[o] = acc
     }
     softmax_rows_into(pr, z, vsz)
-    likes_proj.push(@markov.Kernel::flat(rows=1, cols=vsz, Array::makei(vsz, fn(o) { pr[o] })))
+    likes_proj.push(
+      @markov.Kernel::flat(rows=1, cols=vsz, Array::makei(vsz, fn(o) { pr[o] })),
+    )
   }
   let logtab = @fep.LogTab(lo=1.0e-6, hi=1.0, n=4096)
   Head::{ w: ng, hsz, d, vocab: vsz, likes, likes_proj, log_p1, logtab, }

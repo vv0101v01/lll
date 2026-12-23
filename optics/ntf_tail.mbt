@@ -264,7 +264,7 @@ pub fn geo_orthogonality_residual(layer : NtfLayer, r_core : Int32) -> Double {
   let cols = layer.dims[1]
   let n = layer.sigma.length()
   let part = fn(lo : Int32, hi : Int32) {
-    @markov.Kernel(rows=rows, cols=cols, fn(i, j) {
+    @markov.Kernel(rows~, cols~, fn(i, j) {
       let mut acc = 0.0
       for t in lo..<hi {
         acc = acc + layer.sigma[t] * at(layer.u, i, t) * at(layer.q, t, j)

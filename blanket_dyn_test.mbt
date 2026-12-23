@@ -4,7 +4,13 @@
 /// 四節點全支援模型：Z→X、Z→Y、X→Y（Z 為混淆）+ 孤立點 W。
 fn mb_model() -> (@markov.Dag, Array[@markov.Kernel]) {
   let dag = @markov.Dag(n=4, [(0, 2), (0, 1), (1, 2)])
-  let pz = @markov.Kernel(rows=1, cols=2, fn(_, v) { if v == 0 { 0.4 } else { 0.6 } })
+  let pz = @markov.Kernel(rows=1, cols=2, fn(_, v) {
+    if v == 0 {
+      0.4
+    } else {
+      0.6
+    }
+  })
   let px = @markov.Kernel(rows=2, cols=2, fn(r, v) {
     let p = if r == 0 { 0.25 } else { 0.75 }
     if v == 1 {

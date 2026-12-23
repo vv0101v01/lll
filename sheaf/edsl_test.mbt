@@ -43,7 +43,12 @@ test "主張不成立時 judge 必須回 false" {
     @markov.Vars([0, 2]),
   )
   // 交集 {1} 上不一致
-  let clash = @sheaf.Descent(left=[1.0, 2.0, 0.0], u=ab, right=[0.0, 9.0, 1.0], v=bc)
+  let clash = @sheaf.Descent(
+    left=[1.0, 2.0, 0.0],
+    u=ab,
+    right=[0.0, 9.0, 1.0],
+    v=bc,
+  )
   assert_false(claim(clash))
   assert_false(clash.run().1)
   // γ 被破壞，δ¹δ⁰ ≠ 0
@@ -54,7 +59,9 @@ test "主張不成立時 judge 必須回 false" {
   assert_false(claim(@sheaf.Hypergraph(n=3, [ab.mask, bc.mask, ca.mask])))
   // 反過來：宇稱分佈的熵比均勻分佈小
   let uniform = @markov.Law(@markov.uniform(8))
-  assert_false(claim(parity(true) |> @sheaf.MaxEnt(rival=uniform, over=[ab, bc, ca])))
+  assert_false(
+    claim(parity(true) |> @sheaf.MaxEnt(rival=uniform, over=[ab, bc, ca])),
+  )
   // 現值不是前向計算的結果，增量更新補不回來
   assert_false(
     claim(
@@ -114,7 +121,9 @@ test "建構期拒絕" {
     // 三個變數不可能兩兩相異：成對相容，但沒有聯合分佈
     (
       "ci",
-      () => ignore(@sheaf.CiGlue([differ, differ, differ], over=[ab, bc, ca], n=3)),
+      () => {
+        ignore(@sheaf.CiGlue([differ, differ, differ], over=[ab, bc, ca], n=3))
+      },
     ),
     ("maxent", () => ignore(@sheaf.MaxEnt(coin, rival=differ, over=[]))),
     ("maxent", () => ignore(@sheaf.MaxEnt(coin, rival=coin, over=[ab]))),
@@ -140,12 +149,11 @@ test "建構期拒絕" {
     ("zview", () => ignore(@sheaf.ZSlice(at=-1, len=1))),
     (
       "zview",
-      () => ignore(@sheaf.ZSlice(at=2, len=2).run(@sheaf.ZView(v, off=0, len=3))),
+      () => {
+        ignore(@sheaf.ZSlice(at=2, len=2).run(@sheaf.ZView(v, off=0, len=3)))
+      },
     ),
-    (
-      "ntf_section",
-      () => ignore(@sheaf.NtfSection(@markov.idn(2), rank=-1)),
-    ),
+    ("ntf_section", () => ignore(@sheaf.NtfSection(@markov.idn(2), rank=-1))),
   ]
   for i, c in cases {
     assert_eq(refused(c.1), c.0, msg="第 \{i} 例")
@@ -190,7 +198,9 @@ test "T4-DSL1 高階語法的 run 語意" {
 
 ///|
 test "T4-DSL1 底層語法的 run 語意" {
-  let full = [1.0, 2.0, 0.0, 0.0, 3.0, 4.0, 0.0, 0.0, 0.0, 0.0, 5.0, 6.0, 0.0, 0.0, 7.0, 8.0]
+  let full = [
+    1.0, 2.0, 0.0, 0.0, 3.0, 4.0, 0.0, 0.0, 0.0, 0.0, 5.0, 6.0, 0.0, 0.0, 7.0, 8.0,
+  ]
   let y = @sheaf.BlockSparse(full, n=4, block=2).run([1.0, 2.0, 3.0, 4.0])
   assert_eq(y, [5.0, 11.0, 39.0, 53.0])
   let out = @sheaf.Dirty(

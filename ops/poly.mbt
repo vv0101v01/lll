@@ -216,11 +216,12 @@ pub fn PolyLens::PolyLens(
 /// 單位透鏡 `id_p : p → p`。
 pub fn poly_lens_id(p : Poly) -> PolyLens {
   let n = p.arity.length()
-  PolyLens(src=p, dst=p, on_pos=[
-      for i in 0..<n => i
-    ], on_dir=[
-      for i in 0..<n => [ for d in 0..<p.arity[i] => d ]
-    ])
+  PolyLens(
+    src=p,
+    dst=p,
+    on_pos=[ for i in 0..<n => i ],
+    on_dir=[ for i in 0..<n => [ for d in 0..<p.arity[i] => d ] ],
+  )
 }
 
 ///|

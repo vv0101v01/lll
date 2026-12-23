@@ -49,7 +49,12 @@ test "T4-vorobev-1b 三角環（非連結樹）：語境性證書" {
 ///|
 /// 回歸：交集 ≥ 2 點時，舊版把多個點加總成同一行，得 H⁰ = 5/5/9、H¹ = 1/2/5。
 test "T4-cech-1/2 交集含多點的覆蓋" {
-  for c in [([0b0111, 0b1110], 4), ([0b111, 0b111], 3), ([0b01111, 0b11110, 0b11011], 5)] {
+  for
+    c in [
+      ([0b0111, 0b1110], 4),
+      ([0b111, 0b111], 3),
+      ([0b01111, 0b11110, 0b11011], 5),
+    ] {
     let (cover, n) = c
     assert_eq(@sheaf.cech_h0_dim(cover, n), n)
     assert_eq(@sheaf.cech_h1_dim(cover, n), 0)

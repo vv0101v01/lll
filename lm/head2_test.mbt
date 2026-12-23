@@ -3,22 +3,23 @@
 ///|
 /// 小合成模型（同 head_test 的 toy：H=2、V=4、d=2）＋head2 預設設定。
 fn toy_head2_cfg() -> @lm.Head2Cfg {
-  @lm.Head2Cfg::{
-    topk: 4,
-    ridge_frac: 0.05,
-    n_cal: 2,
-    cal_iters: 2,
-    cal_kf: 4,
-    cal_lr: 0.3,
-    cal_damp: 0.05,
-  }
+  @lm.Head2Cfg(
+    topk=4,
+    ridge_frac=0.05,
+    n_cal=2,
+    cal_iters=2,
+    cal_kf=4,
+    cal_lr=0.3,
+  )
 }
 
 ///|
 fn toy_head2() -> @lm.Head {
   let cnt = [[10.0, 5.0, 2.0, 0.5], [0.5, 2.0, 5.0, 10.0]]
   let p1 = [0.4, 0.3, 0.2, 0.1]
-  let e = @markov.Kernel::flat(rows=4, cols=2, [1.0, 0.0, 0.8, 0.2, 0.2, 0.8, 0.0, 1.0])
+  let e = @markov.Kernel::flat(rows=4, cols=2, [
+    1.0, 0.0, 0.8, 0.2, 0.2, 0.8, 0.0, 1.0,
+  ])
   @lm.head_new2(cnt, p1, e, 0.5, toy_head2_cfg())
 }
 
@@ -62,25 +63,23 @@ test "T-lm-head2-2 自然梯度：校準後受訓狀態的 NLL 不升" {
     1.0, 0.0, 0.0, 0.7, 0.7, 0.0, 0.6, 0.3, 0.7, 0.3, 0.6, 0.7, 0.0, 0.7, 0.7, 0.0,
     0.0, 1.0,
   ])
-  let cfg0 = @lm.Head2Cfg::{
-    topk: 6,
-    ridge_frac: 0.02,
-    n_cal: 0,
-    cal_iters: 0,
-    cal_kf: 6,
-    cal_lr: 0.0,
-    cal_damp: 0.05,
-  }
+  let cfg0 = @lm.Head2Cfg(
+    topk=6,
+    ridge_frac=0.02,
+    n_cal=0,
+    cal_iters=0,
+    cal_kf=6,
+    cal_lr=0.0,
+  )
   let hd0 = @lm.head_new2(cnt, p1, e, 0.5, cfg0)
-  let cfg1 = @lm.Head2Cfg::{
-    topk: 6,
-    ridge_frac: 0.02,
-    n_cal: 2,
-    cal_iters: 2,
-    cal_kf: 6,
-    cal_lr: 0.3,
-    cal_damp: 0.05,
-  }
+  let cfg1 = @lm.Head2Cfg(
+    topk=6,
+    ridge_frac=0.02,
+    n_cal=2,
+    cal_iters=2,
+    cal_kf=6,
+    cal_lr=0.3,
+  )
   let hd1 = @lm.head_new2(cnt, p1, e, 0.5, cfg1)
   // 以計數似然為目標的交叉熵（mu 為單位向量於狀態 0/1）
   let mut ce0 = 0.0
@@ -103,7 +102,9 @@ test "T-lm-head2-2 自然梯度：校準後受訓狀態的 NLL 不升" {
 ///|
 test "T-lm-head2-3 packed CG：上三角打包 matvec 等價全矩陣；CG 解殘差小" {
   // 3×3 對稱正定 F
-  let f = @markov.Kernel::flat(rows=3, cols=3, [4.0, 1.0, 0.5, 1.0, 3.0, 0.2, 0.5, 0.2, 2.0])
+  let f = @markov.Kernel::flat(rows=3, cols=3, [
+    4.0, 1.0, 0.5, 1.0, 3.0, 0.2, 0.5, 0.2, 2.0,
+  ])
   let full = Array::make(9, 0.0)
   for i in 0..<3 {
     for j in 0..<3 {
@@ -112,7 +113,7 @@ test "T-lm-head2-3 packed CG：上三角打包 matvec 等價全矩陣；CG 解�
   }
   let packed = @fep.sypack_pack(full, 3)
   let x = [1.0, -2.0, 0.5]
-  let y = @fep.e_sypack(packed, 3, x)
+  let y = @fep.sypack_matvec(packed, 3, x)
   for i in 0..<3 {
     let mut acc = 0.0
     for j in 0..<3 {

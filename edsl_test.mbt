@@ -32,7 +32,8 @@ test "gallery：21 種語法、名稱相異、主張全部成立" {
 ///|
 test "記號：字面照抄，插值走 Notation" {
   let f = @markov.Stoch(@markov.random_kernel(2, 3, 181))
-  let d : &@markov.Syntax = f |> @markov.Dagger(prior=@markov.Law::of([0.4, 0.6]))
+  let d : &@markov.Syntax = f
+    |> @markov.Dagger(prior=@markov.Law::of([0.4, 0.6]))
   assert_eq(d.text(), "(2⇝3)† | Δ2")
   let q : &@markov.Syntax = @markov.Query(
     @markov.Dag(n=3, [(0, 1), (1, 2)]),
@@ -41,8 +42,7 @@ test "記號：字面照抄，插值走 Notation" {
     given=@markov.Vars([1]),
   )
   assert_eq(q.text(), "0 ⫫ 2 ∣ {1}")
-  let e = (@markov.EId(2) * @markov.EAtom(@markov.idn(2))) &
-    @markov.EDup(3)
+  let e = (@markov.EId(2) * @markov.EAtom(@markov.idn(2))) & @markov.EDup(3)
   let r : &@markov.Syntax = @markov.Rewrite(e)
   assert_eq(r.text(), "⟦((id2 ∘ 2→2) ⊗ Δ3)⟧")
 }
@@ -74,7 +74,10 @@ test "建構期拒絕：違反不變量的描述寫不出來" {
   let mu3 = @markov.Law::of([0.2, 0.3, 0.5])
   let chain = @markov.Dag(n=3, [(0, 1), (1, 2)])
   let cases : Array[(String, () -> Unit raise @markov.IllFormed)] = [
-    ("Stoch", () => ignore(@markov.Stoch(@markov.Kernel(rows=1, cols=2, (_, _) => 1.0)))),
+    (
+      "Stoch",
+      () => ignore(@markov.Stoch(@markov.Kernel(rows=1, cols=2, (_, _) => 1.0))),
+    ),
     ("Law", () => ignore(@markov.Law(@markov.idn(2)))),
     ("Law", () => ignore(@markov.Law::of([]))),
     ("Law", () => ignore(@markov.Law::of([0.0 / 0.0]))),
@@ -83,9 +86,15 @@ test "建構期拒絕：違反不變量的描述寫不出來" {
     ("dis", () => ignore(@markov.Dis(f, tail=3))),
     ("ae", () => ignore(@markov.AlmostSure(f, f, under=mu3))),
     ("query", () => ignore(@markov.Query(chain, v=1, w=1))),
-    ("query", () => ignore(@markov.Query(chain, v=0, w=1, given=@markov.Vars([0])))),
+    (
+      "query",
+      () => ignore(@markov.Query(chain, v=0, w=1, given=@markov.Vars([0]))),
+    ),
     ("query", () => ignore(@markov.Query(chain, v=0, w=5))),
-    ("order", () => ignore(@markov.Order(f, below=@markov.Stoch(@markov.idn(3))))),
+    (
+      "order",
+      () => ignore(@markov.Order(f, below=@markov.Stoch(@markov.idn(3)))),
+    ),
     ("evolve", () => ignore(@markov.Evolve(f, out=3))),
     ("evolve", () => ignore(@markov.Evolve(f, out=2, steps=0))),
     ("det", () => ignore(@markov.Det([0, 2], cod=2))),
@@ -97,8 +106,23 @@ test "建構期拒絕：違反不變量的描述寫不出來" {
     // 增邊重複
     ("reblanket", () => ignore(@markov.Reblanket(chain, at=0, edge=(0, 1)))),
     ("migrate", () => ignore(@markov.Migrate(size=(3, 1)).run(@markov.idn(2)))),
-    ("twin", () => ignore(@markov.Twin(@markov.Dag(n=1, []), cpds=[f], pin=@markov.Vars([0]), to=@markov.Vars([0])))),
-    ("reinterpret", () => ignore(@markov.Reinterpret(rows=3, cols=1).run(@markov.idn(2)))),
+    (
+      "twin",
+      () => {
+        ignore(
+          @markov.Twin(
+            @markov.Dag(n=1, []),
+            cpds=[f],
+            pin=@markov.Vars([0]),
+            to=@markov.Vars([0]),
+          ),
+        )
+      },
+    ),
+    (
+      "reinterpret",
+      () => ignore(@markov.Reinterpret(rows=3, cols=1).run(@markov.idn(2))),
+    ),
     ("zdd", () => ignore(@markov.SetFam(n=2, [@markov.Vars([2])]))),
   ]
   for i, c in cases {
@@ -112,16 +136,25 @@ test "建構期拒絕：glue 遮罩重疊、fiberwise 不接、twin 取值超出
   let k = @markov.Stoch(@markov.idn(2))
   let a = @markov.Vars([0])
   assert_eq(
-    refused(() => ignore(@markov.Glue(apex=mu, left=k, right=k, a~, b=a, c=@markov.Vars([1])))),
+    refused(() => {
+      ignore(
+        @markov.Glue(apex=mu, left=k, right=k, a~, b=a, c=@markov.Vars([1])),
+      )
+    }),
     "glue",
   )
   let two = @markov.FiberMap([@markov.idn(2)])
   let three = @markov.FiberMap([@markov.idn(3)])
-  assert_eq(refused(() => ignore(@markov.Fiberwise(two, after=three))), "fiberwise")
+  assert_eq(
+    refused(() => ignore(@markov.Fiberwise(two, after=three))),
+    "fiberwise",
+  )
   let coin = @markov.Stoch(@markov.Kernel::flat(rows=1, cols=2, [0.3, 0.7]))
   let dag = @markov.Dag(n=1, [])
   assert_eq(
-    refused(() => ignore(@markov.Twin(dag, cpds=[coin], pin=@markov.Vars([]), to=a))),
+    refused(() => {
+      ignore(@markov.Twin(dag, cpds=[coin], pin=@markov.Vars([]), to=a))
+    }),
     "twin",
   )
 }

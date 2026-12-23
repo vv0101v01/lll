@@ -21,7 +21,7 @@ pub fn AttnWeights::AttnWeights(
   wq~ : Array[Double],
   wk~ : Array[Double],
   wv~ : Array[Double],
-  bias? : Array[Double] = Array::make(max_dist, 0.0),
+  bias~ : Array[Double] = Array::make(max_dist, 0.0),
 ) -> AttnWeights {
   if wq.length() != wk.length() || wq.length() != wv.length() {
     abort("AttnWeights: wq、wk、wv 須同為 D×D")
@@ -29,7 +29,7 @@ pub fn AttnWeights::AttnWeights(
   if bias.length() != max_dist {
     abort("AttnWeights: bias 長度須等於 max_dist")
   }
-  { wq, wk, wv, bias }
+  { wq, wk, wv, bias, }
 }
 
 ///|
@@ -60,9 +60,9 @@ pub fn AttnCfg::AttnCfg(
   seg~ : Int32,
   eta~ : Double,
   tau~ : Double,
-  use_window? : Bool = true,
-  use_segment? : Bool = true,
-  use_put? : Bool = true,
+  use_window~ : Bool = true,
+  use_segment~ : Bool = true,
+  use_put~ : Bool = true,
 ) -> AttnCfg {
   if heads < 1 || gamma.is_empty() || gamma.length() % heads != 0 {
     abort("AttnCfg: gamma 長度須為 heads 的正倍數")
@@ -71,18 +71,7 @@ pub fn AttnCfg::AttnCfg(
     abort("AttnCfg: 須 window ≥ 0 且 seg ≥ 1")
   }
   let d = gamma.length() / heads
-  {
-    heads,
-    d,
-    window,
-    seg,
-    gamma,
-    eta,
-    tau,
-    use_window,
-    use_segment,
-    use_put,
-  }
+  { heads, d, window, seg, gamma, eta, tau, use_window, use_segment, use_put, }
 }
 
 ///|
@@ -164,7 +153,9 @@ pub fn cell1_qkv(
 ) -> (Array[Double], Array[Double], Array[Double]) {
   let xm = @markov.Kernel::flat(rows=1, cols=dim, x)
   let proj = fn(w : Array[Double]) -> Array[Double] {
-    @markov.contiguous_buf(@markov.matmul(xm, @markov.Kernel::flat(rows=dim, cols=dim, w)))
+    @markov.contiguous_buf(
+      @markov.matmul(xm, @markov.Kernel::flat(rows=dim, cols=dim, w)),
+    )
   }
   (proj(wq), proj(wk), proj(wv))
 }
@@ -192,7 +183,9 @@ pub fn cell2_weights(
   for i in 0..<m {
     e.push(@math.exp(adj[i] - mx))
   }
-  @markov.contiguous_buf(@markov.normalize_rows(@markov.Kernel::flat(rows=1, cols=m, e)))
+  @markov.contiguous_buf(
+    @markov.normalize_rows(@markov.Kernel::flat(rows=1, cols=m, e)),
+  )
 }
 
 ///|
@@ -331,7 +324,10 @@ pub fn cell4_segment(
   for i in 0..<n {
     mu[i] = mu[i] / tot
   }
-  let coarse = @ops.push_partition(@markov.Kernel::flat(rows=1, cols=n, mu), part)
+  let coarse = @ops.push_partition(
+    @markov.Kernel::flat(rows=1, cols=n, mu),
+    part,
+  )
   let mut best : Int32 = 0
   for c in 0..<nseg {
     if @markov.at(coarse, 0, c) > @markov.at(coarse, 0, best) {
@@ -359,7 +355,7 @@ pub fn cell5_put(
   eta : Double,
   tau : Double,
 ) -> (Bool, Double) {
-  let e = @fep.e_precision(gamma, delta)
+  let e = @fep.swe(gamma, delta)
   if !(e <= tau) {
     return (false, e) // 含 NaN 能量：一律棄權
   }

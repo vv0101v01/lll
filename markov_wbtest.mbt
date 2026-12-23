@@ -45,5 +45,5 @@ test "回歸：越界的步長佈局不屬 STRIDED（套件外已無法偽造，
   let k = Kernel::flat(rows=2, cols=3, [1.0, 2.0, 3.0, 4.0, 5.0, 6.0])
   let t = strided_to_kernel(strided_transpose(strided_of_kernel(k)))
   assert_true(kernel_has_tag(t, TAG_STRIDED))
-  assert_false(kernel_has_tag({ ..t, off: 1 }, TAG_STRIDED))
+  assert_false(kernel_has_tag({ ..t, off: 1, }, TAG_STRIDED))
 }

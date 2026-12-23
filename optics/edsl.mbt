@@ -36,7 +36,7 @@ pub fn Action::Action(
     by~,
     "f 須為 X → Y",
   )
-  { f: f.kernel(), source: source.kernel(), target: target.kernel() }
+  { f: f.kernel(), source: source.kernel(), target: target.kernel(), }
 }
 
 ///|
@@ -80,7 +80,7 @@ pub fn PDouble::PDouble(
     by~,
     "2-胞腔須為 P → Q",
   )
-  { cell: cell.kernel(), from, to }
+  { cell: cell.kernel(), from, to, }
 }
 
 ///|
@@ -115,7 +115,7 @@ pub fn Repar2::Repar2(u : Stoch, state~ : Int32) -> Repar2 raise IllFormed {
   let u = u.kernel()
   require(@markov.is_stochastic_iso(u), by="repar2", "u 須為置換")
   require(state >= 1, by="repar2", "狀態空間非空")
-  { u, state }
+  { u, state, }
 }
 
 ///|
@@ -151,7 +151,7 @@ pub fn Optic::Optic(l : @markov.Lens) -> Optic raise IllFormed {
     by="optic",
     "get 須確定（值級合成才良定義）",
   )
-  { stages: [l] }
+  { stages: [l], }
 }
 
 ///|
@@ -160,7 +160,7 @@ pub fn Optic::then(self : Optic, next : @markov.Lens) -> Optic raise IllFormed {
   let one = Optic(next)
   let tail = self.stages[self.stages.length() - 1]
   require(tail.a == next.s, by="optic", "前段焦點須等於後段來源")
-  { stages: [..self.stages, ..one.stages] }
+  { stages: [..self.stages, ..one.stages], }
 }
 
 ///|
@@ -227,8 +227,12 @@ struct Residual {
 
 ///|
 pub fn Residual::Residual(f : Stoch, prior~ : Law) -> Residual raise IllFormed {
-  require(prior.size() == f.dom(), by="residual", "先驗須在 f 的定義域上")
-  { ctx: Ctx(f.kernel(), prior=prior.kernel()) }
+  require(
+    prior.size() == f.dom(),
+    by="residual",
+    "先驗須在 f 的定義域上",
+  )
+  { ctx: Ctx(f.kernel(), prior=prior.kernel()), }
 }
 
 ///|
@@ -266,7 +270,7 @@ pub fn Tambara::Tambara(
   base~ : Int32,
 ) -> Tambara raise IllFormed {
   require(along >= 1 && base >= 1, by="tambara", "作用對象與基底非空")
-  { g: g.kernel(), along, base }
+  { g: g.kernel(), along, base, }
 }
 
 ///|
@@ -276,7 +280,8 @@ pub fn Tambara::run(self : Tambara) -> Double {
 
 ///|
 pub impl Notation for Tambara with fn notate(d, s) {
-  s <+ "ζ_\{d.along} : (\{d.base}·Y)·\{d.along} ≅ (\{d.base}·\{d.along})·Y"
+  s <+
+    "ζ_\{d.along} : (\{d.base}·Y)·\{d.along} ≅ (\{d.base}·\{d.along})·Y"
 }
 
 ///|
@@ -391,7 +396,7 @@ pub fn Elbo::Elbo(
     evidence = evidence + at(mu, 0, x) * at(o, x, obs)
   }
   require(evidence > 0.0, by~, "觀測的證據須為正")
-  { mu, o, obs, q: guess.kernel() }
+  { mu, o, obs, q: guess.kernel(), }
 }
 
 ///|
@@ -469,7 +474,7 @@ struct Dyn {
 pub fn Dyn::Dyn(
   l : DynLens,
   against~ : DynLens,
-  depth? : Int32 = 1,
+  depth~ : Int32 = 1,
 ) -> Dyn raise IllFormed {
   let by = "dyn"
   require(
@@ -478,7 +483,7 @@ pub fn Dyn::Dyn(
     "兩系統須同型",
   )
   require(depth >= 0, by~, "深度須 ≥ 0")
-  { l, against, depth }
+  { l, against, depth, }
 }
 
 ///|
@@ -514,12 +519,12 @@ struct CacheLine {
 pub fn CacheLine::CacheLine(
   trace : Array[Double],
   lines~ : Int32,
-  window? : Int32 = 1,
+  window~ : Int32 = 1,
 ) -> CacheLine raise IllFormed {
   let by = "cl"
   require(trace.length() >= 1, by~, "走訪序列非空")
   require(lines >= 1 && window >= 1, by~, "行大小與窗口須 ≥ 1")
-  { trace: trace.copy(), lines, window }
+  { trace: trace.copy(), lines, window, }
 }
 
 ///|
@@ -555,13 +560,13 @@ struct Dma {
 
 ///|
 pub fn Dma::Dma(
-  off? : Int32 = 0,
+  off~ : Int32 = 0,
   len~ : Int32,
   stage~ : Int32,
 ) -> Dma raise IllFormed {
   require(off >= 0 && len >= 0, by="dma", "搬運範圍須非負")
   require(stage >= 1, by="dma", "分段長度須 ≥ 1")
-  { off, len, stage }
+  { off, len, stage, }
 }
 
 ///|

@@ -80,12 +80,16 @@ test "T5-circuit-3/4/5 Circuit AST 代數優化器、第一同構低秩壓縮與
   // 第一同構低秩瓶頸壓縮：6×6 秩 2 算子 FLOPs 自 36 降為 24，零語意誤差
   let u = [1.0, 0.0, 2.0, -1.0, 0.5, 1.0]
   let v = [0.0, 1.0, -1.0, 2.0, 1.0, -0.5]
-  let low_rank = @ops.TypedOp(inn=6, out=6, [
+  let low_rank = @ops.TypedOp(
+    inn=6,
+    out=6,
+    [
       for t in 0..<36 => {
         (t / 6 + 1).to_double() * u[t % 6] +
         (t / 6 % 2 + 1).to_double() * v[t % 6]
       }
-    ])
+    ],
+  )
   let c_dense : @ops.Circuit = @ops.CBox(low_rank)
   let c_comp = @ops.circuit_compress_rank(c_dense)
   close5(
@@ -112,9 +116,13 @@ test "T5-circuit-3/4/5 Circuit AST 代數優化器、第一同構低秩壓縮與
 ///|
 test "T5-trace-3b/5 一般線性反自然性、矩陣 Neumann 回饋跡與三空間" {
   // 非確定性一般線性算子 g : 3 → 2
-  let f = @ops.TypedOp(inn=4, out=6, [
+  let f = @ops.TypedOp(
+    inn=4,
+    out=6,
+    [
       for t in 0..<24 => ((t * 5 + 1) % 9 - 4).to_double() * 0.25
-    ])
+    ],
+  )
   let g = @ops.TypedOp(inn=3, out=2, [0.5, -1.0, 0.25, 1.5, 0.0, -0.75])
   close5(@ops.trace_dinaturality_op(f, g, 2, 2, 2, 3), 0.0, 1.0e-12)
   // 三空間特化（正交／對偶／商，含矩陣 Neumann 回饋收斂）
@@ -146,7 +154,11 @@ test "T5-poly-3/4/5 Dirichlet 張量、PolyLens 範疇律、Yoneda 與 Cat 2 Dyn
   let p3 = @ops.Poly([1, 2])
   let p4 = @ops.Poly([1])
   let f = @ops.PolyLens(src=p1, dst=p2, on_pos=[0, 2], on_dir=[[2, 0], [1, 0]])
-  let g = @ops.PolyLens(src=p2, dst=p3, on_pos=[1, 0, 1], on_dir=[[1, 0], [0], [0, 1]])
+  let g = @ops.PolyLens(src=p2, dst=p3, on_pos=[1, 0, 1], on_dir=[
+    [1, 0],
+    [0],
+    [0, 1],
+  ])
   let h = @ops.PolyLens(src=p3, dst=p4, on_pos=[0, 0], on_dir=[[0], [1]])
   close5(@ops.poly_lens_assoc_residual(f, g, h), 0.0, 1.0e-12)
   assert_true(
@@ -208,7 +220,15 @@ test "T5-odsys-3/4 與 T5-behav-4/5 並聯、閉迴路回饋、Kalman 極小商�
     x = 0.5 * x + 1.0 * (u + y)
   }
   // 一般非對角可逆矩陣 P 共軛不變性
-  let s2d = @ops.OpenSys(ns=2, ni=1, no=1, a=[0.6, 0.2, -0.1, 0.4], b=[1.0, 0.5], c=[0.7, -0.3], d=[0.1])
+  let s2d = @ops.OpenSys(
+    ns=2,
+    ni=1,
+    no=1,
+    a=[0.6, 0.2, -0.1, 0.4],
+    b=[1.0, 0.5],
+    c=[0.7, -0.3],
+    d=[0.1],
+  )
   let p_non_diag = [2.0, 1.0, 0.5, 1.5]
   close5(
     @ops.behavior_general_conjugacy_residual(s2d, p_non_diag, [0.3, -0.7], us),
@@ -240,7 +260,9 @@ test "T5-flow-3/4 與 T5-sds-3/4 一般切叢、Cat 3 廣義運動／NESS 橋接
     1.0e-12,
   )
   // Cat 3 NESS 平穩分佈橋接：dist_iterate == @fep.stationary(P)
-  let p = @markov.Kernel::flat(rows=3, cols=3, [0.5, 0.3, 0.2, 0.2, 0.6, 0.2, 0.1, 0.4, 0.5])
+  let p = @markov.Kernel::flat(rows=3, cols=3, [
+    0.5, 0.3, 0.2, 0.2, 0.6, 0.2, 0.1, 0.4, 0.5,
+  ])
   close5(@ops.sds_ness_bridge_residual(p, 80), 0.0, 1.0e-10)
   // 連續時間馬可夫生成元 Q → exp(tQ) 列隨機 + Chapman–Kolmogorov
   let q = [-0.6, 0.4, 0.2, 0.3, -0.5, 0.2, 0.1, 0.3, -0.4]
@@ -342,7 +364,15 @@ test "T5-trait-1 與 T5-behav-5b 泛型 OperadMorphism 與多通道時間區間�
   let (d2, c2) = @ops.operad_shape(cir)
   assert_true(d2 == 12 && c2 == 8, msg="Circuit operad_shape")
   // 多輸出通道（no = 2）系統在時間區間 [0,1] ∪ [1,3] 全通道黏合殘差 = 0
-  let mimo = @ops.OpenSys(ns=2, ni=1, no=2, a=[0.6, 0.1, -0.2, 0.5], b=[1.0, -0.5], c=[1.0, 0.5, -0.3, 0.8], d=[0.2, -0.1])
+  let mimo = @ops.OpenSys(
+    ns=2,
+    ni=1,
+    no=2,
+    a=[0.6, 0.1, -0.2, 0.5],
+    b=[1.0, -0.5],
+    c=[1.0, 0.5, -0.3, 0.8],
+    d=[0.2, -0.1],
+  )
   let us = [[1.0], [-0.5], [0.7], [0.3]]
   close5(@ops.behavior_sheaf_glue_residual(mimo, [0.4, -0.2], us), 0.0, 1.0e-12)
 }

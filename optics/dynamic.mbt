@@ -28,9 +28,11 @@ pub fn DynLens::DynLens(
   let x = get.rows
   let y = get.cols
   if put.rows != x * y || put.cols != x || step.rows != x {
-    abort("DynLens: need put : X×Y → X and step : X → X′ for get : X → Y")
+    abort(
+      "DynLens: need put : X×Y → X and step : X → X′ for get : X → Y",
+    )
   }
-  { x, y, xp: step.cols, o: get, put, step }
+  { x, y, xp: step.cols, o: get, put, step, }
 }
 
 ///|

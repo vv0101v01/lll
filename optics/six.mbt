@@ -17,7 +17,7 @@ pub fn FiberLens::FiberLens(ls : Array[@markov.Lens]) -> FiberLens {
   if ls.length() < 1 {
     abort("FiberLens: index set must be non-empty")
   }
-  { s: ls.map(l => l.s), a: ls.map(l => l.a), ls }
+  { s: ls.map(l => l.s), a: ls.map(l => l.a), ls, }
 }
 
 ///|
