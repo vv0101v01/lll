@@ -118,11 +118,19 @@ pub fn farkas(a : Kernel, b : Array[Double]) -> Farkas {
 ///|
 /// T-fk-2 最小衝突核。`holds` 判定一個子集是否相容；它必須對取子集封閉。
 /// 全體相容時回 `None`；空集合已不相容時核為空。
+/// `hint` 是據憑證推測的矛盾範圍，只用來加速：它若相容就改查全體，不影響答案。
 pub fn conflict_core(
   items : Array[Int32],
+  hint~ : Array[Int32] = items,
   holds : (Array[Int32]) -> Bool,
 ) -> Array[Int32]? {
-  guard !holds(items) else { return None }
+  let items = if !holds(hint) {
+    hint
+  } else if hint.length() < items.length() && !holds(items) {
+    items
+  } else {
+    return None
+  }
   // 在背景 base 之上找使其不相容的最小子集；fresh 表示 base 剛增加過
   letrec find = (base : Array[Int32], fresh : Bool, rest : Array[Int32]) => {
     if fresh && !holds(base) {

@@ -90,7 +90,7 @@ pub fn compose(Kernel, Kernel) -> Kernel
 
 pub fn cond_mi(Kernel, Int32, Int32, Int32) -> Double
 
-pub fn conflict_core(Array[Int32], (Array[Int32]) -> Bool) -> Array[Int32]?
+pub fn conflict_core(Array[Int32], hint? : Array[Int32], (Array[Int32]) -> Bool) -> Array[Int32]?
 
 pub fn contiguous_buf(Kernel) -> Array[Double]
 

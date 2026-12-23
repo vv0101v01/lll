@@ -345,6 +345,11 @@ pub(all) enum Layout {
   Stepped(rows~ : Int32, cols~ : Int32, rs~ : Int32, cs~ : Int32)
 }
 
+type Ldl
+pub fn Ldl::Ldl(Array[Map[Int32, Double]]) -> Self
+pub fn Ldl::solve(Self, Array[Double]) -> Array[Double]
+pub fn Ldl::stored(Self) -> Int32
+
 pub struct LogTab {
   lo : Double
   h : Double

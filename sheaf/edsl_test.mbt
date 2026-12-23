@@ -22,9 +22,9 @@ fn parity(even : Bool) -> @markov.Law raise {
 }
 
 ///|
-test "gallery：20 種語法、名稱相異、主張全部成立" {
+test "gallery：21 種語法、名稱相異、主張全部成立" {
   let rows = @markov.audit(@sheaf.gallery())
-  assert_eq(rows.length(), 20)
+  assert_eq(rows.length(), 21)
   let names : Array[String] = []
   for r in rows {
     assert_true(r.verdict.ok, msg="\{r.sign.name} 缺口 \{r.verdict.gap}")
@@ -103,6 +103,14 @@ test "建構期拒絕" {
     ("cech", () => ignore(@sheaf.Cech([ab], n=3))),
     ("vorobev", () => ignore(@sheaf.Vorobev([]))),
     ("contexts", () => ignore(@sheaf.Contexts([coin], over=[]))),
+    ("diffuse", () => ignore(@sheaf.Diffuse([1], links=[], from=[]))),
+    (
+      "diffuse",
+      () => {
+        let link = @sheaf.Link::pin(0, [1.0, 2.0], prec=[1.0, 1.0])
+        ignore(@sheaf.Diffuse([1], links=[link], from=[0.0]))
+      },
+    ),
     ("contexts", () => ignore(@sheaf.Contexts([coin], over=[ab]))),
     ("ci", () => ignore(@sheaf.CiGlue([coin], over=[], n=1))),
     ("ci", () => ignore(@sheaf.CiGlue([coin], over=[ab], n=2))),

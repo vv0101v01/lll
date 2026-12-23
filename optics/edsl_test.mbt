@@ -208,3 +208,11 @@ test "T-ntf-edsl-1 神經張量語法的 run 語意" {
   let (_, _, cons) = @optics.NtfTail(k, fe~).run()
   assert_true(cons.abs() < 1.0e-6)
 }
+
+///|
+test "NTF 邊界：零矩陣只留一個 σ = 0 的模態，尾巴為空且守恆" {
+  let zero = @markov.Kernel(rows=2, cols=3, (_, _) => 0.0)
+  let layer = @optics.NtfFill(zero).run()
+  assert_eq((layer.sigma, layer.slack), ([0.0], 0.0))
+  assert_eq(@optics.NtfTail(zero).run(), (0.0, 0L, 0.0))
+}

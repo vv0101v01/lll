@@ -40,16 +40,6 @@ fn require_section(
 }
 
 ///|
-fn gap(a : Array[Double], b : Array[Double]) -> Double {
-  let mut m = 0.0
-  for i, x in a {
-    let d = (x - b[i]).abs()
-    m = @markov.max_err(m, d)
-  }
-  m
-}
-
-///|
 /// 截面沿 to ⊆ from 的限制。
 struct Restrict {
   v : Array[Double]
@@ -89,11 +79,11 @@ pub impl Syntax for Restrict with fn sign(_) {
 pub impl Syntax for Restrict with fn judge(d) {
   let once = d.run()
   let (u, v) = (d.from.mask, d.to.mask)
-  let mut out = Verdict::within(gap(fn_restrict(once, v, v), once))
+  let mut out = Verdict::within(tab_gap(fn_restrict(once, v, v), once))
   for x in d.to.items() {
     let w = v ^ (1 << x)
     let direct = fn_restrict(d.v, u, w)
-    out = out & Verdict::within(gap(fn_restrict(once, v, w), direct))
+    out = out & Verdict::within(tab_gap(fn_restrict(once, v, w), direct))
   }
   out
 }
@@ -539,6 +529,64 @@ pub impl Syntax for Contexts with fn judge(d) {
 }
 
 ///|
+/// 精度加權層擴散：由初值流到離它最近的能量極小點。
+struct Diffuse {
+  sheaf : GraphSheaf
+  from : Array[Double]
+}
+
+///|
+pub fn Diffuse::Diffuse(
+  dims : Array[Int32],
+  links~ : Array[Link],
+  from~ : Array[Double],
+) -> Diffuse raise IllFormed {
+  let by = "diffuse"
+  let n = dims.length()
+  require(dims.all(d => d >= 1), by~, "莖維數須 ≥ 1")
+  require(
+    links.all(e => {
+      e.u < n &&
+      e.v < n &&
+      e.fu.cols == dims[e.u] &&
+      (e.v < 0 || e.fv.cols == dims[e.v])
+    }),
+    by~,
+    "限制映射須接在兩端的莖上",
+  )
+  require(
+    from.length() == dims.fold(init=0, (a, b) => a + b),
+    by~,
+    "初值須涵蓋每個莖",
+  )
+  { sheaf: GraphSheaf(dims, links), from: from.copy(), }
+}
+
+///|
+/// 極限截面。
+pub fn Diffuse::run(self : Diffuse) -> Array[Double] {
+  self.sheaf.settle(self.from)
+}
+
+///|
+pub impl Notation for Diffuse with fn notate(d, s) {
+  s <+ "ẋ = −δᵀΓ(δx − b), \{d.sheaf.links.length()} links"
+}
+
+///|
+pub impl Syntax for Diffuse with fn sign(_) {
+  Sign("diffuse", cat=Sheaf, home="diffusion", theorems="T4-dif-1..4")
+}
+
+///|
+/// 極限處梯度為零，且單位步長的能量收支平衡。
+pub impl Syntax for Diffuse with fn judge(d) {
+  let rest = d.sheaf.gradient(d.run())
+  Verdict::within(tab_gap(rest, rest.map(_ => 0.0))) &
+  Verdict::within(d.sheaf.dissipation_residual(d.from, 1.0))
+}
+
+///|
 /// 由語境邊緣以 IPFP 黏出最大熵聯合。
 struct CiGlue {
   margs : Array[Potential]
@@ -864,6 +912,15 @@ pub fn gallery() -> Array[&Syntax] raise IllFormed {
     cell |> Laplacian([1.0, 0.5, -1.0]),
     [low, Vars([1, 2, 3])] |> Cech(n=4),
     Vorobev([ab, bc]),
+    [1, 1]
+    |> Diffuse(
+      links=[
+        Link(0, @markov.idn(1), 1, @markov.idn(1), prec=[4.0]),
+        Link::pin(0, [1.0], prec=[1.0]),
+        Link::pin(1, [3.0], prec=[1.0]),
+      ],
+      from=[0.0, 0.0],
+    ),
     [coin2, coin2, coin2] |> Contexts(over=[ab, bc, ca]),
     [coin2, coin2] |> CiGlue(over=[ab, bc], n=3),
     Law(@markov.uniform(8)) |> MaxEnt(rival=parity, over=[ab, bc, ca]),

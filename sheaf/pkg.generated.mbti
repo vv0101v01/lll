@@ -256,6 +256,12 @@ pub fn Descent::run(Self) -> (Array[Double], Bool)
 pub impl @markov.Notation for Descent
 pub impl @markov.Syntax for Descent
 
+type Diffuse
+pub fn Diffuse::Diffuse(Array[Int32], links~ : Array[Link], from~ : Array[Double]) -> Self raise @markov.IllFormed
+pub fn Diffuse::run(Self) -> Array[Double]
+pub impl @markov.Notation for Diffuse
+pub impl @markov.Syntax for Diffuse
+
 type Germ
 pub fn Germ::Germ(Array[Double], from~ : @markov.Vars, to~ : @markov.Vars) -> Self raise @markov.IllFormed
 pub fn Germ::run(Self) -> Double
@@ -280,6 +286,22 @@ pub struct Graph {
 }
 pub fn Graph::Graph(n~ : Int32, Array[(Int32, Int32)]) -> Self
 
+pub struct GraphSheaf {
+  base : Array[Int32]
+  links : Array[Link]
+}
+pub fn GraphSheaf::GraphSheaf(Array[Int32], Array[Link]) -> Self
+pub fn GraphSheaf::adjoint(Self, Array[Array[Double]]) -> Array[Double]
+pub fn GraphSheaf::conflict(Self, tol? : Double) -> Array[Int32]?
+pub fn GraphSheaf::dissipation_residual(Self, Array[Double], Double) -> Double
+pub fn GraphSheaf::energy(Self, Array[Double]) -> Double
+pub fn GraphSheaf::gradient(Self, Array[Double]) -> Array[Double]
+pub fn GraphSheaf::obstruction(Self) -> (Double, Array[Array[Double]])
+pub fn GraphSheaf::settle(Self, Array[Double]) -> Array[Double]
+pub fn GraphSheaf::stalk(Self, Array[Double], Int32) -> Array[Double]
+pub fn GraphSheaf::step(Self, Array[Double], Double) -> Array[Double]
+pub fn GraphSheaf::tension(Self, Array[Double]) -> Array[Array[Double]]
+
 pub struct Hypergraph {
   n : Int32
   edges : Array[Int32]
@@ -300,6 +322,17 @@ pub fn Laplacian::Laplacian(CellSheaf, Array[Double]) -> Self raise @markov.IllF
 pub fn Laplacian::run(Self) -> (Double, Double)
 pub impl @markov.Notation for Laplacian
 pub impl @markov.Syntax for Laplacian
+
+pub struct Link {
+  u : Int32
+  v : Int32
+  fu : @markov.Kernel
+  fv : @markov.Kernel
+  prec : Array[Double]
+  want : Array[Double]
+}
+pub fn Link::Link(Int32, @markov.Kernel, Int32, @markov.Kernel, prec~ : Array[Double], want? : Array[Double]) -> Self
+pub fn Link::pin(Int32, Array[Double], prec~ : Array[Double]) -> Self
 
 type MaxEnt
 pub fn MaxEnt::MaxEnt(@markov.Law, rival~ : @markov.Law, over~ : Array[@markov.Vars]) -> Self raise @markov.IllFormed

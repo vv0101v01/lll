@@ -177,10 +177,7 @@ pub fn conflict_contexts(ctx : Array[@markov.Potential]) -> Array[Int32]? {
   }
   let all = Array::makei(ctx.length(), k => k)
   let hot = all.filter(k => y[k].any(c => c.abs() > 1.0e-9))
-  match @markov.conflict_core(hot, holds) {
-    Some(core) => Some(core)
-    None => @markov.conflict_core(all, holds)
-  }
+  @markov.conflict_core(all, hint=hot, holds)
 }
 
 ///|

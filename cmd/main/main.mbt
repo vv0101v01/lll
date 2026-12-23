@@ -561,6 +561,33 @@ fn t4_cech() -> Bool {
 }
 
 ///|
+fn t4_diffuse() -> Bool {
+  // 0—1—…—19 閉合成環，主張每段差 0，唯獨最後一段差 1
+  let one = @markov.idn(1)
+  let prec = v => if v % 2 == 0 { 1.0e-3 } else { 1.0e3 }
+  let links = Array::makei(20, v => {
+    @sheaf.Link(v, one, (v + 1) % 20, one, prec=[prec(v)], want=[
+      if v == 19 {
+        1.0
+      } else {
+        0.0
+      },
+    ])
+  })
+  let g = @sheaf.GraphSheaf(Array::make(20, 1), links)
+  let x = Array::makei(20, i => (i % 3).to_double())
+  // 環上流量相等：2E* = 1/Σ(1/Γ)
+  let (least, omega) = g.obstruction()
+  let resist = 10.0 * (1.0e3 + 1.0e-3)
+  z(g.dissipation_residual(x, 1.0e6)) &&
+  z(2.0 * least * resist - 1.0) &&
+  g.adjoint(omega).all(z) &&
+  g.conflict() is Some(core) &&
+  core.length() == 20 &&
+  @sheaf.GraphSheaf(Array::make(20, 1), links[1:].to_owned()).conflict() is None
+}
+
+///|
 /// 三角環上相關係數皆為 e 的均勻邊緣。
 fn t4_ring(e : Double) -> Array[@markov.Potential] {
   [(0, 1), (1, 2), (0, 2)].map(p => @sheaf.correlated(p.0, p.1, e))
@@ -1155,6 +1182,36 @@ fn tzdd() -> Bool {
   @markov.zdd_dual_witness(z, fa, fb) &&
   @markov.zdd_quotient_witness(z, fa, 1) &&
   @markov.zdd_member(z, fa, 0b0011)
+}
+
+///|
+fn tzdd_wmc() -> Bool {
+  let d = @markov.Zdd(60)
+  let f = @markov.zdd_cube(d, yes=[3, 17], no=[40])
+  let g = @markov.zdd_dual(d, f)
+  // 全體皆 1/2：P(¬(x3 ∧ x17 ∧ ¬x40)) = 7/8，P(x3 | ·) = (1/2 − 1/8)/(7/8)
+  let half = Array::make(60, 0.5)
+  let (total, mass) = @markov.zdd_marginals(d, g, half, out=half)
+  @markov.zdd_count(d, g) == (1L << 60) - (1L << 57) &&
+  z(total - 0.875) &&
+  z(mass[3] / total - 3.0 / 7.0) &&
+  z(mass[5] / total - 0.5)
+}
+
+///|
+fn tlogic() -> Bool {
+  // 50 原子蘊涵鏈：模型為 51 個後綴，P(xᵢ) = (i+1)/51
+  let chain = Array::makei(49, i => @markov.Clause([i], [i + 1]))
+  let post = @markov.Rules(chain, prior=Array::make(50, 0.5)).run() catch {
+    _ => return false
+  }
+  let core = @markov.rule_conflict(
+    50,
+    [..chain, Clause([], [10]), Clause([12], [])],
+  )
+  post.foldi(init=true, (i, ok, p) => ok && z(p - (i + 1).to_double() / 51.0)) &&
+  @markov.rule_conflict(50, chain) is None &&
+  core is Some([_, _, _, _])
 }
 
 ///|
@@ -2747,6 +2804,11 @@ fn main {
       ok: t4_lap(),
     },
     Thm::{
+      id: "T4-dif",
+      name: "精度加權層擴散：能量收支、串聯電阻極限、障礙憑證與最小衝突環",
+      ok: t4_diffuse(),
+    },
+    Thm::{
       id: "T4-cech",
       name: "切赫：H⁰ = |X| + 好覆蓋 H¹ = 0",
       ok: t4_cech(),
@@ -2983,6 +3045,16 @@ fn main {
       ok: tzdd(),
     },
     Thm::{
+      id: "T-zdd-9",
+      name: "加權模型計數：60 變數補族精確計數、一次掃描得全部後驗",
+      ok: tzdd_wmc(),
+    },
+    Thm::{
+      id: "T-lg",
+      name: "命題規則：決策圖與變數消去一致、最小衝突規則",
+      ok: tlogic(),
+    },
+    Thm::{
       id: "T-cc",
       name: "c-component 分解：c-factorization + 分量分割 + 三空間特化",
       ok: tccfactor(),
@@ -3208,15 +3280,15 @@ fn main {
     },
     Thm::{
       id: "T-dsl-4",
-      name: "eDSL 106 種 = 19+18+15+20+14 高階 + 20 底層（由範例集清點，非手寫常數）",
+      name: "eDSL 107 種 = 19+18+15+21+14 高階 + 20 底層（由範例集清點，非手寫常數）",
       ok: {
         let all = everything() catch { _ => [] }
-        all.map(items => items.length()) == [19, 18, 15, 20, 14, 20]
+        all.map(items => items.length()) == [19, 18, 15, 21, 14, 20]
       },
     },
     Thm::{
       id: "T-dsl-5",
-      name: "eDSL 主張稽核：106 種逐一成立、分層與範疇歸屬正確、名稱全域不重複",
+      name: "eDSL 主張稽核：107 種逐一成立、分層與範疇歸屬正確、名稱全域不重複",
       ok: {
         let all = everything() catch { _ => [] }
         let cats = @markov.Cat::all()
@@ -3237,7 +3309,7 @@ fn main {
             names.insert(a.sign.name)
           }
         }
-        good && names.length() == 106
+        good && names.length() == 107
       },
     },
     Thm::{
@@ -3377,6 +3449,29 @@ fn main {
         cnt <= t.n &&
         e1 <= e0 + 1.0e-18 &&
         e0 - e1 <= 1.0e-12 * t.n.to_double() + 1.0e-18
+      },
+    },
+    Thm::{
+      id: "T-ntf-tcore-6",
+      name: "未觀測補空間：整組基上 Σ Var = E，同空間代表 ‖α(I−UUᵀ)‖² = E",
+      ok: {
+        // 對稱、秩 2：左右張成空間相同
+        let k = @markov.Kernel::flat(rows=4, cols=4, [
+          3.0, 1.0, 0.0, 0.0, 1.0, 3.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0,
+          0.0,
+        ])
+        let t = @optics.ntf_fuse(k, 0.0, 1.0e-3, 1.0e-9, 0.0).core()
+        let axis = p => Array::makei(4, i => if i == p { 1.0 } else { 0.0 })
+        let mut spread = 0.0
+        let mut sq = 0.0
+        for p in 0..<4 {
+          for q in 0..<4 {
+            let (v, f) = @edsl_low.tcore_residual(t, axis(p), axis(q))
+            spread += v
+            sq += f.unwrap() * f.unwrap()
+          }
+        }
+        t.n == 2 && t.slack > 0.0 && z(spread - t.slack) && z(sq - t.slack)
       },
     },
     Thm::{
