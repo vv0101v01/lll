@@ -36,7 +36,7 @@
 | `I(X;Y)` | 互資訊 | `mutual_info(j, x_size)` |
 | `I(A;B\|C)` | 條件互資訊（三個遮罩互斥） | `cond_mi(j, a, b, c)` |
 | `f =_μ g` | 幾乎處處相等 | `AlmostSure(f, g, under=mu)` |
-| `e₁ ⪯ e₂` | 布萊克威爾序：e₁ 是 e₂ 的粗化 | `blackwell_le`、`Order(e1, below=e2)` |
+| `e₁ ⪯ e₂` | 布萊克威爾序：e₁ 是 e₂ 的粗化 | `blackwell(e1, e2)`、`Order(e1, below=e2)` |
 
 ## 3. 三空間特化（正交／對偶／商）
 
@@ -61,8 +61,12 @@
 | `Ȟ⁰, Ȟ¹` | 切赫上同調維數 | `cech_h0_dim`、`cech_h1_dim` |
 | `i*, i₊` | 拉回、前推 | `pullback`、`pushforward` |
 
+| `Γ_e` | 連結的對角精度（可信度） | `Link(..., prec~)` |
+| `E(x)` | 層能量 ½‖δx − b‖²_Γ | `GraphSheaf::energy` |
+| `ω` | 障礙憑證 Γ(δx* − b)，δᵀω = 0 | `GraphSheaf::obstruction` |
+
 函式層是鬆弛層：任何覆蓋都有 `dim Ȟ⁰ = |X|`、`Ȟ¹ = 0`。
-要偵測局部截面互相矛盾，請用 `fn_eq` 或 `fn_glue`，不要用 `Ȟ¹`。
+要偵測局部截面互相矛盾，請用 `fn_eq`、`fn_glue`，或量層能量 E*（T4-dif-4），不要用 `Ȟ¹`。
 
 ## 5. 數值容差
 
@@ -85,7 +89,7 @@
 |---|---|
 | 主序乘積 | `col = x·\|Y\| + y`；`prod_encode(x, y, y_size~)`、`prod_decode(col, y_size~)` |
 | 緊密 rank 打包 | 變數集以遮罩表示；`mask_size(m) = 2^(1 的個數)`；`rank_of(key, mask)` 與 `expand_key(t, mask)` 互逆 |
-| 變數集型別 | 公開語法收 `Vars([0, 2])`，不收裸遮罩 |
+| 變數集型別 | 公開語法收 `Vars([0, 2])`，不收裸遮罩；因式化推論用編號陣列 `Potential.vars`，沒有 32 個的上限 |
 | 編碼標籤 | `TAG_PROD`、`TAG_RANK`、`TAG_STRIDED`、`TAG_TWIN`、`TAG_ARENA`；`recode_zero_copy` 換標籤不搬資料 |
 | 視圖 | `Kernel` 自帶 `off`、`rs`、`cs`；越界即中止，不自動夾取 |
 | 類別編號 | `equiv_classes` 依首次出現連續編號；任意標籤先經 `Partition::of_labels` 壓緊 |
@@ -110,7 +114,8 @@
 - 描述值只做檢查與快照；計算在 `run`；可變緩衝只從 `run` 的參數進來。
 - 熱迴圈直接呼叫執行層，不為每一步重建描述值。
 - 測試檔：黑盒 `*_test.mbt`、白盒 `*_wbtest.mbt`。
-- 硬上限：`Zdd` n ≤ 16、`ipfp` 變數 ≤ 10、`has_join_tree` 情境 ≤ 6、`garbling_det` 窮舉 ≤ 10000。
+- 硬上限：`Zdd` n ≤ 4096（`zdd_count` n ≤ 62、以遮罩表示集合的函式 n ≤ 31、`SetFam` n ≤ 16）、
+  單張 `Potential` ≤ 28 個變數、`twin_joint` n ≤ 6。因式化推論的限制是寬度，不是變數個數。
 
 ## 9. 中英對照（核心詞）
 

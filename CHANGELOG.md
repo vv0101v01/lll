@@ -7,9 +7,69 @@
 
 ## [Unreleased]
 
+### 因子化推論、NTF 數學修正、資料夾重整（2026-12-24）
+
+現行計數：測試四後端各 463、cmd 201（14 分區）、eDSL 107。
+
+#### Added
+
+- `markov/potential.mbt`：`Potential`、`Interval`、`sum_product`（變數消去；超過寬度時回傳夾住
+  真值的上下界）、連結樹與團覆蓋（T-ve-1..4）。
+- `markov/farkas.mbt`：`farkas` 回傳可行解或無解憑證、`conflict_core` 最小衝突核（T-fk-1、2）。
+- `cf_query`：觀測、介入、反事實共用一個函式，可加命題規則（T-cf-4..6）；`c_factor`（T-cc-8）；
+  `blackwell` 完整判定與決策問題憑證（T-bl-5）。
+- `markov/logic.mbt`：`Clause`、`compile`、`rule_conflict`、`wmc_posterior`（T-lg-1..3、T-zdd-5）；
+  `zdd_marginals` 一次掃描得全部邊際（T-zdd-9）；`zdd_cube`。
+- `sheaf/diffusion.mbt`：任意圖上的精度加權層擴散，含障礙憑證與最小衝突核（T4-dif-1..4）。
+- `sheaf/vorobev.mbt`：`glue_marginals`、`bell_violation`、`conflict_contexts`（T4-vorobev-2..4）。
+- `edsl_low/ldl.mbt`：稀疏 LDLᵀ 直接解（T-low-ldl-1、2）；`tcore_residual`（T-ntf-tcore-6）。
+- eDSL：`Counter`、`Rules`、`Contexts`、`Diffuse`（103 → 107）。
+- `SlaveSys` 的儲存先驗彈性 `prior`（γ ≥ 0）；T-ntf-tail-5。
+
+#### Changed（不相容）
+
+- **資料夾**：範疇1 移入 `markov/`，零拷貝、編碼、快取、稀疏、V128、tcore 等底層移入 `edsl_low/`；
+  根目錄不再放程式碼。原 `@markov.ZView`、`Envelope`、`rewrite` 等改由 `@edsl_low` 提供。
+- **快學慢存方向反轉**：f 直接追資料 a，s 只從 f 吸收（原為 s 追 a、f 追 s）。改用精確流，
+  Lyapunov 界對任意步長成立。T-ntf-2ts、T-hctx-4 與 `Slave` 的測試隨定理改寫。
+- **T-ntf-1**：對數懲罰的寬度改為 max(ε, √(2λ))，泛函強凸、解連續；湮滅門檻改為 a ≤ λ/w。
+- **T-ntf-2、尾巴、截面黏合**：不再為零模態或尾巴指派方向，能量改記為各向同性變異數預算
+  `NtfLayer::slack`。`svd_small` 只回傳非零模態的方向。T-ntf-sec-3、T-ntf-tail-3/4 的測試隨之重寫。
+- 因果、c-factor、IPFP、超圖黏合、沃羅比約夫判定都改以因子表示：`ipfp`／`hypergraph_glue` 回傳
+  `Gibbs`；`cf_query`／`backdoor_adjust` 收編號陣列並回傳 `Interval`；`ccomponent_masks`、
+  `cc_factor_at` 改為 `ccomponent_sets`、`c_factor`；`partition_elimination` 不再收消去序。
+- `blackwell` 不再有「超過窮舉上限而未定」；`certify_no_garbling` 改回傳憑證。
+- ZDD：變數上限 16 → 4096；`zdd_count` 改為 `Int64`。
+- `random_kernel` 改用 SplitMix64，同一種子的數值全部改變（見 Fixed）。
+
+#### Fixed
+
+- NTF 的融合結果依賴座標系：同一張量換一組正交座標，結果可相差 16（測試實例）。
+- 自由能譜在 λ_c = (a+ε)²/4 跳變，跳變前的駐點已不是全域極小。
+- `Zdd` 補集在 n = 16 即中止；查表為線性搜尋。
+- `random_kernel` 的列彼此線性相依，隨機測試實際上只測到低秩矩陣。
+- T-zdd-5 名稱稱「加權計數 = 1」，測試卻只驗全 1 權重得 8；改以參數原子陳述並證明，
+  與展開聯合、變數消去三方核對。
+- T-ntf-8、T-ntf-lens-2 有恆真斷言，改為數值門檻。
+- 反事實查詢原本上限 6 個節點，其餘因果與黏合推論都要配置 2ⁿ 的聯合表；現在只受圖的寬度限制。
+
+#### Removed
+
+- 重複：`keep_marg`、`quot_compress`、`dense_matvec`、`matmul_naive`、第二份 `ZView`、
+  層擴散與 eDSL 各自的 `gap`。
+- 恆真或空殼：`zview_readslice_residual`、`naive_moves`、`linear_jacobi`。
+- 被完整判定取代：`certify_inconsistent`（T-pf-5 併入 T4-vorobev-4）、布萊克威爾的窮舉搜尋與
+  兩條充分條件證書。
+- 補方向相關：`geo_trunc_bound`、`geo_orthogonality_residual`、`ntf_fuse_geo` 等。
+
+#### Docs
+
+- `docs/theory.md` §4、§8、§29、§30b.2、§30c、§30e、§30f 隨定理改寫；新增 §30b.2b、§30c.3b。
+- `docs/catalog.md` 檔案地圖依資料夾重排；`docs/edsl.md` 決策表依新套件分組。
+
 ### 收斂為五範疇核心（2026-12-23）
 
-現行計數：測試四後端各 400、cmd 191（14 分區）、eDSL 103（不變）。
+當時計數：測試四後端各 400、cmd 191（14 分區）、eDSL 103（不變）。
 
 #### Removed
 

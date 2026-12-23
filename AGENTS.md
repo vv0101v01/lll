@@ -36,12 +36,13 @@
 
 ## 倉庫方向
 
-- 專案語言：**MoonBit**，套件命名空間以 `@markov` 為根，**根套件名 `markov`**。
-- 五範疇：1 馬可夫範疇（根套件）、2 作用範疇（`optics/`）、3 自由能（`fep/`）、
-  4 層論（`sheaf/`）、5 操作元（`ops/`）。
+- 專案語言：**MoonBit**，模組名 `markov`；根目錄不放程式碼，全部在子套件。
+- 五範疇：1 馬可夫範疇（`markov/`）、2 作用範疇（`optics/`）、3 自由能（`fep/`）、
+  4 層論（`sheaf/`）、5 操作元（`ops/`）；零拷貝、編碼與硬體導向的底層一律進 `edsl_low/`。
+- 相依方向：`markov` ← `edsl_low` ← `optics` ← `fep`、`sheaf` ← `ops`，不得反向。
 - 模組地圖：見 [docs/catalog.md](docs/catalog.md) §2「檔案地圖」——
   **以該處為準**（本文不重抄）。
-- eDSL 語法目錄（103 種）：見 [docs/catalog.md](docs/catalog.md) §1；
+- eDSL 語法目錄（107 種）：見 [docs/catalog.md](docs/catalog.md) §1；
   設計規格與新增步驟見 [docs/edsl.md](docs/edsl.md)。
 - 理論正文：見 [docs/theory.md](docs/theory.md)（含驗證策略，優先於任何摘要）。
 - 主驗證入口：`moon test`、`cmd/main` 定理報告、`cmd/catalog` 語法裁決。
@@ -118,7 +119,7 @@
 ## 測試輔助
 
 - `assert_true(cond, msg=…)` 是 MoonBit 核心庫內建，不要自訂同名函式。
-- 近似比較的輔助每個套件只留一份：根 `check_close`/`check_kernel`、optics
+- 近似比較的輔助每個套件只留一份：markov `check_close`/`check_kernel`、optics
   `check_close2`/`check_kernel2`、fep `close3`、sheaf `close4`、ops `close5`。
   它們都是嚴格小於；要求「完全相等」時直接寫 `(a - b).abs() <= 0.0`。
 - 整數、結構與可精確表示的浮點值用 `assert_eq`；共享緩衝用 `physical_equal`。
@@ -145,6 +146,8 @@ CI 目前執行（Linux x64、Linux arm64、Windows；PR 與 push `main`／`plan
 - 測試必須是**非空的、非恆真的**（獨立路徑計算、負見證、實測量測）。
 - 五範疇各層的 epsilon 在實作內**手動**指定（禁自動化）。
 - **禁 `Double ==`**：IEEE 情況（NaN≠NaN）與跨後端行為不可預期。
+- **不展開聯合表**：新的推論一律走 `Potential` 與 `sum_product`；稠密 2ⁿ 表只作小規模測試對照。
+- **不指派沒有定義的方向**：零模態、截斷尾巴與未觀測補空間只記能量（T-ntf-2）。
 - **殘差不得吞掉 NaN**：多項取大一律用 `@markov.max_err`（`if e > d { d = e }` 會漏掉 NaN）；
   門檻判定寫 `!(誤差 <= eps)`，不寫 `誤差 > eps`（後者遇 NaN 為假，等於放行）。
   稀疏跳過、支撐檢查與選最大動作不是殘差，不適用。
@@ -167,7 +170,7 @@ CI 目前執行（Linux x64、Linux arm64、Windows；PR 與 push `main`／`plan
   `&Syntax` 可直接傳給需要 `Notation` 的函式。
 - `Array[&Trait]` 字面值逐項列出，不要用展開語法拼接。
 - **禁 `typealias`、禁 `size()`、禁手動 `Show`**（專案禁則）。
-- 根套件（`markov`）**只 import `core`**，不依賴其他套件。
+- `markov/` **只 import `core`**，不依賴其他套件（測試亦然）。
 
 ## 驗證命令
 
