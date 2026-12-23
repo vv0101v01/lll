@@ -181,6 +181,8 @@ pub fn epistemic_identity_residual(b : Fep, a : Int32) -> Double {
 
 ///|
 /// 最小 G 動作（平手取較小索引）——預期自由能最小化策略選擇算法。
+/// 注意：此處 G(a) = E_Q[−ln ν_a(o)] = H(Q(O|a))，**不含偏好 `pref`**；
+/// 要依偏好選動作須用 `select_value`（偏好由 V_p 進入）。
 pub fn select_g(b : Fep) -> Int32 {
   let mut best = 0
   let mut bv = g_expect(b, 0)

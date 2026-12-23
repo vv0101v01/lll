@@ -207,19 +207,9 @@ pub fn first_iso(f : Kernel) -> Factor {
 }
 
 ///|
-/// T-lin-1 殘差：‖mono∘epi − f‖（rank = 0 時兩者皆零矩陣，殘差取 ‖f‖）。
+/// T-lin-1 殘差：‖mono∘epi − f‖（rank = 0 時 mono 為零矩陣，殘差即 ‖f‖）。
 pub fn first_iso_residual(f : Kernel) -> Double {
   let fa = first_iso(f)
-  if fa.rank == 0 {
-    let mut d = 0.0
-    for i in 0..<f.rows {
-      for j in 0..<f.cols {
-        let a = at(f, i, j).abs()
-        d = max_err(d, a)
-      }
-    }
-    return d
-  }
   max_diff(matmul(fa.epi, fa.mono), f)
 }
 

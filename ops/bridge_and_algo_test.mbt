@@ -392,3 +392,121 @@ test "T5-trait-1 與 T5-behav-5b 泛型 OperadMorphism 與多通道時間區間�
   let us = [[1.0], [-0.5], [0.7], [0.3]]
   close5(@ops.behavior_sheaf_glue_residual(mimo, [0.4, -0.2], us), 0.0, 1.0e-12)
 }
+
+///|
+/// 優化／壓縮前後語意相同、形狀相同，且節點數不增。
+fn check_optimize(c : @ops.Circuit) -> @ops.Circuit raise {
+  let opt = @ops.circuit_optimize(c)
+  assert_true(
+    @ops.circuit_shape(opt) == @ops.circuit_shape(c),
+    msg="優化保形狀",
+  )
+  close5(
+    @ops.op_max_diff(@ops.circuit_eval(c), @ops.circuit_eval(opt)),
+    0.0,
+    1.0e-12,
+  )
+  assert_true(
+    @ops.circuit_size(opt) <= @ops.circuit_size(c),
+    msg="優化不增節點",
+  )
+  opt
+}
+
+///|
+test "T5-circuit-3 逐條改寫規則：交換律融合、鏈頭融合、右結合、x = 1 偏跡" {
+  let bx = fn(inn : Int32, out : Int32, s : Int32) -> @ops.Circuit {
+    @ops.CBox(@ops.op_from_markov(@markov.random_kernel(inn, out, s)))
+  }
+  // (f₁⊗g₁);(f₂⊗g₂) → (f₁;f₂)⊗(g₁;g₂) → 兩個方塊各自折疊
+  let par = @ops.CSeq(
+    @ops.CPar(bx(2, 3, 801), bx(3, 2, 802)),
+    @ops.CPar(bx(3, 2, 803), bx(2, 2, 804)),
+  )
+  assert_true(
+    @ops.circuit_size(check_optimize(par)) == 3,
+    msg="交換律融合",
+  )
+  // 分塊尺寸不合（3⊗2 對 2⊗3）不可融合，語意仍須保持
+  let mis = @ops.CSeq(
+    @ops.CPar(bx(2, 3, 805), bx(2, 2, 806)),
+    @ops.CPar(bx(2, 2, 807), bx(3, 2, 808)),
+  )
+  assert_true(
+    @ops.circuit_size(check_optimize(mis)) == @ops.circuit_size(mis),
+    msg="分塊不合則不融合",
+  )
+  // 左結合鏈先右結合，再逐對折疊、編織對消；尾端張量擋住折疊，剩 □;(□⊗─)
+  let chain = @ops.CSeq(
+    @ops.CSeq(@ops.CSeq(bx(4, 4, 809), bx(4, 4, 810)), @ops.CSwap(2, 2)),
+    @ops.CSeq(@ops.CSwap(2, 2), @ops.CPar(bx(2, 2, 811), @ops.CWire(2))),
+  )
+  assert_true(@ops.circuit_size(check_optimize(chain)) == 5, msg="鏈頭融合")
+  // 偏跡：x = 1 直接拉直；一般 x 只改寫內部
+  let tr1 = @ops.CTrace(1, @ops.CSeq(bx(3, 3, 812), @ops.CWire(3)))
+  assert_true(@ops.circuit_size(check_optimize(tr1)) == 1, msg="x = 1 偏跡")
+  let tr2 = @ops.CTrace(2, @ops.CSeq(bx(4, 4, 813), @ops.CWire(4)))
+  assert_true(
+    @ops.circuit_size(check_optimize(tr2)) == 2,
+    msg="偏跡內部改寫",
+  )
+}
+
+///|
+test "T5-circuit-4 低秩壓縮遞迴進入串聯、並聯與偏跡" {
+  // 秩 1 的 4×4 方塊：16 → 8
+  let r1 : @ops.Circuit = @ops.CBox(
+    @ops.TypedOp(
+      inn=4,
+      out=4,
+      [
+        for t in 0..<16 => (t / 4 + 1).to_double() * (t % 4 + 1).to_double()
+      ],
+    ),
+  )
+  let full : @ops.Circuit = @ops.CBox(@ops.op_id(2))
+  let c = @ops.CTrace(
+    2,
+    @ops.CSeq(r1, @ops.CPar(full, @ops.CSeq(@ops.CWire(2), @ops.CSwap(1, 2)))),
+  )
+  let out = @ops.circuit_compress_rank(c)
+  assert_true(
+    @ops.circuit_shape(out) == @ops.circuit_shape(c),
+    msg="壓縮保形狀",
+  )
+  close5(
+    @ops.op_max_diff(@ops.circuit_eval(c), @ops.circuit_eval(out)),
+    0.0,
+    1.0e-10,
+  )
+  // 偏跡權重 2 ×（方塊省下的 8）
+  assert_true(
+    @ops.circuit_flops(c) - @ops.circuit_flops(out) == 16,
+    msg="FLOPs 差額可算",
+  )
+}
+
+///|
+test "T5-odsys-4 無狀態與零觀測系統：脈衝響應、極小化、並聯" {
+  // C = 0：狀態全不可觀測，極小實現應為無狀態直通
+  let blind = @ops.OpenSys(
+    ns=2,
+    ni=1,
+    no=1,
+    a=[0.5, 0.1, 0.0, 0.3],
+    b=[1.0, 2.0],
+    c=[0.0, 0.0],
+    d=[0.75],
+  )
+  let m = @ops.opensys_minimize(blind)
+  assert_true(m.ns == 0, msg="零觀測 → 無狀態")
+  let h0 = @ops.opensys_impulse(blind, 4)
+  let h1 = @ops.opensys_impulse(m, 4)
+  assert_true(h1.length() == 4, msg="horizon 項數")
+  for k in 0..<4 {
+    close5(@markov.max_diff(h0[k], h1[k]), 0.0, 1.0e-12)
+  }
+  assert_true(@ops.opensys_impulse(m, 1).length() == 1, msg="horizon = 1")
+  // 無狀態系統再極小化為不動點
+  assert_true(@ops.opensys_minimize(m).ns == 0, msg="極小化冪等")
+}

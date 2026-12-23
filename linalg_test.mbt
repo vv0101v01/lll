@@ -152,3 +152,12 @@ test "T-lin-5 回歸：小尺度滿秩算子之正交解不得誤判奇異" {
   check_close(u[0], 1.0, 1.0e-9)
   check_close(u[1], 2.0, 1.0e-9)
 }
+
+///|
+test "T-lin-1 零秩：零矩陣分解為 rank 0，殘差仍為 0" {
+  let z = @markov.Kernel(rows=2, cols=3, fn(_, _) { 0.0 })
+  let fa = @markov.first_iso(z)
+  assert_true(fa.rank == 0, msg="零矩陣秩為 0")
+  assert_true(fa.epi.rows == 2 && fa.mono.cols == 3, msg="形狀可合成")
+  assert_true(@markov.first_iso_residual(z) <= 0.0, msg="重組回零矩陣")
+}
