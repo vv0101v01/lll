@@ -7,7 +7,7 @@
 /// 驗證：
 ///   T-zc-1 視圖別名：經 zrow/zset 寫入立即可見於原核（共享底層 Array）。
 ///   T-zc-2 compose_into 回傳同一緩衝物件（physical_equal），且數值 ≡ compose。
-///   T-zc-3 mk_flat 直接採用呼叫者緩衝（同一 Array 物理對象）。
+///   T-zc-3 Kernel::flat 直接採用呼叫者緩衝（同一 Array 物理對象）。
 ///   T-zc-4 【零成本結構遷移態射】（zcast/zwire）：
 ///          zcast 改讀核為 (rows',cols')（同底層、同偏移、0 分配、0 迴圈）；
 ///          zwire 在單一共享緩衝上接線：out 為視圖（同 buf 物件）、

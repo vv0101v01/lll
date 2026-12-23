@@ -24,7 +24,7 @@ pub fn intertwiner_residual(
 ) -> Double {
   let sa = mat_mul_flat(s, n, n, a, n, n)
   let bs = mat_mul_flat(b, n, n, s, n, n)
-  mat_max_diff(sa, bs)
+  vec_max_diff(sa, bs)
 }
 
 ///|

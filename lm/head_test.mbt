@@ -58,7 +58,7 @@ test "T-lm-head-2 投影擬合忠實度：投影似然接近計數似然" {
 }
 
 ///|
-test "T-lm-head-3 對數機率／驚奇度：e_logtab 在誤差界內、surprisal = −ln P" {
+test "T-lm-head-3 對數機率／驚奇度：logtab_eval 在誤差界內、surprisal = −ln P" {
   let hd = toy_head()
   let bound = @fep.logtab_error_bound(hd.logtab)
   assert_true(bound < 1.0e-6, msg="誤差界須有意義：\{bound}")

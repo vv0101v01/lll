@@ -5,7 +5,7 @@
 /// 其中 C = 作用感測器中「1 的個數」分 4 類（0、1、2–3、4+），
 /// 受害者節點以來源節點插補（結構邊）。受限母問題：
 ///   min Σ_j G_j x_j  s.t. Σ x_j = 1, Σ cost_j x_j + s = BUDGET, x ≥ 0
-/// 以 @ops.cg_solve（revised simplex）解，@ops.e_colgen 出憑證；
+/// 以 @ops.cg_solve（revised simplex）解；
 /// 定價 rc_j = G_j − (y₀ + y₁·cost_j) < −EPS_COLGEN ⇒ 加入該列重解。
 
 ///|

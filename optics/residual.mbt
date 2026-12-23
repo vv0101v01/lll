@@ -21,11 +21,6 @@ pub fn Ctx::Ctx(f : @markov.Kernel, prior~ : @markov.Kernel) -> Ctx {
 }
 
 ///|
-pub fn recall(c : Ctx) -> @markov.Kernel {
-  c.mu
-}
-
-///|
 /// 預測分佈 ν = μf（1×Y）。
 pub fn predict(c : Ctx) -> @markov.Kernel {
   @markov.pushforward(c.mu, c.f)

@@ -17,7 +17,7 @@
 /// 不變量（測試）：
 ///   T-lm-head-1 ① 每列 likes 為機率分佈（列隨機）；
 ///   T-lm-head-2 投影與計數似然的平均偏差小、val NLL 介於 unigram 與計數似然之間；
-///   T-lm-head-3 e_logtab 的 ln 近似與 @math.ln 差 ≤ 誤差界（樣本點）。
+///   T-lm-head-3 logtab_eval 的 ln 近似與 @math.ln 差 ≤ 誤差界（樣本點）。
 
 ///|
 /// 輸出投影頭。

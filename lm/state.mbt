@@ -11,10 +11,10 @@
 ///   串聯 S = opensys_series(s1, s2)（介面 u → y₂，狀態空間 2H）；
 ///   μ_t = 歸一((1−mix)·u_t + mix·y₂_t)（計數/解碼用的狀態分佈）。
 /// 每步 = 一次 BSR 稀疏 matvec：x' = A·x + B·u（A 為 S 的 2H×2H 系統矩陣，
-/// 以 @sheaf.bsr_from_dense / bsr_matvec 存算；B 為兩段對角縮放，O(H)）。
+/// 以 @sheaf.Bsr / bsr_matvec 存算；B 為兩段對角縮放，O(H)）。
 /// 不變量（state_test.mbt）：
 ///   T-lm-state-1 串聯等價：series 輸出 y = 兩層直接遞推（殘差 < 1e-12）。
-///   T-lm-state-2 BSR 等價：bsr_matvec(A_b, x) = A·x（e_bsr 殘差 < 1e-12，
+///   T-lm-state-2 BSR 等價：bsr_matvec(A_b, x) = A·x（bsr_residual 殘差 < 1e-12，
 ///                且稀疏存儲 < 稠密）。
 ///   T-lm-state-3 遺忘與歸一：μ 為機率分佈（和 1）；γ=0、w=0 時
 ///                x₁_t = ρ^t x₁_0 + (1−ρ)Σ ρ^{t−1−j} u_j（閉式一致）。

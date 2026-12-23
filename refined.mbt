@@ -96,13 +96,6 @@ pub fn Vars::Vars(items : Array[Int32]) -> Vars raise IllFormed {
 }
 
 ///|
-/// 由遮罩讀回變數集。
-pub fn Vars::of_mask(mask : Int32) -> Vars raise IllFormed {
-  require(mask >= 0 && mask < 1 << 30, by="Vars", "變數編號須在 0..29")
-  { mask, }
-}
-
-///|
 #alias("_[_]")
 pub fn Vars::has(self : Vars, i : Int32) -> Bool {
   i >= 0 && i < 30 && ((self.mask >> i) & 1) == 1

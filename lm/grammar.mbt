@@ -113,18 +113,3 @@ pub fn grammar_step(g : Grammar, state : Int32, tok : String) -> Int32 {
     -1
   }
 }
-
-///|
-/// 詞元 id 是否在目前狀態下允許（特殊 token 依字面；其他 id 永遠允許）。
-pub fn grammar_allowed(
-  g : Grammar,
-  state : Int32,
-  b : BpeModel,
-  id : Int32,
-) -> Bool {
-  let sb0 = b.chars.length() + b.merges.length()
-  if id < sb0 || id >= sb0 + b.specials.length() {
-    return true
-  }
-  grammar_step(g, state, b.specials[id - sb0]) >= 0
-}

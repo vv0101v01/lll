@@ -151,7 +151,7 @@ pub fn flow_semigroup_residual(
   let pt = expm(m, n, t)
   let lhs = mat_mul_flat(ps, n, n, pt, n, n)
   let rhs = expm(m, n, s + t)
-  mat_max_diff(lhs, rhs)
+  vec_max_diff(lhs, rhs)
 }
 
 ///|
@@ -257,7 +257,7 @@ pub fn tangent_functorial_residual(
     @math.cos(fq[1]) * l[2],
     @math.cos(fq[1]) * l[3],
   ]
-  mat_max_diff(direct, chained)
+  vec_max_diff(direct, chained)
 }
 
 ///|

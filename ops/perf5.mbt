@@ -1,10 +1,10 @@
 ///|
 /// ---------------- 範疇5.15：效能層底層優化（Perf5）----------------
 /// 四種硬體導向計算優化，並與 `TypedOp` / `prim.mbt` 統一（消除重複矩陣乘）：
-///   - `e_sram` — SRAM 暫存器駐留（熱點地址駐留片上）；
-///   - `e_fuse` — 算子融合（消去中間張量寫回）；
-///   - `e_tile` — Tile 分塊矩陣乘（支援任意 n 與 bs ≥ 1 尾塊，並提供 `op_compose_tiled` 銜接 `TypedOp`）；
-///   - `e_pim`  — PIM 近存計算（O(n) 單趟 bank 局部歸約）。
+///   - `sram` — SRAM 暫存器駐留（熱點地址駐留片上）；
+///   - `fuse` — 算子融合（消去中間張量寫回）；
+///   - `tile` — Tile 分塊矩陣乘（支援任意 n 與 bs ≥ 1 尾塊，並提供 `op_compose_tiled` 銜接 `TypedOp`）；
+///   - `pim`  — PIM 近存計算（O(n) 單趟 bank 局部歸約）。
 ///
 /// 定理：
 ///   T5-sram-1 駐留方案 DRAM 存取 ≤ 朴素（熱點重複下嚴格節省）。
@@ -189,7 +189,7 @@ pub fn tile_residual(
   n : Int32,
   bs : Int32,
 ) -> Double {
-  mat_max_diff(matmul_naive(a, b, n), matmul_tiled(a, b, n, bs))
+  vec_max_diff(matmul_naive(a, b, n), matmul_tiled(a, b, n, bs))
 }
 
 ///|

@@ -1,8 +1,8 @@
 ///|
 /// ---------------- 範疇4：效能層語法（3 種底層優化） ----------------
-/// e_bsr   — 分塊稀疏行（Block Sparse Row）：row_ptr/col_idx/vals 三陣列
-/// e_dirty — 髒標記與局部影響域擴散：只在影響域內重算
-/// e_zview — zero-copy 視圖：偏移+長度切片（共享底層緩衝）
+/// bsr   — 分塊稀疏行（Block Sparse Row）：row_ptr/col_idx/vals 三陣列
+/// dirty — 髒標記與局部影響域擴散：只在影響域內重算
+/// zview — zero-copy 視圖：偏移+長度切片（共享底層緩衝）
 /// 定理：
 ///   T4-pf-1 BSR matvec = 稠密 matvec（等值）；稀疏模式存儲 < 稠密。
 ///   T4-pf-2 髒擴散：增量結果 = 全量重算；觸發節點 = 影響域（不多不少）。

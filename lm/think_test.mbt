@@ -70,7 +70,7 @@ test "T-lm-think-3 決定性：同種子同序列同計數" {
 }
 
 ///|
-test "T-lm-think-4 列生成：LP 憑證（e_colgen 與 cg_solve 一致，gap ≈ 0）" {
+test "T-lm-think-4 列生成：LP 憑證（原始、對偶、強對偶缺口 ≈ 0）" {
   // 直接驗證 colgen：3 動作、已知 G/cost、預算 B → RMP 最優與憑證
   let gs = [2.0, 1.5, 1.2]
   let costs = [0.0, 0.5, 1.0]

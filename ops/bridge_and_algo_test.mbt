@@ -24,19 +24,35 @@ test "T5-typed-3/4 Cat 1↔5 函子橋接、OperadMorphism trait、三空間與 
   assert_true(@ops.op_orth_check(), msg="TypedOp orth check")
   assert_true(@ops.op_dual_check(), msg="TypedOp dual check")
   assert_true(@ops.op_quot_check(), msg="TypedOp quot check")
-  // 效能層 Tile 複合直接橋接 TypedOp ＋ 現代點方法語法
+  // 效能層 Tile 複合直接橋接 TypedOp 
   let op_g = @ops.op_from_markov(g)
   close5(
-    @ops.op_max_diff(op_g.compose(op_f), @ops.op_compose_tiled(op_g, op_f, 2)),
+    @ops.op_max_diff(
+      @ops.op_compose(op_g, op_f),
+      @ops.op_compose_tiled(op_g, op_f, 2),
+    ),
     0.0,
     1.0e-12,
   )
-  close5(
-    @ops.op_max_diff(op_f.tensor(op_g), @ops.op_tensor(op_f, op_g)),
-    0.0,
-    1.0e-12,
-  )
-  close5(@ops.op_max_diff(op_f.adjoint(), @ops.op_adjoint(op_f)), 0.0, 1.0e-12)
+  // 伴隨與張量對照逐元素公式
+  let adj = op_f.adjoint()
+  assert_eq((adj.inn, adj.out), (op_f.out, op_f.inn))
+  let ten = @ops.op_tensor(op_f, op_g)
+  for i in 0..<op_f.out {
+    for j in 0..<op_f.inn {
+      let fij = @markov.at(op_f.m, i, j)
+      close5(@markov.at(adj.m, j, i), fij, 1.0e-12)
+      for p in 0..<op_g.out {
+        for q in 0..<op_g.inn {
+          close5(
+            @markov.at(ten.m, i * op_g.out + p, j * op_g.inn + q),
+            fij * @markov.at(op_g.m, p, q),
+            1.0e-12,
+          )
+        }
+      }
+    }
+  }
 }
 
 ///|
@@ -269,7 +285,7 @@ test "T5-flow-3/4 與 T5-sds-3/4 一般切叢、Cat 3 廣義運動／NESS 橋接
   close5(@ops.sds_generator_ck_residual(q, 3, 0.5, 0.7), 0.0, 1.0e-12)
   // 驗證連續生成元流之平穩分佈滿足 π·Q = 0 且 π·P_t = π
   let pt = @ops.markov_generator_flow(q, 3, 1.0)
-  let pi = @ops.sds_exact_stationary(pt)
+  let pi = @fep.stationary(pt)
   close5(@fep.stationary_residual(pi, pt), 0.0, 1.0e-12)
 }
 

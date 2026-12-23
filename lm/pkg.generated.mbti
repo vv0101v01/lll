@@ -257,7 +257,7 @@ pub fn side_stream_lock_e2() -> (Int64, Int64, (Int64, Int64))
 
 pub fn slot_bank_from_tt(Int32, Int32, Array[Double], Double, Double) -> SlotBank?
 
-pub fn slot_bank_new(Int32, Int32, Array[Int32], @markov.Kernel, Double, Double) -> SlotBank
+pub fn slot_bank_new(Array[Int32], @markov.Kernel, lam~ : Double, w_slot~ : Double) -> SlotBank
 
 pub fn slot_bank_reset(SlotBank) -> Unit
 

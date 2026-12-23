@@ -1,5 +1,5 @@
 ///|
-/// 審計/診斷模組：把模型塌縮成馬可夫鏈、粗粒化（e_coarsen）、團樹（e_jtree）、
+/// 審計/診斷模組：把模型塌縮成馬可夫鏈、粗粒化（coarsening_residual）、團樹（junction_tree）、
 /// 矛盾證書（certify_inconsistent）與動態馬可夫毯（reblanket）的計算。
 ///
 /// 1) micro_chain：把 2^n 個 pattern 視為微觀狀態，建構 pattern→pattern 的
@@ -9,7 +9,7 @@
 /// 2) partition：把微觀狀態按 wx 分箱（w-bin）分 2^k 類，用 @ops.coarsening_residual
 ///    算粗粒化缺陷 r(K,π)（有界損失），並以 @ops.bounded_loss_l1 驗證 L¹ ≤ r。
 /// 3) junction：把作用變數的互動結構（經驗顯著邊）畫成無向圖，
-///    用 @sheaf.e_jtree 檢查團樹 running intersection，並用 @sheaf.eliminate
+///    用 @sheaf.junction_tree 檢查團樹 running intersection，並用 @sheaf.eliminate
 ///    做精確變數消去（與直接邊緣化對照）。
 
 ///|

@@ -43,7 +43,7 @@ test "T-lm-dec-2 一致性：c1 隨機、c2 塌縮殘差、c3 分解殘差皆≈
 }
 
 ///|
-test "T-lm-dec-3 Monte Carlo 自檢：經驗驚奇度均值與 e_gfe 相符（z ≤ 5σ）" {
+test "T-lm-dec-3 Monte Carlo 自檢：經驗驚奇度均值與 g_expect 相符（z ≤ 5σ）" {
   let dc = toy_decoder()
   let (_c1, _c2, _c3, c4) = @lm.decoder_consistency(dc, [0.6, 0.4])
   assert_true(c4 < 5.0, msg="MC z-score bound")
@@ -401,10 +401,10 @@ test "T-lkri-2 引用白名單硬過濾（過濾器契約＋真實 decode loop�
 }
 
 ///|
-/// T-lkri-4（應用級）：一把尺政策——同一 e_gfe 泛函跨狀態同量綱
+/// T-lkri-4（應用級）：一把尺政策——同一 g_expect 泛函跨狀態同量綱
 /// （g_decomp：G ≡ E[C]−E[A]，全動作同一分解式）、生產 argmin 共享、
 /// 可用性契約（排除最低→次低、全不可用→5、平手取小）。
-test "T-lkri-4 一把尺政策（真實 e_gfe 同泛函＋共享 argmin）" {
+test "T-lkri-4 一把尺政策（真實 g_expect 同泛函＋共享 argmin）" {
   let na = 3
   for tok in 0..<4 {
     // 每個狀態用新解碼器（decoder_state_mu 會推進狀態）

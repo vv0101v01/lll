@@ -1,4 +1,4 @@
-// 堆疊：41 承重層（規劃書 §2 承重欄逐項，9+7+8+9+8；範疇5 增 e_behav 行為複合）＋ 5 注意力層（§4 五格）＝ 46 層。
+// 堆疊：41 承重層（規劃書 §2 承重欄逐項，9+7+8+9+8；範疇5 增 behav 行為複合）＋ 5 注意力層（§4 五格）＝ 46 層。
 // 次序依優先級 3＞1＞2＞4＞5 分段：每段內先列承重層，再列該段的注意力層。
 // 注意力層歸到其主範疇（格列首位）：格2→範疇1、格1／格5→範疇2、格4→範疇4、格3→範疇5。
 // 每層與上下相鄰層雙向接線：fwd＝向前（get／讀），bwd＝向後（put／寫回）。
@@ -22,14 +22,14 @@ pub struct StackLayer {
 /// 「煤炭數行為（路徑和）」原文疑為筆誤，待作者確認。
 fn load_bearing() -> Array[(Int32, String)] {
   [
-    (3, "e_vfe"),
-    (3, "e_surprise"),
-    (3, "e_gfe/select_g"),
-    (3, "e_value"),
-    (3, "e_precision"),
-    (3, "e_pc"),
-    (3, "e_fisher"),
-    (3, "e_sypack"),
+    (3, "vfe"),
+    (3, "surprise"),
+    (3, "gfe／select_g"),
+    (3, "value"),
+    (3, "precision"),
+    (3, "pc"),
+    (3, "fisher"),
+    (3, "sypack"),
     (1, "Kernel/Dist 組合"),
     (1, "copy/discard 公理"),
     (1, "dagger 貝氏反演"),
@@ -41,27 +41,27 @@ fn load_bearing() -> Array[(Int32, String)] {
     (1, "c-component 分解"),
     (2, "comp_lens"),
     (2, "ExactBayes"),
-    (2, "e_bvar"),
-    (2, "e_residual"),
-    (2, "e_fb"),
-    (2, "e_dyn"),
-    (2, "e_coend"),
+    (2, "bvar"),
+    (2, "residual"),
+    (2, "fb"),
+    (2, "dyn"),
+    (2, "coend"),
     (4, "site（J 公理）"),
-    (4, "e_restrict"),
-    (4, "e_descent"),
-    (4, "e_cech"),
-    (4, "e_sheafify"),
-    (4, "e_laplacian"),
-    (4, "e_jtree"),
-    (4, "e_chord/e_hyper/e_coglue"),
+    (4, "restrict"),
+    (4, "descent"),
+    (4, "cech"),
+    (4, "sheafify"),
+    (4, "laplacian"),
+    (4, "jtree"),
+    (4, "chord／hyper／coglue"),
     (4, "BSR 底層"),
     (5, "OpenSys"),
-    (5, "e_circuit"),
-    (5, "e_poly"),
-    (5, "e_colgen"),
-    (5, "e_coarsen"),
-    (5, "e_bisim"),
-    (5, "e_behav 行為複合"),
+    (5, "circuit"),
+    (5, "poly"),
+    (5, "colgen"),
+    (5, "coarsen"),
+    (5, "bisim"),
+    (5, "behav 行為複合"),
     (5, "SRAM/Tile/融合/PIM 底層引擎"),
   ]
 }
@@ -75,7 +75,7 @@ fn attention_cells() -> Array[(Int32, String, Array[String])] {
       2,
       "注意力 格1 查詢／鍵／值",
       [
-        "cat2 並聯透鏡（comp_lens／kproduct＋e_coend）", "cat1 投影核（Kernel matmul）",
+        "cat2 並聯透鏡（comp_lens／kproduct＋coend）", "cat1 投影核（Kernel matmul）",
         "cat5 OpenSys 狀態（KV 環）",
       ],
     ),
@@ -89,19 +89,17 @@ fn attention_cells() -> Array[(Int32, String, Array[String])] {
     (
       5,
       "注意力 格3 窗口",
-      ["cat5 列生成（e_colgen）", "cat4 窗口覆蓋（site）"],
+      ["cat5 列生成（colgen）", "cat4 窗口覆蓋（site）"],
     ),
     (
       4,
       "注意力 格4 段落級注意力",
-      [
-        "cat4 限制映射（pullback／restrict）", "cat5 粗化（e_coarsen）",
-      ],
+      ["cat4 限制映射（pullback／restrict）", "cat5 粗化（coarsen）"],
     ),
     (
       2,
       "注意力 格5 反向寫入 put",
-      ["cat2 put（反向透鏡）", "cat3 精度（e_precision）"],
+      ["cat2 put（反向透鏡）", "cat3 精度（precision）"],
     ),
   ]
 }

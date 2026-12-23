@@ -282,7 +282,7 @@ pub fn twin_consistency_residual(
     cf[col >> n] = cf[col >> n] + at(tw, 0, col)
   }
   let jf = bn_joint(dag, cpds)
-  let jc = trunc_single(dag, cpds, s_mask, s_val)
+  let jc = bn_do_joint(dag, cpds, s_mask, s_val)
   let a = max_diff(Kernel::flat(rows=1, cols=total, fact), jf)
   let b = max_diff(Kernel::flat(rows=1, cols=total, cf), jc)
   if a > b {
@@ -316,15 +316,4 @@ pub fn bn_do_joint(
     }
   }
   bn_joint(dag, c2)
-}
-
-///|
-/// 內部別名（保留舊呼叫點）。
-fn trunc_single(
-  dag : Dag,
-  cpds : Array[Kernel],
-  s_mask : Int32,
-  s_val : Int32,
-) -> Kernel {
-  bn_do_joint(dag, cpds, s_mask, s_val)
 }

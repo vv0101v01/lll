@@ -231,13 +231,13 @@ pub fn opensys_max_diff(x : OpenSys, y : OpenSys) -> Double {
   guard x.ns == y.ns && x.ni == y.ni && x.no == y.no else {
     abort("opensys_max_diff: shape mismatch")
   }
-  let mut err = mat_max_diff(x.d, y.d)
+  let mut err = vec_max_diff(x.d, y.d)
   if x.ns > 0 {
     for
       e in [
-        mat_max_diff(x.a, y.a),
-        mat_max_diff(x.b, y.b),
-        mat_max_diff(x.c, y.c),
+        vec_max_diff(x.a, y.a),
+        vec_max_diff(x.b, y.b),
+        vec_max_diff(x.c, y.c),
       ] {
       err = max_err(err, e)
     }

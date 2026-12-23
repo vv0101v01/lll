@@ -1,6 +1,6 @@
 ///|
 /// ================================================================
-/// ⑤′ 投影頭（第四輪升級）：截斷嶺迴歸（top-K）＋自然梯度校準（e_sypack×CG）
+/// ⑤′ 投影頭（第四輪升級）：截斷嶺迴歸（top-K）＋自然梯度校準（sypack_matvec×CG）
 /// ---------------------------------------------------------------
 /// 舊 head_new（全域嶺迴歸，全 token 加權 Gram）在 H=256、d=128 下病態
 /// （NLL 70–90、|logit| 數千）；第四輪改為：
@@ -75,31 +75,9 @@ fn softmax_rows_into(out : Array[Double], z : Array[Double], n : Int32) -> Unit 
 }
 
 ///|
-/// packed 上三角 matvec（與 @fep.sypack_matvec 同式；供 CG 內部使用，
-/// 也可直接用 @fep.sypack_matvec）。
-fn pk_matvec(
-  packed : Array[Double],
-  n : Int32,
-  x : Array[Double],
-) -> Array[Double] {
-  @fep.sypack_matvec(packed, n, x)
-}
-
-///|
-/// 共軛梯度公開入口（測試／審計用）：解 FΔ = b（F 為對稱上三角 packed）。
-pub fn head2_cg_solve(
-  packed : Array[Double],
-  n : Int32,
-  b : Array[Double],
-  iters : Int32,
-) -> Array[Double] {
-  cg_packed(packed, n, b, iters)
-}
-
-///|
 /// 共軛梯度：解 (F) Δ = b，F 以對稱上三角 packed 存儲（n×n）。
-/// 回傳 Δ（n）。
-fn cg_packed(
+/// 校準（本檔）與線上快權重（online.mbt）共用；回傳 Δ（n）。
+pub fn cg_packed(
   packed : Array[Double],
   n : Int32,
   b : Array[Double],
@@ -117,7 +95,7 @@ fn cg_packed(
     if stop {
       break
     }
-    let ad = pk_matvec(packed, n, d)
+    let ad = @fep.sypack_matvec(packed, n, d)
     let dad = dot2d(d, ad)
     if dad.abs() < 1.0e-300 {
       break

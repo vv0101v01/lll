@@ -7,7 +7,7 @@
 ///       （τ ∈ temps），G(a) = @fep.g_expect；以受限母問題 LP（@ops.cg_solve）
 ///       最小化 Σ G_a x_a、Σ x_a = 1、Σ cost_a x_a + s = B
 ///       （cost_a = |τ_a − 1|·10、B = budget）；定價 rc_a = G_a − (y₀ + y₁·c_a)
-///       由 @ops.e_colgen 出憑證（obj, optimal, gap）；某動作非最優列且
+///       由 @ops.cg_solve 出憑證（obj, optimal, gap）；某動作非最優列且
 ///       rc < −eps 時加列（colgen_cols++）——world colgen 之移植。
 ///   (2) 矛盾偵測：
 ///         s 表面：sheaf 滑動視窗殘差（週期 1/2，@sheaf.fn_restrict/fn_eq）；
@@ -26,7 +26,7 @@
 ///   T-lm-think-2 矛盾回溯：退化洪泛模型 ⇒ accept > 0；回溯後序列跳出
 ///               洪泛（回溯段後未再出現三連相同）。
 ///   T-lm-think-3 決定性：同種子同序列、同計數。
-///   T-lm-think-4 colgen 憑證：@ops.e_colgen 與 @ops.cg_solve 同值（gap ≈ 0）。
+///   T-lm-think-4 colgen 憑證：原始、對偶、強對偶缺口皆 ≈ 0（@ops.cg_certificate_gap）。
 /// ================================================================
 
 ///|
@@ -182,7 +182,7 @@ fn think_rmp_lp(
 ///|
 /// 列生成（world colgen 移植）：起始作用集 {a_select}；解 RMP → 對偶 y →
 /// 全動作定價 rc_a = G_a − (y₀ + y₁·c_a)；最負 rc < −eps ⇒ 加列重解；
-/// 最後以 @ops.e_colgen 出憑證。回傳 (LP 權重 x_for_act, act, 新增列數, gap)。
+/// 最後以 @ops.cg_certificate_gap 出憑證。回傳 (LP 權重 x_for_act, act, 新增列數, gap)。
 /// a_select 超出預算時另納入最省動作使起始 RMP 可行；全部超支（LP 不可行）
 /// 時回傳最省動作且 gap = 1.0e300（無憑證）。
 pub fn think_colgen(
@@ -310,7 +310,7 @@ pub fn thinker_plan(
       gs[a] = @fep.g_expect(sl.fep, a)
       costs[a] = (t.dc.temps[a] - 1.0).abs() * 10.0
     }
-    // 一把尺：同一 e_gfe 泛函打分 → 共享 argmin（修 g_expect 塌縮分歧，§7）
+    // 一把尺：同一 g_expect 泛函打分 → 共享 argmin（修 g_expect 塌縮分歧，§7）
     let av = Array::make(na, true)
     let a_sel = one_scale_pick(gs, av)
     // (b) 列生成（RMP → 定價 → 新列 → 憑證）

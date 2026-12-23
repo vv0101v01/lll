@@ -76,7 +76,7 @@ test "T-lm-p5-1 退化等價：L=1、無槽、ρ 固定 ⇒ lm5 ≡ v4（NLL 逐
 }
 
 ///|
-test "T-lm-p5-2 機制審計：槽缺陷 = e_coarsen；BSR 殘差≈0；層殘差 ≥ 0" {
+test "T-lm-p5-2 機制審計：槽缺陷 = coarsening_residual；BSR 殘差≈0；層殘差 ≥ 0" {
   let arena = @markov.Arena(1 << 16)
   let cfg = @lm.Lm5Config(
     n_merges=96,
@@ -121,7 +121,10 @@ test "T-lm-p5-2 機制審計：槽缺陷 = e_coarsen；BSR 殘差≈0；層殘�
   match bank {
     Some(sb) => {
       let d2 = @ops.coarsening_residual(tk, sb.part)
-      assert_true((sb.defect - d2).abs() < 1.0e-12, msg="defect = e_coarsen")
+      assert_true(
+        (sb.defect - d2).abs() < 1.0e-12,
+        msg="defect = coarsening_residual",
+      )
       // 槽庫缺陷與模型記錄一致
       assert_true(
         (m.slot_defect - sb.defect).abs() < 1.0e-12,

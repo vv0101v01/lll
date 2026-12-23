@@ -3,8 +3,7 @@
 /// 實作結構（與範疇1 `@markov`、範疇3 `@fep.ness`、範疇5.8 `tangent` 統一）：
 ///   - `kernel_mul` 直接委派範疇1 `@markov.compose(b, a)`（消除重複迴圈）；
 ///   - `kernel_pow` 採 O(log k) 二進位快速冪；
-///   - `kernel_max_diff` 直接委派 `@markov.max_diff`；
-///   - **範疇3 橋接** `sds_exact_stationary` & `sds_ness_bridge_residual`：
+///   - **範疇3 橋接** `sds_ness_bridge_residual`：
 ///     交叉驗證冪次疊代 `dist_iterate` 與範疇3 線性精確解 `@fep.stationary(p)`；
 ///   - **連續↔離散橋接** `sds_generator_ck_residual`：
 ///     驗證連續生成元流 `P_t = markov_generator_flow(Q, n, t)` 為列隨機核並滿足 Chapman–Kolmogorov！
@@ -46,12 +45,6 @@ pub fn kernel_pow(p : @markov.Kernel, k : Int32) -> @markov.Kernel {
 }
 
 ///|
-/// 兩核最大元素絕對差（直接委派範疇1 `@markov.max_diff`）。
-pub fn kernel_max_diff(a : @markov.Kernel, b : @markov.Kernel) -> Double {
-  @markov.max_diff(a, b)
-}
-
-///|
 /// T5-sds-1 Chapman–Kolmogorov 殘差：‖P^{s+t} − P^s · P^t‖。
 pub fn chapman_kolmogorov_residual(
   p : @markov.Kernel,
@@ -60,7 +53,7 @@ pub fn chapman_kolmogorov_residual(
 ) -> Double {
   let lhs = kernel_pow(p, s + t)
   let rhs = kernel_mul(kernel_pow(p, s), kernel_pow(p, t))
-  kernel_max_diff(lhs, rhs)
+  @markov.max_diff(lhs, rhs)
 }
 
 ///|
@@ -72,7 +65,7 @@ pub fn stationary_residual(
 ) -> Double {
   let pk = dist_iterate(pi0, p, k)
   let next = dist_step(pk, p)
-  dist_max_diff(next, pk)
+  vec_max_diff(next, pk)
 }
 
 ///|
@@ -83,7 +76,7 @@ pub fn ergodic_convergence_residual(
   p : @markov.Kernel,
   k : Int32,
 ) -> Double {
-  dist_max_diff(dist_iterate(pi1, p, k), dist_iterate(pi2, p, k))
+  vec_max_diff(dist_iterate(pi1, p, k), dist_iterate(pi2, p, k))
 }
 
 ///|
@@ -93,12 +86,6 @@ pub fn ergodic_kernel2(alpha : Double) -> @markov.Kernel {
     abort("ergodic_kernel2: alpha must be in (0, 1)")
   }
   @markov.Kernel::flat(rows=2, cols=2, [1.0 - alpha, alpha, alpha, 1.0 - alpha])
-}
-
-///|
-/// 範疇3 精確平穩分佈（委派 `@fep.stationary(p)`）。
-pub fn sds_exact_stationary(p : @markov.Kernel) -> @markov.Kernel {
-  @fep.stationary(p)
 }
 
 ///|
@@ -112,7 +99,7 @@ pub fn sds_ness_bridge_residual(p : @markov.Kernel, steps : Int32) -> Double {
   let exact = @fep.stationary(p)
   let init = [ for i in 0..<p.rows => if i == 0 { 1.0 } else { 0.0 } ]
   let approx = dist_iterate(init, p, steps)
-  let d1 = dist_max_diff(approx, @markov.contiguous_buf(exact))
+  let d1 = vec_max_diff(approx, @markov.contiguous_buf(exact))
   let d2 = @fep.stationary_residual(exact, p)
   max_err(d1, d2)
 }
@@ -134,5 +121,5 @@ pub fn sds_generator_ck_residual(
     !@markov.is_stochastic(pst) {
     return 1.0
   }
-  kernel_max_diff(kernel_mul(ps, pt), pst)
+  @markov.max_diff(kernel_mul(ps, pt), pst)
 }

@@ -129,7 +129,7 @@ test "T-lm-ssm-4 槽庫：質量守恆、defect 與 @ops.coarsening_residual 一
   let sb = @lm.slot_bank_new([0, 0, 1, 1], tk, lam=0.8, w_slot=0.3)
   assert_true(
     (sb.defect - @ops.coarsening_residual(tk, sb.part)).abs() < 1.0e-15,
-    msg="defect = e_coarsen",
+    msg="defect = coarsening_residual",
   )
   assert_true(sb.defect >= 0.0, msg="defect nonneg")
   // 均勻鏈：壓縮零損失

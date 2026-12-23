@@ -513,6 +513,7 @@ pub struct Partition {
   class_of : Array[Int32]
 }
 pub fn Partition::Partition(Array[Int32]) -> Self
+pub fn Partition::of_labels(Array[Int32]) -> Self
 
 type Pim
 pub fn Pim::Pim(Int32) -> Self raise @markov.IllFormed

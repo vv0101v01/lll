@@ -64,7 +64,7 @@ pub fn dagger_iso(f : Kernel) -> Kernel {
 
 ///|
 /// ===== 三空間特化（普適定理置換：T-bayes-1..4 → 正交／對偶／商） =====
-///   [正交空間] T-bayes-5 `bayes_orth_check`：mk_det 之置換 ⟺ FᵀF = I
+///   [正交空間] T-bayes-5 `bayes_orth_check`：Kernel::det 之置換 ⟺ FᵀF = I
 ///     （正交算子）；非置換之 FᵀF ≠ I 見證（行交疊）。
 ///   [對偶空間] T-bayes-6 `bayes_dual_check`：Markov 核配對
 ///     ⟨p·g, h⟩ = ⟨p, g·h⟩；轉置合成反序
@@ -101,7 +101,7 @@ pub fn bayes_orth_check() -> Bool {
       }
     }
   }
-  // 非置換見證：FᵀF ≠ I（mk_det(2,[0,0])：兩列同像）
+  // 非置換見證：FᵀF ≠ I（Kernel::det([0, 0], cod=2)：兩列同像）
   let bad = Kernel::det([0, 0], cod=2)
   let badt = transpose(bad)
   let badp = compose(bad, badt)

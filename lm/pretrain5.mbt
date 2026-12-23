@@ -20,7 +20,7 @@
 /// 不變量（pretrain5_test.mbt）：
 ///   T-lm-p5-1 退化等價：L=1、無槽庫、gc.rho_min=gc.rho_max=ρ →
 ///              lm5 與 v4 lm_pretrain 同語料同設定之 vocab/tokens/val NLL 相同。
-///   T-lm-p5-2 機制審計：槽缺陷 = e_coarsen；BSR 殘差 ≈ 0；層殘差 ≥ 0。
+///   T-lm-p5-2 機制審計：槽缺陷 = coarsening_residual；BSR 殘差 ≈ 0；層殘差 ≥ 0。
 ///   T-lm-p5-3 詞表與 token：vocab = bpe_vocab + 1；BPE 8192 於小語料截斷。
 /// ================================================================
 
@@ -235,7 +235,7 @@ pub fn lm5_pretrain(
   if big {
     eprintln("@@P5 head1 done")
   }
-  // 12) 槽庫（@ops.coarsen_kernel / e_coarsen）
+  // 12) 槽庫（@ops.coarsen_kernel / coarsening_residual）
   let bank = if cfg.n_slots > 0 && cfg.w_slot > 0.0 {
     slot_bank_from_tt(hsz, cfg.n_slots, tt, cfg.slot_lam, cfg.w_slot)
   } else {
@@ -507,7 +507,7 @@ pub fn lm5_edsl_witness(
     Some(sb) => @ops.coarsening_residual(tk, sb.part)
     None => 0.0
   }
-  // @fep.sypack_matvec：線上 NG 的 packed CG 解殘差（對線上層的 Fisher 近似）
+  // @fep.sypack_matvec：半存儲 matvec 對稠密乘積的殘差（同線上層的 Fisher 維度）
   let ol = online_new_for_model5(m)
   let d = ol.d
   let full = Array::make(d * d, 0.0)
@@ -520,20 +520,8 @@ pub fn lm5_edsl_witness(
       }
     }
   }
-  let fpack = @fep.sypack_pack(full, d)
   let probe = Array::makei(d, fn(i) { 1.0 / (i + 1).to_double() })
-  let fx = @fep.sypack_matvec(fpack, d, probe)
-  let mut syp = 0.0
-  for i in 0..<d {
-    let mut acc = 0.0
-    for j in 0..<d {
-      acc = acc + full[i * d + j] * probe[j]
-    }
-    let e = (fx[i] - acc).abs()
-    if e > syp || e.is_nan() {
-      syp = e
-    }
-  }
+  let syp = @fep.sypack_matvec_residual(full, d, probe)
   // @sheaf.bsr_residual / @ops.series_associative_residual / @sheaf.ZView：Ssm5 堆疊審計
   let s5 = ssm5_clone(m.ssm_start)
   let (bsr, odsys, zview) = ssm5_audit(s5)

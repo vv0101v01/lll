@@ -86,7 +86,7 @@ pub fn trace_vanishing_residual(
   let tr_y = partial_trace(f, a * x, b * x, y)
   let lhs = partial_trace(tr_y, a, b, x)
   let rhs = partial_trace(f, a, b, x * y)
-  mat_max_diff(lhs, rhs)
+  vec_max_diff(lhs, rhs)
 }
 
 ///|
@@ -217,7 +217,7 @@ pub fn feedback_neumann_residual(
 ) -> Double {
   let exact = feedback_trace(a, b, c, d, nx, ny, nu)
   let approx = feedback_iter(a, b, c, d, nx, ny, nu, steps)
-  mat_max_diff(exact, approx)
+  vec_max_diff(exact, approx)
 }
 
 ///|
@@ -278,8 +278,8 @@ pub fn trace_dual_check() -> Bool {
       for idx in 0..<24 => ((idx * 7 + 3) % 11 - 5).to_double() * 0.25
     ],
   )
-  let lhs = partial_trace_op(op_adjoint(f), 3, 2, 2)
-  let rhs = op_adjoint(partial_trace_op(f, 2, 3, 2))
+  let lhs = partial_trace_op(f.adjoint(), 3, 2, 2)
+  let rhs = partial_trace_op(f, 2, 3, 2).adjoint()
   let e1 = op_max_diff(lhs, rhs)
   // 回饋對偶：(A + B(I-D)^{-1}C)^T = A^T + C^T(I-D^T)^{-1}B^T
   let a = [0.2, 0.1, -0.3, 0.4]
@@ -296,7 +296,7 @@ pub fn trace_dual_check() -> Bool {
     2,
     2,
   )
-  let e2 = mat_max_diff(fb_t, dual_fb)
+  let e2 = vec_max_diff(fb_t, dual_fb)
   e1 < 1.0e-12 && e2 < 1.0e-12
 }
 
@@ -316,7 +316,7 @@ pub fn trace_quot_check() -> Bool {
   let b2 = mat_mul_flat(b, 2, 2, pinv, 2, 2)
   let c2 = mat_mul_flat(p, 2, 2, c, 2, 2)
   let d2 = mat_mul_flat(mat_mul_flat(p, 2, 2, d, 2, 2), 2, 2, pinv, 2, 2)
-  let e_sim = mat_max_diff(
+  let e_sim = vec_max_diff(
     feedback_trace(a, b, c, d, 2, 2, 2),
     feedback_trace(a, b2, c2, d2, 2, 2, 2),
   )

@@ -34,7 +34,7 @@ test "T-ntf-free-3 最優步長：η* 使二次型取極小" {
   let k = @markov.random_kernel(3, 4, 923)
   let (_, q) = @optics.ntf_project_store(k, 2)
   let e = k
-  let eta = @fep.ntf_free_optimal_eta(e, q)
+  let eta = @optics.dual_optimal_eta(e, q)
   assert_true(eta > 0.0, msg="步長為正")
   // 對 η 之兩側擾動皆使 ‖E − ηPE‖² 上升
   let p = @markov.matmul(@markov.transpose(q), q)

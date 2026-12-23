@@ -123,7 +123,7 @@ test "T-lm-head2-3 packed CG：上三角打包 matvec 等價全矩陣；CG 解�
   }
   // CG 解 F Δ = b（b = [1,2,3]）
   let b = [1.0, 2.0, 3.0]
-  let dlt = @lm.head2_cg_solve(packed, 3, b, 20)
+  let dlt = @lm.cg_packed(packed, 3, b, 20)
   for i in 0..<3 {
     let mut acc = 0.0
     for j in 0..<3 {

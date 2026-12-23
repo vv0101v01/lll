@@ -68,7 +68,7 @@ test "T-lm-online-3 零步不動：steps=0 ⇒ ΔW 全零、NLL 不變" {
   }
   assert_eq(ol.steps_done, 0)
   // 靜態極限：無 ΔW 之 p_h = Head 原投影，逐位等於 head likes_proj
-  let p0 = @lm.online_likes(ol, hd, 0)
+  let p0 = @lm.online_row_prob(ol, hd, 0)
   for o in 0..<4 {
     let refv = @markov.at(hd.likes_proj[0], 0, o)
     assert_true(
@@ -83,15 +83,15 @@ test "T-lm-online-4 上下文編碼：反覆適應 A→B 後 p_online(1|μ) 上�
   let (ol, hd) = online_fixture()
   let mus = [1.0, 0.0, 1.0, 0.0, 1.0, 0.0]
   let tgts = [1, 1, 1]
-  let p_before = @lm.online_likes(ol, hd, 0)[1]
+  let p_before = @lm.online_row_prob(ol, hd, 0)[1]
   let (_l0, l1, _r) = @lm.online_adapt(ol, hd, mus, 3, tgts, 3)
-  let p_after = @lm.online_likes(ol, hd, 0)[1]
+  let p_after = @lm.online_row_prob(ol, hd, 0)[1]
   assert_true(p_after > p_before, msg="context token probability rises")
   assert_true(ol.steps_done == 3, msg="steps counted")
   let _ = l1
   // reset 回到靜態（ΔW 歸零）
   @lm.online_reset(ol)
-  let p_reset = @lm.online_likes(ol, hd, 0)[1]
+  let p_reset = @lm.online_row_prob(ol, hd, 0)[1]
   assert_true((p_reset - p_before).abs() < 1.0e-12, msg="reset = static")
 }
 

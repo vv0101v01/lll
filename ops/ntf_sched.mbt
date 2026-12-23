@@ -13,16 +13,6 @@
 /// 對應 eDSL 語法：`NtfSched`。
 
 ///|
-/// T-ntf-sch-1 分塊＋V128 融合投影：與 naive 投影等值之張量儲存。
-pub fn ntf_sched_block(
-  k : @markov.Kernel,
-  q : @markov.Kernel,
-  bs : Int32,
-) -> @markov.Kernel {
-  @optics.ntf_block_project(k, q, bs)
-}
-
-///|
 /// T-ntf-sch-1 等值殘差：max |block_project − naive_project|。
 pub fn ntf_sched_residual(
   k : @markov.Kernel,

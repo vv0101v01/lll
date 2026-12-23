@@ -1,4 +1,4 @@
-// tcore_pack · 雙緩衝 · 不物化 V128 FMA（T-ntf-tcore-1..4）
+// TCore · 雙緩衝 · 不物化 V128 FMA（T-ntf-tcore-1..4）
 
 ///|
 test "T-ntf-tcore-1 不物化等值：二次型與能量皆等於物化參考" {

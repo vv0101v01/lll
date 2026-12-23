@@ -3,7 +3,7 @@
 /// 實作結構直接奠基於範疇1 `@markov.Kernel`（零重寫矩陣積／張量／編織／伴隨）：
 ///   - `TypedOp { inn, out, m }` 表示行向量作用之線性算子 `ℝ^inn → ℝ^out`（`m : out × inn`）；
 ///   - 所有 SMC 基本運算（id, ∘, ⊗, σ, †, max_diff）直接委派 `@markov`；
-///   - 實作 `OperadMorphism` trait，提供 `TypedOp::compose`/`tensor`/`adjoint`/`apply` 方法語法；
+///   - 實作 `OperadMorphism` trait，`f.adjoint()` 表 `f†`、`f.apply(v)` 表作用；
 ///   - 顯式建立範疇1↔範疇5 協變函子 `op_from_markov(k) = kᵀ`（列隨機核 ↦ 行隨機算子）；
 ///   - 由範疇1 第一同構定理（`@markov.first_iso`/`orth_factor`/`dual_adjoint`）
 ///     衍生三空間分解演算法（正交投影／對偶配對／商空間低秩瓶頸壓縮）。
@@ -93,8 +93,8 @@ pub fn op_swap(m : Int32, n : Int32) -> TypedOp {
 
 ///|
 /// 伴隨算子 f†（轉置；委派 `@markov.dual_adjoint`）。
-pub fn op_adjoint(f : TypedOp) -> TypedOp {
-  TypedOp::{ inn: f.out, out: f.inn, m: @markov.dual_adjoint(f.m), }
+pub fn TypedOp::adjoint(self : TypedOp) -> TypedOp {
+  { inn: self.out, out: self.inn, m: @markov.dual_adjoint(self.m), }
 }
 
 ///|
@@ -119,24 +119,6 @@ pub fn TypedOp::apply(self : TypedOp, v : Array[Double]) -> Array[Double] {
       acc
     }
   ]
-}
-
-///|
-/// 現代方法語法別名：`f.compose(g)` 表 `f ∘ g`。
-pub fn TypedOp::compose(self : TypedOp, g : TypedOp) -> TypedOp {
-  op_compose(self, g)
-}
-
-///|
-/// 現代方法語法別名：`f.tensor(g)` 表 `f ⊗ g`。
-pub fn TypedOp::tensor(self : TypedOp, g : TypedOp) -> TypedOp {
-  op_tensor(self, g)
-}
-
-///|
-/// 現代方法語法別名：`f.adjoint()` 表 `f†`。
-pub fn TypedOp::adjoint(self : TypedOp) -> TypedOp {
-  op_adjoint(self)
 }
 
 ///|
@@ -216,7 +198,7 @@ pub fn op_orth_factor(op : TypedOp) -> (TypedOp, TypedOp) {
 /// [正交空間] 輸入列空間之正交投影 `P = Qᵀ Q`（`P² = P, Pᵀ = P`）。
 pub fn op_orth_projector(op : TypedOp) -> TypedOp {
   let (_, q) = op_orth_factor(op)
-  op_compose(op_adjoint(q), q)
+  op_compose(q.adjoint(), q)
 }
 
 ///|
@@ -258,10 +240,10 @@ pub fn op_orth_check() -> Bool {
   ])
   let (c, q) = op_orth_factor(op)
   let recon = op_max_diff(op_compose(c, q), op)
-  let qqt = op_max_diff(op_compose(q, op_adjoint(q)), op_id(q.out))
+  let qqt = op_max_diff(op_compose(q, q.adjoint()), op_id(q.out))
   let p = op_orth_projector(op)
   let idem = op_max_diff(op_compose(p, p), p)
-  let sym = op_max_diff(op_adjoint(p), p)
+  let sym = op_max_diff(p.adjoint(), p)
   recon < 1.0e-10 && qqt < 1.0e-10 && idem < 1.0e-10 && sym < 1.0e-10
 }
 
@@ -272,10 +254,10 @@ pub fn op_dual_check() -> Bool {
   let g = TypedOp(inn=2, out=3, [1.0, 0.5, -0.5, 2.0, 0.0, 1.0])
   let pair_e = op_dual_pairing_residual(f, [1.0, -2.0, 0.5], [0.7, -1.3])
   let chain_e = op_max_diff(
-    op_adjoint(op_compose(g, f)),
-    op_compose(op_adjoint(f), op_adjoint(g)),
+    op_compose(g, f).adjoint(),
+    op_compose(f.adjoint(), g.adjoint()),
   )
-  let invol_e = op_max_diff(op_adjoint(op_adjoint(f)), f)
+  let invol_e = op_max_diff(f.adjoint().adjoint(), f)
   pair_e < 1.0e-12 && chain_e < 1.0e-12 && invol_e < 1.0e-12
 }
 

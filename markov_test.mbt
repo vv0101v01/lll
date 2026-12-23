@@ -66,7 +66,7 @@ test "A5 謹慎宣告：copy 自然性不成立於隨機態射、成立於確定
 }
 
 ///|
-test "建構不變量：random_kernel/mk_dist 皆列隨機" {
+test "建構不變量：random_kernel/Kernel::dist 皆列隨機" {
   assert_true(
     @markov.is_stochastic(@markov.random_kernel(4, 5, 51)),
     msg="random_kernel",

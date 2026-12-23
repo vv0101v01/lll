@@ -18,7 +18,7 @@
 ///   T-ntf-sec-3【模態計數】觀測模態數 r_obs = #{i : σ_i > τ}，
 ///               glue 之模態數 = min(rows, cols)（補至滿維）。
 ///
-/// 對應 eDSL 語法：e_ntf_section（sheaf/edsl4.mbt 語法二十二）。
+/// 對應 eDSL 語法：NtfSection（sheaf/edsl.mbt）。
 
 ///|
 /// 以遮罩取截面：s = K ⊙ mask（mask 長度 = rows·cols，列主序）。

@@ -1,9 +1,9 @@
 ///|
 /// ---------------- 範疇3：效能層語法（3 種底層優化） ----------------
-/// e_scratch — 就地預分配循環（scratch 複用、無 per-step 分配）
-/// e_logtab  — 對數查表（預計算 ln 網格 + 線性插值；小端二冪約化，
+/// scratch — 就地預分配循環（scratch 複用、無 per-step 分配）
+/// logtab  — 對數查表（預計算 ln 網格 + 線性插值；小端二冪約化，
 ///             誤差 ≤ h²/(8a²)，a = max(lo, hi/2 − h)）
-/// e_sypack  — 對稱半存儲（packed 上三角）matvec（n(n+1)/2 存儲、O(n²/2) 算）
+/// sypack  — 對稱半存儲（packed 上三角）matvec（n(n+1)/2 存儲、O(n²/2) 算）
 /// 定理：
 ///   T3-pf-1 別名安全 axpy 就地版 = 逐元素參考（含別名 a≡y 見證）。
 ///   T3-pf-2 查表最大誤差 ≤ h²/(8·a²)（二階泰勒界；a 見 logtab_error_bound）。

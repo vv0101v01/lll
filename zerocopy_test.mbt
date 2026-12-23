@@ -36,10 +36,10 @@ test "T-zc-2 compose_into：回傳同一緩衝且等值於 compose" {
 }
 
 ///|
-test "T-zc-3 mk_flat 與列視圖共享底層 Array" {
+test "T-zc-3 Kernel::flat 與列視圖共享底層 Array" {
   let buf = Array::make(6, 0.5)
   let k = @markov.Kernel::flat(rows=2, cols=3, buf)
-  assert_true(physical_equal(k.buf, buf), msg="mk_flat 不複製緩衝")
+  assert_true(physical_equal(k.buf, buf), msg="Kernel::flat 不複製緩衝")
   let v = @markov.zrow(k, 0)
   assert_true(physical_equal(v.buf, buf), msg="列視圖共享緩衝")
   @markov.zset(v, 2, 0.999)

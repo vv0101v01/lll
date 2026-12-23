@@ -12,7 +12,7 @@
 ///   T-ntf-lens-2 收縮律：以譜 σ*(λ) 寫回時能量比
 ///                ρ = Σσ*²/Σσ² ≤ 1，且 λ = 0 ⇒ ρ = 1（無損透鏡）。
 ///
-/// 對應 eDSL 語法：e_ntf_lens（optics/edsl2.mbt 語法十八）。
+/// 對應 eDSL 語法：NtfLens（optics/edsl_ntf.mbt）。
 
 ///|
 /// get：讀出座標 C = K·Qᵀ（rows×r）。
@@ -60,15 +60,4 @@ pub fn ntf_lens_shrink_residual(
   } else {
     0.0
   }
-}
-
-///|
-/// 融合層寫回（put 之完整版）：以自由能駐點譜寫回，回傳 (寫回張量、能量比 ρ)。
-/// 委派 `ntf_fe_store`。
-pub fn ntf_lens_put_free(
-  k : @markov.Kernel,
-  lambda : Double,
-  eps : Double,
-) -> (@markov.Kernel, Double) {
-  ntf_fe_store(k, lambda, eps)
 }

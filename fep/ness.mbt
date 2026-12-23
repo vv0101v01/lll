@@ -75,7 +75,7 @@ pub fn stationary(p : @markov.Kernel) -> @markov.Kernel {
     a[n - 1][j] = 1.0
   }
   b[n - 1] = 1.0
-  // 只求解一次（原實作在 mk_dist 閉包內重解 n 次，O(n⁴) 浪費）
+  // 只求解一次（原實作在 Kernel::dist 閉包內重解 n 次，O(n⁴) 浪費）
   let pi = solve_linear(a, b)
   // 暫態之零質量可能帶 −1e-17 級捨入誤差
   @markov.Kernel::dist(n, fn(i) {

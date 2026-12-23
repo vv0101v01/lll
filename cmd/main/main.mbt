@@ -2366,7 +2366,7 @@ fn main {
     },
     Thm::{
       id: "T-zc-3",
-      name: "zero-copy：mk_flat 與列視圖共享 Array",
+      name: "zero-copy：Kernel::flat 與列視圖共享 Array",
       ok: {
         let buf = Array::make(6, 0.5)
         let k = @markov.Kernel::flat(rows=2, cols=3, buf)
@@ -3656,7 +3656,7 @@ fn main {
           false
         } else {
           // 同一 G 泛函（@fep.g_expect）重算恆等 → argmin 只與泛函有關
-          // mk_fep 契約：mu 1×S、likes S×O、pref 1×O
+          // Fep 契約：mu 1×S、likes S×O、pref 1×O
           let likes = [
             @markov.Kernel::flat(rows=2, cols=3, [0.5, 0.3, 0.2, 0.1, 0.4, 0.5]),
             @markov.Kernel::flat(rows=2, cols=3, [0.2, 0.3, 0.5, 0.6, 0.2, 0.2]),

@@ -103,7 +103,7 @@ test "T-enc-3 CSR 競技場：單池切片零拷貝、互不重疊、與獨立�
 test "T-enc-4 編碼標籤：同標籤零轉換、異標籤重讀保語意、Kernel 標籤欄位" {
   assert_eq(@markov.tag_name(@markov.TAG_RANK), "rank")
   assert_eq(@markov.tag_name(@markov.TAG_TWIN), "twinseq")
-  // 建構子標籤：mk_flat 未標記；arena 標 TAG_ARENA
+  // 建構子標籤：Kernel::flat 未標記；arena 標 TAG_ARENA
   let k = @markov.Kernel::flat(
     rows=2,
     cols=3,

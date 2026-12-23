@@ -260,7 +260,7 @@ pub fn online_adapt_w(
       }
       // 打包上三角 → CG（@fep.sypack_matvec 做 packed matvec）
       let fpack = @fep.sypack_pack(f, d)
-      let dlt = online_cg(fpack, d, g, ol.iters)
+      let dlt = cg_packed(fpack, d, g, ol.iters)
       cg_res = online_cg_resid(fpack, d, dlt, g)
       for k in 0..<d {
         ol.dw[h * d + k] = ol.dw[h * d + k] - ol.lr * dlt[k]
@@ -290,59 +290,6 @@ pub fn online_adapt(
 }
 
 ///|
-/// CG（packed 上三角；@fep.sypack_matvec matvec）：解 FΔ = b。
-fn online_cg(
-  packed : Array[Double],
-  n : Int32,
-  b : Array[Double],
-  iters : Int32,
-) -> Array[Double] {
-  let x = Array::make(n, 0.0)
-  let r = Array::makei(n, fn(i) { b[i] })
-  let dv = Array::makei(n, fn(i) { b[i] })
-  let mut rr = 0.0
-  for i in 0..<n {
-    rr = rr + r[i] * r[i]
-  }
-  if rr < 1.0e-24 {
-    return x
-  }
-  let mut stop = false
-  for _it in 0..<iters {
-    if stop {
-      break
-    }
-    let ad = @fep.sypack_matvec(packed, n, dv)
-    let mut dad = 0.0
-    for i in 0..<n {
-      dad = dad + dv[i] * ad[i]
-    }
-    if dad.abs() < 1.0e-300 {
-      break
-    }
-    let alpha = rr / dad
-    for i in 0..<n {
-      x[i] = x[i] + alpha * dv[i]
-      r[i] = r[i] - alpha * ad[i]
-    }
-    let mut rr2 = 0.0
-    for i in 0..<n {
-      rr2 = rr2 + r[i] * r[i]
-    }
-    if rr2 < 1.0e-24 {
-      stop = true
-    } else {
-      let beta = rr2 / rr
-      for i in 0..<n {
-        dv[i] = r[i] + beta * dv[i]
-      }
-      rr = rr2
-    }
-  }
-  x
-}
-
-///|
 /// CG 解殘差：max|FΔ − b|（packed matvec）。
 fn online_cg_resid(
   packed : Array[Double],
@@ -359,12 +306,6 @@ fn online_cg_resid(
     }
   }
   mx
-}
-
-///|
-/// 線上投影列（狀態 h；詞表分佈）：softmax((W_h+ΔW_h)Eᵀ+ln p1)。
-pub fn online_likes(ol : OnlineNg, hd : Head, h : Int32) -> Array[Double] {
-  online_row_prob(ol, hd, h)
 }
 
 ///|

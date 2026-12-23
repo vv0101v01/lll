@@ -218,7 +218,7 @@ fiberwise/lens/evolve/det）+ 2 種底層加速（rewrite 圖重寫、view zero-
 ## 16. 殘差物件與上下文記憶（`optics/residual.mbt`）
 
 `Ctx = (μ 先驗, f 似然)`：`remember` 保留似然、`update(y)` 以觀測重加權先驗、
-`recall` 回憶不變。定理：T2-rs-1 全概率復原 `Σ_y ν(y)·後驗_y = μ`；
+先驗 `mu` 原樣保留。定理：T2-rs-1 全概率復原 `Σ_y ν(y)·後驗_y = μ`；
 T2-rs-2 逐點貝氏恆等式（與範疇1 T-bayes 跨模組閉環）。
 
 ## 17. 坦巴拉模組（`optics/tambara.mbt`）

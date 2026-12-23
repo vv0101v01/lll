@@ -3,7 +3,7 @@
 // 格2 注意力權重     ＝ cat1 權重核（normalize_rows，即 softmax）＋ 相對位置偏置表
 // 格3 窗口           ＝ min-heap top-K（O(V log K)；§7）
 // 格4 段落級注意力   ＝ cat4 覆蓋（段落劃分、限制到最佳段）＋ cat5 粗化（ops.push_partition）
-// 格5 反向寫入 put   ＝ cat2 put（精度加權回寫）＋ cat3 精度（fep.e_precision）
+// 格5 反向寫入 put   ＝ cat2 put（精度加權回寫）＋ cat3 精度（fep.swe）
 // 計數一律用 Int32（本版 MoonBit 無 Int↔Int32 直接轉換）；索引經陣列 Int32 下標。
 
 ///|

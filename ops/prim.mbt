@@ -156,20 +156,14 @@ fn mat_block_diag(
 }
 
 ///|
-/// 平面矩陣最大絕對差（含 NaN 傳播）。
-fn mat_max_diff(a : Array[Double], b : Array[Double]) -> Double {
-  guard a.length() == b.length() else { abort("mat_max_diff: length mismatch") }
+/// 兩向量（或平面矩陣、分佈）的最大絕對差，NaN 會傳播。
+pub fn vec_max_diff(a : Array[Double], b : Array[Double]) -> Double {
+  guard a.length() == b.length() else { abort("vec_max_diff: length mismatch") }
   let mut d = 0.0
   for i in 0..<a.length() {
     d = max_err(d, (a[i] - b[i]).abs())
   }
   d
-}
-
-///|
-/// 向量最大絕對差（含 NaN 傳播）。
-fn vec_max_diff(a : Array[Double], b : Array[Double]) -> Double {
-  mat_max_diff(a, b)
 }
 
 ///|
@@ -179,12 +173,6 @@ fn mat_identity_flat(n : Int32) -> Array[Double] {
   [
     for t in 0..<(n * n) => if t / n == t % n { 1.0 } else { 0.0 }
   ]
-}
-
-///|
-/// 兩分佈最大絕對差（公開別名，委派 `vec_max_diff`）。
-pub fn dist_max_diff(a : Array[Double], b : Array[Double]) -> Double {
-  vec_max_diff(a, b)
 }
 
 ///|

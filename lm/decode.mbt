@@ -1,6 +1,6 @@
 ///|
 /// ================================================================
-/// ⑥ 解碼器 v3（第四輪）：leaky 狀態遞推 × sheaf 滑動視窗檢查 × e_gfe
+/// ⑥ 解碼器 v3（第四輪）：leaky 狀態遞推 × sheaf 滑動視窗檢查 × g_expect
 /// ---------------------------------------------------------------
 /// 生成模型＝範疇3 的主動推論 bandit 實例：
 ///   狀態 s ∈ {0..H−1}、結果 o ∈ {0..V−1}（token）、動作 a ∈ {0..A−1}
@@ -17,15 +17,15 @@
 ///         o == 前一 token → ×0.25；連續三同 → 再 ×0.1；
 ///         視窗內已出現同 bigram → ×0.5；同 trigram → ×0.25。
 ///       懲罰後重新歸一，再以逆 CDF 採樣（penalties/floods 計數於 Decoder）。
-///   (3) active-set e_gfe：H=256 全量 @fep.g_expect 每次 ~125ms（過慢）；
+///   (3) active-set g_expect：H=256 全量 @fep.g_expect 每次 ~125ms（過慢）；
 ///       每步取 μ 的 top-k 狀態（k=16）與 q 的 top-K 結果（K=256）切片，
-///       在切片 Fep 上呼叫 @fep.select_g / e_gfe / g_collapse_residual /
+///       在切片 Fep 上呼叫 @fep.select_g / g_expect / g_collapse_residual /
 ///       predict_out（精確推斷塌縮 G = H(Q_slice)）；並回報捕獲質量。
 ///   (4) decoder_consistency 亦以切片 Fep 檢查 c1–c4（小模型切片=全量）。
 /// 不變量（decode_test.mbt）：
 ///   T-lm-dec-1 建構：Fep 形狀正確、溫度核為隨機矩陣（切片）。
 ///   T-lm-dec-2 一致性：c1 隨機、c2 塌縮殘差、c3 分解殘差皆≈0。
-///   T-lm-dec-3 Monte Carlo 自檢：經驗驚奇度均值與 e_gfe 相符（z ≤ 5σ）。
+///   T-lm-dec-3 Monte Carlo 自檢：經驗驚奇度均值與 g_expect 相符（z ≤ 5σ）。
 ///   T-lm-dec-4 生成：token/動作在範圍、塌縮殘差小、G>0。
 ///   T-lm-dec-5 確定性：同種子同序列；不同種子有差異。
 ///   T-lm-dec-6 sheaf 視窗：週期序列殘差 1.0／0.5；懲罰降低重複率。
@@ -784,7 +784,7 @@ fn full_mixture_weights(
 ///|
 /// 取樣式生成 n 步：
 ///   每步（a）μ 由 leaky 狀態遞推持有；
-///        （b）active-set Fep → 同一 e_gfe 打分＋one_scale_pick 選溫度
+///        （b）active-set Fep → 同一 g_expect 打分＋one_scale_pick 選溫度
 ///             動作 a（一把尺；修 g_expect 塌縮分歧）、g_collapse_residual 檢查；
 ///        （c）全詞表混合 + sheaf 視窗懲罰 →（wl_on 時白名單硬過濾）
 ///             → 逆 CDF 採樣 o；
@@ -807,7 +807,7 @@ pub fn decoder_generate(
   decoder_ring_push(dc, start_tok)
   for _ in 0..<n {
     let sl = build_slice_fep(dc, mu, dc.k_active, dc.k_tokens)
-    // 一把尺：同一 e_gfe 泛函對全部溫度候選打分（修 g_expect 塌縮分歧，
+    // 一把尺：同一 g_expect 泛函對全部溫度候選打分（修 g_expect 塌縮分歧，
     // §7）→ 共享 argmin one_scale_pick（平手取小索引）
     let na = dc.temps.length()
     let gs = Array::make(na, 0.0)
@@ -868,7 +868,7 @@ pub fn decoder_generate(
 ///|
 /// 解碼一致性自檢（切片 Fep；小模型切片=全量）：
 /// (c1) Q 隨機；(c2) G 塌縮殘差；(c3) G 分解殘差；
-/// (c4) Monte Carlo：Q 抽 K 樣本之經驗驚奇度均值 vs e_gfe（z ≤ 5σ）。
+/// (c4) Monte Carlo：Q 抽 K 樣本之經驗驚奇度均值 vs g_expect（z ≤ 5σ）。
 /// 回傳 (c1, c2max, c3max, c4max)。
 pub fn decoder_consistency(
   dc : Decoder,
