@@ -4,7 +4,7 @@ on:
   push:
     branches:
       - main
-      - plan2
+      - "plan*"
   pull_request:
 
 jobs:

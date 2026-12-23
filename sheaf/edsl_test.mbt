@@ -22,9 +22,9 @@ fn parity(even : Bool) -> @markov.Law raise {
 }
 
 ///|
-test "gallery：22 種語法、名稱相異、主張全部成立" {
+test "gallery：21 種語法、名稱相異、主張全部成立" {
   let rows = @markov.audit(@sheaf.gallery())
-  assert_eq(rows.length(), 22)
+  assert_eq(rows.length(), 21)
   let names : Array[String] = []
   for r in rows {
     assert_true(r.verdict.ok, msg="\{r.sign.name} 缺口 \{r.verdict.gap}")
@@ -32,7 +32,7 @@ test "gallery：22 種語法、名稱相異、主張全部成立" {
     assert_false(names.contains(r.sign.name), msg="重名 \{r.sign.name}")
     names.push(r.sign.name)
   }
-  assert_eq(rows.filter(r => r.sign.tier == Low).length(), 3)
+  assert_true(rows.all(r => r.sign.tier == High))
 }
 
 ///|
@@ -61,18 +61,6 @@ test "主張不成立時 judge 必須回 false" {
   let uniform = @markov.Law(@markov.uniform(8))
   assert_false(
     claim(parity(true) |> @sheaf.MaxEnt(rival=uniform, over=[ab, bc, ca])),
-  )
-  // 現值不是前向計算的結果，增量更新補不回來
-  assert_false(
-    claim(
-      [[], [0], []]
-      |> @sheaf.Dirty(
-        weight=[[], [1.0], []],
-        bias=[0.0, 0.0, 1.0],
-        value=[0.0, 0.0, 5.0],
-        set=(0, 1.0),
-      ),
-    ),
   )
   // 秩不足以復原觀測
   let k = @markov.Kernel::flat(rows=2, cols=2, [3.0, 0.0, 0.0, 1.0])
@@ -114,7 +102,16 @@ test "建構期拒絕" {
     ("laplacian", () => ignore(@sheaf.Laplacian(cell, [1.0]))),
     ("cech", () => ignore(@sheaf.Cech([ab], n=3))),
     ("vorobev", () => ignore(@sheaf.Vorobev([]))),
-    ("vorobev", () => ignore(@sheaf.Vorobev(Array::make(7, a)))),
+    ("contexts", () => ignore(@sheaf.Contexts([coin], over=[]))),
+    ("diffuse", () => ignore(@sheaf.Diffuse([1], links=[], from=[]))),
+    (
+      "diffuse",
+      () => {
+        let link = @sheaf.Link::pin(0, [1.0, 2.0], prec=[1.0, 1.0])
+        ignore(@sheaf.Diffuse([1], links=[link], from=[0.0]))
+      },
+    ),
+    ("contexts", () => ignore(@sheaf.Contexts([coin], over=[ab]))),
     ("ci", () => ignore(@sheaf.CiGlue([coin], over=[], n=1))),
     ("ci", () => ignore(@sheaf.CiGlue([coin], over=[ab], n=2))),
     ("ci", () => ignore(@sheaf.CiGlue([coin], over=[far], n=2))),
@@ -128,31 +125,6 @@ test "建構期拒絕" {
     ("maxent", () => ignore(@sheaf.MaxEnt(coin, rival=differ, over=[]))),
     ("maxent", () => ignore(@sheaf.MaxEnt(coin, rival=coin, over=[ab]))),
     ("behaviour", () => ignore(@sheaf.Behaviour(5))),
-    ("bsr", () => ignore(@sheaf.BlockSparse(v, n=2, block=1))),
-    ("bsr", () => ignore(@sheaf.BlockSparse([1.0], n=1, block=2))),
-    ("bsr", () => ignore(@sheaf.BlockSparse([1.0], n=1, block=1).run(v))),
-    // 前驅編號不小於節點：不是拓撲序
-    (
-      "dirty",
-      () => {
-        ignore(
-          @sheaf.Dirty(
-            [[0]],
-            weight=[[1.0]],
-            bias=[0.0],
-            value=[0.0],
-            set=(0, 1.0),
-          ),
-        )
-      },
-    ),
-    ("zview", () => ignore(@sheaf.ZSlice(at=-1, len=1))),
-    (
-      "zview",
-      () => {
-        ignore(@sheaf.ZSlice(at=2, len=2).run(@sheaf.ZView(v, off=0, len=3)))
-      },
-    ),
     ("ntf_section", () => ignore(@sheaf.NtfSection(@markov.idn(2), rank=-1))),
   ]
   for i, c in cases {
@@ -180,7 +152,7 @@ test "T4-DSL1 高階語法的 run 語意" {
     n=3,
     sweeps=20,
   ).run()
-  close4(@markov.max_diff(joint, @markov.uniform(8)), 0.0, 1.0e-12)
+  close4(@markov.max_diff(joint.joint(), @markov.uniform(8)), 0.0, 1.0e-12)
   // C4 需補一條弦
   let c4 = @sheaf.Graph(n=4, [(0, 1), (1, 2), (2, 3), (3, 0)])
   let chordal = @sheaf.Chord(c4).run()
@@ -190,29 +162,45 @@ test "T4-DSL1 高階語法的 run 語意" {
   close4(tree.judge().gap, 0.0, 1.0e-12)
   let h = @sheaf.Hypergraph(n=3, [0b011, 0b110])
   let p = @sheaf.Cosheaf(h, [
-    Factor(mask=0b011, [1.0, 2.0, 3.0, 4.0]),
-    Factor(mask=0b110, [0.5, 1.5, 2.5, 3.5]),
+    @markov.Potential::of_mask(0b011, [1.0, 2.0, 3.0, 4.0]),
+    @markov.Potential::of_mask(0b110, [0.5, 1.5, 2.5, 3.5]),
   ]).run()
   assert_true(@markov.is_stochastic(p))
 }
 
 ///|
-test "T4-DSL1 底層語法的 run 語意" {
-  let full = [
-    1.0, 2.0, 0.0, 0.0, 3.0, 4.0, 0.0, 0.0, 0.0, 0.0, 5.0, 6.0, 0.0, 0.0, 7.0, 8.0,
-  ]
-  let y = @sheaf.BlockSparse(full, n=4, block=2).run([1.0, 2.0, 3.0, 4.0])
-  assert_eq(y, [5.0, 11.0, 39.0, 53.0])
-  let out = @sheaf.Dirty(
-    [[], [0], [1]],
-    weight=[[], [2.0], [3.0]],
-    bias=[1.0, 0.5, -1.0],
-    value=[1.0, 2.5, 6.5],
-    set=(1, 4.0),
+test "Contexts 與 Diffuse 的 run：矛盾語境的編號、精度加權的共識" {
+  let (ab, bc, ca) = (
+    @markov.Vars([0, 1]),
+    @markov.Vars([1, 2]),
+    @markov.Vars([0, 2]),
+  )
+  let same = @markov.Law::of([0.5, 0.0, 0.0, 0.5])
+  let differ = @markov.Law::of([0.0, 0.5, 0.5, 0.0])
+  // a=b、b=c、a≠c：三者缺一皆可黏合
+  let bad = @sheaf.Contexts([same, same, differ], over=[ab, bc, ca])
+  assert_eq(
+    bad
+    .run()
+    .map(c => {
+      c.sort()
+      c
+    }),
+    Some([0, 1, 2]),
+  )
+  assert_false((bad : &@markov.Syntax).judge().ok)
+  assert_eq(@sheaf.Contexts([same, same, same], over=[ab, bc, ca]).run(), None)
+  // 兩個來源對同一量說 0 與 4，精度 3:1 → 共識 1；相鄰頂點被等式帶到同一值
+  let one = @markov.idn(1)
+  let rest = @sheaf.Diffuse(
+    [1, 1],
+    links=[
+      @sheaf.Link::pin(0, [0.0], prec=[3.0]),
+      @sheaf.Link::pin(0, [4.0], prec=[1.0]),
+      @sheaf.Link(0, one, 1, one, prec=[5.0]),
+    ],
+    from=[7.0, -2.0],
   ).run()
-  assert_eq(out, [1.0, 4.0, 11.0])
-  let v = @sheaf.ZView([1.0, 2.0, 3.0, 4.0], off=0, len=3)
-  let sub = @sheaf.ZSlice(at=1, len=2).run(v)
-  assert_true(physical_equal(sub.base, v.base))
-  assert_eq(@sheaf.zview_get(sub, 0), 2.0)
+  close4(rest[0], 1.0, 1.0e-12)
+  close4(rest[1], 1.0, 1.0e-12)
 }

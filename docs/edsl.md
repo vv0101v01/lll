@@ -1,6 +1,6 @@
 # eDSL 設計規格（v2）
 
-> 本檔先於實作寫成，是 103 種語法的**唯一設計依據**。查表（名稱／模組／定理／記號）
+> 本檔先於實作寫成，是 107 種語法的**唯一設計依據**。查表（名稱／模組／定理／記號）
 > 請看 `moon run cmd/catalog` 的輸出；數學正文見 [theory.md](theory.md)。
 > 語法基準：MoonBit `v1.0.0-rc3+59b6157b9`。
 
@@ -20,7 +20,7 @@
 **二、描述與執行分離。**
 
 - 建構子只做**檢查與快照**，不做任何數值計算。
-- `run` 是唯一的執行入口；數值核心（`bayes`、`vfe`、`ipfp`…）是執行層，不認識描述值。
+- `run` 是唯一的執行入口；數值核心（`bayes`、`vfe`、`sum_product`…）是執行層，不認識描述值。
 - 可變資源（緩衝、暫存、輸出面）**永遠不進描述值**，只在 `run(資源)` 時傳入。
 - 熱迴圈直接呼叫執行層，不為每一步重建描述值。
 
@@ -80,9 +80,9 @@ pub(open) trait Syntax : Notation {
 
 ## 3. 逐語法決策表
 
-記法：`*` 表零拷貝或帶資源的底層語法；「主張」即 `judge` 驗證的命題。
+記法：`*` 表零拷貝或帶資源的底層語法，全部住在 `edsl_low/`；「主張」即 `judge` 驗證的命題。
 
-### 範疇1（21）
+### 範疇1（`markov/`，19）
 
 | 語法 | 建構 | `run` | 主張 |
 |---|---|---|---|
@@ -91,24 +91,22 @@ pub(open) trait Syntax : Notation {
 | ae | `AlmostSure(f, g, under~)` | `Bool` | f =_μ g |
 | glue | `Glue(apex~, left~, right~, a~, b~, c~)` | `Kernel` | 列隨機且 A 邊緣復原 |
 | query | `Query(dag, v~, w~, given?)` | `Bool` | v ⫫ w ∣ S |
-| order | `Order(e, below~)` | `Kernel?` | 存在粗化見證 |
+| order | `Order(e, below~)` | `Kernel?` | 存在粗化核（完整判定） |
 | indep | `Indep(mu, nu)` | `Kernel` | I(X;Y) = 0 |
 | lift | `Lift(f, params~)` | `Kernel` | 強制子與推前交換 |
 | fiberwise | `Fiberwise(f, after~)` | `FiberMap` | 逐纖維單位律 |
 | lens | `Lens(get~, put~)` | `Double` | 透鏡三律 |
 | evolve | `Evolve(c, out~, steps?=1)` | `Kernel` | 冪展開 = 路徑和 |
 | det | `Det(table, cod~)` | `Kernel` | 保 copy |
-| rewrite* | `Rewrite(e)` | `Expr` | 保義且節點不增 |
-| view* | `View(row~)` | `run(k) → ZView` | 寫入即可見 |
 | reblanket | `Reblanket(dag, at~, edge~, edit?=Add)` | `Vars` | 毯 = 改圖後重算 |
 | migrate | `Migrate(at?=(0,0), size~)` | `run(k) → Kernel` | 共享緩衝且元素對位 |
 | twin | `Twin(dag, cpds~, pin~, to~)` | `Kernel` | 列隨機且一致性 |
-| reinterpret* | `Reinterpret(rows~, cols~)` | `run(k) → Kernel` | 共享緩衝且順序不變 |
-| zshare* | `Envelope`（領域型別） | `Bool` | 往返全程同緩衝 |
-| zdd | `SetFam(n~, masks)` ＋ `\| & -` | `(Zdd, Int32)` | 計數 = 逐集合清點 |
+| counter | `Counter(dag, cpds~, y~, pin?, given?, width?=20)` | `Interval` | 區間精確，且介入值與事實相同時等於條件機率 |
+| zdd | `SetFam(n~, masks)` ＋ `\| & -`，n ≤ 16 | `(Zdd, Int32)` | 計數 = 逐集合清點 |
+| rules | `Rules([Clause(body, head)], prior~)` | `Array[Double]` | 決策圖後驗 = 變數消去；規則矛盾即拒絕建構，並列出最小衝突核與最省修復 |
 | cfactor | `SmModel(dag, cpds~, observed~)` | `Double` | c-分解鏈式律 |
 
-### 範疇2（23，含神經張量 6）
+### 範疇2（`optics/`，18，含神經張量 4）
 
 | 語法 | 建構 | `run` | 主張 |
 |---|---|---|---|
@@ -126,17 +124,12 @@ pub(open) trait Syntax : Notation {
 | popt | `ParamLens(p~, get~, put~)` | `Double` | 三律 |
 | fb | `FeedbackLoop(d, guess~)` | `Double` | 橋恆等式 |
 | dyn | `Dyn(l, against~, depth?=1)` | `Double` | 軌跡不變量相符 |
-| cl* | `CacheLine(trace, lines~, window?=1)` | `(Double, Double)` | 命中＋未命中 = 1 |
-| dma* | `Dma(off?=0, len~, stage~)` | `run(src, staging~)` | 分段搬運 = 直接複製 |
-| db* | `DoubleBuffer(n)` | `DblBuf` | 交換只換指標 |
 | ntf_lens | `NtfLens(k, read~, fe?)` | `(Double, Double)` | 收縮律 |
-| ntf_fill | `NtfFill(k, fe?)` | `NtfLayer` | 基底正交 |
+| ntf_fill | `NtfFill(k, fe?)` | `NtfLayer` | 基底正交、能量守恆、對座標置換等變 |
 | ntf_project | `NtfProject(k, rank~)` | `Kernel` | 投影殘差正交 |
-| ntf_pack* | `NtfPack(k, onto~, tile?=4)` | `Double` | 分塊 = 樸素 |
-| ntf_tail | `NtfTail(k, fe?, scale?=1, underflow?=1e-30)` | `(Double, Int32, Double)` | 能量守恆 |
-| ntf_tcore* | `NtfTcore(layer, x~, y~)` | `(Double, Double)` | 不物化 = 物化 |
+| ntf_tail | `NtfTail(k, fe?, scale?=1, underflow?=1e-30)` | `(Double, Int64, Double)` | 能量守恆 |
 
-### 範疇3（18）
+### 範疇3（`fep/`，15）
 
 | 語法 | 建構 | `run` | 主張 |
 |---|---|---|---|
@@ -153,13 +146,10 @@ pub(open) trait Syntax : Notation {
 | sync | `Sync(p, onto~)` | `Array[Int32]?` | 存在置換共軛 |
 | pc | `PredCoding(p, y~, steps?=2000, rate?=0.15)` | `Double` | 收斂到閉式後驗 |
 | bethe | `BetheChain(u0~, u1~, u2~, p01~, p12~)` | `Double` | F_Bethe = −ln Z |
-| scratch* | `Scratch(a)` | `run(x, into~)` | 就地 = 參考 |
-| logtab* | `LogTab(lo~, hi~, n~)` | `run(x)` | 實測誤差 ≤ 理論界 |
-| sypack* | `SyPack(packed)` | `run(x)` | 半存儲 = 稠密 |
 | ntf_free | `NtfFree(k, store~, onto~)` | `(Kernel, Double, Double)` | 誤差不增 |
-| ntf_slave | `Slave(a, rank~, fast?=50, slow?=0.5, dt?=1e-3, steps?=3000)` | `(Double, Double, Double)` | 自由能單調下降 |
+| ntf_slave | `Slave(a, rank~, fast?, slow?, prior?=0, dt?, steps?)` | `(Double, Double, Double)` | 時程內學會、存妥，且 V 依速率 c 衰減 |
 
-### 範疇4（22）
+### 範疇4（`sheaf/`，21）
 
 | 語法 | 建構 | `run` | 主張 |
 |---|---|---|---|
@@ -174,19 +164,18 @@ pub(open) trait Syntax : Notation {
 | laplacian | `Laplacian(cell, x)` | `(Double, Double)` | ⟨x,Lx⟩ = ‖δx‖² |
 | cech | `Cech(cover, n~)` | `Int32` | dim H⁰ = \|X\| 且 H¹ = 0（函式層鬆弛） |
 | vorobev | `Vorobev(contexts)` | `Bool` | 有連結樹 |
-| ci | `CiGlue(margs, over~, n~, sweeps?=50)` | `Kernel` | 邊緣復原 |
+| diffuse | `Diffuse(dims, links~, from~)` | `Array[Double]` | 極限處梯度為零且能量收支平衡 |
+| contexts | `Contexts(margs, over~)` | `Array[Int32]?` | 聯合分佈存在；`Some` 為極小的矛盾語境 |
+| ci | `CiGlue(margs, over~, n~, sweeps?=50)` | `Gibbs` | 邊緣復原 |
 | maxent | `MaxEnt(star, rival~, over~)` | `Bool` | p* 熵最大 |
 | behaviour | `Behaviour(n)` | `Double` | 限制函子性 |
-| bsr* | `Bsr(full, n~, block~)` | `run(x)` | 稀疏 = 稠密 |
-| dirty* | `Dirty(dag, weight~, bias~, value~, set~)` | `Array[Double]` | 增量 = 全量 |
-| zview* | `ZSlice(at~, len~)` | `run(v) → ZView` | 切片與複合對位 |
 | chord | `Chord(g)` | `Graph` | 弦性且只增邊 |
 | jtree | `JTree(g)` | `(Array[Int32], Array[Int32])` | running intersection |
 | hyper | `Hypergraph(n~, edges)` | `Bool` | α-非循環且對偶對合 |
 | coglue | `Cosheaf(h, pots)` | `Kernel` | 黏合 = 分割函數 |
 | ntf_section | `NtfSection(s, rank~, fe?)` | `(Double, Double)` | 限制—黏合律（λ=0） |
 
-### 範疇5（19）
+### 範疇5（`ops/`，14）
 
 | 語法 | 建構 | `run` | 主張 |
 |---|---|---|---|
@@ -202,15 +191,35 @@ pub(open) trait Syntax : Notation {
 | bisim | `Bisim(f, obs~)` | `Array[Int32]`（類） | 等價關係 |
 | sds | `Sds(p, s~, t~)` | `Double` | Chapman–Kolmogorov |
 | behav | `Behav(inputs)` | `Double` | 恆等行為 |
+| coarsen | `Coarsen(k, by~, tol?=1e-9)` | `Double` | 缺陷 ≤ tol |
+| colgen | `ColGen(lp, basis~, max_iter?=64)` | `CgResult` | 最優且對偶間隙 0 |
+
+### 底層（`edsl_low/`，20）
+
+| 語法 | 建構 | `run` | 主張 |
+|---|---|---|---|
+| rewrite* | `Rewrite(e)` | `Expr` | 保義且節點不增 |
+| view* | `View(row~)` | `run(k) → ZView` | 寫入即可見 |
+| reinterpret* | `Reinterpret(rows~, cols~)` | `run(k) → Kernel` | 共享緩衝且順序不變 |
+| zshare* | `Envelope`（領域型別） | `Bool` | 往返全程同緩衝 |
+| cl* | `CacheLine(trace, lines~, window?=1)` | `(Double, Double)` | 命中＋未命中 = 1 |
+| dma* | `Dma(off?=0, len~, stage~)` | `run(src, staging~)` | 分段搬運 = 直接複製 |
+| db* | `DoubleBuffer(n)` | `DblBuf` | 交換只換指標 |
+| ntf_pack* | `NtfPack(k, onto~, tile?=4)` | `Double` | 分塊 = 樸素 |
+| ntf_tcore* | `NtfTcore(core, x~, y~)`（`TCore`） | `(Double, Double)` | 不物化 = 物化 |
+| scratch* | `Scratch(a)` | `run(x, into~)` | 就地 = 參考 |
+| logtab* | `LogTab(lo~, hi~, n~)` | `run(x)` | 實測誤差 ≤ 理論界 |
+| sypack* | `SyPack(packed)` | `run(x)` | 半存儲 = 稠密 |
+| bsr* | `Bsr(full, n~, block~)` | `run(x)` | 稀疏 = 稠密 |
+| dirty* | `Dirty(dag, weight~, bias~, value~, set~)` | `Array[Double]` | 增量 = 全量 |
+| zview* | `ZSlice(at~, len~)` | `run(v) → ZView` | 切片與複合對位 |
 | sram* | `Sram(seq, addrs~, cap~)` | `Int32` | 節省量 = 前 cap 高頻次之和（最優） |
 | fuse* | `Fuse(f, after~, probe?)` | `run(x)` | 融合 = 兩趟（函式須純） |
 | tile* | `Tile(block)` | `run(a, b, n~)` | 分塊 = 樸素 |
 | pim* | `Pim(banks)` | `run(x)` | 部分和歸約 = 全和 |
-| coarsen | `Coarsen(k, by~, tol?=1e-9)` | `Double` | 缺陷 ≤ tol |
-| colgen | `ColGen(lp, basis~, max_iter?=64)` | `CgResult` | 最優且對偶間隙 0 |
 | ntf_sched* | `NtfSched(k, onto~, tile?=4)` | `(Double, Double)` | 排程 = 樸素 |
 
-## 4. 載荷與端口（`envelope.mbt`）
+## 4. 載荷與端口（`edsl_low/envelope.mbt`）
 
 - 端口由字串改為型別：`Cat`（五範疇）與 `Port = In(Cat) | External`。未知端口不可能存在；
   外部字串只在邊界經 `Port::parse` 進來。
@@ -222,5 +231,5 @@ pub(open) trait Syntax : Notation {
 1. 在本檔第 3 節加一列，填滿四欄；填不出「主張」就不是一種語法。
 2. 建抽象 `struct` 與 `T::T(...) raise IllFormed`；建構子內只有 `require` 與快照。
 3. 寫 `run`、`impl Notation`、`impl Syntax`。
-4. 把一個主張成立的樣本加進該套件的 `gallery()`。
+4. 把一個主張成立的樣本加進該套件的 `gallery()`（零拷貝或硬體導向的語法一律進 `edsl_low/`）。
 5. 測試至少三條：正例、主張不成立的反例、建構被拒的反例。

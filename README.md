@@ -3,13 +3,13 @@
 以專業、簡潔的 MoonBit 實作馬可夫範疇（Markov category）公理基底（範疇1）、
 參數化態射與雙向光學／貝氏透鏡（範疇2）、自由能原理與主動推論（範疇3）、
 層論黏合原理（範疇4）、操作元與線路圖及動態系統（範疇5）——共
-**103 種 eDSL 語法**（cat1 21、cat2 23、cat3 18、cat4 22、cat5 19；
-83 高階 + 20 底層），並從可執行計算中**推論出定理與算法**：所有定理皆有
+**107 種 eDSL 語法**（範疇1 19、範疇2 18、範疇3 15、範疇4 21、範疇5 14，另底層 20），
+並從可執行計算中**推論出定理與算法**：所有定理皆有
 測試與定理報告支撐。
 
-**現況（2026-12-23）**：
-`moon check --deny-warn` 0 警告 · `moon test --target all` 四後端各 **400** 項全過
-（debug + release）· `moon run cmd/main` **191/191** 全綠。
+**現況（2026-12-24）**：
+`moon check --deny-warn` 0 警告 · `moon test --target all` 四後端各 **487** 項全過
+（debug + release）· `moon run cmd/main` **206/206** 全綠。
 
 ## eDSL 一分鐘
 
@@ -29,7 +29,32 @@ let net = @markov.Vars([0, 1]) | @markov.Vars([3])
 
 同一個值還能印出數學記號、裁決自己的主張（`Syntax::judge`），
 並放進 `Array[&Syntax]` 一起稽核（`@markov.audit(@optics.gallery())`）。
-設計規則與 103 種語法的決策表見 [docs/edsl.md](docs/edsl.md)。
+設計規則與 107 種語法的決策表見 [docs/edsl.md](docs/edsl.md)。
+
+## 不展開聯合表的推論
+
+聯合分佈一律以局部因子表示，成本取決於圖的寬度，不是 2ⁿ：
+
+```moonbit
+// 觀測、介入、反事實是同一個函式；寬度不足時回傳夾住真值的區間
+@markov.cf_query(dag, cpds, y, pin=[(20, 1)], given=[(5, 0)])
+
+// 規則與貝氏網路合用：P(規則) 與每個節點的後驗
+@markov.wmc_posterior(dag, cpds, rules=[Clause([1, 2], [4]), Clause([], [0, 3])])
+
+// 多個來源的邊緣能否同時成立？不能時給出極小的矛盾來源
+@sheaf.Contexts(margs, over=[ab, bc, ca]).run()   // Some([0, 1, 2])
+
+// 證據互相矛盾時，最少要撤回哪些？cost 是撤回各條的代價（Contexts、GraphSheaf 同樣有修復函式）
+@markov.rule_repair(n, rules, cost=trust)
+@sheaf.repair_contexts(contexts, cost=trust)
+
+// 依可信度求最小衝突共識
+@sheaf.Diffuse([1], links=[
+  @sheaf.Link::pin(0, [0.0], prec=[3.0]),
+  @sheaf.Link::pin(0, [4.0], prec=[1.0]),
+], from=[0.0]).run()                              // [1.0]
+```
 
 > 歷史版本之完整敘述見 [`docs/archive/README.mbt.md`](docs/archive/README.mbt.md)。
 
@@ -48,16 +73,20 @@ let net = @markov.Vars([0, 1]) | @markov.Vars([3])
 | 2026-12-23 | **eDSL v2**：103 種語法改為描述值＋執行分離、不變量進型別、五範疇名錄可稽核；修 Čech 執行層 |
 | 2026-12-23 | **殘差與報告可信度**：NaN 不再被取大與門檻判定吞掉；定理報告、語法目錄有失敗即非零退出並納入 CI |
 | 2026-12-23 | **收斂為五範疇核心**：移除五個周邊套件與 14 族 ×3 的三空間特化；CI 改用 Linux（x64、arm64）與 Windows |
+| 2026-12-24 | **因子化與數學修正**：`markov/`、`edsl_low/` 兩個資料夾；快學慢存、強凸譜、等變補全；推論不再展開 2ⁿ；規則推理、精度加權層擴散與最省修復（eDSL→107）；theory 章節重編為 §0–§47 |
 
 ## 五範疇總覽
 
 | 範疇 | 套件 | 主題 | 代表定理族 |
 |---|---|---|---|
-| 1 馬可夫範疇 | 根 `markov/` | 公理、確定態射、資訊論、預層、編碼、ZDD | `T-det`、`T-bayes`、`T-kp`、`T-pf`、`T-dsl` |
+| 1 馬可夫範疇 | `markov/` | 公理、確定態射、資訊論、預層、因式化推論、因果、ZDD 與規則 | `T-det`、`T-bayes`、`T-kp`、`T-pf`、`T-ve`、`T-cf`、`T-zdd`、`T-lg` |
 | 2 作用範疇 | `optics/` | 雙向光學、貝氏透鏡、NTF、散度反饋 | `T2-*`、`T-ntf-*` |
 | 3 自由能 | `fep/` | FEP、主動推論、Bethe、固定點、費雪 | `T3-*` |
-| 4 層論 | `sheaf/` | 胞腔層、團樹、超圖、拉普拉斯 | `T4-*` |
+| 4 層論 | `sheaf/` | 胞腔層、團樹、超圖、語境性、精度加權擴散 | `T4-*` |
 | 5 操作元 | `ops/` | 線路圖、粗粒化、列生成、商圖壓縮 | `T5-*` |
+| 底層 | `edsl_low/` | 圖重寫、零拷貝、編碼、載荷、快取、稀疏、V128、tcore、LDLᵀ | `T-rw`、`T-zc`、`T-enc`、`T-low` |
+
+相依方向：`markov` ← `edsl_low` ← `optics` ← `fep`、`sheaf` ← `ops`。
 
 可執行套件：`cmd/main`（定理報告）、`cmd/catalog`（語法目錄產生器）。
 深度查表（eDSL 目錄、檔案地圖、定理/測試清單）見 **[docs/catalog.md](docs/catalog.md)**。
@@ -78,7 +107,7 @@ let net = @markov.Vars([0, 1]) | @markov.Vars([3])
 moon check --deny-warn   # 靜態檢查（0 errors / 0 warnings）
 moon test --target all   # 黑盒 + 白盒 × 4 目標
 moon run cmd/main   # 定理報告：逐條裁決；有一條不成立即非零退出
-moon run cmd/catalog   # 語法目錄：103 種語法逐一裁決並印成 Markdown
+moon run cmd/catalog   # 語法目錄：107 種語法逐一裁決並印成 Markdown
 moon fmt      # 格式化（統一 moonfmt 排版）
 ```
 
@@ -93,7 +122,7 @@ moon fmt      # 格式化（統一 moonfmt 排版）
   運算子與 `|>` 管道、`<+` 模板、`Int32` 顯式整數寬度、`///|` block 風格與 `moon fmt`、`moon check` 自動產生 `.mbti`、
   **`#derive(Eq, Debug)` 頂置衍生屬性**、**`trait` / `impl ... with fn` 顯式方法宣告**、
   **`guard ... else` 前置守衛**、**列表推導 `[for ... => ...]`**、
-  `#warnings("-alert_experimental")` 與 `@simd` 之 `f64x2` V128 融合乘加（`ntf_pack`/`ntf_sched` 的執行層）。
+  `#warnings("-alert_experimental")` 與 `@simd` 之 `f64x2` V128 融合乘加（`edsl_low/fma.mbt`、`tcore.mbt`）。
 - **暫不採用**（按需取用）：`declare let`、可擴充 `extenum`、`errdefer`、
   位元組正則 `reb"..."`、標籤區塊 `break :label v`、`moon prove`、`moon run -c`。
 - **已知遷移風險**：下一版將改動 `Array` 在 JavaScript 後端的執行期佈局（本庫不依賴
@@ -126,15 +155,10 @@ moon fmt      # 格式化（統一 moonfmt 排版）
   與由構造永真的比較式；
 - 數值律一律手動 eps 比較（避免 `Double ==` 的 IEEE 語義，NaN ≠ NaN）；判定寫成
   `!(誤差 <= eps)`、殘差取大用 `@markov.max_err`，NaN 才會落在失敗那一邊。
-- **NTF 專屬**：`optics/ntf_test.mbt`（T-ntf-1..10，範疇2）＋ `optics/ntf_lens_test.mbt`、
-  `fep/ntf_free_test.mbt`、`sheaf/ntf_section_test.mbt`、`ops/ntf_sched_test.mbt`
-  （各範疇之新語法）。
-  第七輪再加 `ntf_tail_test.mbt`、`ntf_tcore_test.mbt`、`ntf_slave_test.mbt`
-  （T-ntf-tail-1..4、T-ntf-tcore-1..4、T-ntf-2ts-1..5，共 13 條）；
-  幾何尾巴以「守恆殘差」與「幾何餘項界」雙重量測（不混用下溢界與截斷界），
-  奴役標度律以 `dt` 小到 `α_f·dt ≪ 1` 才量測 `O(α_s/α_f)`。
-  譜分解以 `‖Kᵀu‖` 直接量測奇異值（避免 √ 放大捨入誤差），
-  δ-截斷與容量比皆以「殘差 = 0」形式核對而非僅比大小。
+- **隨機化性質測試**：以固定種子的擬隨機輸入檢查等變性（含重根、截斷）、譜的 Lipschitz 界
+  （舊臨界點附近）、分級病態矩陣、衝突判定與環不等式的一致性，以及任何寬度下的界都夾住真值。
+- **稠密對照**：因子化算法在小規模與展開的 2ⁿ 表逐項比對；50–100 節點則以解析解或另一個
+  後端核對。
 
 ## 文檔導覽
 
@@ -143,7 +167,7 @@ moon fmt      # 格式化（統一 moonfmt 排版）
 | [README.md](README.md) | 本檔：入口、總覽、快速開始、架構圖 |
 | [CHANGELOG.md](CHANGELOG.md) | 版本歷程（Keep a Changelog 格式） |
 | [AGENTS.md](AGENTS.md) | 開發守則＋**文檔架構守則** |
-| [docs/edsl.md](docs/edsl.md) | eDSL 設計規格：手法、規則、103 種語法決策表 |
+| [docs/edsl.md](docs/edsl.md) | eDSL 設計規格：手法、規則、107 種語法決策表 |
 | [docs/notation.md](docs/notation.md) | 記號、容差與命名約定 |
 | [docs/catalog.md](docs/catalog.md) | 深度目錄：eDSL 表、檔案地圖、定理/測試清單 |
 | [docs/theory.md](docs/theory.md) | 數學結構與可執行定理正文（原 `THEORY.md`） |
@@ -166,7 +190,7 @@ C4Context
     title 馬可夫範疇專案 — 系統上下文
     Person(dev, "開發者", "以 MoonBit 撰寫 eDSL、結構與定理")
     Person(math, "使用者", "呼叫結構 API、以 Envelope 收發載荷")
-    System(markov, "markov 專案", "公理基底 + 五範疇結構 + 103 eDSL + 底層引擎（系統本體）")
+    System(markov, "markov 專案", "公理基底 + 五範疇結構 + 107 eDSL + 底層引擎（系統本體）")
     System_Ext(gh, "GitHub Actions", "stable_check.yml：deny-warn / fmt / 4 target × debug+release / 定理報告 / 目錄比對")
     System_Ext(mbt, "MoonBit 工具鏈", "moon check / test / fmt / run")
     Rel(dev, markov, "開發與審查")
@@ -181,32 +205,41 @@ C4Context
 C4Container
     title 容器圖 — 套件層（系統本體）
     Container_Boundary(c1, "markov（cat1 · 公理層）") {
-        Container(core1, "公理與核心", "markov / kproduct / rewrite / zerocopy", "Kernel、張量、law_*、主序乘積編碼")
+        Container(core1, "公理與核心", "markov / kproduct / linalg", "Kernel、張量、law_*")
+        Container(inf1, "因式化推論", "potential / causal / ccfactor / zdd / logic / farkas", "sum_product、cf_query、wmc_posterior")
         Container(base1, "eDSL 底座", "notation / refined", "Syntax、Notation、Verdict、Stoch、Law、Vars")
-        Container(edsl1, "eDSL edsl.mbt", "21 種語法", "描述值 + gallery()")
-        Container(env1, "載荷 envelope.mbt", "Cat / Port / Layout", "Envelope、iface_glue ↔ iface_release")
+        Container(edsl1, "eDSL edsl.mbt", "19 種語法", "描述值 + gallery()")
+    }
+    Container_Boundary(c0, "markov/edsl_low（底層）") {
+        Container(low0, "零拷貝與加速", "rewrite / zerocopy / encoding / fma / tcore / ldl", "ZView、TCore、Ldl")
+        Container(env1, "載荷 envelope.mbt", "Port / Layout", "Envelope、iface_glue ↔ iface_release")
+        Container(edsl0, "eDSL edsl.mbt", "20 種語法", "描述值 + gallery()")
     }
     Container_Boundary(c2, "markov/optics（cat2 · 光學）") {
         Container(opt, "光學結構", "action / coend / tambara / dynamic", "MonoOptic、DynLens、FiberLens")
-        Container(ntf2, "神經張量融合 ntf*.mbt", "自由能→張量網絡", "ntf / ntf_tail / ntf_tcore / ntf_slave")
-        Container(edsl2, "eDSL edsl.mbt + edsl_ntf.mbt", "23 種語法", "描述值 + gallery()")
+        Container(ntf2, "神經張量融合 ntf*.mbt", "自由能→張量網絡", "ntf / ntf_tail / ntf_slave / ntf_lens")
+        Container(edsl2, "eDSL edsl.mbt + edsl_ntf.mbt", "18 種語法", "描述值 + gallery()")
     }
     Container_Boundary(c3, "markov/fep（cat3 · 自由能）") {
-        Container(fepc, "自由能結構", "vfe / ness / fp / bethe", "VarFree、Fep、LogTab")
-        Container(edsl3, "eDSL edsl.mbt", "18 種語法", "描述值 + gallery()")
+        Container(fepc, "自由能結構", "vfe / ness / fp / bethe", "VarFree、Fep")
+        Container(edsl3, "eDSL edsl.mbt", "15 種語法", "描述值 + gallery()")
     }
     Container_Boundary(c4, "markov/sheaf（cat4 · 層論）") {
-        Container(shc, "層論結構", "descent / stalk / cech / laplacian", "Site、CellSheaf、Bsr")
-        Container(edsl4, "eDSL edsl.mbt", "22 種語法", "描述值 + gallery()")
+        Container(shc, "層論結構", "descent / vorobev / diffusion / junction", "Site、CellSheaf、GraphSheaf、Gibbs")
+        Container(edsl4, "eDSL edsl.mbt", "21 種語法", "描述值 + gallery()")
     }
     Container_Boundary(c5, "markov/ops（cat5 · 操作元與動力系統）") {
         Container(opc, "操作元與動力系統", "typed / circuit / traced / bisim / sds", "TypedOp、OpenSys、Poly")
-        Container(edsl5, "eDSL edsl.mbt", "19 種語法", "描述值 + gallery()")
+        Container(edsl5, "eDSL edsl.mbt", "14 種語法", "描述值 + gallery()")
     }
+    Rel(edsl0, base1, "實作 Syntax")
     Rel(edsl2, base1, "實作 Syntax")
     Rel(edsl3, base1, "實作 Syntax")
     Rel(edsl4, base1, "實作 Syntax")
     Rel(edsl5, base1, "實作 Syntax")
+    Rel(ntf2, low0, "TCore、V128")
+    Rel(shc, inf1, "sum_product、farkas")
+    Rel(shc, low0, "LDLᵀ")
     Rel(opt, env1, "Envelope", "glue ↔ release")
     Rel(fepc, env1, "Envelope", "glue ↔ release")
     Rel(shc, env1, "Envelope", "glue ↔ release")
@@ -288,6 +321,15 @@ erDiagram
         Array beta "β_e"
         Array gamma "γ_e"
     }
+    Potential {
+        Array vars "變數編號（升冪）"
+        Array lo "每格下界"
+        Array hi "每格上界；精確時與 lo 同一陣列"
+    }
+    GraphSheaf {
+        Array dims "各頂點莖維數"
+        Array links "Link：限制映射、精度、目標"
+    }
     ZView {
         Array buf "共享底層"
         Int32 off
@@ -323,7 +365,7 @@ erDiagram
 
 ```mermaid
 flowchart TB
-    U["外部使用者 / 外部數據"] -->|"描述值 T(...)"| ED[("eDSL 描述值<br/>五個 edsl.mbt（103 種）")]
+    U["外部使用者 / 外部數據"] -->|"描述值 T(...)"| ED[("eDSL 描述值<br/>六個 edsl.mbt（107 種）")]
     U -->|"values, layout, port"| P[/"Envelope<br/>共享緩衝載荷"/]
     ED -->|"run / judge"| C1
     ED -->|"run / judge"| C2

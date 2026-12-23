@@ -3,7 +3,7 @@
 /// 實作結構（與範疇1 `rewrite.mbt::Expr` 呼應，升級為含編織與偏跡之完整有跡操作元 AST）：
 ///   `Circuit`: `CWire(n)` | `CBox(op)` | `CSeq(f, g)` | `CPar(f, g)` | `CSwap(m, n)` | `CTrace(x, c)`
 ///   - 實作 `OperadMorphism` trait；
-///   - `circuit_from_markov_expr` 將範疇1 `@markov.Expr`（含 Δ/!/⟨f,g⟩）編譯為範疇5 `Circuit`；
+///   - `circuit_from_markov_expr` 將範疇1 `@edsl_low.Expr`（含 Δ/!/⟨f,g⟩）編譯為範疇5 `Circuit`；
 ///   - `circuit_optimize` 不動點代數重寫器（單位消除、張量融合、編織對合、交換融合、相鄰方塊折疊、
 ///     偏跡拉直／單位消除），保證語意不變且節點數單調不增；
 ///   - `circuit_compress_rank` 基於範疇1 第一同構定理（`op_quot_factor`）自動將低秩方塊改寫為
@@ -14,7 +14,7 @@
 ///   T5-circuit-2 線路單位律與空線消除：插入單位線不改語意。
 ///   T5-circuit-3 代數優化保義與單調縮減：`circuit_eval(circuit_optimize(c)) == circuit_eval(c)`。
 ///   T5-circuit-4 第一同構低秩壓縮保義降耗：`circuit_eval(circuit_compress_rank(c)) == circuit_eval(c)`。
-///   T5-circuit-5 範疇1↔5 線路編譯橋接：`circuit_eval(circuit_from_markov_expr(e)) == op_from_markov(@markov.eval(e))`。
+///   T5-circuit-5 範疇1↔5 線路編譯橋接：`circuit_eval(circuit_from_markov_expr(e)) == op_from_markov(@edsl_low.eval(e))`。
 
 ///|
 pub(all) enum Circuit {
@@ -163,33 +163,33 @@ pub fn circuit_flops(c : Circuit) -> Int32 {
 }
 
 ///|
-/// 範疇1 `@markov.Expr` → 範疇5 `Circuit` 編譯函子（Cat 1 ↔ Cat 5 橋接）：
+/// 範疇1 `@edsl_low.Expr` → 範疇5 `Circuit` 編譯函子（Cat 1 ↔ Cat 5 橋接）：
 /// 所有馬可夫原語（含 `EDup` Δ、`EDisc` !、`EFork` ⟨f,g⟩）皆精確映為對應線路。
-pub fn circuit_from_markov_expr(e : @markov.Expr) -> Circuit {
+pub fn circuit_from_markov_expr(e : @edsl_low.Expr) -> Circuit {
   match e {
-    @markov.EId(n) => CWire(n)
-    @markov.EAtom(k) => CBox(op_from_markov(k))
-    @markov.EComp(f, g) =>
+    @edsl_low.EId(n) => CWire(n)
+    @edsl_low.EAtom(k) => CBox(op_from_markov(k))
+    @edsl_low.EComp(f, g) =>
       CSeq(circuit_from_markov_expr(f), circuit_from_markov_expr(g))
-    @markov.EPar(f, g) =>
+    @edsl_low.EPar(f, g) =>
       CPar(circuit_from_markov_expr(f), circuit_from_markov_expr(g))
-    @markov.EFork(f, g) => {
-      let (fi, _) = @markov.shape(f)
+    @edsl_low.EFork(f, g) => {
+      let (fi, _) = @edsl_low.shape(f)
       CSeq(
         CBox(op_from_markov(@markov.copy(fi))),
         CPar(circuit_from_markov_expr(f), circuit_from_markov_expr(g)),
       )
     }
-    @markov.EDup(n) => CBox(op_from_markov(@markov.copy(n)))
-    @markov.EDisc(n) => CBox(op_from_markov(@markov.discard(n)))
+    @edsl_low.EDup(n) => CBox(op_from_markov(@markov.copy(n)))
+    @edsl_low.EDisc(n) => CBox(op_from_markov(@markov.discard(n)))
   }
 }
 
 ///|
 /// T5-circuit-5 橋接殘差：驗證範疇1表達式編譯為範疇5線路之語意完全一致。
-pub fn circuit_markov_bridge_residual(e : @markov.Expr) -> Double {
+pub fn circuit_markov_bridge_residual(e : @edsl_low.Expr) -> Double {
   let lhs = circuit_eval(circuit_from_markov_expr(e))
-  let rhs = op_from_markov(@markov.eval(e))
+  let rhs = op_from_markov(@edsl_low.eval(e))
   op_max_diff(lhs, rhs)
 }
 

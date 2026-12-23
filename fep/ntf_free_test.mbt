@@ -43,7 +43,7 @@ test "T-ntf-free-3 最優步長：η* 使二次型取極小" {
     let r = @markov.Kernel(rows=3, cols=4, fn(i, j) {
       @markov.at(e, i, j) - x * @markov.at(pe, i, j)
     })
-    @optics.fro2(r)
+    @markov.fro2(r)
   }
   assert_true(f(eta) <= f(eta * 0.5), msg="η* 為極小（左）")
   assert_true(f(eta) <= f(eta * 1.5), msg="η* 為極小（右）")

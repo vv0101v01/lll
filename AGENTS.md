@@ -27,6 +27,8 @@
 - **修復時不得移除未經證偽的既有能力或測試**。
 - 若發現既有缺陷，先回報證據；只有在確認安全後才可修復或隔離。
 - **禁止「恆真永綠」**：測試與斷言必須能證偽。
+- **`panic` 測試只看行程是否中止**，記憶體耗盡或越界也會算通過。新增時須先改成一般測試跑一次，
+  確認中止訊息來自預期的守衛。
 - 重構後須執行**死碼掃描**：檢查已移除公開符號的殘留引用（文件、測試、其他模組），
   並在回報中列出掃描範圍與結果。
 - **不臆造外部事實**：未搜尋就不可斷言外部事件、授權條款、API 版本或研究結果；
@@ -36,12 +38,13 @@
 
 ## 倉庫方向
 
-- 專案語言：**MoonBit**，套件命名空間以 `@markov` 為根，**根套件名 `markov`**。
-- 五範疇：1 馬可夫範疇（根套件）、2 作用範疇（`optics/`）、3 自由能（`fep/`）、
-  4 層論（`sheaf/`）、5 操作元（`ops/`）。
+- 專案語言：**MoonBit**，模組名 `markov`；根目錄不放程式碼，全部在子套件。
+- 五範疇：1 馬可夫範疇（`markov/`）、2 作用範疇（`optics/`）、3 自由能（`fep/`）、
+  4 層論（`sheaf/`）、5 操作元（`ops/`）；零拷貝、編碼與硬體導向的底層一律進 `edsl_low/`。
+- 相依方向：`markov` ← `edsl_low` ← `optics` ← `fep`、`sheaf` ← `ops`，不得反向。
 - 模組地圖：見 [docs/catalog.md](docs/catalog.md) §2「檔案地圖」——
   **以該處為準**（本文不重抄）。
-- eDSL 語法目錄（103 種）：見 [docs/catalog.md](docs/catalog.md) §1；
+- eDSL 語法目錄（107 種）：見 [docs/catalog.md](docs/catalog.md) §1；
   設計規格與新增步驟見 [docs/edsl.md](docs/edsl.md)。
 - 理論正文：見 [docs/theory.md](docs/theory.md)（含驗證策略，優先於任何摘要）。
 - 主驗證入口：`moon test`、`cmd/main` 定理報告、`cmd/catalog` 語法裁決。
@@ -118,14 +121,14 @@
 ## 測試輔助
 
 - `assert_true(cond, msg=…)` 是 MoonBit 核心庫內建，不要自訂同名函式。
-- 近似比較的輔助每個套件只留一份：根 `check_close`/`check_kernel`、optics
+- 近似比較的輔助每個套件只留一份：markov `check_close`/`check_kernel`、optics
   `check_close2`/`check_kernel2`、fep `close3`、sheaf `close4`、ops `close5`。
   它們都是嚴格小於；要求「完全相等」時直接寫 `(a - b).abs() <= 0.0`。
 - 整數、結構與可精確表示的浮點值用 `assert_eq`；共享緩衝用 `physical_equal`。
 
 ## CI 與門禁
 
-CI 目前執行（Linux x64、Linux arm64、Windows；PR 與 push `main`／`plan2`；見 `.github/workflows/stable_check.yml`）：
+CI 目前執行（Linux x64、Linux arm64、Windows；PR 與 push `main`／`plan*`；見 `.github/workflows/stable_check.yml`）：
 
 1. `moon check --deny-warn`；
 2. `moon fmt && git diff --exit-code`；
@@ -145,13 +148,16 @@ CI 目前執行（Linux x64、Linux arm64、Windows；PR 與 push `main`／`plan
 - 測試必須是**非空的、非恆真的**（獨立路徑計算、負見證、實測量測）。
 - 五範疇各層的 epsilon 在實作內**手動**指定（禁自動化）。
 - **禁 `Double ==`**：IEEE 情況（NaN≠NaN）與跨後端行為不可預期。
+- **不展開聯合表**：新的推論一律走 `Potential` 與 `sum_product`；稠密 2ⁿ 表只作小規模測試對照。
+- **不指派沒有定義的方向**：零模態、截斷尾巴與未觀測補空間只記能量（T-ntf-2）。
 - **殘差不得吞掉 NaN**：多項取大一律用 `@markov.max_err`（`if e > d { d = e }` 會漏掉 NaN）；
   門檻判定寫 `!(誤差 <= eps)`，不寫 `誤差 > eps`（後者遇 NaN 為假，等於放行）。
   稀疏跳過、支撐檢查與選最大動作不是殘差，不適用。
 
 ## 新定理的落地路徑（摘要）
 
-1. 數學定義：`docs/theory.md` §N；
+1. 數學定義：`docs/theory.md`。章節依整數順排，沒有上限，一個主題一章；只有同一主題的子項用英文字母
+   （`§41c`），不用 `30b` 一類的插號。重編時同步全倉的 § 引用；
 2. 語法入口：一個描述值型別（依 [docs/edsl.md](docs/edsl.md) §5），或執行層公開函式；
 3. 基底定理：**先寫可證偽測試（紅）→ 實作（綠）→ 定理報告**；
 4. 依賴鏈：定理 → 實現 → 測試 → 文件，每步由上一步驅動；
@@ -167,7 +173,7 @@ CI 目前執行（Linux x64、Linux arm64、Windows；PR 與 push `main`／`plan
   `&Syntax` 可直接傳給需要 `Notation` 的函式。
 - `Array[&Trait]` 字面值逐項列出，不要用展開語法拼接。
 - **禁 `typealias`、禁 `size()`、禁手動 `Show`**（專案禁則）。
-- 根套件（`markov`）**只 import `core`**，不依賴其他套件。
+- `markov/` **只 import `core`**，不依賴其他套件（測試亦然）。
 
 ## 驗證命令
 

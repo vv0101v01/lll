@@ -1,5 +1,5 @@
 ///|
-/// 範疇4 eDSL：22 種語法（19 高階 + 3 底層；決策表見 docs/edsl.md §3）。
+/// 範疇4 eDSL（決策表見 docs/edsl.md §3；底層語法在 `edsl_low/`）。
 /// `Site`、`CellSheaf`、`Hypergraph`、`Cosheaf` 本身就是領域型別，直接實作 `Syntax`。
 /// 開集一律是 `Vars`（點的集合）；截面是在全空間上取值、開集外為 0 的陣列。
 
@@ -8,6 +8,7 @@ using @markov {
   type IllFormed,
   type Kernel,
   type Law,
+  type Potential,
   type Vars,
   type Verdict,
   trait Notation,
@@ -36,16 +37,6 @@ fn require_section(
   for u in opens {
     require((u.mask & space(n)) == u.mask, by~, "開集須落在空間內")
   }
-}
-
-///|
-fn gap(a : Array[Double], b : Array[Double]) -> Double {
-  let mut m = 0.0
-  for i, x in a {
-    let d = (x - b[i]).abs()
-    m = @markov.max_err(m, d)
-  }
-  m
 }
 
 ///|
@@ -88,11 +79,11 @@ pub impl Syntax for Restrict with fn sign(_) {
 pub impl Syntax for Restrict with fn judge(d) {
   let once = d.run()
   let (u, v) = (d.from.mask, d.to.mask)
-  let mut out = Verdict::within(gap(fn_restrict(once, v, v), once))
+  let mut out = Verdict::within(tab_gap(fn_restrict(once, v, v), once))
   for x in d.to.items() {
     let w = v ^ (1 << x)
     let direct = fn_restrict(d.v, u, w)
-    out = out & Verdict::within(gap(fn_restrict(once, v, w), direct))
+    out = out & Verdict::within(tab_gap(fn_restrict(once, v, w), direct))
   }
   out
 }
@@ -443,24 +434,20 @@ pub impl Syntax for Cech with fn judge(d) {
 }
 
 ///|
-/// 語境族是否有連結樹（沃羅比約夫：有則任意相容邊緣可黏合）。
+/// 語境族是否有連結樹（沃羅比約夫：有則任意兩兩相容的邊緣可黏合）。
 struct Vorobev {
   contexts : Array[Int32]
 }
 
 ///|
 pub fn Vorobev::Vorobev(contexts : Array[Vars]) -> Vorobev raise IllFormed {
-  require(
-    contexts.length() >= 1 && contexts.length() <= 6,
-    by="vorobev",
-    "窮舉範圍為 1..6 個語境",
-  )
+  require(contexts.length() >= 1, by="vorobev", "至少一個語境")
   { contexts: masks(contexts), }
 }
 
 ///|
 pub fn Vorobev::run(self : Vorobev) -> Bool {
-  has_join_tree(self.contexts)
+  @markov.join_tree(self.contexts.map(@markov.mask_bits)) is Some(_)
 }
 
 ///|
@@ -479,26 +466,12 @@ pub impl Syntax for Vorobev with fn judge(d) {
 }
 
 ///|
-/// 由語境邊緣以 IPFP 黏出最大熵聯合。
-struct CiGlue {
-  margs : Array[Kernel]
-  over : Array[Int32]
-  n : Int32
-  sweeps : Int32
-}
-
-///|
-/// 邊緣的支撐須彼此可實現：若某個有質量的邊緣格不屬任何聯合支撐點，
-/// 就不存在具這些邊緣的聯合分佈，IPFP 也無法進行。
-pub fn CiGlue::CiGlue(
+/// 語境與其上的邊緣分佈 → 勢表；檢查一一對應與狀態空間大小。
+fn context_tables(
   margs : Array[Law],
-  over~ : Array[Vars],
-  n~ : Int32,
-  sweeps~ : Int32 = 50,
-) -> CiGlue raise IllFormed {
-  let by = "ci"
-  require(n >= 1 && n <= 10, by~, "變數數須在 1..10")
-  require(sweeps >= 1, by~, "掃描次數須 ≥ 1")
+  over : Array[Vars],
+  by : String,
+) -> Array[Potential] raise IllFormed {
   require(
     margs.length() >= 1 && margs.length() == over.length(),
     by~,
@@ -506,58 +479,165 @@ pub fn CiGlue::CiGlue(
   )
   for i, v in over {
     require(
-      (v.mask & space(n)) == v.mask,
-      by~,
-      "語境須落在變數範圍內",
-    )
-    require(
       margs[i].size() == @markov.mask_size(v.mask),
       by~,
       "邊緣須在其語境的狀態空間上",
     )
   }
-  let over = masks(over)
-  let margs = margs.map(m => m.kernel())
-  let cell = (i : Int32, col : Int32) => {
-    @markov.at(margs[i], 0, @markov.rank_of(col & over[i], over[i]))
-  }
-  let live = Array::makei(1 << n, col => col).filter(col => {
-    Array::makei(over.length(), i => cell(i, col) > 0.0).all(ok => ok)
+  margs.mapi((i, m) => {
+    let k = m.kernel()
+    Potential::of_mask(
+      over[i].mask,
+      Array::makei(k.cols, c => @markov.at(k, 0, c)),
+    )
   })
-  for i, m in margs {
-    let hit = Array::make(m.cols, false)
-    for col in live {
-      hit[@markov.rank_of(col & over[i], over[i])] = true
-    }
-    for key, ok in hit {
-      require(
-        ok || @markov.at(m, 0, key) <= 0.0,
-        by~,
-        "邊緣的支撐互相矛盾（無聯合分佈）",
-      )
-    }
-  }
-  { margs, over, n, sweeps, }
 }
 
 ///|
-pub fn CiGlue::run(self : CiGlue) -> Kernel {
-  ipfp(self.margs, self.over, self.n, self.sweeps)
+/// 語境邊緣是否來自同一個聯合分佈；否則指出極小的矛盾語境集。
+struct Contexts {
+  tables : Array[Potential]
+}
+
+///|
+pub fn Contexts::Contexts(
+  margs : Array[Law],
+  over~ : Array[Vars],
+) -> Contexts raise IllFormed {
+  { tables: context_tables(margs, over, "contexts"), }
+}
+
+///|
+/// 極小的不相容語境編號；`None` 表示聯合存在。
+pub fn Contexts::run(self : Contexts) -> Array[Int32]? {
+  conflict_contexts(self.tables)
+}
+
+///|
+pub impl Notation for Contexts with fn notate(d, s) {
+  s <+ "∃p ∀C : p|_C = μ_C, \{d.tables.length()} contexts"
+}
+
+///|
+pub impl Syntax for Contexts with fn sign(_) {
+  Sign("contexts", cat=Sheaf, home="vorobev", theorems="T4-vorobev-2..4")
+}
+
+///|
+pub impl Syntax for Contexts with fn judge(d) {
+  Verdict::holds(d.run() is None)
+}
+
+///|
+/// 精度加權層擴散：由初值流到離它最近的能量極小點。
+struct Diffuse {
+  sheaf : GraphSheaf
+  from : Array[Double]
+}
+
+///|
+pub fn Diffuse::Diffuse(
+  dims : Array[Int32],
+  links~ : Array[Link],
+  from~ : Array[Double],
+) -> Diffuse raise IllFormed {
+  let by = "diffuse"
+  let n = dims.length()
+  require(dims.all(d => d >= 1), by~, "莖維數須 ≥ 1")
+  require(
+    links.all(e => {
+      e.u < n &&
+      e.v < n &&
+      e.fu.cols == dims[e.u] &&
+      (e.v < 0 || e.fv.cols == dims[e.v])
+    }),
+    by~,
+    "限制映射須接在兩端的莖上",
+  )
+  require(
+    from.length() == dims.fold(init=0, (a, b) => a + b),
+    by~,
+    "初值須涵蓋每個莖",
+  )
+  { sheaf: GraphSheaf(dims, links), from: from.copy(), }
+}
+
+///|
+/// 極限截面。
+pub fn Diffuse::run(self : Diffuse) -> Array[Double] {
+  self.sheaf.settle(self.from)
+}
+
+///|
+pub impl Notation for Diffuse with fn notate(d, s) {
+  s <+ "ẋ = −δᵀΓ(δx − b), \{d.sheaf.links.length()} links"
+}
+
+///|
+pub impl Syntax for Diffuse with fn sign(_) {
+  Sign("diffuse", cat=Sheaf, home="diffusion", theorems="T4-dif-1..5")
+}
+
+///|
+/// 極限處梯度為零，且單位步長的能量收支平衡。
+pub impl Syntax for Diffuse with fn judge(d) {
+  let rest = d.sheaf.gradient(d.run())
+  Verdict::within(tab_gap(rest, rest.map(_ => 0.0))) &
+  Verdict::within(d.sheaf.dissipation_residual(d.from, 1.0))
+}
+
+///|
+/// 由語境邊緣以 IPFP 黏出最大熵聯合。
+struct CiGlue {
+  margs : Array[Potential]
+  n : Int32
+  sweeps : Int32
+}
+
+///|
+/// 沒有任何聯合分佈具這些邊緣時（T4-vorobev-2 完整判定）拒絕建構。
+pub fn CiGlue::CiGlue(
+  margs : Array[Law],
+  over~ : Array[Vars],
+  n~ : Int32,
+  sweeps~ : Int32 = 50,
+) -> CiGlue raise IllFormed {
+  let by = "ci"
+  require(n >= 1 && n <= 30, by~, "變數數須在 1..30")
+  require(sweeps >= 1, by~, "掃描次數須 ≥ 1")
+  require(
+    over.all(v => v.mask >> n == 0),
+    by~,
+    "語境須落在變數範圍內",
+  )
+  let margs = context_tables(margs, over, by)
+  require(
+    glue_marginals(margs) is Joint(_),
+    by~,
+    "邊緣互相矛盾（無聯合分佈）",
+  )
+  { margs, n, sweeps, }
+}
+
+///|
+/// 最大熵聯合的因式形式。
+pub fn CiGlue::run(self : CiGlue) -> Gibbs {
+  ipfp(self.margs, n=self.n, sweeps=self.sweeps)
 }
 
 ///|
 pub impl Notation for CiGlue with fn notate(d, s) {
-  s <+ "IPFP(\{d.over.length()} margs → Δ(2^\{d.n})) ×\{d.sweeps}"
+  s <+ "IPFP(\{d.margs.length()} margs → Δ(2^\{d.n})) ×\{d.sweeps}"
 }
 
 ///|
 pub impl Syntax for CiGlue with fn sign(_) {
-  Sign("ci", cat=Sheaf, home="ci", theorems="T4-ci-1")
+  Sign("ci", cat=Sheaf, home="ci", theorems="T4-ci-1..2")
 }
 
 ///|
 pub impl Syntax for CiGlue with fn judge(d) {
-  Verdict::within(ipfp_marginal_residual(d.run(), d.margs, d.over))
+  Verdict::within(ipfp_marginal_residual(d.run(), d.margs))
 }
 
 ///|
@@ -643,183 +723,6 @@ pub impl Syntax for Behaviour with fn sign(_) {
 ///|
 pub impl Syntax for Behaviour with fn judge(d) {
   Verdict::within(d.run())
-}
-
-///|
-/// 分塊稀疏 matvec：保留稠密來源，因此能驗證壓縮沒有漏塊。
-struct BlockSparse {
-  full : Array[Double]
-  n : Int32
-  block : Int32
-}
-
-///|
-pub fn BlockSparse::BlockSparse(
-  full : Array[Double],
-  n~ : Int32,
-  block~ : Int32,
-) -> BlockSparse raise IllFormed {
-  let by = "bsr"
-  require(n >= 1 && full.length() == n * n, by~, "矩陣須為 n×n")
-  require(block >= 1 && n % block == 0, by~, "塊大小須整除 n")
-  { full: full.copy(), n, block, }
-}
-
-///|
-pub fn BlockSparse::run(
-  self : BlockSparse,
-  x : Array[Double],
-) -> Array[Double] raise IllFormed {
-  require(x.length() == self.n, by="bsr", "向量長度須等於 n")
-  bsr_matvec(Bsr(self.full, n=self.n, block=self.block), x)
-}
-
-///|
-pub impl Notation for BlockSparse with fn notate(d, s) {
-  s <+ "BSR(\{d.n}×\{d.n} / \{d.block})·x"
-}
-
-///|
-pub impl Syntax for BlockSparse with fn sign(_) {
-  Sign("bsr", cat=Sheaf, tier=Low, home="perf4", theorems="T4-pf-1")
-}
-
-///|
-/// 逐標準基向量比對，故任何漏塊都會被抓到。
-pub impl Syntax for BlockSparse with fn judge(d) {
-  let mut out = Verdict::holds(true)
-  for j in 0..<d.n {
-    let e = Array::makei(d.n, i => if i == j { 1.0 } else { 0.0 })
-    out = out & Verdict::within(bsr_residual(d.full, d.n, d.block, e))
-  }
-  out
-}
-
-///|
-/// 線性 DAG 的增量更新：把節點 set.0 固定為 set.1，只重算其影響域。
-struct Dirty {
-  dag : Array[Array[Int32]]
-  weight : Array[Array[Double]]
-  bias : Array[Double]
-  value : Array[Double]
-  set : (Int32, Double)
-}
-
-///|
-/// dag[v] 為前驅表，節點編號即拓撲序。
-pub fn Dirty::Dirty(
-  dag : Array[Array[Int32]],
-  weight~ : Array[Array[Double]],
-  bias~ : Array[Double],
-  value~ : Array[Double],
-  set~ : (Int32, Double),
-) -> Dirty raise IllFormed {
-  let by = "dirty"
-  let n = dag.length()
-  require(
-    n >= 1 && weight.length() == n && bias.length() == n && value.length() == n,
-    by~,
-    "每個節點須有前驅表、權重、偏置與現值",
-  )
-  for v, preds in dag {
-    require(
-      preds.length() == weight[v].length(),
-      by~,
-      "每條入邊恰有一個權重",
-    )
-    require(
-      preds.all(u => u >= 0 && u < v),
-      by~,
-      "前驅編號須小於節點（拓撲序）",
-    )
-  }
-  require(set.0 >= 0 && set.0 < n, by~, "被改的節點須存在")
-  {
-    dag: dag.map(xs => xs.copy()),
-    weight: weight.map(xs => xs.copy()),
-    bias: bias.copy(),
-    value: value.copy(),
-    set,
-  }
-}
-
-///|
-/// 更新後的全部節點值。
-pub fn Dirty::run(self : Dirty) -> Array[Double] {
-  let value = self.value.copy()
-  value[self.set.0] = self.set.1
-  dirty_recompute(self.dag, self.weight, self.bias, value, self.set.0)
-}
-
-///|
-pub impl Notation for Dirty with fn notate(d, s) {
-  s <+ "v\{d.set.0} ← \{d.set.1}, |V|=\{d.dag.length()}"
-}
-
-///|
-pub impl Syntax for Dirty with fn sign(_) {
-  Sign("dirty", cat=Sheaf, tier=Low, home="perf4", theorems="T4-pf-2")
-}
-
-///|
-/// 增量 = 全量（現值若非前向計算的結果，就不成立）。
-pub impl Syntax for Dirty with fn judge(d) {
-  Verdict::within(
-    dirty_equivalence_residual(
-      d.dag,
-      d.weight,
-      d.bias,
-      d.value,
-      d.set.0,
-      d.set.1,
-    ),
-  )
-}
-
-///|
-/// 零拷貝切片的窗口形狀；緩衝在 `run(view)` 才出現。
-struct ZSlice {
-  at : Int32
-  len : Int32
-}
-
-///|
-pub fn ZSlice::ZSlice(at~ : Int32, len~ : Int32) -> ZSlice raise IllFormed {
-  require(at >= 0 && len >= 0, by="zview", "窗口須非負")
-  { at, len, }
-}
-
-///|
-/// 與來源視圖共享緩衝。
-pub fn ZSlice::run(self : ZSlice, v : ZView) -> ZView raise IllFormed {
-  require(self.at + self.len <= v.len, by="zview", "窗口超出視圖")
-  zview_sub(v, self.at, self.len)
-}
-
-///|
-pub impl Notation for ZSlice with fn notate(d, s) {
-  s <+ "v[\{d.at}:+\{d.len}]"
-}
-
-///|
-pub impl Syntax for ZSlice with fn sign(_) {
-  Sign("zview", cat=Sheaf, tier=Low, home="perf4", theorems="T4-pf-3")
-}
-
-///|
-/// 在探針視圖上：讀值對位、偏移相加，且改底層即時可見。
-pub impl Syntax for ZSlice with fn judge(d) {
-  let base = Array::makei(d.at + d.len + 1, i => i.to_double())
-  let v = ZView(base, off=1, len=d.at + d.len)
-  let sub = zview_sub(v, d.at, d.len)
-  let read = zview_readslice_residual(sub)
-  let hop = zview_compose_residual(v, d.at, d.len)
-  let out = Verdict::within(read) & Verdict::within(hop)
-  if d.len == 0 {
-    return out
-  }
-  out &
-  Verdict::holds(zview_alias_witness(sub, 0, -7.0) && base[d.at + 1] < 0.0)
 }
 
 ///|
@@ -1009,28 +912,25 @@ pub fn gallery() -> Array[&Syntax] raise IllFormed {
     cell |> Laplacian([1.0, 0.5, -1.0]),
     [low, Vars([1, 2, 3])] |> Cech(n=4),
     Vorobev([ab, bc]),
+    [1, 1]
+    |> Diffuse(
+      links=[
+        Link(0, @markov.idn(1), 1, @markov.idn(1), prec=[4.0]),
+        Link::pin(0, [1.0], prec=[1.0]),
+        Link::pin(1, [3.0], prec=[1.0]),
+      ],
+      from=[0.0, 0.0],
+    ),
+    [coin2, coin2, coin2] |> Contexts(over=[ab, bc, ca]),
     [coin2, coin2] |> CiGlue(over=[ab, bc], n=3),
     Law(@markov.uniform(8)) |> MaxEnt(rival=parity, over=[ab, bc, ca]),
     Behaviour(6),
-    [
-      1.0, 0.0, 0.0, 0.0, 0.0, 2.0, 0.0, 0.0, 0.0, 0.0, 0.0, 3.0, 0.0, 0.0, 4.0,
-      0.0,
-    ]
-    |> BlockSparse(n=4, block=2),
-    [[], [0], [1]]
-    |> Dirty(
-      weight=[[], [2.0], [2.0]],
-      bias=[1.0, 0.5, 1.5],
-      value=[1.0, 2.5, 6.5],
-      set=(0, 2.0),
-    ),
-    ZSlice(at=1, len=2),
     Chord(Graph(n=4, [(0, 1), (1, 2), (2, 3), (3, 0)])),
     JTree(Graph(n=3, [(0, 1), (1, 2), (0, 2)])),
     path,
     Cosheaf(path, [
-      Factor(mask=ab.mask, [1.0, 2.0, 3.0, 4.0]),
-      Factor(mask=bc.mask, [0.5, 1.5, 2.5, 3.5]),
+      Potential::of_mask(ab.mask, [1.0, 2.0, 3.0, 4.0]),
+      Potential::of_mask(bc.mask, [0.5, 1.5, 2.5, 3.5]),
     ]),
     low_rank |> NtfSection(rank=1, fe=FreeEnergy(tau=1.0e-9)),
   ]

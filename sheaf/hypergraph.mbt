@@ -20,10 +20,10 @@ pub struct Hypergraph {
 }
 
 ///|
-/// 建超圖（遮罩須非空、位元 ∈ [0,n)）。
+/// 建超圖（遮罩須非空、位元 ∈ [0,n)；n ≤ 31）。
 pub fn Hypergraph::Hypergraph(n~ : Int32, edges : Array[Int32]) -> Hypergraph {
-  if n < 1 {
-    abort("Hypergraph: empty vertex set")
+  if n < 1 || n > 31 {
+    abort("Hypergraph: vertex count must be 1..31")
   }
   let out = Array::make(0, 0)
   for e in edges {
@@ -74,12 +74,9 @@ pub fn dual_hypergraph(h : Hypergraph) -> Hypergraph {
   }
   let out = Array::make(0, 0)
   for v in 0..<h.n {
-    let mut mask = 0
-    for i in 0..<m {
-      if ((h.edges[i] >> v) & 1) == 1 {
-        mask = mask | (1 << i)
-      }
-    }
+    let mask = @markov.mask_of(
+      Array::makei(m, i => i).filter(i => ((h.edges[i] >> v) & 1) == 1),
+    )
     if mask != 0 {
       out.push(mask)
     }
@@ -138,7 +135,7 @@ pub fn is_acyclic(h : Hypergraph) -> Bool {
   }
   for c in max_cliques(g) {
     // 單點團無需覆蓋（含不屬任何超邊之孤立頂點）
-    if popc(c) >= 2 && !h.edges.iter().any(fn(e) { (c & e) == c }) {
+    if c.popcnt() >= 2 && !h.edges.iter().any(fn(e) { (c & e) == c }) {
       return false
     }
   }
@@ -146,25 +143,20 @@ pub fn is_acyclic(h : Hypergraph) -> Bool {
 }
 
 ///|
-/// T4-hg-4 最大熵黏合：以 IPFP 由超邊邊緣族黏合出聯合（ζ-性質）：
-/// margs[k] 為 edges[k] 上之邊緣（遮罩 rank 編碼）。回傳聯合（1×2^n）。
+/// T4-hg-4 最大熵黏合：以 IPFP 由超邊邊緣族黏合出聯合（ζ-性質）。
+/// margs[k] 為 edges[k] 上之邊緣。
 pub fn hypergraph_glue(
   h : Hypergraph,
-  margs : Array[@markov.Kernel],
-  n_pass : Int32,
-) -> @markov.Kernel {
-  if margs.length() != h.edges.length() {
+  margs : Array[@markov.Potential],
+  sweeps~ : Int32,
+) -> Gibbs {
+  guard margs.length() == h.edges.length() else {
     abort("hypergraph_glue: one marginal per hyperedge")
   }
-  ipfp(margs, h.edges, h.n, n_pass)
-}
-
-///|
-/// T4-hg-4 殘差：聯合在每超邊上之邊緣 = 給定邊緣（最大差）。
-pub fn hypergraph_glue_residual(
-  joint : @markov.Kernel,
-  h : Hypergraph,
-  margs : Array[@markov.Kernel],
-) -> Double {
-  ipfp_marginal_residual(joint, margs, h.edges)
+  for k, m in margs {
+    guard m.vars == @markov.mask_bits(h.edges[k]) else {
+      abort("hypergraph_glue: marginal scope must equal hyperedge")
+    }
+  }
+  ipfp(margs, n=h.n, sweeps~)
 }

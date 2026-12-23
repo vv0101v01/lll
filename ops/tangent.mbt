@@ -203,12 +203,6 @@ pub fn tangent_motion_bridge_residual(
 }
 
 ///|
-/// 線性映射 f(x) = L·x 之解析 Jacobi = L（常數）。
-pub fn linear_jacobi(l : Array[Double]) -> Array[Double] {
-  l
-}
-
-///|
 /// 非線性映射 g(x) = [x₀², sin(x₁)] 之解析 Jacobi：[[2x₀, 0], [0, cos(x₁)]]（2×2）。
 pub fn quad_sin_jacobi(x : Array[Double]) -> Array[Double] {
   [2.0 * x[0], 0.0, 0.0, @math.cos(x[1])]

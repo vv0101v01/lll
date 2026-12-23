@@ -57,7 +57,7 @@ pub fn cech_cover_ok(cov : Array[Int32], n : Int32) -> Bool {
   for m in cov {
     u = u | m
   }
-  u == (1 << n) - 1
+  u == @markov.mask_of(Array::makei(n, x => x))
 }
 
 ///|

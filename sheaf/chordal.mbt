@@ -152,26 +152,22 @@ pub fn edge_count(g : Graph) -> Int32 {
 }
 
 ///|
+/// 三角化後依 PEO 逐點的袋 {v} ∪ N⁺(v)（遮罩，故頂點數至多 31）。
+fn peo_bags(g : Graph) -> Array[Int32] {
+  let tg = triangulate(g)
+  let ord = mcs_order(tg)
+  ord.mapi((i, v) => {
+    @markov.mask_of(
+      [v] + ord[i + 1:].iter().filter(u => tg.adj[v * tg.n + u]).to_array(),
+    )
+  })
+}
+
+///|
 /// 弦圖極大團（遮罩陣列）：先三角化，PEO 袋 B_v = {v}∪N⁺(v)，取極大者。
 pub fn max_cliques(g : Graph) -> Array[Int32] {
-  let tg = triangulate(g)
-  let n = tg.n
-  let ord = mcs_order(tg)
-  let pos = Array::make(n, 0)
-  for i in 0..<n {
-    pos[ord[i]] = i
-  }
-  let bags = Array::make(n, 0)
-  for i in 0..<n {
-    let v = ord[i]
-    let mut m = 1 << v
-    for u in 0..<n {
-      if tg.adj[v * n + u] && pos[u] > i {
-        m = m | (1 << u)
-      }
-    }
-    bags[i] = m
-  }
+  let n = g.n
+  let bags = peo_bags(g)
   // 極大過濾（去重複、去子集）
   let out = Array::make(0, 0)
   for i in 0..<n {

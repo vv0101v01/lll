@@ -38,8 +38,8 @@
   `optics/ntf*.mbt` 譜層（bond r、幾何尾巴、tcore 打包）；
 - 光學與自由能素材：`optics/residual.mbt` 貝氏更新、`optics/ntf_lens` get/put 態射、
   `@fep.surprisal` 與 `@fep.g_expect`（變分／預期自由能）；
-- 轉換素材：`encoding.mbt` 編碼標籤 + `recode_zero_copy`（靜態零拷貝）、
-  `sheaf/perf4.mbt` BSR / `ntf_tcore` 打包（靜態物化）、`ops/coarsen.mbt` 商壓縮
+- 轉換素材：`edsl_low/encoding.mbt` 編碼標籤 + `recode_zero_copy`（靜態零拷貝）、
+  `edsl_low/sparse.mbt` BSR / `edsl_low/tcore.mbt` 打包（靜態物化）、`ops/coarsen.mbt` 商壓縮
   與 active-set 切片（動態有界；切片尚無通用實作）。
 
 **四個缺口**（本提案的動機）：
@@ -127,7 +127,7 @@ pub(all) struct HCtx {
 | **L0 表面** | ring + 視窗 | 每 token | token id（**最細**） | 每步推入 + 預測誤差 `δ₀` | `pred₀`：預測下一 token 分佈 |
 | **L1 快** | `fast` 1×H | ρ_t ∈ [0.02, 0.25] | H=256 語意狀態 | `gate`：tok/δ₀ 精確度加權更新 `fast` | `lift₁₀`：輸出語意預測與驚奇基準 |
 | **L2 慢** | `slow` + `slots` 1×K | ρ₂=0.02、槽 EMA λ | K=16 槽 | `π₁₂`：`@ops.Partition` 分區更新槽 | `lift₂₁`：慢先驗約束 L1（絕熱奴役目標） |
-| **L3 譜** | `spec`（tcore 打包） | 事件驅動（Δρ̄/G 超閾） | bond r 模態（**最粗**） | `π₂₃`：對槽過渡核做 NTF 摘要（`ntf_fuse_geo`） | `readout₃₂`：譜重建回投 L2（`ntf_lens` get） |
+| **L3 譜** | `spec`（tcore 打包） | 事件驅動（Δρ̄/G 超閾） | bond r 模態（**最粗**） | `π₂₃`：對槽過渡核做 NTF 摘要（`NtfFill`、`NtfTail`） | `readout₃₂`：譜重建回投 L2（`ntf_lens` get） |
 
 **退化一致性**（採用前提——落地保險絲）：
 關閉 L2/L3、槽權 `w_slot=0`、ρ 固定、精確度權重固定、且僅允許 `Stay` 政策時，HCtx 退化為單層固定 ρ 的 leaky 遞推，兩者**逐位相等**（**T-hctx-0**）；僅啟用貝氏視圖時與 `Ctx.update` 路徑交換。

@@ -1,0 +1,699 @@
+// Generated file, DON'T EDIT IT
+package "markov/markov"
+
+import {
+  "moonbitlang/core/debug",
+}
+
+// Values
+pub fn ae_eq(Kernel, Kernel, Kernel) -> Bool
+
+pub fn ae_gap(Kernel, Kernel, Kernel) -> Double
+
+pub fn ancestors(Dag, Int32) -> Int32
+
+pub fn assoc_l(Int32, Int32, Int32) -> Kernel
+
+pub fn assoc_r(Int32, Int32, Int32) -> Kernel
+
+pub fn at(Kernel, Int32, Int32) -> Double
+
+pub fn audit(Array[&Syntax]) -> Array[Audit]
+
+pub fn axiom_report() -> Array[String]
+
+pub fn backdoor_adjust(Dag, Array[Kernel], Int32, Int32, Int32, Array[Int32], width? : Int32) -> Interval
+
+pub fn bayes(Kernel, Kernel) -> Kernel
+
+pub fn bayes_lens(Kernel, Kernel) -> Lens
+
+pub fn behavior(Kernel, Int32, Int32) -> Kernel
+
+pub fn behavior_paths(Kernel, Int32, Int32) -> Kernel
+
+pub fn blackwell(Kernel, Kernel) -> Comparison
+
+pub fn blackwell_le(Kernel, Kernel) -> Kernel?
+
+pub fn blanket(Dag, Int32) -> Int32
+
+pub fn blanket_cmi(Kernel, Dag, Int32, Int32) -> Double
+
+pub fn bn_do_joint(Dag, Array[Kernel], Int32, Int32) -> Kernel
+
+pub fn bn_joint(Dag, Array[Kernel]) -> Kernel
+
+pub fn c_factor(SmModel, Array[Int32], Array[Int32]) -> Double
+
+pub fn c_factor_chain_residual(SmModel) -> Double
+
+pub fn c_factor_normalization_residual(SmModel) -> Double
+
+pub fn c_factor_product(SmModel, Array[Array[Int32]], Array[Int32]) -> Double
+
+pub fn c_factorization_residual(SmModel) -> Double
+
+pub fn cc_dual_pairing_witness(SmModel) -> Bool
+
+pub fn cc_orth_marginal_residual(SmModel) -> Double
+
+pub fn cc_quotient_factor_witness(SmModel) -> Bool
+
+pub fn cc_shared_latent(SmModel, Int32, Int32) -> Bool
+
+pub fn ccomponent_partition_witness(SmModel) -> Bool
+
+pub fn ccomponent_sets(SmModel) -> Array[Array[Int32]]
+
+pub fn ccomponent_singleton_witness(SmModel) -> Bool
+
+pub fn ccomponents(SmModel) -> Array[Int32]
+
+pub fn cell_of(Array[Int32], (Int32) -> Int32) -> Int32
+
+pub fn certify_no_garbling(Kernel, Kernel) -> Kernel?
+
+pub fn cf_query(Dag, Array[Kernel], Int32, pin? : Array[(Int32, Int32)], given? : Array[(Int32, Int32)], rules? : Array[Clause], width? : Int32) -> Interval
+
+pub fn cheapest_repair(Array[Double], (Array[Int32]) -> Bool) -> Array[Int32]?
+
+pub fn ci_glue(Kernel, Int32, Kernel, Int32, Kernel, Int32) -> Kernel
+
+pub fn class_count(Array[Int32]) -> Int32
+
+pub fn clique_cover(Array[Array[Int32]]) -> Array[Array[Int32]]
+
+pub fn collect_marg(Kernel, Int32) -> Array[Double]
+
+pub fn compile(Zdd, Array[Clause]) -> Int32
+
+pub fn compose(Kernel, Kernel) -> Kernel
+
+pub fn cond_mi(Kernel, Int32, Int32, Int32) -> Double
+
+pub fn conflict_core(Array[Int32], hint? : Array[Int32], (Array[Int32]) -> Bool) -> Array[Int32]?
+
+pub fn contiguous_buf(Kernel) -> Array[Double]
+
+pub fn copy(Int32) -> Kernel
+
+pub fn cpd_truncate(Array[Kernel], Int32, Int32) -> Array[Kernel]
+
+pub fn d_separate(Dag, Int32, Int32, Int32) -> Bool
+
+pub fn dagger_iso(Kernel) -> Kernel
+
+pub fn decision_value(Kernel, Kernel) -> Double
+
+pub fn descendants(Dag, Int32) -> Int32
+
+pub fn dirac(Int32, Int32) -> Kernel
+
+pub fn discard(Int32) -> Kernel
+
+pub fn disintegrate(Kernel, Int32) -> Disintegration
+
+pub fn do_truncate(Dag, Array[Kernel], Int32, Int32) -> Kernel
+
+pub fn do_truncation_residual(Dag, Array[Kernel], Int32, Int32) -> Double
+
+pub fn dual_adjoint(Kernel) -> Kernel
+
+pub fn dual_chain_residual(Kernel, Kernel) -> Double
+
+pub fn dual_pairing_residual(Kernel, Array[Double], Array[Double]) -> Double
+
+pub fn entropy(Kernel) -> Double
+
+pub fn entropy_rate(Kernel, Kernel) -> Double
+
+pub fn equiv_classes(Int32, Array[(Int32, Int32)]) -> Array[Int32]
+
+pub fn eval_wiring(Wiring) -> Kernel
+
+pub fn expand_key(Int32, Int32) -> Int32
+
+pub fn fam_id(Int32, Int32) -> Family
+
+pub fn fam_seq(Family, Family) -> Family
+
+pub fn farkas(Kernel, Array[Double]) -> Farkas
+
+pub fn fiber_class(Kernel) -> Array[Int32]
+
+pub fn fiber_id(Array[Int32]) -> FiberMap
+
+pub fn fiber_max_diff(FiberMap, FiberMap) -> Double
+
+pub fn fiber_seq(FiberMap, FiberMap) -> FiberMap
+
+pub fn first_iso(Kernel) -> Factor
+
+pub fn first_iso_residual(Kernel) -> Double
+
+pub fn fro2(Kernel) -> Double
+
+pub fn fst(Int32, Int32) -> Kernel
+
+pub fn gallery() -> Array[&Syntax] raise IllFormed
+
+pub fn garbling_residual(Kernel, Kernel, Kernel) -> Double
+
+pub fn glue2(Kernel, Int32, Kernel, Int32) -> Kernel
+
+pub fn graph_surgery(Dag, Int32) -> Dag
+
+pub fn idn(Int32) -> Kernel
+
+pub fn inner_m(Kernel, Kernel) -> Double
+
+pub fn invert_square(Kernel) -> Kernel
+
+pub fn is_contiguous(Kernel) -> Bool
+
+pub fn is_deterministic(Kernel) -> Bool
+
+pub fn is_epi(Kernel) -> Bool
+
+pub fn is_mono(Kernel) -> Bool
+
+pub fn is_stochastic(Kernel) -> Bool
+
+pub fn is_stochastic_iso(Kernel) -> Bool
+
+pub fn join_tree(Array[Array[Int32]]) -> Array[(Int32, Int32)]?
+
+pub fn kl(Kernel, Kernel) -> Double
+
+pub fn kproduct(Kernel, Kernel) -> Kernel
+
+pub fn law_assoc(Kernel, Kernel, Kernel) -> Double
+
+pub fn law_copy_coassoc(Int32) -> Double
+
+pub fn law_copy_counit(Int32) -> Double
+
+pub fn law_copy_naturality(Kernel) -> Double
+
+pub fn law_copy_swap(Int32) -> Double
+
+pub fn law_discard_unique(Kernel) -> Double
+
+pub fn law_id_left(Kernel) -> Double
+
+pub fn law_id_right(Kernel) -> Double
+
+pub fn law_lens_getput(Lens) -> Double
+
+pub fn law_lens_putget(Lens) -> Double
+
+pub fn law_lens_putput(Lens) -> Double
+
+pub fn law_reassoc(Int32, Int32, Int32) -> Double
+
+pub fn law_swap_involute(Int32, Int32) -> Double
+
+pub fn law_tensor_functorial(Kernel, Kernel, Kernel, Kernel) -> Double
+
+pub fn law_tensor_unit(Kernel) -> Double
+
+pub fn layer_kernel(Array[Int32], Array[Kernel], Array[Int32]) -> Kernel
+
+pub fn marginal(Kernel, Int32, Int32) -> Kernel
+
+pub fn mask_bits(Int32) -> Array[Int32]
+
+pub fn mask_of(Array[Int32]) -> Int32
+
+pub fn mask_size(Int32) -> Int32
+
+pub fn matmul(Kernel, Kernel) -> Kernel
+
+pub fn max_diff(Kernel, Kernel) -> Double
+
+pub fn max_err(Double, Double) -> Double
+
+pub fn max_sum(Array[(Array[Int32], Array[Double])]) -> Double
+
+pub fn mutual_info(Kernel, Int32) -> Double
+
+pub fn normalize_rows(Kernel) -> Kernel
+
+pub fn orth_factor(Kernel) -> (Kernel, Kernel)
+
+pub fn orth_residual(Kernel) -> Double
+
+pub fn orth_solve(Kernel, Array[Double]) -> Array[Double]
+
+pub fn pair(Kernel, Kernel) -> Kernel
+
+pub fn poly_system(Array[Double], Int32, Kernel) -> Kernel
+
+pub fn preserves_copy(Kernel) -> Bool
+
+pub fn probe(rows~ : Int32, cols~ : Int32) -> Kernel
+
+pub fn probed(Kernel, Int32, Int32, (Int32, Int32)) -> Bool
+
+pub fn projection_lens(Int32, Int32) -> Lens
+
+pub fn pushforward(Kernel, Kernel) -> Kernel
+
+pub fn quot_residual(Kernel) -> Double
+
+pub fn random_kernel(Int32, Int32, Int32) -> Kernel
+
+pub fn rank_k(Kernel) -> Int32
+
+pub fn rank_of(Int32, Int32) -> Int32
+
+pub fn reconstruct(Disintegration, Int32) -> Kernel
+
+pub fn redivide_blankets(Dag, Edit, Int32, Int32) -> Array[Int32]
+
+pub fn redivide_dag(Dag, Edit, Int32, Int32) -> Dag
+
+pub fn refines(Array[Int32], Array[Int32]) -> Bool
+
+pub fn require(Bool, by~ : String, String) -> Unit raise IllFormed
+
+pub fn restrict(Kernel, Int32, Int32) -> Kernel
+
+pub fn rule_conflict(Int32, Array[Clause]) -> Array[Int32]?
+
+pub fn rule_repair(Int32, Array[Clause], cost? : Array[Double]) -> Array[Int32]
+
+pub fn shared_param(Family, Family) -> Kernel
+
+pub fn sm_do(SmModel, Int32, Int32) -> Kernel
+
+pub fn sm_observational(SmModel) -> Kernel
+
+pub fn snd(Int32, Int32) -> Kernel
+
+pub fn stationary(Kernel, Int32) -> Kernel
+
+pub fn step(Kernel, Int32) -> Kernel
+
+pub fn strength(Kernel, Kernel) -> Kernel
+
+pub fn subkernel(Kernel, Int32, Int32, Int32, Int32) -> Kernel
+
+pub fn sum_product(Array[Potential], keep~ : Array[Int32], width? : Int32) -> Potential
+
+pub fn swap(Int32, Int32) -> Kernel
+
+pub fn tensor(Kernel, Kernel) -> Kernel
+
+pub fn transpose(Kernel) -> Kernel
+
+pub fn twin_consistency_residual(Dag, Array[Kernel], Int32, Int32) -> Double
+
+pub fn twin_joint(Dag, Array[Kernel], Int32, Int32) -> Kernel
+
+pub fn uniform(Int32) -> Kernel
+
+pub fn wmc_posterior(Dag, Array[Kernel], rules? : Array[Clause]) -> (Double, Array[Double])?
+
+pub fn zdd_blocker(Zdd, Int32) -> Int32
+
+pub fn zdd_cheapest(Zdd, Int32, Array[Double]) -> Array[Int32]?
+
+pub fn zdd_count(Zdd, Int32) -> Int64
+
+pub fn zdd_cube(Zdd, yes? : Array[Int32], no? : Array[Int32]) -> Int32
+
+pub fn zdd_diff(Zdd, Int32, Int32) -> Int32
+
+pub fn zdd_dual(Zdd, Int32) -> Int32
+
+pub fn zdd_dual_witness(Zdd, Int32, Int32) -> Bool
+
+pub fn zdd_inter(Zdd, Int32, Int32) -> Int32
+
+pub fn zdd_marginals(Zdd, Int32, Array[Double], out? : Array[Double]) -> (Double, Array[Double])
+
+pub fn zdd_member(Zdd, Int32, Int32) -> Bool
+
+pub fn zdd_node(Zdd, Int32, Int32, Int32) -> Int32
+
+pub fn zdd_nodes(Zdd) -> Int32
+
+pub fn zdd_of_mask(Zdd, Int32) -> Int32
+
+pub fn zdd_of_masks(Zdd, Array[Int32]) -> Int32
+
+pub fn zdd_orth_decomp(Zdd, Int32, Int32) -> (Int32, Int32)
+
+pub fn zdd_orth_witness(Zdd, Int32, Int32, Array[Double]) -> Bool
+
+pub fn zdd_quotient(Zdd, Int32, Int32) -> Int32
+
+pub fn zdd_quotient_witness(Zdd, Int32, Int32) -> Bool
+
+pub fn zdd_set(Zdd, Array[Int32]) -> Int32
+
+pub fn zdd_to_masks(Zdd, Int32) -> Array[Int32]
+
+pub fn zdd_union(Zdd, Int32, Int32) -> Int32
+
+pub fn zdd_weighted(Zdd, Int32, Array[Double], out? : Array[Double]) -> Double
+
+// Errors
+#derive(@debug.Debug)
+pub(all) suberror IllFormed {
+  IllFormed(by~ : String, rule~ : String)
+}
+
+// Types and methods
+type AlmostSure
+pub fn AlmostSure::AlmostSure(Stoch, Stoch, under~ : Law) -> Self raise IllFormed
+pub fn AlmostSure::run(Self) -> Bool
+pub impl Notation for AlmostSure
+pub impl Syntax for AlmostSure
+
+pub struct Audit {
+  sign : Sign
+  text : String
+  verdict : Verdict
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum Cat {
+  Markov
+  Optics
+  Fep
+  Sheaf
+  Ops
+}
+pub fn Cat::all() -> Array[Self]
+pub fn Cat::index(Self) -> Int32
+
+pub struct Clause {
+  body : Array[Int32]
+  head : Array[Int32]
+}
+pub fn Clause::Clause(Array[Int32], Array[Int32]) -> Self
+pub fn Clause::factor(Self) -> Potential
+pub fn Clause::scope(Self) -> Array[Int32]
+
+pub enum Comparison {
+  Garbled(Kernel)
+  Separated(Kernel)
+}
+
+type Counter
+pub fn Counter::Counter(Dag, cpds~ : Array[Stoch], y~ : Int32, pin? : Array[(Int32, Int32)], given? : Array[(Int32, Int32)], width? : Int32) -> Self raise IllFormed
+pub fn Counter::run(Self) -> Interval
+pub impl Notation for Counter
+pub impl Syntax for Counter
+
+pub struct Dag {
+  n : Int32
+  par : Array[Array[Int32]]
+}
+pub fn Dag::Dag(n~ : Int32, Array[(Int32, Int32)]) -> Self
+
+type Dagger
+pub fn Dagger::Dagger(Stoch, prior~ : Law) -> Self raise IllFormed
+pub fn Dagger::run(Self) -> Kernel
+pub impl Notation for Dagger
+pub impl Syntax for Dagger
+
+type Det
+pub fn Det::Det(Array[Int32], cod~ : Int32) -> Self raise IllFormed
+pub fn Det::run(Self) -> Kernel
+pub impl Notation for Det
+pub impl Syntax for Det
+
+type Dis
+pub fn Dis::Dis(Stoch, tail~ : Int32) -> Self raise IllFormed
+pub fn Dis::run(Self) -> Disintegration
+pub impl Notation for Dis
+pub impl Syntax for Dis
+
+pub struct Disintegration {
+  marginal : Kernel
+  given : Kernel
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum Edit {
+  Add
+  Cut
+}
+
+type Evolve
+pub fn Evolve::Evolve(Stoch, out~ : Int32, steps? : Int32) -> Self raise IllFormed
+pub fn Evolve::run(Self) -> Kernel
+pub impl Notation for Evolve
+pub impl Syntax for Evolve
+
+pub struct Factor {
+  epi : Kernel
+  mono : Kernel
+  rank : Int32
+}
+
+pub struct Family {
+  p : Int32
+  ks : Array[Kernel]
+}
+pub fn Family::Family(Array[Kernel]) -> Self
+
+pub enum Farkas {
+  Point(Array[Double])
+  Refuted(Array[Double])
+}
+
+pub struct FiberMap {
+  ks : Array[Kernel]
+}
+pub fn FiberMap::FiberMap(Array[Kernel]) -> Self
+
+type Fiberwise
+pub fn Fiberwise::Fiberwise(FiberMap, after~ : FiberMap) -> Self raise IllFormed
+pub fn Fiberwise::run(Self) -> FiberMap
+pub impl Notation for Fiberwise
+pub impl Syntax for Fiberwise
+
+type Glue
+pub fn Glue::Glue(apex~ : Law, left~ : Stoch, right~ : Stoch, a~ : Vars, b~ : Vars, c~ : Vars) -> Self raise IllFormed
+pub fn Glue::run(Self) -> Kernel
+pub impl Notation for Glue
+pub impl Syntax for Glue
+
+type Indep
+pub fn Indep::Indep(Law, Law) -> Self
+pub fn Indep::run(Self) -> Kernel
+pub impl Notation for Indep
+pub impl Syntax for Indep
+
+#derive(Eq, @debug.Debug)
+pub struct Interval {
+  lo : Double
+  hi : Double
+}
+pub fn Interval::Interval(Double, Double) -> Self
+pub fn Interval::covers(Self, Double, tol? : Double) -> Bool
+pub fn Interval::gap(Self) -> Double
+
+pub struct Kernel {
+  rows : Int32
+  cols : Int32
+  buf : Array[Double]
+  off : Int32
+  rs : Int32
+  cs : Int32
+  tag : Int32
+}
+pub fn Kernel::Kernel(rows~ : Int32, cols~ : Int32, (Int32, Int32) -> Double) -> Self
+pub fn Kernel::det(Array[Int32], cod~ : Int32) -> Self
+pub fn Kernel::dist(Int32, (Int32) -> Double) -> Self
+pub fn Kernel::flat(rows~ : Int32, cols~ : Int32, Array[Double]) -> Self
+pub fn Kernel::snapshot(Self) -> Self
+pub fn Kernel::strided(rows~ : Int32, cols~ : Int32, rs~ : Int32, cs~ : Int32, off? : Int32, tag? : Int32, Array[Double]) -> Self
+pub fn Kernel::view(rows~ : Int32, cols~ : Int32, off? : Int32, Array[Double]) -> Self
+pub impl Notation for Kernel
+
+type Law
+pub fn Law::Law(Kernel) -> Self raise IllFormed
+pub fn Law::kernel(Self) -> Kernel
+pub fn Law::of(Array[Double]) -> Self raise IllFormed
+pub fn Law::size(Self) -> Int32
+pub impl Notation for Law
+
+pub struct Lens {
+  s : Int32
+  a : Int32
+  get : Kernel
+  put : Kernel
+}
+pub fn Lens::Lens(get~ : Kernel, put~ : Kernel) -> Self
+pub fn Lens::run(Self) -> Double
+pub impl Notation for Lens
+pub impl Syntax for Lens
+
+type Lift
+pub fn Lift::Lift(Stoch, params~ : Law) -> Self
+pub fn Lift::run(Self) -> Kernel
+pub impl Notation for Lift
+pub impl Syntax for Lift
+
+type Migrate
+pub fn Migrate::Migrate(at? : (Int32, Int32), size~ : (Int32, Int32)) -> Self raise IllFormed
+pub fn Migrate::run(Self, Kernel) -> Kernel raise IllFormed
+pub impl Notation for Migrate
+pub impl Syntax for Migrate
+
+type Order
+pub fn Order::Order(Stoch, below~ : Stoch) -> Self raise IllFormed
+pub fn Order::run(Self) -> Kernel?
+pub impl Notation for Order
+pub impl Syntax for Order
+
+pub struct Potential {
+  vars : Array[Int32]
+  lo : Array[Double]
+  hi : Array[Double]
+}
+pub fn Potential::Potential(Array[Int32], Array[Double]) -> Self
+pub fn Potential::exact(Self) -> Array[Double]
+pub fn Potential::fix(Self, Int32, Int32) -> Self
+pub fn Potential::is_exact(Self) -> Bool
+pub fn Potential::join(Self, Self) -> Self
+pub fn Potential::of_mask(Int32, Array[Double]) -> Self
+pub fn Potential::posterior(Self) -> Interval?
+pub fn Potential::sum_out(Self, Int32) -> Self
+pub fn Potential::tabulate(Array[Int32], ((Int32) -> Int32) -> Double) -> Self
+pub fn Potential::total(Self) -> Interval
+
+type Query
+pub fn Query::Query(Dag, v~ : Int32, w~ : Int32, given? : Vars) -> Self raise IllFormed
+pub fn Query::run(Self) -> Bool
+pub impl Notation for Query
+pub impl Syntax for Query
+
+type Reblanket
+pub fn Reblanket::Reblanket(Dag, at~ : Int32, edge~ : (Int32, Int32), edit? : Edit) -> Self raise IllFormed
+pub fn Reblanket::run(Self) -> Vars
+pub impl Notation for Reblanket
+pub impl Syntax for Reblanket
+
+type Rules
+pub fn Rules::Rules(Array[Clause], prior~ : Array[Double]) -> Self raise IllFormed
+pub fn Rules::run(Self) -> Array[Double]
+pub impl Notation for Rules
+pub impl Syntax for Rules
+
+type SetFam
+pub fn SetFam::SetFam(n~ : Int32, Array[Vars]) -> Self raise IllFormed
+pub fn SetFam::run(Self) -> (Zdd, Int32)
+pub impl Notation for SetFam
+pub impl Syntax for SetFam
+pub impl BitAnd for SetFam
+pub impl BitOr for SetFam
+pub impl Sub for SetFam
+
+type Sheet
+pub fn Sheet::Sheet() -> Self
+pub fn Sheet::text(Self) -> String
+pub fn Sheet::write_string(Self, String) -> Unit
+pub fn[T : Notation] Sheet::write_string_interpolation(Self, T) -> Unit
+
+#derive(Eq, @debug.Debug)
+pub struct Sign {
+  name : String
+  cat : Cat
+  tier : Tier
+  home : String
+  theorems : String
+}
+pub fn Sign::Sign(String, cat~ : Cat, tier? : Tier, home~ : String, theorems~ : String) -> Self
+
+pub struct SmModel {
+  dag : Dag
+  cpds : Array[Kernel]
+  n_obs : Int32
+}
+pub fn SmModel::SmModel(Dag, cpds~ : Array[Kernel], observed~ : Int32) -> Self
+pub fn SmModel::run(Self) -> Double
+pub impl Notation for SmModel
+pub impl Syntax for SmModel
+
+type Stoch
+pub fn Stoch::Stoch(Kernel) -> Self raise IllFormed
+pub fn Stoch::cod(Self) -> Int32
+pub fn Stoch::dom(Self) -> Int32
+pub fn Stoch::kernel(Self) -> Kernel
+pub impl Notation for Stoch
+
+#derive(Eq, @debug.Debug)
+pub(all) enum Tier {
+  High
+  Low
+}
+
+type Twin
+pub fn Twin::Twin(Dag, cpds~ : Array[Stoch], pin~ : Vars, to~ : Vars) -> Self raise IllFormed
+pub fn Twin::run(Self) -> Kernel
+pub impl Notation for Twin
+pub impl Syntax for Twin
+
+#derive(Eq, @debug.Debug)
+pub struct Vars {
+  mask : Int32
+}
+pub fn Vars::Vars(Array[Int32]) -> Self raise IllFormed
+#alias("_[_]")
+pub fn Vars::has(Self, Int32) -> Bool
+pub fn Vars::is_empty(Self) -> Bool
+pub fn Vars::items(Self) -> Array[Int32]
+pub fn Vars::within(Self, Self) -> Bool
+pub impl Notation for Vars
+pub impl BitAnd for Vars
+pub impl BitOr for Vars
+pub impl Sub for Vars
+
+#derive(@debug.Debug)
+pub struct Verdict {
+  ok : Bool
+  gap : Double
+}
+pub fn Verdict::holds(Bool) -> Self
+pub fn Verdict::within(Double, tol? : Double) -> Self
+pub impl BitAnd for Verdict
+
+pub struct Wiring {
+  sizes : Array[Int32]
+  layers : Array[Array[Kernel]]
+  perms : Array[Array[Int32]]
+}
+pub fn Wiring::Wiring(sizes~ : Array[Int32], layers~ : Array[Array[Kernel]], perms~ : Array[Array[Int32]]) -> Self
+
+pub struct Zdd {
+  n : Int32
+  nvar : Array[Int32]
+  lo : Array[Int32]
+  hi : Array[Int32]
+  // private fields
+}
+pub fn Zdd::Zdd(Int32) -> Self
+
+// Type aliases
+
+// Traits
+pub(open) trait Notation {
+  fn notate(Self, Sheet) -> Unit
+}
+pub impl Notation for Int32
+pub impl Notation for Double
+pub impl Notation for String
+pub impl[T : Notation] Notation for Array[T]
+
+pub(open) trait Syntax : Notation {
+  fn sign(Self) -> Sign
+  fn judge(Self) -> Verdict
+}
+pub fn &Syntax::text(Self) -> String

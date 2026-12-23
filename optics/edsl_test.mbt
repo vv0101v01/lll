@@ -21,9 +21,9 @@ fn swap2() -> @markov.Kernel {
 }
 
 ///|
-test "gallery：23 種語法、名稱相異、主張全部成立" {
+test "gallery：18 種語法、名稱相異、主張全部成立" {
   let rows = @markov.audit(@optics.gallery())
-  assert_eq(rows.length(), 23)
+  assert_eq(rows.length(), 18)
   let names : Array[String] = []
   for r in rows {
     assert_true(r.verdict.ok, msg="\{r.sign.name} 缺口 \{r.verdict.gap}")
@@ -31,8 +31,8 @@ test "gallery：23 種語法、名稱相異、主張全部成立" {
     assert_false(names.contains(r.sign.name), msg="重名 \{r.sign.name}")
     names.push(r.sign.name)
   }
-  assert_eq(rows.filter(r => r.sign.tier == Low).length(), 5)
-  assert_eq(names.filter(n => n.has_prefix("ntf_")).length(), 6)
+  assert_true(rows.all(r => r.sign.tier == High))
+  assert_eq(names.filter(n => n.has_prefix("ntf_")).length(), 4)
 }
 
 ///|
@@ -86,7 +86,6 @@ test "建構期拒絕" {
   let obs = @markov.Stoch(@markov.Kernel::det([0, 0, 0], cod=2))
   let l = @markov.projection_lens(2, 3)
   let k = @markov.random_kernel(4, 4, 611)
-  let layer = @optics.NtfFill(k).run()
   let pid = @optics.param1_id(2, 2)
   let cases : Array[(String, () -> Unit raise @markov.IllFormed)] = [
     ("action", () => ignore(@optics.Action(f, source=eye3, target=eye3))),
@@ -112,21 +111,13 @@ test "建構期拒絕" {
       "bvar",
       () => ignore(@optics.Elbo(prior=mu3, likelihood=obs, obs=1, guess=mu3)),
     ),
-    ("cl", () => ignore(@optics.CacheLine([], lines=2))),
-    ("cl", () => ignore(@optics.CacheLine([1.0], lines=0))),
-    ("dma", () => ignore(@optics.Dma(len=2, stage=0))),
-    ("dma", () => ignore(@optics.Dma(len=3, stage=1).run([1.0], staging=[0.0]))),
-    ("dma", () => ignore(@optics.Dma(len=1, stage=2).run([1.0], staging=[0.0]))),
-    ("db", () => ignore(@optics.DoubleBuffer(0))),
     ("FreeEnergy", () => ignore(@optics.FreeEnergy(lambda=-0.1))),
     ("FreeEnergy", () => ignore(@optics.FreeEnergy(eps=0.0))),
     ("FreeEnergy", () => ignore(@optics.FreeEnergy(tau=-1.0))),
     ("FreeEnergy", () => ignore(@optics.FreeEnergy(delta=0.0 / 0.0))),
     ("ntf_lens", () => ignore(@optics.NtfLens(k, read=@markov.idn(3)))),
     ("ntf_project", () => ignore(@optics.NtfProject(k, rank=0))),
-    ("ntf_pack", () => ignore(@optics.NtfPack(k, onto=k, tile=0))),
     ("ntf_tail", () => ignore(@optics.NtfTail(k, scale=0.0))),
-    ("ntf_tcore", () => ignore(@optics.NtfTcore(layer, x=[1.0], y=[1.0]))),
   ]
   for i, c in cases {
     assert_eq(refused(c.1), c.0, msg="第 \{i} 例")
@@ -197,22 +188,6 @@ test "T2-edsl 高階語法的 run 語意" {
 }
 
 ///|
-test "T2-edsl 底層語法的 run 語意" {
-  let arr = Array::makei(8, i => (i * 8).to_double())
-  let (hit, miss) = @optics.CacheLine(arr, lines=2, window=2).run()
-  assert_true(hit > 0.0 && hit + miss > 0.999)
-  let out = @optics.Dma(len=6, stage=3).run(arr, staging=Array::make(4, -1.0))
-  assert_true(out.length() == 6 && out[5] == arr[5])
-  let spec = @optics.DoubleBuffer(3)
-  let buf = spec.run()
-  @optics.write_active(buf, 0, 1.5)
-  @optics.swap_buf(buf)
-  check_close2(buf.back[0], 1.5, 1.0e-12)
-  // 描述可重複執行，每次給獨立緩衝
-  check_close2(spec.run().front[0], 0.0, 1.0e-12)
-}
-
-///|
 test "T-ntf-edsl-1 神經張量語法的 run 語意" {
   let k = @markov.random_kernel(4, 4, 611)
   let fe = @optics.FreeEnergy(tau=1.0e-9)
@@ -232,8 +207,12 @@ test "T-ntf-edsl-1 神經張量語法的 run 語意" {
   )
   let (_, _, cons) = @optics.NtfTail(k, fe~).run()
   assert_true(cons.abs() < 1.0e-6)
-  let (res, ratio) = @optics.NtfTcore(layer, x=[1.0, 0.0, 0.0, 0.0], y=[
-    0.0, 1.0, 0.0, 0.0,
-  ]).run()
-  assert_true(res.abs() < 1.0e-9 && ratio > 0.0)
+}
+
+///|
+test "NTF 邊界：零矩陣只留一個 σ = 0 的模態，尾巴為空且守恆" {
+  let zero = @markov.Kernel(rows=2, cols=3, (_, _) => 0.0)
+  let layer = @optics.NtfFill(zero).run()
+  assert_eq((layer.sigma, layer.slack), ([0.0], 0.0))
+  assert_eq(@optics.NtfTail(zero).run(), (0.0, 0L, 0.0))
 }

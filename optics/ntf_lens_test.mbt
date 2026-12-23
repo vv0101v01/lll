@@ -32,12 +32,13 @@ test "T-ntf-lens-2 自由能收縮律：ρ ≤ 1、λ = 0 時 ρ = 1" {
   assert_true(rho > 0.5, msg="小 λ 只輕微收縮")
   // 寫回張量之能量比與譜公式一致
   let (out, rho2) = @optics.ntf_fe_store(k, 0.05, 1.0e-3)
-  check_close2(rho2, @optics.fro2(out) / @optics.fro2(k), 1.0e-9)
-  // eDSL 語法（回傳 put-get 律殘差與收縮律殘差）
+  check_close2(rho2, @markov.fro2(out) / @markov.fro2(k), 1.0e-9)
+  // eDSL 語法：滿秩讀取往返無損；收縮律殘差 = |ρ − 1|
   let (r1, r2) = @optics.NtfLens(
     k,
     read=@optics.ntf_project_store(k, 4).1,
     fe=FreeEnergy(lambda=0.05),
   ).run()
-  assert_true(r1 >= 0.0 && r2 >= 0.0, msg="eDSL 回報非負殘差")
+  check_close2(r1, 0.0, 1.0e-10)
+  assert_true(r2 < 1.0e-12, msg="收縮律殘差 \{r2}")
 }

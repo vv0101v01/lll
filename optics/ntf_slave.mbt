@@ -1,34 +1,33 @@
 ///|
 /// ================================================================
-/// 快慢奴役學習（fast–slow slaving）· 模態分解的兩時間尺度擴展
+/// 快學慢存（fast–slow consolidation）· 融合層的兩時間尺度動力學
 /// ---------------------------------------------------------------
-/// 觀察（本專案前幾輪已量測）：兩條通道解决同一件事，但速度與容量相反——
-///   * **自由能最小化**（範疇3）：把每個模態朝資料譜 a 拉，速率快（α_f），
-///     但收縮使容量不足（T-ntf-4）；
-///   * **張量網絡儲存**（正交投影 + bond 截斷）：容量守恆、無損，
-///     但只能以慢速率（α_s）吸收，且**只儲存 r 個序參數**。
-/// 於是做模態分解：前 r 個模態是**慢變量（序參數 order parameters）**，
-/// 其餘模態是**快變量**——它們沒有自己的長期動力學，被序參數「役使」
-/// （synergetics: slaving principle）。融合層因此擴展為兩時間尺度系統：
+/// 快變量 f 直接看資料譜 a；慢變量 s 是張量網絡儲存，只從 f 吸收，且只存
+/// 前 r 個模態（序參數，r = bond 維度）。s 反過來以彈性 γ ≥ 0 充當 f 的先驗：
 ///
-///   i < r（序參數，慢）:  ds_i/dt = −α_s (s_i − a_i)          … 張量網絡儲存
-///                         df_i/dt = −α_f (f_i − s_i)          … 自由能被儲存役使
-///   i ≥ r（被役使，快）:  ds_i/dt = 0        （不進儲存 = 商空間截斷，A3）
-///                         df_i/dt = −α_f f_i                   … 自由能學習（衰減）
+///   i < r :  ḟ_i = α_f (a_i − f_i) − γ (f_i − s_i),   ṡ_i = α_s (f_i − s_i)
+///   i ≥ r :  ḟ_i = α_f (a_i − f_i),                   s_i ≡ 0（商空間截斷）
+///
+/// 資料只經由 f 進入 s，故瞬時雜訊先被 f 吸收，s 看到的是低通後的訊號。
+///
+/// 記 e_f = f − a、e_s = s − a、A = α_f + γ、g = γ/A ∈ [0,1)。每個序參數模態是
+/// 2×2 線性系統 ė = M e，M = [[−A, γ], [α_s, −α_s]]，特徵值 −λ₁、−λ₂ 皆為負實數：
+///   λ₂ = ½(A + α_s + √((A − α_s)² + 4γα_s))，λ₁ = α_f α_s/λ₂，
+///   λ₂ ≥ max(A, α_s)，λ₁ ≤ α_f α_s/A ≤ α_s。
 ///
 /// 定理（T-ntf-2ts-*）：
-///   1【指數收斂】固定 s 時 e(t) = f(t) − s = e₀(1−α_f dt)^t / e^{−α_f t}，
-///     故快變量以速率 α_f 收斂（測試以比對解析衰減核對）。
-///   2【絕熱消去與誤差界】準穩態誤差
-///         |f − s|_∞ ≤ (α_s/α_f)·‖s − a‖_∞ = O(ε)，ε := α_s/α_f；
-///     即快變量「被慢變量役使」到 O(ε) 精度，α_f 加倍 ⇒ 誤差減半。
-///   3【Lyapunov 下降】F(f,s) = ½Σ_{i<r}(f_i−s_i)² + ½Σ_{i<r}(s_i−a_i)²
-///         + ½Σ_{i≥r} f_i² 滿足 dF/dt = −α_f[Σ_{i<r}(f−s)² + Σ_{i≥r}f²]
-///         − α_s Σ_{i<r}(s−a)² ≤ 0（Euler 小步長下離散亦單調不增）。
-///   4【序參數歸屬】被役使模態之能量佔比 Σ_{i≥r}σ_i²/Σσ_i² ≤ δ
-///     （即 δ-截斷所保證之界），故「序參數個數 r = bond 維度」有譜依據。
-///   5【吸引流形】絕熱流形 M_ε = { f_i = s_i + (α_s/α_f)(s_i − a_i) , i < r }
-///     為吸引集：實際一步後之偏離 ≤ |α_s²/α_f|·|s−a|·dt + O(dt²)。
+///   1【精確流】一步 = e^{Mh}（Cayley–Hamilton 閉式），故與步長無關：
+///     走兩次 h/2 等於走一次 h；係數皆非負，冷啟動時 f、s 單調逼近 a、不過衝。
+///   2【快學慢存】冷啟動且 a_i ≠ 0 時 |f_i − a_i| < |s_i − a_i| 恆成立（t > 0）；
+///     γ = 0 時 f − a = e^{−α_f t}(f₀ − a)。
+///   3【全域 Lyapunov】V = [α_s‖e_f‖² + A‖e_s‖²]/(2(A + α_s)) 滿足
+///         V̇ = −α_s A/(A + α_s) · Σ_{i<r}[e_f² − (1+g)e_f e_s + e_s²] − …，
+///     方括號的最小特徵值為 (1−g)/2 > 0，於是 V(t) ≤ V(0)·e^{−ct}，
+///     c = α_s α_f/(α_f + γ)。二次、徑向無界，故 (f, s) = (a, Πa) 全域指數穩定。
+///     精確流使此界對任意步長成立；顯式歐拉則須 h < 2/λ₂。
+///   4【序參數歸屬】未進儲存的能量佔比 = `bond_tail_ratio(σ, r)` ≤ δ。
+///   5【不變流形】e_f = κ e_s、κ = γ/(A − λ₁) 是精確的慢流形（非 O(ε) 近似），
+///     偏離量以 e^{−λ₂ t} 衰減。
 /// 對應 eDSL：Slave（fep/edsl.mbt）。
 
 ///|
@@ -38,26 +37,31 @@ pub struct SlaveSys {
   fast : Array[Double] // 快變量 f（自由能學習）
   slow : Array[Double] // 慢變量 s（張量網絡儲存；i ≥ r 恆為 0）
   r : Int32 // 序參數個數（= bond 維度）
-  af : Double // 快速率 α_f
-  as_ : Double // 慢速率 α_s
-  dt : Double // 步長
+  af : Double // 學習率 α_f
+  as_ : Double // 吸收率 α_s
+  gamma : Double // 儲存對 f 的先驗彈性 γ
+  dt : Double // 步長（精確流：只決定取樣間隔）
 }
 
 ///|
-/// 初始化：f = s = 0（全冷啟動），序參數個數 r，速率 α_f ≫ α_s。
+/// 初始化：f = s = 0（冷啟動），序參數個數 r，速率 α_f ≥ α_s。
 pub fn SlaveSys::SlaveSys(
   a : Array[Double],
   rank~ : Int32,
   fast~ : Double,
   slow~ : Double,
   dt~ : Double,
+  prior~ : Double = 0.0,
 ) -> SlaveSys {
   let n = a.length()
   if rank < 0 || rank > n {
     abort("SlaveSys: rank must be 0..|a|")
   }
-  if !(slow >= 0.0 && fast >= slow && dt > 0.0) {
-    abort("SlaveSys: need fast >= slow >= 0 and dt > 0")
+  if !(slow >= 0.0 && fast >= slow && fast > 0.0) {
+    abort("SlaveSys: need fast >= slow >= 0 and fast > 0")
+  }
+  if !(dt > 0.0 && prior >= 0.0) {
+    abort("SlaveSys: need dt > 0 and prior >= 0")
   }
   {
     a: a.copy(),
@@ -66,52 +70,63 @@ pub fn SlaveSys::SlaveSys(
     r: rank,
     af: fast,
     as_: slow,
+    gamma: prior,
     dt,
   }
 }
 
 ///|
-/// 設定初始快變量（測試與實驗用；慢變量與資料譜不動）。
-pub fn slave_seed(st : SlaveSys, fast0 : Array[Double]) -> SlaveSys {
-  if fast0.length() != st.a.length() {
-    abort("slave_seed: length mismatch")
+/// 換上新的觀測 `a`、快變量 `fast` 或取樣間隔 `dt`；儲存 s 一律沿用（資料是流進來的）。
+pub fn SlaveSys::renew(
+  self : SlaveSys,
+  a~ : Array[Double] = self.a,
+  fast~ : Array[Double] = self.fast,
+  dt~ : Double = self.dt,
+) -> SlaveSys {
+  let n = self.a.length()
+  if a.length() != n || fast.length() != n || !(dt > 0.0) {
+    abort("SlaveSys::renew: need matching lengths and dt > 0")
   }
-  SlaveSys::{
-    a: st.a,
-    fast: Array::makei(fast0.length(), fn(i) { fast0[i] }),
-    slow: st.slow,
-    r: st.r,
-    af: st.af,
-    as_: st.as_,
-    dt: st.dt,
-  }
+  { ..self, a: a.copy(), fast: fast.copy(), dt, }
 }
 
 ///|
-/// 一步顯式歐拉（兩時間尺度耦合）。
+/// 衰減率 (λ₁, λ₂)，λ₁ ≤ λ₂。λ₁ 由乘積 λ₁λ₂ = α_f α_s 求得，避開相減的消去誤差。
+pub fn slave_rates(st : SlaveSys) -> (Double, Double) {
+  let a = st.af + st.gamma
+  let gap = a - st.as_
+  let l2 = 0.5 * (a + st.as_ + (gap * gap + 4.0 * st.gamma * st.as_).sqrt())
+  (st.af * st.as_ / l2, l2)
+}
+
+///|
+/// 一步精確流 e^{Mh}（T-ntf-2ts-1）。
 pub fn slave_step(st : SlaveSys) -> SlaveSys {
-  let n = st.a.length()
-  let f = Array::makei(n, fn(i) { st.fast[i] })
-  let s = Array::makei(n, fn(i) { st.slow[i] })
-  for i in 0..<n {
+  let (l1, l2) = slave_rates(st)
+  let h = st.dt
+  let decay = @math.exp(-l2 * h)
+  // φ = (e^{−λ₁h} − e^{−λ₂h})/(λ₂ − λ₁)；重根時取極限 h·e^{−λ₁h}
+  let gap = l2 - l1
+  let phi = @math.exp(-l1 * h) *
+    (if gap * h > 0.0 { -@math.expm1(-gap * h) / gap } else { h })
+  let ff = decay + phi * (l2 - (st.af + st.gamma))
+  let fs = phi * st.gamma
+  let sf = phi * st.as_
+  let ss = decay + phi * (l2 - st.as_)
+  let free = @math.exp(-st.af * h)
+  let f = st.fast.copy()
+  let s = st.slow.copy()
+  for i, a in st.a {
+    let ef = st.fast[i] - a
     if i < st.r {
-      // 慢：張量儲存以 α_s 吸收資料；快：自由能被儲存役使
-      s[i] = s[i] + st.dt * (-st.as_ * (s[i] - st.a[i]))
-      f[i] = f[i] + st.dt * (-st.af * (f[i] - s[i]))
+      let es = st.slow[i] - a
+      f[i] = a + ff * ef + fs * es
+      s[i] = a + sf * ef + ss * es
     } else {
-      // 被役使模態：不進儲存（商空間截斷），自由能使其衰減
-      f[i] = f[i] + st.dt * (-st.af * f[i])
+      f[i] = a + free * ef
     }
   }
-  SlaveSys::{
-    a: st.a,
-    fast: f,
-    slow: s,
-    r: st.r,
-    af: st.af,
-    as_: st.as_,
-    dt: st.dt,
-  }
+  { ..st, fast: f, slow: s, }
 }
 
 ///|
@@ -125,102 +140,77 @@ pub fn slave_run(st : SlaveSys, steps : Int32) -> SlaveSys {
 }
 
 ///|
-/// T-ntf-2ts-3 Lyapunov 泛函 F（見檔頭定理 3）。
+/// 學習誤差 |f − a|_∞（全部模態）。
+pub fn slave_learn_error(st : SlaveSys) -> Double {
+  let mut m = 0.0
+  for i, a in st.a {
+    m = @markov.max_err(m, (st.fast[i] - a).abs())
+  }
+  m
+}
+
+///|
+/// 儲存誤差 |s − a|_∞（僅序參數模態；其餘不進儲存）。
+pub fn slave_store_error(st : SlaveSys) -> Double {
+  let mut m = 0.0
+  for i in 0..<st.r {
+    m = @markov.max_err(m, (st.slow[i] - st.a[i]).abs())
+  }
+  m
+}
+
+///|
+/// T-ntf-2ts-3 Lyapunov 函數 V（見檔頭；平衡點處為 0，其餘為正）。
 pub fn slave_free_energy(st : SlaveSys) -> Double {
-  let n = st.a.length()
-  let mut f_sum = 0.0
-  for i in 0..<n {
+  let a = st.af + st.gamma
+  let mut ef2 = 0.0
+  let mut es2 = 0.0
+  for i, x in st.a {
+    let e = st.fast[i] - x
+    ef2 = ef2 + e * e
     if i < st.r {
-      let e = st.fast[i] - st.slow[i]
-      let g = st.slow[i] - st.a[i]
-      f_sum = f_sum + 0.5 * e * e + 0.5 * g * g
-    } else {
-      f_sum = f_sum + 0.5 * st.fast[i] * st.fast[i]
+      let d = st.slow[i] - x
+      es2 = es2 + d * d
     }
   }
-  f_sum
+  0.5 * (st.as_ * ef2 + a * es2) / (a + st.as_)
 }
 
 ///|
-/// T-ntf-2ts-3 一步之 Lyapunov 違反量 max(0, F' − F)。
+/// T-ntf-2ts-3 保證的指數衰減率 c = α_s α_f/(α_f + γ)。
+pub fn slave_decay_rate(st : SlaveSys) -> Double {
+  st.as_ * st.af / (st.af + st.gamma)
+}
+
+///|
+/// T-ntf-2ts-3 一步的違反量 max(0, V(t+h) − e^{−ch}·V(t))。
 pub fn slave_lyapunov_violation(st : SlaveSys) -> Double {
-  let f0 = slave_free_energy(st)
-  let f1 = slave_free_energy(slave_step(st))
-  if f1 > f0 {
-    f1 - f0
-  } else {
-    0.0
-  }
+  let bound = slave_free_energy(st) * @math.exp(-slave_decay_rate(st) * st.dt)
+  @markov.max_err(0.0, slave_free_energy(slave_step(st)) - bound)
 }
 
 ///|
-/// 役使誤差 |f − s|_∞（僅序參數模態；被役使模態之 s 恆為 0）。
-pub fn slave_error(st : SlaveSys) -> Double {
-  let mut m = 0.0
-  for i in 0..<st.r {
-    let e = (st.fast[i] - st.slow[i]).abs()
-    m = @markov.max_err(m, e)
-  }
-  m
-}
-
-///|
-/// T-ntf-2ts-2 絕熱消去誤差界 ε·‖s − a‖_∞，ε = α_s/α_f。
-pub fn slave_adiabatic_bound(st : SlaveSys) -> Double {
-  if st.af <= 0.0 {
-    return 1.0e300
-  }
-  let mut m = 0.0
-  for i in 0..<st.r {
-    let d = (st.slow[i] - st.a[i]).abs()
-    m = @markov.max_err(m, d)
-  }
-  st.as_ / st.af * m
-}
-
-///|
-/// T-ntf-2ts-5 吸引流形 M_ε 之偏離量：
-/// |f − s − ε(s − a)|_∞（ε = α_s/α_f）；準穩態時應 ≤ O(dt)。
+/// T-ntf-2ts-5 慢流形偏離量 |e_f − κ e_s|_∞，κ = γ/(α_f + γ − λ₁)。
 pub fn slave_manifold_residual(st : SlaveSys) -> Double {
-  if st.af <= 0.0 {
-    return 1.0e300
+  let (l1, _) = slave_rates(st)
+  // γ = 0 時慢流形為 e_f = 0；此時 A − λ₁ 可能為 0（α_f = α_s），不可相除
+  let kappa = if st.gamma > 0.0 {
+    st.gamma / (st.af + st.gamma - l1)
+  } else {
+    0.0
   }
-  let eps = st.as_ / st.af
   let mut m = 0.0
   for i in 0..<st.r {
-    let pred = st.slow[i] + eps * (st.slow[i] - st.a[i])
-    let d = (st.fast[i] - pred).abs()
-    m = @markov.max_err(m, d)
+    let ef = st.fast[i] - st.a[i]
+    let es = st.slow[i] - st.a[i]
+    m = @markov.max_err(m, (ef - kappa * es).abs())
   }
   m
 }
 
 ///|
-/// T-ntf-2ts-4 被役使模態之能量佔比 Σ_{i≥r}σ_i²/Σσ_i²（0 當總能量為 0）。
-pub fn slaved_energy_share(sigma : Array[Double], r : Int32) -> Double {
-  let n = sigma.length()
-  let mut tot = 0.0
-  let mut tail = 0.0
-  for i in 0..<n {
-    let e = sigma[i] * sigma[i]
-    tot = tot + e
-    if i >= r {
-      tail = tail + e
-    }
-  }
-  if tot <= 0.0 {
-    0.0
-  } else {
-    tail / tot
-  }
-}
-
-///|
-/// 由融合層啟動兩時間尺度學習：資料譜 = 層譜（含幾何尾巴）。
-/// `r` 為**序參數個數**（≤ 層模態數）。常見取法為取較少之序參數
-/// （例如 bond 維度的一半）以觀察其餘模態被役使；取 r = n 則無役使
-/// （`slaved_energy_share` = 0），此為退化情形，勿誤讀為「無需奴役」。
-/// 回傳 (系統、被役使能量佔比)。
+/// 由融合層啟動兩時間尺度學習：資料譜 = 層譜，序參數個數 r（夾在 0..=模態數）。
+/// 回傳 (系統、未進儲存的能量佔比)。
 pub fn slave_from_layer(
   layer : NtfLayer,
   r : Int32,
@@ -231,5 +221,5 @@ pub fn slave_from_layer(
   let n = layer.sigma.length()
   let rr = if r < 0 { 0 } else if r > n { n } else { r }
   let st = SlaveSys(layer.sigma, rank=rr, fast=af, slow=as_, dt~)
-  (st, slaved_energy_share(layer.sigma, rr))
+  (st, bond_tail_ratio(layer.sigma, rr))
 }

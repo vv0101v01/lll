@@ -21,9 +21,9 @@ fn mat2(xs : Array[Double]) -> @markov.Kernel {
 }
 
 ///|
-test "gallery：19 種語法、名稱相異、主張全部成立" {
+test "gallery：14 種語法、名稱相異、主張全部成立" {
   let rows = @markov.audit(@ops.gallery())
-  assert_eq(rows.length(), 19)
+  assert_eq(rows.length(), 14)
   let names : Array[String] = []
   for r in rows {
     assert_true(r.verdict.ok, msg="\{r.sign.name} 缺口 \{r.verdict.gap}")
@@ -31,7 +31,7 @@ test "gallery：19 種語法、名稱相異、主張全部成立" {
     assert_false(names.contains(r.sign.name), msg="重名 \{r.sign.name}")
     names.push(r.sign.name)
   }
-  assert_eq(rows.filter(r => r.sign.tier == Low).length(), 5)
+  assert_true(rows.all(r => r.sign.tier == High))
 }
 
 ///|
@@ -47,18 +47,6 @@ test "主張不成立時 judge 必須回 false" {
   close5(lossy.run(), 0.2, 1.0e-12)
   assert_false(claim(lossy))
   assert_true(claim(k |> @ops.Coarsen(by=part, tol=0.21)))
-  // 融合改變求值順序：f 寫、g 讀同一狀態時，一趟與兩趟不同
-  let mut seen = 0.0
-  let stateful = @ops.Fuse(
-    x => {
-      seen = x
-      x
-    },
-    after=x => x + seen,
-  )
-  assert_false(claim(stateful))
-  // ln 在負探針上是 NaN，不得當成相等
-  assert_false(claim(@ops.Fuse(@math.ln, after=x => x, probe=[-1.0])))
   // 無界：沿 x₁ = x₂ 目標值趨向 −∞
   let ray = @ops.Lp(a=[1.0, -1.0], b=[0.0], c=[-1.0, 0.0])
   let unbounded = ray |> @ops.ColGen(basis=[0])
@@ -128,12 +116,6 @@ test "建構期拒絕" {
     ("sds", () => ignore(@ops.Sds(stay, s=2147483647, t=1))),
     ("behav", () => ignore(@ops.Behav([]))),
     ("behav", () => ignore(@ops.Behav([[1.0], [1.0, 2.0]]))),
-    ("sram", () => ignore(@ops.Sram([2], addrs=2, cap=1))),
-    ("sram", () => ignore(@ops.Sram([0], addrs=1, cap=-1))),
-    ("fuse", () => ignore(@ops.Fuse(x => x, after=x => x, probe=[]))),
-    ("tile", () => ignore(@ops.Tile(0))),
-    ("tile", () => ignore(@ops.Tile(1).run([1.0], [1.0, 2.0], n=1))),
-    ("pim", () => ignore(@ops.Pim(0))),
     ("coarsen", () => ignore(@ops.Coarsen(stay, by=@ops.Partition([0])))),
     (
       "coarsen",
@@ -146,8 +128,6 @@ test "建構期拒絕" {
     ("colgen", () => ignore(@ops.ColGen(lp, basis=[2]))),
     // 兩欄成比例
     ("colgen", () => ignore(@ops.ColGen(deg, basis=[0, 1]))),
-    ("ntf_sched", () => ignore(@ops.NtfSched(eye, onto=@markov.idn(3)))),
-    ("ntf_sched", () => ignore(@ops.NtfSched(eye, onto=eye, tile=0))),
   ]
   for i, c in cases {
     assert_eq(refused(c.1), c.0, msg="第 \{i} 例")
@@ -176,21 +156,4 @@ test "T5-DSL1 高階語法的 run 語意" {
     |> @ops.ColGen::run
   assert_true(r.optimal)
   close5(r.obj, 1.0, 1.0e-9)
-}
-
-///|
-test "T5-DSL1 底層語法的 run 語意" {
-  assert_eq(@ops.Sram([0, 1, 0, 1, 1], addrs=2, cap=1).run(), 3)
-  assert_eq(@ops.Sram([0, 1, 0], addrs=2, cap=9).run(), 3)
-  assert_eq(@ops.Sram([0, 1, 0], addrs=2, cap=0).run(), 0)
-  let fused = @ops.Fuse(x => x + 1.0, after=x => x * 2.0)
-  assert_eq(fused.run([1.0, 2.0]), [4.0, 6.0])
-  let ab = @ops.Tile(1).run([1.0, 2.0, 3.0, 4.0], [5.0, 6.0, 7.0, 8.0], n=2)
-  assert_eq(ab, [19.0, 22.0, 43.0, 50.0])
-  assert_eq(@ops.Pim(2).run([1.0, 2.0, 3.0, 4.0, 5.0]), [9.0, 6.0])
-  let k = @markov.random_kernel(4, 4, 19)
-  let (_, q) = @markov.orth_factor(k)
-  let (gap, lanes) = @ops.NtfSched(k, onto=q, tile=2).run()
-  close5(gap, 0.0, 1.0e-12)
-  close5(lanes, 1.0, 1.0e-12)
 }

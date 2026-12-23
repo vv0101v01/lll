@@ -1,0 +1,13 @@
+import {
+  "moonbitlang/core/math",
+  "moonbitlang/core/simd",
+  "markov/markov",
+}
+
+import {
+  "markov/optics",
+} for "test"
+
+options(
+  "allow-experimental-packages": [ "moonbitlang/core/simd" ],
+)

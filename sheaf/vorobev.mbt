@@ -1,85 +1,203 @@
 ///|
 /// ---------------- 範疇4：沃羅比約夫定理與語境性 ----------------
-/// 測量情境：變數集（遮罩位元）+ 語境族（超邊）。
-/// 沃羅比約夫條件 ⟺ 語境超圖具【連結樹】（running intersection：
-/// 存在語境序 C_1..C_m 使 ∀k>1: C_k ∩ (∪_{j<k} C_j) ⊆ C_j 對某 j<k）。
+/// 語境 = 變數集與其上的邊緣分佈。問題：這些邊緣是否來自同一個聯合分佈？
 /// 定理：
-///   T4-vorobev-1a 連結樹情境：任意相容邊緣族沿樹黏合存在（glue2 鏈）。
-///   T4-vorobev-1b 非連結樹（三角環）：存在相容邊緣無聯合
-///           （cat1 不相容證書 certify_inconsistent = true）⟹ 語境性。
+///   T4-vorobev-1a 語境族有連結樹時，兩兩相容 ⟹ 聯合存在。
+///   T4-vorobev-1b 沒有連結樹時可能兩兩相容而無聯合（語境性；三角環即是）。
+///   T4-vorobev-2 【團樹化約】語境族三角化後的團族有連結樹，故「聯合存在」等價於
+///           「存在一組團邊緣 q_K ≥ 0，沿樹兩兩相容，且限制到各語境為 μ_C」。
+///           未知數由 2^n 降為 Σ_K 2^{|K|}。
+///   T4-vorobev-3 【貝爾不等式即法卡斯憑證】無解時的憑證 y 滿足
+///             max_x Σ_C y_C(x_C) ≤ 0 < Σ_C ⟨y_C, μ_C⟩，
+///           即一條被資料違反的貝爾型不等式。推導：把每個團的對偶不等式相加，
+///           分離集的乘子兩兩抵銷。違反量可用 `bell_violation` 獨立驗算。
+///   T4-vorobev-4 【最小衝突核】聯合存在對取子集封閉，故 QuickXplain 給出極小的
+///           不相容語境集；`repair_contexts` 給出撤回代價最小、其餘即有聯合的集合
+///           （T-fk-3）。
 
 ///|
-/// 連結樹判定（running intersection）：嘗試所有語境排列。
-pub fn has_join_tree(contexts : Array[Int32]) -> Bool {
-  let m = contexts.length()
-  if m < 2 {
-    return true
-  }
-  // 窮舉排列（m ≤ 6）；起點遍歷所有語境（連結樹未必以 index 0 起）
-  if m > 6 {
-    abort("has_join_tree: m must be ≤ 6")
-  }
-  let perm = Array::make(m, 0)
-  for start in 0..<m {
-    perm[0] = start
-    if has_join_tree_perm(contexts, perm, 1) {
-      return true
-    }
-  }
-  false
+/// 語境族的黏合結果。
+pub enum Gluing {
+  /// 沿連結樹兩兩相容的團邊緣：聯合分佈的因式形式
+  Joint(Array[@markov.Potential])
+  /// 每個語境一張係數表 y_C：被違反的不等式 Σ_C y_C ≤ 0
+  Contextual(Array[Array[Double]])
 }
 
 ///|
-fn has_join_tree_perm(
-  contexts : Array[Int32],
-  order : Array[Int32],
-  k : Int32,
-) -> Bool {
-  let m = contexts.length()
-  if k >= m {
-    return true
-  }
-  // 嘗試把每個未用語境放到第 k 位
-  let used = Array::make(m, false)
-  let mut i = 0
-  while i < k {
-    used[order[i]] = true
-    i = i + 1
-  }
-  let mut c = 0
-  while c < m {
-    if !used[c] {
-      // 檢查 running intersection：C_c ∩ (已置語境聯集) ⊆ 某已置語境
-      let mut union_prev = 0
-      let mut idx = 0
-      while idx < k {
-        union_prev = union_prev | contexts[order[idx]]
-        idx = idx + 1
-      }
-      let inter = contexts[c] & union_prev
-      let mut ok = false
-      let mut j = 0
-      while j < k {
-        if (inter & contexts[order[j]]) == inter {
-          ok = true
-        }
-        j = j + 1
-      }
-      if ok {
-        order[k] = c
-        if has_join_tree_perm(contexts, order, k + 1) {
-          return true
-        }
-      }
-    }
-    c = c + 1
-  }
-  false
+/// p 在子集 `over` 上的邊緣表。
+fn project(p : @markov.Potential, over : Array[Int32]) -> Array[Double] {
+  @markov.sum_product([p], keep=over).exact()
 }
 
 ///|
-/// 沿連結樹順序黏合邊緣（compat → 聯合）：
-/// 迭代 glue2：joint_{t} = glue2(joint_{t−1}, marg_t)。
+/// 兩兩相容性。不相容時回憑證：在差異最大的格 s 上取 y_i = 1[x_S = s]、
+/// y_j = −1[x_S = s]，其和恆為 0 而期望值為正。
+fn pairwise_clash(ctx : Array[@markov.Potential]) -> Array[Array[Double]]? {
+  for i, a in ctx {
+    for j in 0..<i {
+      let b = ctx[j]
+      let both = a.vars.filter(v => b.vars.contains(v))
+      let (pa, pb) = (project(a, both), project(b, both))
+      for s, x in pa {
+        let gap = x - pb[s]
+        if gap.abs() > 1.0e-9 {
+          let mark = (p : @markov.Potential, w) => {
+            Array::makei(p.lo.length(), t => {
+              let bit = v => (t >> p.vars.search(v).unwrap()) & 1
+              if @markov.cell_of(both, bit) == s {
+                w
+              } else {
+                0.0
+              }
+            })
+          }
+          let w = if gap > 0.0 { 1.0 } else { -1.0 }
+          return Some(
+            ctx.mapi((k, p) => {
+              if k == i {
+                mark(p, w)
+              } else if k == j {
+                mark(p, -w)
+              } else {
+                Array::make(p.lo.length(), 0.0)
+              }
+            }),
+          )
+        }
+      }
+    }
+  }
+  None
+}
+
+///|
+/// T4-vorobev-1..3 完整判定語境邊緣能否黏合。各 μ_C 須為精確的機率表。
+pub fn glue_marginals(ctx : Array[@markov.Potential]) -> Gluing {
+  for m in ctx {
+    guard m.is_exact() && (m.total().lo - 1.0).abs() <= 1.0e-9 else {
+      abort("glue_marginals: each context needs a probability table")
+    }
+  }
+  if pairwise_clash(ctx) is Some(y) {
+    return Contextual(y)
+  }
+  let scopes = ctx.map(m => m.vars)
+  if @markov.join_tree(scopes) is Some(_) {
+    return Joint(ctx.copy())
+  }
+  let bags = @markov.clique_cover(scopes)
+  guard @markov.join_tree(bags) is Some(tree) else {
+    abort("glue_marginals: clique family must have a join tree")
+  }
+  // 欄 = (團 K, 其組態)；列 = 語境格與分離集格。項：±1
+  let base = Array::make(bags.length() + 1, 0)
+  for k, bag in bags {
+    base[k + 1] = base[k] + (1 << bag.length())
+  }
+  let rows : Array[(Array[(Int32, Double)], Double)] = []
+  let tie = (parts : Array[(Int32, Double)], over : Array[Int32], rhs) => {
+    for s in 0..<(1 << over.length()) {
+      let row = []
+      for part in parts {
+        let (k, w) = part
+        for t in 0..<(1 << bags[k].length()) {
+          let bit = v => (t >> bags[k].search(v).unwrap()) & 1
+          if @markov.cell_of(over, bit) == s {
+            row.push((base[k] + t, w))
+          }
+        }
+      }
+      rows.push((row, rhs(s)))
+    }
+  }
+  for m in ctx {
+    let home = bags
+      .search_by(b => m.vars.all(v => b.contains(v)))
+      .unwrap_or_else(() => abort("glue_marginals: context not covered"))
+    tie([(home, 1.0)], m.vars, s => m.lo[s])
+  }
+  for e in tree {
+    let (k, up) = e
+    if up >= 0 {
+      let cut = bags[k].filter(v => bags[up].contains(v))
+      tie([(k, 1.0), (up, -1.0)], cut, _ => 0.0)
+    }
+  }
+  let width = base[bags.length()]
+  let a = Array::make(rows.length() * width, 0.0)
+  for i, r in rows {
+    for e in r.0 {
+      a[i * width + e.0] = e.1
+    }
+  }
+  let system = @markov.Kernel::flat(rows=rows.length(), cols=width, a)
+  match @markov.farkas(system, rows.map(r => r.1)) {
+    Point(x) =>
+      Joint(
+        bags.mapi((k, bag) => {
+          @markov.Potential(bag, x[base[k]:base[k + 1]].to_owned())
+        }),
+      )
+    Refuted(y) => {
+      let mut at = 0
+      Contextual(
+        ctx.map(m => {
+          let part = y[at:at + m.lo.length()].to_owned()
+          at += m.lo.length()
+          part
+        }),
+      )
+    }
+  }
+}
+
+///|
+/// T4-vorobev-3 違反量 Σ_C ⟨y_C, μ_C⟩ − max_x Σ_C y_C(x_C)。
+/// 為正即證明這些邊緣沒有聯合分佈；只依賴 y 與 μ，與求解過程無關。
+pub fn bell_violation(
+  ctx : Array[@markov.Potential],
+  y : Array[Array[Double]],
+) -> Double {
+  let mut value = 0.0
+  for k, m in ctx {
+    for t, p in m.lo {
+      value = value + y[k][t] * p
+    }
+  }
+  value - @markov.max_sum(ctx.mapi((k, m) => (m.vars, y[k])))
+}
+
+///|
+/// T4-vorobev-4 極小的不相容語境集；有聯合時回 `None`。
+/// 先以貝爾憑證的支撐縮小範圍（支撐外的語境與矛盾無關）。
+pub fn conflict_contexts(ctx : Array[@markov.Potential]) -> Array[Int32]? {
+  guard glue_marginals(ctx) is Contextual(y) else { return None }
+  let all = Array::makei(ctx.length(), k => k)
+  let hot = all.filter(k => y[k].any(c => c.abs() > 1.0e-9))
+  @markov.conflict_core(all, hint=hot, gluable(ctx))
+}
+
+///|
+/// T4-vorobev-4 撤回代價最小的語境集；已有聯合時為空。代價預設每個語境為 1。
+pub fn repair_contexts(
+  ctx : Array[@markov.Potential],
+  cost~ : Array[Double] = Array::make(ctx.length(), 1.0),
+) -> Array[Int32] {
+  guard cost.length() == ctx.length() else {
+    abort("repair_contexts: one cost per context")
+  }
+  // 空語境族必有聯合，故修復必存在
+  @markov.cheapest_repair(cost, gluable(ctx)).unwrap()
+}
+
+///|
+fn gluable(ctx : Array[@markov.Potential]) -> (Array[Int32]) -> Bool {
+  ids => glue_marginals(ids.map(k => ctx[k])) is Joint(_)
+}
+
+///|
+/// 沿連結樹次序黏合邊緣的稠密對照：joint_{t} = glue2(joint_{t−1}, marg_t)。
 /// 要求各邊緣與當前累積聯集之交集一致（相容性由呼叫端保證）。
 pub fn glue_along_tree(
   margs : Array[@markov.Kernel],
@@ -92,73 +210,16 @@ pub fn glue_along_tree(
   }
   let mut joint = margs[order[0]]
   let mut mask_u = masks[order[0]]
-  let mut t = 1
-  while t < m {
-    let oi = order[t]
+  for oi in order[1:] {
     joint = @markov.glue2(joint, mask_u, margs[oi], masks[oi])
     mask_u = mask_u | masks[oi]
-    t = t + 1
   }
   joint
 }
 
 ///|
-/// 邊緣復原檢驗：聯合在各語境遮罩上之邊緣 = 原邊緣。
-pub fn marginals_restored(
-  joint : @markov.Kernel,
-  margs : Array[@markov.Kernel],
-  masks : Array[Int32],
-) -> Bool {
-  let mut union = 0
-  for m in masks {
-    union = union | m
-  }
-  for i in 0..<masks.length() {
-    let got = @markov.restrict(joint, union, masks[i])
-    if !(@markov.max_diff(got, margs[i]) <= 1.0e-9) {
-      return false
-    }
-  }
-  true
-}
-
-///|
-/// 三角情境（非連結樹）語境性見證：
-/// μ_{AB}：A=B（函式）、μ_{BC}：B=C（函式）、μ_{CA}：C≠A（函式）；
-/// 三者單變數邊緣全同（uniform）故兩兩相容，但無聯合。
-/// 邊緣皆緊密 rank 打包於其遮罩（升序變數序）。
-/// 回傳 (has_join_tree=false, 證書=true)。
-pub fn triangle_contextuality() -> (Bool, Bool) {
-  let contexts = [0b011, 0b110, 0b101] // AB, BC, CA
-  let jt = has_join_tree(contexts)
-  // 緊密 rank 打包：
-  //   μ_AB（0b011，rank = A + 2B）：A = B ⟹ rank ∈ {0, 3}（各 0.5）
-  //   μ_BC（0b110，rank = B + 2C）：C = B ⟹ rank ∈ {0, 3}
-  //   μ_CA（0b101，rank = A + 2C）：C ≠ A ⟹ rank ∈ {1, 2}
-  // 單變數邊緣全同（皆 uniform）⟹ 兩兩相容，然無聯合。
-  let mu_ba = @markov.Kernel::dist(4, fn(k) {
-    if k == 0 || k == 3 {
-      0.5
-    } else {
-      0.0
-    }
-  })
-  let mu_bc = @markov.Kernel::dist(4, fn(k) {
-    if k == 0 || k == 3 {
-      0.5
-    } else {
-      0.0
-    }
-  })
-  let mu_ac = @markov.Kernel::dist(4, fn(k) {
-    if k == 1 || k == 2 {
-      0.5
-    } else {
-      0.0
-    }
-  })
-  let cert = @markov.certify_inconsistent(
-    mu_ba, 0b011, mu_bc, 0b110, mu_ac, 0b101,
-  )
-  (jt, cert)
+/// 兩個 ±1 變數、均勻邊緣、相關係數 e 的分佈（變數編號 u < v）。
+pub fn correlated(u : Int32, v : Int32, e : Double) -> @markov.Potential {
+  let (same, differ) = ((1.0 + e) / 4.0, (1.0 - e) / 4.0)
+  @markov.Potential([u, v], [same, differ, differ, same])
 }

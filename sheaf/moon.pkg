@@ -1,4 +1,9 @@
 import {
-  "markov",
+  "markov/markov",
+  "markov/edsl_low",
   "markov/optics",
 }
+
+import {
+  "moonbitlang/core/math",
+} for "test"

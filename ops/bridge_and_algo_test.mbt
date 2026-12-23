@@ -118,13 +118,13 @@ test "T5-circuit-3/4/5 Circuit AST 代數優化器、第一同構低秩壓縮與
     msg="FLOPs strictly reduced",
   )
   assert_true(@ops.circuit_flops(c_comp) == 24, msg="2*(6+6) = 24 < 36")
-  // Cat 1 @markov.Expr → Cat 5 Circuit 編譯橋接（含 EFork / EDup / EDisc / EPar）
+  // Cat 1 @edsl_low.Expr → Cat 5 Circuit 編譯橋接（含 EFork / EDup / EDisc / EPar）
   let k1 = @markov.random_kernel(2, 3, 61)
   let k2 = @markov.random_kernel(2, 2, 62)
   let k3 = @markov.random_kernel(3, 2, 63)
-  let expr : @markov.Expr = @markov.EComp(
-    @markov.EFork(@markov.EAtom(k1), @markov.EAtom(k2)),
-    @markov.EPar(@markov.EAtom(k3), @markov.EDisc(2)),
+  let expr : @edsl_low.Expr = @edsl_low.EComp(
+    @edsl_low.EFork(@edsl_low.EAtom(k1), @edsl_low.EAtom(k2)),
+    @edsl_low.EPar(@edsl_low.EAtom(k3), @edsl_low.EDisc(2)),
   )
   close5(@ops.circuit_markov_bridge_residual(expr), 0.0, 1.0e-12)
 }

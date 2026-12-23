@@ -122,3 +122,13 @@ test "回歸：驚奇度與貝特能量遇 NaN 須傳播" {
     msg="bethe",
   )
 }
+
+///|
+test "T3-DSL1 Precision ⇔ 1/σ²（描述與底層公式一致）" {
+  let g = @fep.Precision([2.0], err=[1.0]).run()
+  close3(g, 2.0, 1.0e-12) // Γ=[1/σ²]：σ²=0.5 → Γ=2 → eᵀΓe=2
+  let vars = [1.0, 2.0, 4.0]
+  let gamma = Array::makei(3, fn(i) { 1.0 / vars[i] })
+  let e = [1.0, -1.0, 0.5]
+  close3(@fep.Precision(gamma, err=e).run(), @fep.swe(gamma, e), 1.0e-12)
+}

@@ -2,17 +2,17 @@
 
 > 本檔是**深度目錄**：給需要查表的讀者。入門從 [README.md](../README.md) 開始；
 > 數學正文見 [theory.md](theory.md)；記號約定見 [notation.md](notation.md)。
-> 計數基準（2026-12-23）：eDSL **103** 種、cmd 定理 **191** 項、測試 **400** 條
+> 計數基準（2026-12-24）：eDSL **107** 種、cmd 定理 **206** 項、測試 **487** 條
 > （四後端相同）。
 
-## 一、eDSL 語法目錄（103 種）
+## 一、eDSL 語法目錄（107 種）
 
 設計規格（參數、描述值、trait、運算子的決策表）見 [edsl.md](edsl.md)。
 名稱標 `*` 者為底層語法；「主張」欄是產生當下對範例集逐一裁決的結果。
 
 <!-- 以下由 `moon run cmd/catalog` 產生，請勿手改 -->
 
-### 範疇1 馬可夫範疇（根套件） · 21 種
+### 範疇1 馬可夫範疇（`markov/`） · 19 種
 
 | # | 語法 | 模組 | 定理 | 記號（範例集） | 主張 |
 |---|---|---|---|---|---|
@@ -21,24 +21,22 @@
 | 3 | `ae` | ae | T-ae-1..4 | 2⇝4 =_μ 2⇝4, μ : Δ2 | 成立 |
 | 4 | `glue` | presheaf | T-pf-2,3 | {1} ⟵ {0} ⟶ {2} | 成立 |
 | 5 | `query` | blanket | T-ca-1..3 | 0 ⫫ 2 ∣ {1} | 成立 |
-| 6 | `order` | blackwell | T-bl-1..4 | 2⇝4 ⪯ 2⇝2 | 成立 |
+| 6 | `order` | blackwell | T-bl-1..5 | 2⇝4 ⪯ 2⇝2 | 成立 |
 | 7 | `indep` | kproduct | T-kp-1..4 | Δ2 ⊗ Δ3 | 成立 |
 | 8 | `lift` | param | T-par-1..4 | 2⇝2 ⋉ Δ2 | 成立 |
 | 9 | `fiberwise` | indexed | T-idx-1 | [2→4] ∘ᵢ [2→2] | 成立 |
 | 10 | `lens` | indexed | T-lens-1..3 | lens(get 6→3, put 18→6) | 成立 |
 | 11 | `evolve` | coalgebra | T-co-1..3 | (2⇝4)^3 | 成立 |
 | 12 | `det` | det | T-det-1..4 | x ↦ [0, 1, 1]_2 | 成立 |
-| 13 | `rewrite`* | rewrite | T-rw-1..3 | ⟦(id4 ∘ 2→4)⟧ | 成立 |
-| 14 | `view`* | zerocopy | T-zc-1..3 | k[1, ·] | 成立 |
-| 15 | `reblanket` | blanket | T-ca-4..6 | MB(2; G + 2→3) | 成立 |
-| 16 | `migrate` | zerocopy | T-zc-4 | k[1:+2, 1:+2] | 成立 |
-| 17 | `twin` | causal | T-cf-1..4 | P(V, V′ \| do({0}=1, {}=0)) | 成立 |
-| 18 | `reinterpret`* | zerocopy | T-zc-4 | k ⇒ 3×4 | 成立 |
-| 19 | `zshare`* | envelope | T-zc-5 | markov@cat1 ⇄ [0:] | 成立 |
-| 20 | `zdd` | zdd | T-zdd-1..8 | (F2 ∪ F1) ⊆ 2^3 | 成立 |
-| 21 | `cfactor` | ccfactor | T-cc-1..4 | P(v) = ∏ Q_S, \|V\|=2/2 | 成立 |
+| 13 | `reblanket` | blanket | T-ca-4..6 | MB(2; G + 2→3) | 成立 |
+| 14 | `migrate` | markov | T-zc-4 | k[1:+2, 1:+2] | 成立 |
+| 15 | `twin` | causal | T-cf-1..4 | P(V, V′ \| do({0}=1, {}=0)) | 成立 |
+| 16 | `counter` | causal | T-cf-4..6 | P(x2′ \| do(x0=1), x2=0), w≤20 | 成立 |
+| 17 | `zdd` | zdd | T-zdd-1..10 | (F2 ∪ F1) ⊆ 2^3 | 成立 |
+| 18 | `rules` | logic | T-lg-1..4 | P(x \| 2 rules), \|x\|=4 | 成立 |
+| 19 | `cfactor` | ccfactor | T-cc-1..8 | P(v) = ∏ Q_S, \|V\|=2/2 | 成立 |
 
-### 範疇2 雙向光學（`optics/`） · 23 種
+### 範疇2 雙向光學（`optics/`） · 18 種
 
 | # | 語法 | 模組 | 定理 | 記號（範例集） | 主張 |
 |---|---|---|---|---|---|
@@ -56,17 +54,12 @@
 | 12 | `popt` | popt | T2-po-1..2 | lens_P(\|S\|=2, \|A\|=2, \|P\|=2) | 成立 |
 | 13 | `fb` | fb | T2-fb-1..4 | E_ν KL(post_y‖q), exact(μ : 1→3, o : 3→2) | 成立 |
 | 14 | `dyn` | dynamic | T2-dy-1..4 | l ~ g @ depth 3, l : 4→2 | 成立 |
-| 15 | `cl`* | perf | T2-pf-1 | walk(4) / line 2 × LRU 2 | 成立 |
-| 16 | `dma`* | perf | T2-pf-2 | src[1:+6] ⇢ staging 4 | 成立 |
-| 17 | `db`* | perf | T2-pf-3 | front ⇄ back [3] | 成立 |
-| 18 | `ntf_lens` | ntf_lens | T-ntf-lens-1..2 | put∘get : 4→4 via 2→4, λ=0, δ=0 | 成立 |
-| 19 | `ntf_fill` | ntf | T-ntf-1..5 | fuse(4→4; λ=0, δ=0) | 成立 |
-| 20 | `ntf_project` | ntf | T-ntf-3..4 | K·QᵀQ, rank ≤ 2, K : 4→4 | 成立 |
-| 21 | `ntf_pack`* | ntf | T-ntf-9 | K·QᵀQ / 4×4, K : 4→4 | 成立 |
-| 22 | `ntf_tail` | ntf_tail | T-ntf-tail-1..4 | σ̂ = 1·σ_r·ρʲ, λ=0, δ=0.05 | 成立 |
-| 23 | `ntf_tcore`* | ntf_tcore | T-ntf-tcore-1..4 | xᵀ(U·Σ·Q)y, dims [4, 4], bond [4] | 成立 |
+| 15 | `ntf_lens` | ntf_lens | T-ntf-lens-1..2 | put∘get : 4→4 via 2→4, λ=0, δ=0 | 成立 |
+| 16 | `ntf_fill` | ntf | T-ntf-1..5 | fuse(4→4; λ=0, δ=0) | 成立 |
+| 17 | `ntf_project` | ntf | T-ntf-3..4 | K·QᵀQ, rank ≤ 2, K : 4→4 | 成立 |
+| 18 | `ntf_tail` | ntf_tail | T-ntf-tail-1..4 | σ̂ = 1·σ_r·ρʲ, λ=0, δ=0.05 | 成立 |
 
-### 範疇3 自由能（`fep/`） · 18 種
+### 範疇3 自由能（`fep/`） · 15 種
 
 | # | 語法 | 模組 | 定理 | 記號（範例集） | 主張 |
 |---|---|---|---|---|---|
@@ -83,13 +76,10 @@
 | 11 | `sync` | sync | T3-sync-1 | ∃h : h·P = Q·h, P : 3→3 | 成立 |
 | 12 | `pc` | pc | T3-pc-1 | x ← x − 0.15·∇F ×2000, y=2.5 | 成立 |
 | 13 | `bethe` | bethe | T3-bf-1..2 | F_Bethe(u₀—u₁—u₂), k=2 | 成立 |
-| 14 | `scratch`* | perf | T3-pf-1 | y += 0.5·x | 成立 |
-| 15 | `logtab`* | perf | T3-pf-2 | ln on [1, 2] / 64 | 成立 |
-| 16 | `sypack`* | perf | T3-pf-3 | Sym(2)·x | 成立 |
-| 17 | `ntf_free` | ntf_free | T-ntf-free-1..3 | T ← T + η*·(K−T)QᵀQ, K : 4→4 | 成立 |
-| 18 | `ntf_slave` | optics/ntf_slave | T-ntf-2ts-1..5 | ḟ=50(a−f), ṡ=0.5(a−s), r=2/4 | 成立 |
+| 14 | `ntf_free` | ntf_free | T-ntf-free-1..3 | T ← T + η*·(K−T)QᵀQ, K : 4→4 | 成立 |
+| 15 | `ntf_slave` | optics/ntf_slave | T-ntf-2ts-1..5 | ḟ=50(a−f)−5(f−s), ṡ=0.5(f−s), r=2/4 | 成立 |
 
-### 範疇4 層論（`sheaf/`） · 22 種
+### 範疇4 層論（`sheaf/`） · 21 種
 
 | # | 語法 | 模組 | 定理 | 記號（範例集） | 主張 |
 |---|---|---|---|---|---|
@@ -104,19 +94,18 @@
 | 9 | `laplacian` | laplacian | T4-lap-1 | ⟨x, Lx⟩ = ‖δx‖² + ‖δᵀx‖² | 成立 |
 | 10 | `cech` | cech | T4-cech-1..2 | Ȟ⁰(𝒰), \|𝒰\|=2, \|X\|=4 | 成立 |
 | 11 | `vorobev` | vorobev | T4-vorobev-1a | ∃ join tree over 2 contexts | 成立 |
-| 12 | `ci` | ci | T4-ci-1 | IPFP(2 margs → Δ(2^3)) ×50 | 成立 |
-| 13 | `maxent` | ci | T4-maxent-1 | H(p*) ≥ H(q), 同 3 個邊緣 | 成立 |
-| 14 | `behaviour` | behaviour | T4-behav-1 | B[1,5] → B[2,4] → B[3,3] on 0..<6 | 成立 |
-| 15 | `bsr`* | perf4 | T4-pf-1 | BSR(4×4 / 2)·x | 成立 |
-| 16 | `dirty`* | perf4 | T4-pf-2 | v0 ← 2, \|V\|=3 | 成立 |
-| 17 | `zview`* | perf4 | T4-pf-3 | v[1:+2] | 成立 |
-| 18 | `chord` | chordal | T4-ch-1..2 | G ⊆ chordal(G), \|V\|=4 | 成立 |
-| 19 | `jtree` | junction | T4-jt-1..4 | jtree(G), \|V\|=3 | 成立 |
-| 20 | `hyper` | hypergraph | T4-hg-1..4 | H=(3, 2) | 成立 |
-| 21 | `coglue` | cosheaf | T4-coh-1..3 | Z⁻¹·∏φₑ, H=(3, 2) | 成立 |
-| 22 | `ntf_section` | ntf_section | T-ntf-sec-1..3 | res(glue(3→4))\|1, λ=0, δ=0 | 成立 |
+| 12 | `diffuse` | diffusion | T4-dif-1..5 | ẋ = −δᵀΓ(δx − b), 3 links | 成立 |
+| 13 | `contexts` | vorobev | T4-vorobev-2..4 | ∃p ∀C : p\|_C = μ_C, 3 contexts | 成立 |
+| 14 | `ci` | ci | T4-ci-1..2 | IPFP(2 margs → Δ(2^3)) ×50 | 成立 |
+| 15 | `maxent` | ci | T4-maxent-1 | H(p*) ≥ H(q), 同 3 個邊緣 | 成立 |
+| 16 | `behaviour` | behaviour | T4-behav-1 | B[1,5] → B[2,4] → B[3,3] on 0..<6 | 成立 |
+| 17 | `chord` | chordal | T4-ch-1..2 | G ⊆ chordal(G), \|V\|=4 | 成立 |
+| 18 | `jtree` | junction | T4-jt-1..4 | jtree(G), \|V\|=3 | 成立 |
+| 19 | `hyper` | hypergraph | T4-hg-1..4 | H=(3, 2) | 成立 |
+| 20 | `coglue` | cosheaf | T4-coh-1..3 | Z⁻¹·∏φₑ, H=(3, 2) | 成立 |
+| 21 | `ntf_section` | ntf_section | T-ntf-sec-1..3 | res(glue(3→4))\|1, λ=0, δ=0 | 成立 |
 
-### 範疇5 操作元（`ops/`） · 19 種
+### 範疇5 操作元（`ops/`） · 14 種
 
 | # | 語法 | 模組 | 定理 | 記號（範例集） | 主張 |
 |---|---|---|---|---|---|
@@ -132,79 +121,128 @@
 | 10 | `bisim` | bisim | T5-bisim-1..2 | S/∼, \|S\|=4 | 成立 |
 | 11 | `sds` | sds | T5-sds-1 | P^5 = P^2·P^3, P : 2→2 | 成立 |
 | 12 | `behav` | behavior | T5-behav-1 | B(id2)(u) = u, T=2 | 成立 |
-| 13 | `sram`* | perf5 | T5-sram-1 | pin1 / 2, \|trace\|=5 | 成立 |
-| 14 | `fuse`* | perf5 | T5-fuse-1 | map(g∘f) = map g ∘ map f, \|probe\|=4 | 成立 |
-| 15 | `tile`* | perf5 | T5-tile-1 | A·B / 2×2 | 成立 |
-| 16 | `pim`* | perf5 | T5-pim-1 | Σx = Σ_{b<2} Σ x_b | 成立 |
-| 17 | `coarsen` | coarsen | T5-qc-1..2 | ‖KP − PḠ‖ ≤ 1e-9, 4 ↠ 2 | 成立 |
-| 18 | `colgen` | colgen | T-cg-1 | min c·x : Ax = b, x ≥ 0, A : 2×3 | 成立 |
-| 19 | `ntf_sched`* | ntf_sched | T-ntf-sch-1 | V128(K·QᵀQ) / 2, K : 4→4 | 成立 |
+| 13 | `coarsen` | coarsen | T5-qc-1..2 | ‖KP − PḠ‖ ≤ 1e-9, 4 ↠ 2 | 成立 |
+| 14 | `colgen` | colgen | T-cg-1 | min c·x : Ax = b, x ≥ 0, A : 2×3 | 成立 |
 
-合計 103 種：83 種高階、20 種底層（標 `*`）。
+### 底層（`edsl_low/`） · 20 種
 
+| # | 語法 | 模組 | 定理 | 記號（範例集） | 主張 |
+|---|---|---|---|---|---|
+| 1 | `rewrite`* | rewrite | T-rw-1..3 | ⟦(id4 ∘ 3→4)⟧ | 成立 |
+| 2 | `view`* | zerocopy | T-zc-1..3 | k[1, ·] | 成立 |
+| 3 | `reinterpret`* | zerocopy | T-zc-4 | k ⇒ 3×4 | 成立 |
+| 4 | `zshare`* | envelope | T-zc-5 | markov@cat1 ⇄ [0:] | 成立 |
+| 5 | `cl`* | cache | T2-pf-1 | walk(4) / line 2 × LRU 2 | 成立 |
+| 6 | `dma`* | cache | T2-pf-2 | src[1:+6] ⇢ staging 4 | 成立 |
+| 7 | `db`* | cache | T2-pf-3 | front ⇄ back [3] | 成立 |
+| 8 | `ntf_pack`* | fma | T-ntf-9 | K·QᵀQ / 4×4, K : 4→4 | 成立 |
+| 9 | `ntf_tcore`* | tcore | T-ntf-tcore-1..4 | xᵀ(U·Σ·Q)y, 4×4, bond 2 | 成立 |
+| 10 | `scratch`* | table | T3-pf-1 | y += 0.5·x | 成立 |
+| 11 | `logtab`* | table | T3-pf-2 | ln on [1, 2] / 64 | 成立 |
+| 12 | `sypack`* | table | T3-pf-3 | Sym(2)·x | 成立 |
+| 13 | `bsr`* | sparse | T4-pf-1 | BSR(4×4 / 2)·x | 成立 |
+| 14 | `dirty`* | sparse | T4-pf-2 | v0 ← 2, \|V\|=3 | 成立 |
+| 15 | `zview`* | sparse | T4-pf-3 | v[1:+2] | 成立 |
+| 16 | `sram`* | tile | T5-sram-1 | pin1 / 2, \|trace\|=5 | 成立 |
+| 17 | `fuse`* | tile | T5-fuse-1 | map(g∘f) = map g ∘ map f, \|probe\|=4 | 成立 |
+| 18 | `tile`* | tile | T5-tile-1 | A·B / 2×2 | 成立 |
+| 19 | `pim`* | tile | T5-pim-1 | Σx = Σ_{b<2} Σ x_b | 成立 |
+| 20 | `ntf_sched`* | fma | T-ntf-sch-1 | V128(K·QᵀQ) / 2, K : 4→4 | 成立 |
+
+合計 107 種：87 種高階、20 種底層（標 `*`）。
 
 ## 二、檔案地圖
 
+### `markov/` 範疇1（只依賴 core）
+
 | 檔案 | 內容 |
 |------|------|
-| `markov.mbt` | 公理層：Kernel/Dist、張量/交換/重括號、copy/discard、全套 `law_*`、`preserves_copy` |
-| `det.mbt` | 確定性態射：封閉性、特徵定理（保 copy ⟺ 確定） |
-| `conditional.mbt` / `bayes.mbt` / `ae.mbt` | 解體重建與後驗、貝氏恆等式與匕首、a.e. 相等 |
-| `kproduct.mbt` | 乘積/邊緣/KL/互信息/條件互信息（緊密 rank 打包） |
-| `encoding.mbt` | 編碼系統：編碼標籤、多維步長 Strided、CSR 競技場 Arena、雙生序列節點序 TwinSeq、零拷貝編碼重讀 |
-| `zdd.mbt` | 零抑制二元決策圖：正準形式、計數/加權計數、union/inter/diff、正交/對偶/商三空間特化 |
-| `ccfactor.mbt` | c-component 分解：Tian–Pearl c-factorization、分量分割、三空間特化 |
-| `ops/colgen.mbt` | 列生成：revised simplex + 定價 + 對偶憑證 + 正交/對偶/商特化 + 機率極射線 |
-| `blackwell.mbt` | 布萊克威爾序：garbling 搜尋（push/const/det）+ 證偽證書（R-pin/R-rows） |
-| `param.mbt` | 參數族 Family、Kleisli 單位律、強制子、共享參數定理 |
-| `indexed.mbt` | 狀態索引範疇（FiberMap 函子性）與貝氏透鏡三律 |
-| `coalgebra.mbt` | 隨機餘代數：行為=路徑和、冪迭代平穩、多項式動力系統與熵率 |
-| `presheaf.mbt` | 邊緣預層：限制、CI 點黏合、不相容證書 |
-| `blanket.mbt` | 因果馬可夫毯、d-分離（Bayes-ball）、BN 聯合 |
-| `standard.mbt` | FinStoch 公理總檢、線路圖求值（確定封閉） |
-| `notation.mbt` / `refined.mbt` / `edsl.mbt` | eDSL 底座（`Notation`、`Syntax`、`Sign`、`Verdict`、`Sheet`）；精化型別（`Stoch`、`Law`、`Vars`）；範疇1 的 21 種語法 |
-| `rewrite.mbt` / `zerocopy.mbt` | `Expr` 語法樹、運算子、型別推導與圖重寫；zero-copy 緩衝與結構遷移（zcast/zslide/zwire） |
-| `envelope.mbt` | 範疇間的中立載荷：`Cat`、`Port`、`Layout`、`Envelope`，以及主序乘積編碼 `prod_encode`/`prod_decode` |
-| `linalg.mbt` | 第一同構定理（RREF 分解）與三特化：正交（Gram–Schmidt）、對偶（伴隨）、商（quot_compress） |
-| `optics/ntf.mbt` | **神經張量融合層**：自由能譜駐點／奇異值自動補全／正交投影儲存／容量、TT bond 選擇、三演算法（A1 正交、A2 對偶、A3 商）、V128 f64x2 FMA 底層（T-ntf-1..10） |
-| `optics/ntf_lens.mbt` | 融合層之雙向光學：get（讀出座標）／put（自由能收縮寫回）＋ put-get 律（T-ntf-lens-1..2） |
-| `fep/ntf_free.mbt` | 融合層對偶空間自由能步：E = K−T、PE = P·E、最優步長（T-ntf-free-1..3，委派範疇2 `optics`） |
-| `sheaf/ntf_section.mbt` | 部分張量截面黏合：遮罩截面、層座標限制、容量單調（T-ntf-sec-1..3） |
-| `ops/ntf_sched.mbt` | 融合投影排程與硬體加速：Tile 分塊 + V128 FMA、lane 覆蓋、工作集（T-ntf-sch-1..3） |
-| `optics/ntf_tail.mbt` | **幾何尾巴**：`GeoTail`、`geo_energy`/`geo_rho_closed`/`geo_rho_bisect`（守恆二分）、下溢截斷 `geo_tail_len`/`geo_tail_values`、幾何餘項界 `geo_trunc_bound`、`ntf_fuse_geo`、`geo_orthogonality_residual`（T-ntf-tail-1..4） |
-| `optics/ntf_tcore.mbt` | **tcore 打包·雙緩衝·不物化**：`TCore` 佈局 `[σ][u][q]`、`TCore::TCore`/`tcore_active`/`tcore_swap`/`tcore_stage_sigma`、`dot_range_v128`（FMA 單一真實來源）、`tcore_quad`/`tcore_energy`、搬運流量比、`tcore_flush_underflow`（T-ntf-tcore-1..4） |
-| `optics/ntf_slave.mbt` | **快慢奴役**：`SlaveSys`、`slave_step`/`slave_run`（快 f 追 s、慢 s 追 a、序參數 i<r）、Lyapunov 違反量、絕熱界、吸引流形殘差、`slave_from_layer`（T-ntf-2ts-1..5） |
-| `causal.mbt` | 干預截斷（圖手術/CPD 衰減）與反事實孿生圖（共享外生逆 CDF、do 查詢） |
-| `optics/action.mbt` / `pdouble.mbt` / `optic.mbt` | 範疇2：作用範疇、參數化雙範疇、雙向光學合成 |
-| `optics/coend.mbt` / `residual.mbt` / `tambara.mbt` / `six.mbt` | 餘端與雙自然性、上下文記憶、坦巴拉模組、纖維光學族 |
-| `optics/groth.mbt` / `blex.mbt` / `bvar.mbt` / `popt.mbt` | 格羅滕迪克構造、精確/變分貝氏透鏡、參數化光學 |
-| `optics/fb.mbt` / `dynamic.mbt` / `perf.mbt` | 散度反饋、動態透鏡、Cache/DMA/雙緩衝三件套 |
-| `optics/edsl.mbt` / `edsl_ntf.mbt` | 範疇2 的 23 種語法（後者為 6 種神經張量語法與 `FreeEnergy`） |
-| `fep/vfe.mbt` / `surprise.mbt` / `precision.mbt` | 自由能下界、驚奇度、精度加權誤差 |
-| `fep/policy.mbt` / `fisher.mbt` | 預期自由能與價值、費雪自然梯度 |
-| `fep/ness.mbt` / `fp.mbt` / `motion.mbt` | 非平衡穩態、Fokker–Planck/亥姆霍茲、廣義運動座標 |
-| `fep/sync.mbt` / `pc.mbt` / `bethe.mbt` | 同步映射、預測編碼、貝特/菊池自由能 |
-| `fep/perf.mbt` / `edsl.mbt` | scratch/查表/半存儲三底層；範疇3 的 18 種語法 |
-| `sheaf/order.mbt` / `section.mbt` / `site.mbt` | 偏序態射、函式層截面、景（J1/J2/J3 公理） |
-| `sheaf/descent.mbt` / `stalk.mbt` / `sheafify.mbt` | 下降黏合、莖與芽、層化函子 |
-| `sheaf/geom.mbt` / `cellular.mbt` / `laplacian.mbt` | 拉回/前推、胞腔層與上邊界、層拉普拉斯 |
-| `sheaf/cech.mbt` / `vorobev.mbt` / `ci.mbt` / `behaviour.mbt` | 切赫上同調、沃羅比約夫、IPFP/最大熵、行為層 |
-| `sheaf/chordal.mbt` / `junction.mbt` / `hypergraph.mbt` / `cosheaf.mbt` | 弦圖（MCS/PEO/三角化/極大團）、團樹與變數消去、超圖（primal/對偶/α-非循環）、超圖餘層黏合 |
-| `sheaf/perf4.mbt` / `edsl.mbt` | BSR/髒擴散/視圖三底層；範疇4 的 22 種語法 |
-| `ops/typed.mbt` / `circuit.mbt` / `opalg.mbt` / `traced.mbt` | 有型操作元與對稱、線路圖、操作元代數、跡么半範疇 |
-| `ops/poly.mbt` / `dynorg.mbt` / `odsys.mbt` | 多項式函子、動態組織、開放動力系統（介面餘代數） |
-| `ops/tangent.mbt` / `dyncat.mbt` / `bisim.mbt` | 切叢與廣義座標流、動力系統雙範疇、互模擬與半共軛 |
-| `ops/sds.mbt` / `behavior.mbt` | 隨機動力系統（CK/遍歷）、行為函子 |
-| `ops/coarsen.mbt` | 有界損失商圖壓縮（粗粒化缺陷、同態精確、函子性界） |
-| `ops/prim.mbt` / `perf5.mbt` / `edsl.mbt` | 共用原語；SRAM/融合/Tile/PIM 四底層；範疇5 的 19 種語法 |
-| `cmd/main/main.mbt` | **定理報告**：每條是與測試不同的獨立實例；有失敗即非零退出 |
-| `cmd/catalog/main.mbt` | 本檔 §1 的產生器：走訪五個 `gallery()`，逐一裁決後印成 Markdown；有主張不成立即非零退出 |
-| `optics/iface.mbt` 等四檔 | 各範疇原生型別與 `Envelope` 的互轉（`iface_glue`↔`iface_release`；根套件的在 `envelope.mbt`） |
-| `optics/hctx.mbt` / `fep/hctx.mbt` / `sheaf/hctx.mbt` | 層級上下文定理 T-hctx-2..10 的檢查函式 |
-| `docs/theory.md` / `docs/edsl.md` | 數學結構、定理清單與編碼約定；eDSL 設計規格 |
+| `markov.mbt` / `standard.mbt` | 公理層：`Kernel`、張量、交換、重括號、全套 `law_*`、`max_err`；公理總檢與線路圖求值 |
+| `det.mbt` / `conditional.mbt` / `bayes.mbt` / `ae.mbt` | 確定性態射、解體重建、貝氏恆等式與匕首、幾乎處等 |
+| `kproduct.mbt` | 乘積、邊緣、KL、互資訊、條件互資訊（緊密 rank 打包） |
+| `linalg.mbt` | 第一同構定理 `first_iso`（RREF 分解）與正交、對偶、商三特化 |
+| `param.mbt` / `indexed.mbt` / `coalgebra.mbt` | 參數族；狀態索引範疇與貝氏透鏡；隨機餘代數與熵率 |
+| `presheaf.mbt` / `blanket.mbt` | 邊緣預層與 CI 點黏合；因果馬可夫毯、d-分離、`Dag`、稠密 `bn_joint` |
+| `potential.mbt` | **因式化推論**：`Potential`、`sum_product`（變數消去；超寬時給夾住真值的上下界 `Interval`）、連結樹、團覆蓋（T-ve-1..4） |
+| `farkas.mbt` | **二擇一、最小衝突核與最省修復**：`farkas` 回傳可行解或無解憑證；`conflict_core`、`cheapest_repair`（T-fk-1..3） |
+| `causal.mbt` | 圖手術、孿生圖；`cf_query` 以同一函式回答觀測、介入、反事實，不展開聯合表（T-cf-1..6） |
+| `ccfactor.mbt` | c-component 分解；`c_factor` 只消去潛在祖先（T-cc-1..8） |
+| `blackwell.mbt` | 布萊克威爾序的完整判定：粗化核或決策問題憑證（T-bl-1..5） |
+| `zdd.mbt` | 零抑制決策圖：雜湊唯一表、記憶化集合代數、計數、加權計數、一次掃描得全部邊際、極小碰集 `zdd_blocker` 與最省成員（T-zdd-1..10） |
+| `logic.mbt` | 命題規則：編譯成決策圖或勢表、`rule_conflict`、`rule_repair`、`wmc_posterior`（T-lg-1..4、T-zdd-5） |
+| `notation.mbt` / `refined.mbt` / `edsl.mbt` | eDSL 底座（`Notation`、`Syntax`、`Sign`、`Cat`、`Verdict`、`Sheet`）；精化型別（`Stoch`、`Law`、`Vars`）；19 種語法 |
+
+### `edsl_low/` 底層（只依賴 `markov` 與 core）
+
+| 檔案 | 內容 |
+|------|------|
+| `rewrite.mbt` / `zerocopy.mbt` | `Expr` 語法樹、型別推導與圖重寫；零拷貝視圖 `ZView`、`zcast`、`zslide`、`zwire` |
+| `encoding.mbt` | 編碼標籤、多維步長 `Strided`、競技場 `Arena`、雙生序 `TwinSeq` |
+| `envelope.mbt` | 範疇間的中立載荷：`Port`、`Layout`、`Envelope`、主序乘積編碼 |
+| `cache.mbt` / `table.mbt` / `sparse.mbt` / `tile.mbt` | Cache、DMA、雙緩衝；scratch、對數查表、半存儲；BSR、髒擴散、視圖；SRAM、融合、分塊、PIM |
+| `fma.mbt` / `tcore.mbt` | V128 融合乘加內積、分塊投影與排程；`TCore` 打包、雙緩衝、不物化二次型、補空間殘餘 |
+| `flat.mbt` / `ldl.mbt` | 平面列主序矩陣原語；稀疏對稱正定矩陣的 LDLᵀ 直接解（T-low-ldl-1、2） |
+| `edsl.mbt` | 20 種底層語法 |
+
+### `optics/` 範疇2
+
+| 檔案 | 內容 |
+|------|------|
+| `action.mbt` / `pdouble.mbt` / `optic.mbt` | 作用範疇、參數化雙範疇、雙向光學合成 |
+| `coend.mbt` / `residual.mbt` / `tambara.mbt` / `six.mbt` | 餘端與雙自然性、上下文記憶、坦巴拉模組、纖維光學族 |
+| `groth.mbt` / `blex.mbt` / `bvar.mbt` / `popt.mbt` | 格羅滕迪克構造、精確與變分貝氏透鏡、參數化光學 |
+| `fb.mbt` / `dynamic.mbt` | 散度反饋、動態透鏡 |
+| `ntf.mbt` | **神經張量融合層**：強凸自由能譜、等變補全（方向不補、能量記入預算）、投影儲存、bond 選擇、三演算法（T-ntf-1..10） |
+| `ntf_tail.mbt` | 幾何尾巴：守恆的無方向譜包絡 `GeoTail`（T-ntf-tail-1..5） |
+| `ntf_slave.mbt` | 快學慢存：`SlaveSys` 的精確流與 Lyapunov 速率（T-ntf-2ts-1..5） |
+| `ntf_lens.mbt` | 融合層的 get／put（T-ntf-lens-1、2） |
+| `edsl.mbt` / `edsl_ntf.mbt` | 18 種語法（後者為 4 種神經張量語法與 `FreeEnergy`） |
+
+### `fep/` 範疇3
+
+| 檔案 | 內容 |
+|------|------|
+| `vfe.mbt` / `surprise.mbt` / `precision.mbt` | 自由能下界、驚奇度、精度加權誤差 |
+| `policy.mbt` / `fisher.mbt` | 預期自由能與價值、費雪自然梯度 |
+| `ness.mbt` / `fp.mbt` / `motion.mbt` | 非平衡穩態、Fokker–Planck／亥姆霍茲、廣義運動座標 |
+| `sync.mbt` / `pc.mbt` / `bethe.mbt` | 同步映射、預測編碼、貝特自由能 |
+| `ntf_free.mbt` / `edsl.mbt` | 融合層的對偶自由能步（T-ntf-free-1..3）；15 種語法 |
+
+### `sheaf/` 範疇4
+
+| 檔案 | 內容 |
+|------|------|
+| `order.mbt` / `section.mbt` / `site.mbt` | 偏序態射、函式層截面、景（J1／J2／J3） |
+| `descent.mbt` / `stalk.mbt` / `sheafify.mbt` / `geom.mbt` | 下降黏合、莖與芽、層化、拉回與前推 |
+| `cellular.mbt` / `laplacian.mbt` / `cech.mbt` | 胞腔層與上邊界、層拉普拉斯、切赫上同調 |
+| `diffusion.mbt` | **任意圖上的精度加權層擴散**：`GraphSheaf`、`Link`、能量、極限、障礙憑證、最小衝突核與最省修復（T4-dif-1..5） |
+| `vorobev.mbt` | **聯合分佈的存在判定**：`glue_marginals`、`bell_violation`、`conflict_contexts`、`repair_contexts`（T4-vorobev-1..4） |
+| `ci.mbt` / `behaviour.mbt` | 因子化 IPFP 與最大熵 `Gibbs`、時間區間行為層 |
+| `chordal.mbt` / `junction.mbt` / `hypergraph.mbt` / `cosheaf.mbt` | 弦圖與極大團、團樹、超圖、餘層黏合 |
+| `ntf_section.mbt` / `edsl.mbt` | 部分張量的截面黏合（T-ntf-sec-1..3）；21 種語法 |
+
+### `ops/` 範疇5
+
+| 檔案 | 內容 |
+|------|------|
+| `typed.mbt` / `circuit.mbt` / `opalg.mbt` / `traced.mbt` | 有型操作元與對稱、線路圖、操作元代數、跡么半範疇 |
+| `poly.mbt` / `dynorg.mbt` / `odsys.mbt` | 多項式函子、動態組織、開放動力系統 |
+| `tangent.mbt` / `dyncat.mbt` / `bisim.mbt` | 切叢與廣義座標流、動力系統雙範疇、互模擬與半共軛 |
+| `sds.mbt` / `behavior.mbt` | 隨機動力系統（CK／遍歷）、行為函子 |
+| `coarsen.mbt` / `colgen.mbt` | 有界損失商圖壓縮；列生成（revised simplex 與對偶憑證） |
+| `prim.mbt` / `edsl.mbt` | `OperadMorphism` 與 `dist_step`（平面原語引自 `edsl_low`）；14 種語法 |
+
+### 其他
+
+| 檔案 | 內容 |
+|------|------|
+| `cmd/main` | **定理報告**：每條是與測試不同的獨立實例；有失敗即非零退出 |
+| `cmd/catalog` | 本檔 §1 的產生器：走訪六個 `gallery()`，逐一裁決後印成 Markdown；有主張不成立即非零退出 |
+| `{optics,fep,sheaf,ops}/iface.mbt` | 各範疇原生型別與 `Envelope` 的互轉（範疇1 的在 `edsl_low/envelope.mbt`） |
+| `{optics,fep,sheaf}/hctx.mbt` | 層級上下文定理 T-hctx-2..10 的檢查函式 |
 
 
-## 三、定理目錄（`cmd/main` 191 項）
+## 三、定理目錄（`cmd/main` 206 項）
 
 以 `moon run cmd/main` 執行，逐條印 ✓／✗，末行為合計；有任何一條不成立即以非零狀態結束。
 內容分 **14 個分區**（`id: "——"` 的標題列，不計入定理數）。報告的 id 是定理編號或族名
@@ -216,17 +254,17 @@
 |---|---|---|
 | 公理層 | 5 | A1–A5 |
 | 確定性、解體、貝氏反演、幾乎處等 | 10 | T-det、T-dis、T-bayes、T-ae |
-| 資訊論、參數化、索引範疇、透鏡、布萊克威爾 | 16 | T-kp、T-par、T-idx、T-lens、T-bl |
-| 餘代數、預層黏合、因果毯、標準實例 | 19 | T-co、T-pf、T-ca、T-std、T-rw、T-zc |
+| 資訊論、參數化、索引範疇、透鏡、布萊克威爾 | 17 | T-kp、T-par、T-idx、T-lens、T-bl |
+| 餘代數、預層黏合、因果毯、標準實例 | 18 | T-co、T-pf、T-ca、T-std、T-rw、T-zc |
 | 範疇1 語法所依賴的數值核心 | 3 | T-dsl、T-wb |
 | 範疇2 | 17 | T2-* |
 | 範疇3 | 16 | T3-* |
-| 範疇4 | 17 | T4-* |
-| 範疇5 | 16 | T5-* |
-| 線性特化、因果、動態毯、弦／樹／超圖、商壓縮 | 15 | T-lin、T-cf、T-ca、T4-ch、T4-jt、T4-hg、T4-coh、T5-qc、T-zc |
-| ZDD、c-component、列生成、編碼系統 | 5 | T-zdd、T-cc、T-cg、T-enc、T-zc |
+| 範疇4 | 20 | T4-* |
+| 範疇5 與底層語法 | 17 | T5-*、T-low |
+| 線性特化、因果、因式化推論、動態毯、弦／樹／超圖、商壓縮 | 20 | T-lin、T-cf、T-ve、T-fk、T-ca、T4-ch、T4-jt、T4-hg、T4-coh、T5-qc、T-zc |
+| ZDD、規則、c-component、列生成、編碼系統 | 10 | T-zdd、T-lg、T-cc、T-cg、T-enc、T-zc |
 | 神經張量融合層 | 16 | T-ntf、T-dsl |
-| 幾何尾巴、tcore、快慢奴役、層級上下文 | 22 | T-ntf-tail、T-ntf-tcore、T-ntf-2ts、T-hctx |
+| 幾何尾巴、tcore、快學慢存、層級上下文 | 23 | T-ntf-tail、T-ntf-tcore、T-ntf-2ts、T-hctx |
 | 範疇5 三空間、衍生演算法與橋接（見 3.2） | 14 | T5-typed、T5-trace、T5-odsys、T5-circuit、T5-br |
 
 ### 3.2 範疇5：三空間、衍生演算法與跨範疇橋接（14 條）
@@ -238,24 +276,25 @@
 | T5-odsys 三空間 | `ops/odsys.mbt` | `T5-odsys-4a/4b/4c` | `ops/bridge_and_algo_test.mbt` |
 | T5-circuit 演算法 | `ops/circuit.mbt` | `T5-circuit-34` | `ops/bridge_and_algo_test.mbt` |
 | Cat 1–4 ↔ Cat 5 橋接 | `ops/{typed,circuit,poly,dyncat,bisim,tangent,sds,behavior}.mbt` | `T5-br-1/2/3/4` | `ops/bridge_and_algo_test.mbt` |
-| 範疇5 永久回歸測試 | `ops/{coarsen,dyncat,perf5,traced,colgen,odsys,circuit}.mbt` | `REG-1`..`REG-9` | `ops/regression_test.mbt` |
+| 範疇5 永久回歸測試 | `ops/{coarsen,dyncat,traced,colgen,odsys,circuit}.mbt`、`edsl_low/tile.mbt` | `REG-1`..`REG-9` | `ops/regression_test.mbt` |
 
-## 四、測試目錄（400 條）
+## 四、測試目錄（487 條）
 
 四後端（wasm／wasm-gc／js／native）數目相同，debug 與 release 皆全過。
 
 | 套件 | 條數 |
 |---|---|
-| 根（範疇1） | 140 |
+| `markov/` | 147 |
+| `edsl_low/` | 80 |
 | `optics/` | 77 |
-| `fep/` | 43 |
-| `sheaf/` | 52 |
-| `ops/` | 88 |
+| `fep/` | 37 |
+| `sheaf/` | 71 |
+| `ops/` | 75 |
 
 - 命名：定理測試的標題以定理 id 開頭（`T-kp-5 …`）；回歸測試用 `REG-n` 或「回歸：…」；
   語法、接口與輔助函式的測試用描述式標題。
 - 分層：黑盒 `*_test.mbt`（走公開 API、共享 `close*` 輔助）、白盒 `*_wbtest.mbt`
   （內部不變量）、定理報告 `cmd/main`（獨立實例）。
-- 測試輔助（各套件一份）：`check_close`/`check_kernel`（根）、`check_close2`/`check_kernel2`（optics）、
+- 測試輔助（各套件一份）：`check_close`/`check_kernel`（markov）、`check_close2`/`check_kernel2`（optics）、
   `close3`（fep）、`close4`（sheaf）、`close5`（ops）。
 - 恆真永綠審查：斷言須可證偽（獨立路徑計算、負見證、實測量測），見 README「測試與驗證策略」。

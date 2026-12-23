@@ -15,9 +15,9 @@ fn claim(it : &@markov.Syntax) -> Bool {
 }
 
 ///|
-test "gallery：18 種語法、名稱相異、主張全部成立" {
+test "gallery：15 種語法、名稱相異、主張全部成立" {
   let rows = @markov.audit(@fep.gallery())
-  assert_eq(rows.length(), 18)
+  assert_eq(rows.length(), 15)
   let names : Array[String] = []
   for r in rows {
     assert_true(r.verdict.ok, msg="\{r.sign.name} 缺口 \{r.verdict.gap}")
@@ -25,7 +25,7 @@ test "gallery：18 種語法、名稱相異、主張全部成立" {
     assert_false(names.contains(r.sign.name), msg="重名 \{r.sign.name}")
     names.push(r.sign.name)
   }
-  assert_eq(rows.filter(r => r.sign.tier == Low).length(), 3)
+  assert_true(rows.all(r => r.sign.tier == High))
 }
 
 ///|
@@ -48,8 +48,10 @@ test "主張不成立時 judge 必須回 false" {
   let skew = @markov.Kernel::flat(rows=1, cols=2, [2.0, 0.0])
   let zero = @markov.Kernel(rows=2, cols=2, (_, _) => 0.0)
   assert_false(claim(k |> @fep.NtfFree(store=zero, onto=skew)))
-  // 步長過大：自由能上升
-  assert_false(claim([2.0, 1.0] |> @fep.Slave(rank=1, dt=0.1, steps=3)))
+  // 時程不足：f 已學會，但儲存還沒吸收完
+  assert_false(claim([2.0, 1.0] |> @fep.Slave(rank=1, steps=2)))
+  // 不進儲存的模態不影響主張
+  assert_true(claim([2.0, 1.0] |> @fep.Slave(rank=0, steps=2)))
 }
 
 ///|
@@ -90,24 +92,13 @@ test "建構期拒絕" {
     ("sync", () => ignore(@fep.Sync(id2, onto=id3))),
     ("sync", () => ignore(@fep.Sync(id7, onto=id7))),
     ("pc", () => ignore(@fep.PredCoding(pc, y=0.0, rate=0.0))),
-    ("scratch", () => @fep.Scratch(1.0).run([1.0], into=[])),
-    ("logtab", () => ignore(@fep.LogTab(lo=1.0, hi=2.0, n=4).run(0.0))),
-    ("sypack", () => ignore(@fep.SyPack([1.0, 2.0]))),
-    ("sypack", () => ignore(@fep.SyPack([1.0]).run([1.0, 2.0]))),
     ("ntf_free", () => ignore(@fep.NtfFree(k2, store=@markov.idn(3), onto=k2))),
     ("ntf_slave", () => ignore(@fep.Slave([1.0], rank=2))),
     ("ntf_slave", () => ignore(@fep.Slave([1.0], rank=1, fast=0.1))),
+    ("ntf_slave", () => ignore(@fep.Slave([1.0], rank=1, slow=0.0))),
+    ("ntf_slave", () => ignore(@fep.Slave([1.0], rank=1, prior=-1.0))),
   ]
   for i, c in cases {
     assert_eq(refused(c.1), c.0, msg="第 \{i} 例")
   }
-}
-
-///|
-test "T3-DSL 底層語法的 run：就地寫入、查表、半存儲" {
-  let y = [1.0, 1.0]
-  @fep.Scratch(0.5).run([1.0, 2.0], into=y)
-  assert_eq(y, [1.5, 2.0])
-  close3(@fep.LogTab(lo=1.0, hi=2.0, n=64).run(1.5), @math.ln(1.5), 1.0e-4)
-  assert_eq(@fep.SyPack([1.0, 0.5, 2.0]).run([1.0, 1.0]), [1.5, 2.5])
 }
