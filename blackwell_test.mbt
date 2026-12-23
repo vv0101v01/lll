@@ -10,8 +10,8 @@ test "T-bl-1 自反與傳遞性（garbling 複合核驗）" {
   }
   // 傳遞性：e1 = g₁₂∘e2（構造），e3 為置換同構 → g₂₃ 經 push
   let e2 = @markov.random_kernel(4, 3, 53)
-  let e1 = @markov.compose(@markov.mk_det(2, [0, 1, 0]), e2) // 3→2 確定 garbling
-  let e3 = @markov.mk_det(4, [2, 0, 3, 1]) // 置換（隨機同構）
+  let e1 = @markov.compose(@markov.Kernel::det([0, 1, 0], cod=2), e2) // 3→2 確定 garbling
+  let e3 = @markov.Kernel::det([2, 0, 3, 1], cod=4) // 置換（隨機同構）
   match (@markov.blackwell_le(e1, e2), @markov.blackwell_le(e2, e3)) {
     (Some(g12), Some(g23)) => {
       check_close(@markov.garbling_residual(e1, e2, g12), 0.0, 1.0e-9)
@@ -29,8 +29,8 @@ test "T-bl-1 自反與傳遞性（garbling 複合核驗）" {
 
 ///|
 test "T-bl-2 確定實驗：e1 ⪯ e2 ⟺ fiber(e2) 細化 fiber(e1)" {
-  let fine = @markov.mk_det(4, [0, 1, 2, 3]) // 單點纖維
-  let coarse = @markov.mk_det(4, [0, 0, 1, 1])
+  let fine = @markov.Kernel::det([0, 1, 2, 3], cod=4) // 單點纖維
+  let coarse = @markov.Kernel::det([0, 0, 1, 1], cod=4)
   assert_true(
     @markov.blackwell_le(coarse, fine) is Some(_),
     msg="細→粗 = 丟資訊",
@@ -53,8 +53,8 @@ test "T-bl-2 確定實驗：e1 ⪯ e2 ⟺ fiber(e2) 細化 fiber(e1)" {
 ///|
 test "T-bl-3 有噪 ≼ 無噪（同構推送）；信息不減（證書證偽）" {
   // 無噪 = 置換同構；有噪 = 對稱翻轉噪聲 BSC(0.1) ∘ 無噪
-  let clean = @markov.mk_det(2, [1, 0])
-  let noisy = @markov.mk_kernel(2, 2, fn(w, y) {
+  let clean = @markov.Kernel::det([1, 0], cod=2)
+  let noisy = @markov.Kernel(rows=2, cols=2, fn(w, y) {
     if (w + y) % 2 == 0 {
       0.9
     } else {
@@ -68,8 +68,8 @@ test "T-bl-3 有噪 ≼ 無噪（同構推送）；信息不減（證書證偽�
     None => assert_true(false, msg="有噪 ≼ 無噪 應經 push 命中")
   }
   // 信息不減：常數（全噪）實驗無法 garbling 出有區別的實驗
-  let det_exp = @markov.mk_det(4, [0, 1, 0, 1])
-  let const_exp = @markov.mk_kernel(4, 2, fn(_, _) { 0.5 })
+  let det_exp = @markov.Kernel::det([0, 1, 0, 1], cod=4)
+  let const_exp = @markov.Kernel(rows=4, cols=2, fn(_, _) { 0.5 })
   assert_true(
     @markov.certify_no_garbling(det_exp, const_exp),
     msg="信息不減證書",
@@ -87,8 +87,8 @@ test "T-bl-3 有噪 ≼ 無噪（同構推送）；信息不減（證書證偽�
 
 ///|
 test "T-bl-4 非可比對：雙向皆由證書證偽" {
-  let e1 = @markov.mk_det(3, [0, 1, 1]) // 纖維 {0},{1,2}
-  let e2 = @markov.mk_det(3, [0, 0, 1]) // 纖維 {0,1},{2}
+  let e1 = @markov.Kernel::det([0, 1, 1], cod=3) // 纖維 {0},{1,2}
+  let e2 = @markov.Kernel::det([0, 0, 1], cod=3) // 纖維 {0,1},{2}
   assert_true(!(@markov.blackwell_le(e1, e2) is Some(_)), msg="e1 ⋭ e2")
   assert_true(!(@markov.blackwell_le(e2, e1) is Some(_)), msg="e2 ⋭ e1")
   assert_true(@markov.certify_no_garbling(e1, e2), msg="證書：e1 ⋭ e2")
@@ -98,11 +98,11 @@ test "T-bl-4 非可比對：雙向皆由證書證偽" {
 ///|
 test "T-bl 回歸：確定映射空間超過上限時 blackwell_le 回 None（未定），不中止" {
   // |Y1| = 4、|Y2| = 7：4^7 = 16384 > 10000
-  let e1 = @markov.mk_det(4, [0, 1, 2, 3, 0, 1, 2])
+  let e1 = @markov.Kernel::det([0, 1, 2, 3, 0, 1, 2], cod=4)
   let e2 = @markov.random_kernel(7, 7, 2041) // 嚴格正：非隨機同構
   assert_true(@markov.blackwell_le(e1, e2) is None)
   // 超限時構造類仍可用：常數實驗
-  let c = @markov.mk_kernel(7, 4, fn(_, j) { if j == 0 { 1.0 } else { 0.0 } })
+  let c = @markov.Kernel(rows=7, cols=4, fn(_, j) { if j == 0 { 1.0 } else { 0.0 } })
   assert_true(@markov.blackwell_le(c, e2) is Some(_))
 }
 

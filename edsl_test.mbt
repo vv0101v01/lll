@@ -1,131 +1,205 @@
-// eDSL 14 種語法全數可用（冒煙 + 各自核心斷言）
+// 範疇1 eDSL 的契約：每種語法至少一個正例（gallery）、一個主張不成立的反例，
+// 以及建構被拒的反例。
 
 ///|
-test "eDSL 高階邏輯語法 1-6：dagger/dis/ae/glue/query/order" {
-  let f = @markov.random_kernel(2, 3, 181)
-  let mu = @markov.mk_dist(2, fn(x) { [0.4, 0.6][x] })
-  // 1 dagger
-  let d = @markov.dagger(f, mu)
-  assert_true(@markov.is_stochastic(d), msg="dagger")
-  // 2 dis
-  let dis = @markov.dis(@markov.random_kernel(2, 6, 182), 3)
-  assert_true(@markov.is_stochastic(dis.given), msg="dis")
-  // 3 ae
-  assert_true(@markov.ae(f, f, mu), msg="ae")
-  // 4 glue
-  let jg = @markov.glue(
-    @markov.mk_dist(2, fn(a) { [0.5, 0.5][a] }),
-    1,
-    @markov.idn(2),
-    2,
-    @markov.idn(2),
-    4,
-  )
-  assert_true(@markov.is_stochastic(jg), msg="glue")
-  // 5 query
-  let dag = @markov.mk_dag(3, [(0, 1), (1, 2)])
-  assert_true(@markov.query(dag, 0, 2, 1 << 1), msg="query d-sep")
-  // 6 order
-  let e_useless = @markov.mk_kernel(2, 2, fn(_, _) { 0.5 })
-  let found = match @markov.order(e_useless, @markov.idn(2)) {
-    Some(_) => true
-    None => false
+fn refused(build : () -> Unit raise @markov.IllFormed) -> String {
+  let mut by = ""
+  build() catch {
+    IllFormed(by=who, ..) => by = who
   }
-  assert_true(found, msg="useless ⪯ identity")
+  by
 }
 
 ///|
-test "eDSL 高階邏輯語法 7-12：indep/lift/fiberwise/lens/evolve/det" {
-  let mu = @markov.mk_dist(2, fn(x) { [0.3, 0.7][x] })
-  // 7 indep
-  assert_true(@markov.is_stochastic(@markov.indep(mu, mu)), msg="indep")
-  // 8 lift
-  let f = @markov.random_kernel(2, 3, 183)
-  assert_true(@markov.is_stochastic(@markov.lift(f, mu)), msg="lift")
-  // 9 fiberwise
-  let fm = @markov.FiberMap::{ ks: [f], }
-  let gm = @markov.FiberMap::{ ks: [@markov.random_kernel(3, 2, 184)], }
-  let fg = @markov.fiberwise(fm, gm)
-  assert_true(fg.ks.length() == 1, msg="fiberwise")
-  // 10 lens
-  let pl = @markov.projection_lens(3, 2)
-  let l = @markov.lens(6, 3, pl.get, pl.put)
-  check_close(@markov.law_lens_getput(l), 0.0, 1.0e-9)
-  // 11 evolve
-  let ev = @markov.evolve(@markov.random_kernel(2, 4, 185), 2, 3)
-  assert_true(@markov.is_stochastic(ev), msg="evolve")
-  // 12 det
-  assert_true(@markov.is_deterministic(@markov.det(2, [0, 1, 1])), msg="det")
+fn claim(it : &@markov.Syntax) -> Bool {
+  it.judge().ok
 }
 
 ///|
-test "eDSL 底層加速語法 13-14：rewrite/view" {
-  let e = @markov.EComp(
-    @markov.EId(3),
-    @markov.EAtom(@markov.random_kernel(3, 2, 186)),
+test "gallery：21 種語法、名稱相異、主張全部成立" {
+  let rows = @markov.audit(@markov.gallery())
+  assert_eq(rows.length(), 21)
+  let names : Array[String] = []
+  for r in rows {
+    assert_true(r.verdict.ok, msg="\{r.sign.name} 缺口 \{r.verdict.gap}")
+    assert_true(r.sign.cat == Markov)
+    assert_false(names.contains(r.sign.name), msg="重名 \{r.sign.name}")
+    names.push(r.sign.name)
+  }
+  assert_eq(rows.filter(r => r.sign.tier == Low).length(), 4)
+}
+
+///|
+test "記號：字面照抄，插值走 Notation" {
+  let f = @markov.Stoch(@markov.random_kernel(2, 3, 181))
+  let d : &@markov.Syntax = f |> @markov.Dagger(prior=@markov.Law::of([0.4, 0.6]))
+  assert_eq(d.text(), "(2⇝3)† | Δ2")
+  let q : &@markov.Syntax = @markov.Query(
+    @markov.Dag(n=3, [(0, 1), (1, 2)]),
+    v=0,
+    w=2,
+    given=@markov.Vars([1]),
   )
-  let eo = @markov.rewrite(e)
-  check_kernel(@markov.eval(eo), @markov.eval(e), 1.0e-12)
-  assert_true(@markov.expr_size(eo) == 1, msg="rewrite 消除單位")
-  let v = @markov.view(@markov.random_kernel(2, 5, 187), 1)
-  assert_true(v.len == 5, msg="view 行長度")
+  assert_eq(q.text(), "0 ⫫ 2 ∣ {1}")
+  let e = (@markov.EId(2) * @markov.EAtom(@markov.idn(2))) &
+    @markov.EDup(3)
+  let r : &@markov.Syntax = @markov.Rewrite(e)
+  assert_eq(r.text(), "⟦((id2 ∘ 2→2) ⊗ Δ3)⟧")
 }
 
 ///|
-test "eDSL 高階 15-17：reblanket / migrate / twin（第二輪擴充）" {
-  // 15 reblanket：增邊 2→3 後，節點 2 之毯含子 3
-  let dag = @markov.mk_dag(4, [(0, 2), (0, 1), (1, 2)])
-  let nb = @markov.reblanket(dag, true, 2, 3, 2)
-  assert_true(((nb >> 3) & 1) == 1, msg="新毯含子 3")
-  let ob = @markov.reblanket(dag, false, 2, 3, 2)
-  assert_true(((ob >> 3) & 1) == 0, msg="原毯不含 3")
-  // 16 migrate：共享緩衝窗口（零拷貝）
+test "主張不成立時 judge 必須回 false" {
+  let mu = @markov.Law::of([0.5, 0.5])
+  let f = @markov.Stoch(@markov.random_kernel(2, 3, 11))
+  let g = @markov.Stoch(@markov.random_kernel(2, 3, 12))
+  assert_false(claim(@markov.AlmostSure(f, g, under=mu)))
+  // 相鄰節點不可能 d-分離
+  let chain = @markov.Dag(n=3, [(0, 1), (1, 2)])
+  assert_false(claim(@markov.Query(chain, v=0, w=1)))
+  // 無噪實驗不可能由全噪實驗加噪得到
+  let sharp = @markov.Stoch(@markov.idn(2))
+  let blunt = @markov.Stoch(@markov.Kernel(rows=2, cols=2, (_, _) => 0.5))
+  assert_false(claim(@markov.Order(sharp, below=blunt)))
+  // 後驗透鏡遺忘隱狀態，違反 GetPut（T-lens-2）
+  let bl = @markov.bayes_lens(
+    @markov.random_kernel(6, 2, 141),
+    @markov.uniform(6),
+  )
+  assert_false(claim(bl))
+}
+
+///|
+test "建構期拒絕：違反不變量的描述寫不出來" {
+  let f = @markov.Stoch(@markov.random_kernel(2, 4, 21))
+  let mu3 = @markov.Law::of([0.2, 0.3, 0.5])
+  let chain = @markov.Dag(n=3, [(0, 1), (1, 2)])
+  let cases : Array[(String, () -> Unit raise @markov.IllFormed)] = [
+    ("Stoch", () => ignore(@markov.Stoch(@markov.Kernel(rows=1, cols=2, (_, _) => 1.0)))),
+    ("Law", () => ignore(@markov.Law(@markov.idn(2)))),
+    ("Law", () => ignore(@markov.Law::of([]))),
+    ("Law", () => ignore(@markov.Law::of([0.0 / 0.0]))),
+    ("Vars", () => ignore(@markov.Vars([30]))),
+    ("dagger", () => ignore(@markov.Dagger(f, prior=mu3))),
+    ("dis", () => ignore(@markov.Dis(f, tail=3))),
+    ("ae", () => ignore(@markov.AlmostSure(f, f, under=mu3))),
+    ("query", () => ignore(@markov.Query(chain, v=1, w=1))),
+    ("query", () => ignore(@markov.Query(chain, v=0, w=1, given=@markov.Vars([0])))),
+    ("query", () => ignore(@markov.Query(chain, v=0, w=5))),
+    ("order", () => ignore(@markov.Order(f, below=@markov.Stoch(@markov.idn(3))))),
+    ("evolve", () => ignore(@markov.Evolve(f, out=3))),
+    ("evolve", () => ignore(@markov.Evolve(f, out=2, steps=0))),
+    ("det", () => ignore(@markov.Det([0, 2], cod=2))),
+    ("rewrite", () => ignore(@markov.Rewrite(@markov.EId(2) * @markov.EId(3)))),
+    ("rewrite", () => ignore(@markov.Rewrite(@markov.EId(2) ^ @markov.EId(3)))),
+    ("view", () => ignore(@markov.View(row=2).run(@markov.idn(2)))),
+    // 增邊成環
+    ("reblanket", () => ignore(@markov.Reblanket(chain, at=0, edge=(2, 0)))),
+    // 增邊重複
+    ("reblanket", () => ignore(@markov.Reblanket(chain, at=0, edge=(0, 1)))),
+    ("migrate", () => ignore(@markov.Migrate(size=(3, 1)).run(@markov.idn(2)))),
+    ("twin", () => ignore(@markov.Twin(@markov.Dag(n=1, []), cpds=[f], pin=@markov.Vars([0]), to=@markov.Vars([0])))),
+    ("reinterpret", () => ignore(@markov.Reinterpret(rows=3, cols=1).run(@markov.idn(2)))),
+    ("zdd", () => ignore(@markov.SetFam(n=2, [@markov.Vars([2])]))),
+  ]
+  for i, c in cases {
+    assert_eq(refused(c.1), c.0, msg="第 \{i} 例")
+  }
+}
+
+///|
+test "建構期拒絕：glue 遮罩重疊、fiberwise 不接、twin 取值超出干預集" {
+  let mu = @markov.Law::of([0.5, 0.5])
+  let k = @markov.Stoch(@markov.idn(2))
+  let a = @markov.Vars([0])
+  assert_eq(
+    refused(() => ignore(@markov.Glue(apex=mu, left=k, right=k, a~, b=a, c=@markov.Vars([1])))),
+    "glue",
+  )
+  let two = @markov.FiberMap([@markov.idn(2)])
+  let three = @markov.FiberMap([@markov.idn(3)])
+  assert_eq(refused(() => ignore(@markov.Fiberwise(two, after=three))), "fiberwise")
+  let coin = @markov.Stoch(@markov.Kernel::flat(rows=1, cols=2, [0.3, 0.7]))
+  let dag = @markov.Dag(n=1, [])
+  assert_eq(
+    refused(() => ignore(@markov.Twin(dag, cpds=[coin], pin=@markov.Vars([]), to=a))),
+    "twin",
+  )
+}
+
+///|
+test "描述值是快照：來源事後改寫不影響" {
+  let k = @markov.Kernel::flat(rows=2, cols=2, [0.7, 0.3, 0.2, 0.8])
+  let f = @markov.Stoch(k)
+  let d = f |> @markov.Dis(tail=2)
+  let before = @markov.contiguous_buf(d.run().marginal)
+  k.buf[0] = 99.0
+  f.kernel().buf[1] = 99.0
+  assert_eq(@markov.contiguous_buf(d.run().marginal), before)
+  let table = [0, 1]
+  let det = @markov.Det(table, cod=2)
+  table[0] = 1
+  check_close(@markov.at(det.run(), 0, 0), 1.0, 1.0e-12)
+}
+
+///|
+test "Vars 運算子與 SetFam 運算子" {
+  let a = @markov.Vars([0, 2])
+  let b = @markov.Vars([2, 3])
+  assert_true((a | b) == @markov.Vars([0, 2, 3]))
+  assert_true((a & b) == @markov.Vars([2]))
+  assert_true(a - b == @markov.Vars([0]))
+  assert_true(a[2] && !a[1])
+  let ms = [[0], [1], [0, 1]].map(xs => @markov.Vars(xs))
+  let left = @markov.SetFam(n=3, [ms[0], ms[2]])
+  let right = @markov.SetFam(n=3, [ms[1], ms[2]])
+  let count = (fam : @markov.SetFam) => {
+    let (z, root) = fam.run()
+    @markov.zdd_count(z, root)
+  }
+  assert_eq(count(left | right), 3)
+  assert_eq(count(left & right), 1)
+  assert_eq(count(left - right), 1)
+  assert_true(claim((left | right) - (left & right)))
+}
+
+///|
+test "零拷貝語法：run 與來源共享緩衝" {
   let k = @markov.random_kernel(3, 4, 188)
-  let w = @markov.migrate(k, 1, 1, 2, 2)
-  assert_true(physical_equal(w.buf, k.buf), msg="migrate 共享緩衝")
-  check_close(@markov.at(w, 0, 1), @markov.at(k, 1, 2), 0.0)
-  // 17 twin：二元鏈上之孿生聯合為分佈
-  let g = @markov.mk_dag(1, [])
-  let c = @markov.mk_kernel(1, 2, fn(_, v) { if v == 1 { 0.7 } else { 0.3 } })
-  let tw = @markov.twin(g, [c], 1 << 0, 1)
-  assert_true(@markov.is_stochastic(tw), msg="孿生聯合")
-  assert_eq(tw.cols, 4)
+  let w = @markov.Migrate(at=(1, 1), size=(2, 2)).run(k)
+  assert_true(physical_equal(w.buf, k.buf))
+  check_close(@markov.at(w, 0, 1), @markov.at(k, 1, 2), 1.0e-15)
+  let r = @markov.Reinterpret(rows=6, cols=2).run(k)
+  assert_true(physical_equal(r.buf, k.buf))
+  let v = @markov.View(row=1).run(k)
+  assert_true(physical_equal(v.buf, k.buf))
+  assert_eq(v.len, 4)
+  assert_true(@markov.iface_release(w).run())
 }
 
 ///|
-test "eDSL 底層 18-19：reinterpret / zshare + 總數見證（併入 21）" {
-  // 18 reinterpret：2×6 → 3×4 零分配
-  let k = @markov.random_kernel(2, 6, 189)
-  let r = @markov.reinterpret(k, 3, 4)
-  assert_true(physical_equal(r.buf, k.buf), msg="reinterpret 同緩衝")
-  // 19 zshare：release→glue 全程同緩衝
-  let env = @markov.iface_release(k)
-  assert_true(@markov.zshare(env), msg="共享捆綁見證")
-  // 總數：19 → 21（第三輪 +2 高階；見下 zdd/cfactor 測試）
-  assert_eq(@markov.edsl_export(), 21)
-  assert_eq(@markov.cat1_edsl_high() + @markov.cat1_edsl_low(), 21)
+test "reblanket：增邊使新子入毯，刪邊使其離開" {
+  let dag = @markov.Dag(n=4, [(0, 2), (0, 1), (1, 2)])
+  let grown = @markov.Reblanket(dag, at=2, edge=(2, 3))
+  assert_true(grown.run()[3])
+  let cut = @markov.Reblanket(dag, at=2, edge=(0, 2), edit=Cut)
+  assert_false(cut.run()[0])
+  assert_false(@markov.Reblanket(dag, at=2, edge=(2, 3), edit=Cut).run()[3])
+  assert_true(claim(cut))
 }
 
 ///|
-test "eDSL 高階 20-21：zdd / cfactor（第三輪擴充）+ 總數見證 21" {
-  // 20 zdd：{ {0}, {1}, {0,1} } → 族大小 3
-  let (root, n) = @markov.zdd(3, [0b001, 0b010, 0b011])
-  assert_true(root >= 2, msg="非平凡 ZDD")
-  assert_eq(n, 3)
-  // 21 cfactor：無混淆模型鏈式分解殘差 0
-  let dag = @markov.mk_dag(2, [(0, 1)])
-  let c0 = @markov.mk_kernel(1, 2, fn(_, v) { if v == 0 { 0.4 } else { 0.6 } })
-  let c1 = @markov.mk_kernel(2, 2, fn(r, v) {
-    let p = if r == 0 { 0.3 } else { 0.7 }
-    if v == 1 {
-      p
-    } else {
-      1.0 - p
-    }
-  })
-  let m = @markov.mk_sm(2, dag, [c0, c1])
-  check_close(@markov.cfactor(m), 0.0, 1.0e-12)
-  // 總數：21 = 17 高階 + 4 底層
-  assert_eq(@markov.edsl_export(), 21)
-  assert_eq(@markov.cat1_edsl_high() + @markov.cat1_edsl_low(), 21)
+test "rewrite：保義且消去單位" {
+  let e = @markov.EAtom(@markov.random_kernel(3, 2, 186)) * @markov.EId(3)
+  let out = @markov.Rewrite(e).run()
+  check_kernel(@markov.eval(out), @markov.eval(e), 1.0e-12)
+  assert_eq(@markov.expr_size(out), 1)
+}
+
+///|
+test "Verdict：合取保留較差缺口，NaN 不成立" {
+  let bad = @markov.Verdict::within(0.0 / 0.0)
+  assert_false(bad.ok)
+  let v = @markov.Verdict::within(1.0e-12) & @markov.Verdict::within(0.5)
+  assert_false(v.ok)
+  check_close(v.gap, 0.5, 1.0e-15)
 }

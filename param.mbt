@@ -10,24 +10,22 @@
 ///        (b) 輸出條件獨立於 P：I(Y;Y'|P) = 0（T-par-4，接 kproduct/blanket）。
 
 ///|
-pub(all) struct Family {
+pub struct Family {
   p : Int32 // |P|
   ks : Array[Kernel] // ks[p] : X → Y（所有 p 形狀相同）
 }
 
 ///|
-pub fn mk_family(p : Int32, ks : Array[Kernel]) -> Family {
-  if ks.length() != p || p < 1 {
-    abort("mk_family: need exactly |P| kernels")
+pub fn Family::Family(ks : Array[Kernel]) -> Family {
+  if ks.length() < 1 {
+    abort("Family: need at least one kernel")
   }
-  let r = ks[0].rows
-  let c = ks[0].cols
   for k in ks {
-    if k.rows != r || k.cols != c {
-      abort("mk_family: kernels must share shape")
+    if k.rows != ks[0].rows || k.cols != ks[0].cols {
+      abort("Family: kernels must share shape")
     }
   }
-  Family::{ p, ks, }
+  { p: ks.length(), ks }
 }
 
 ///|
@@ -53,7 +51,7 @@ pub fn strength(f : Kernel, nu_p : Dist) -> Kernel {
     abort("strength: parameter prior must be a Dist")
   }
   let pp = nu_p.cols
-  mk_kernel(f.rows * pp, f.cols * pp, fn(r, c) {
+  Kernel(rows=f.rows * pp, cols=f.cols * pp, fn(r, c) {
     let x = r / pp
     let p = r % pp
     let y = c / pp
@@ -78,7 +76,7 @@ pub fn shared_param(f : Family, g : Family) -> Kernel {
   let xs2 = g.ks[0].rows
   let ys = f.ks[0].cols
   let ys2 = g.ks[0].cols
-  mk_kernel(xs * xs2 * pp, ys * ys2, fn(r, c) {
+  Kernel(rows=xs * xs2 * pp, cols=ys * ys2, fn(r, c) {
     let x = r / (xs2 * pp)
     let t = r % (xs2 * pp)
     let x2 = t / pp

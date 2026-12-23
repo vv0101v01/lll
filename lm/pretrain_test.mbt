@@ -38,7 +38,7 @@ fn excerpt() -> String {
 
 ///|
 test "T-lm-pre-1 管線：詞表／token／嵌入別名／gate 隨機" {
-  let arena = @markov.arena_new(1 << 16)
+  let arena = @markov.Arena(1 << 16)
   let m = @lm.lm_pretrain(excerpt(), tiny_cfg(), arena)
   // 詞表 = 字元 + merges + 1(unk)
   assert_eq(m.vocab, @lm.bpe_vocab(m.bpe) + 1)
@@ -69,7 +69,7 @@ test "T-lm-pre-1 管線：詞表／token／嵌入別名／gate 隨機" {
 
 ///|
 test "T-lm-pre-2 驗證 NLL：計數似然優於 unigram，投影似然居中" {
-  let arena = @markov.arena_new(1 << 16)
+  let arena = @markov.Arena(1 << 16)
   let m = @lm.lm_pretrain(excerpt(), tiny_cfg(), arena)
   let (n0, cnt) = @lm.lm_val_nll(m, 0, 2)
   let (n1, _) = @lm.lm_val_nll(m, 1, 2)
@@ -83,9 +83,9 @@ test "T-lm-pre-2 驗證 NLL：計數似然優於 unigram，投影似然居中" {
 
 ///|
 test "T-lm-pre-3 管線決定性：同輸入兩次執行，詞表與統計相同" {
-  let a1 = @markov.arena_new(1 << 16)
+  let a1 = @markov.Arena(1 << 16)
   let m1 = @lm.lm_pretrain(excerpt(), tiny_cfg(), a1)
-  let a2 = @markov.arena_new(1 << 16)
+  let a2 = @markov.Arena(1 << 16)
   let m2 = @lm.lm_pretrain(excerpt(), tiny_cfg(), a2)
   assert_eq(m1.vocab, m2.vocab)
   assert_eq(m1.bpe.merges.length(), m2.bpe.merges.length())
@@ -101,7 +101,7 @@ test "T-lm-pre-3 管線決定性：同輸入兩次執行，詞表與統計相同
 
 ///|
 test "T-lm-pre-4 嵌入幾何：單位球上（無零範數列）、無 NaN" {
-  let arena = @markov.arena_new(1 << 16)
+  let arena = @markov.Arena(1 << 16)
   let m = @lm.lm_pretrain(excerpt(), tiny_cfg(), arena)
   let mut nonzero = 0
   for v in 0..<m.vocab {
@@ -139,7 +139,7 @@ test "T-lm-pre-4 嵌入幾何：單位球上（無零範數列）、無 NaN" {
 
 ///|
 test "T-lm-pre-5 預訓練 → 解碼：一致性成立、輸出 token 在詞表內、文字可逆" {
-  let arena = @markov.arena_new(1 << 16)
+  let arena = @markov.Arena(1 << 16)
   let m = @lm.lm_pretrain(excerpt(), tiny_cfg(), arena)
   let temps = [0.95, 1.0, 1.05]
   let dc = @lm.decoder_new(m.head, m.gate, m.mu0, temps, 7UL)
@@ -166,7 +166,7 @@ test "T-lm-pre-5 預訓練 → 解碼：一致性成立、輸出 token 在詞表
 
 ///|
 test "T-lm-pre-6 特殊 token 進詞表：tiny 管線詞表＝BPE+18 特殊+unk；可切出" {
-  let arena = @markov.arena_new(1 << 16)
+  let arena = @markov.Arena(1 << 16)
   let m = @lm.lm_pretrain(excerpt(), tiny_cfg(), arena)
   // 詞表 = bpe_vocab（已含 18 特殊）+ unk
   assert_eq(m.vocab, @lm.bpe_vocab(m.bpe) + 1)
@@ -194,7 +194,7 @@ test "T-lm-pre-6 特殊 token 進詞表：tiny 管線詞表＝BPE+18 特殊+unk�
 
 ///|
 test "T-lm-pre-7 狀態動力學審計：leaky 級聯存在、BSR 稀疏有效、驗證狀態可重現" {
-  let arena = @markov.arena_new(1 << 16)
+  let arena = @markov.Arena(1 << 16)
   let cfg = tiny_cfg()
   let m = @lm.lm_pretrain(excerpt(), cfg, arena)
   // 動力學參數與配置一致
@@ -228,7 +228,7 @@ test "T-lm-pre-7 狀態動力學審計：leaky 級聯存在、BSR 稀疏有效�
 
 ///|
 test "T-lm-pre-1 回歸：n_ctx 超過詞表時夾至詞表大小" {
-  let arena = @markov.arena_new(1 << 16)
+  let arena = @markov.Arena(1 << 16)
   let m = @lm.lm_pretrain(excerpt(), { ..tiny_cfg(), n_ctx: 1 << 20, }, arena)
   assert_true(m.vocab < 1 << 20)
 }

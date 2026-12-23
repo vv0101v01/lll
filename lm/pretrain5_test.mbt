@@ -78,9 +78,9 @@ fn tiny_cfg_v4() -> @lm.LmConfig {
 
 ///|
 test "T-lm-p5-1 退化等價：L=1、無槽、ρ 固定 ⇒ lm5 ≡ v4（NLL 逐位相等）" {
-  let a1 = @markov.arena_new(1 << 16)
+  let a1 = @markov.Arena(1 << 16)
   let m4 = @lm.lm_pretrain(excerpt5(), tiny_cfg_v4(), a1)
-  let a2 = @markov.arena_new(1 << 16)
+  let a2 = @markov.Arena(1 << 16)
   let m5 = @lm.lm5_pretrain(excerpt5(), tiny5_cfg(), a2)
   // 詞表、token 數一致
   assert_eq(m5.vocab, m4.vocab)
@@ -104,7 +104,7 @@ test "T-lm-p5-1 退化等價：L=1、無槽、ρ 固定 ⇒ lm5 ≡ v4（NLL 逐
 
 ///|
 test "T-lm-p5-2 機制審計：槽缺陷 = e_coarsen；BSR 殘差≈0；層殘差 ≥ 0" {
-  let arena = @markov.arena_new(1 << 16)
+  let arena = @markov.Arena(1 << 16)
   let cfg = @lm.Lm5Config::{
     n_merges: 96,
     n_ctx: 16,
@@ -147,15 +147,11 @@ test "T-lm-p5-2 機制審計：槽缺陷 = e_coarsen；BSR 殘差≈0；層殘�
   assert_true(m.slot_defect <= 1.0 + 1.0e-9, msg="defect ≤ 1")
   // 重建 T：T[i][j] = tt[j*hsz+i]
   let hsz = m.head.hsz
-  let tk = @markov.mk_flat(
-    hsz,
-    hsz,
-    Array::makei(hsz * hsz, fn(idx) {
+  let tk = @markov.Kernel::flat(rows=hsz, cols=hsz, Array::makei(hsz * hsz, fn(idx) {
       let i = idx / hsz
       let j = idx % hsz
       m.tt[j * hsz + i]
-    }),
-  )
+    }))
   let bank = @lm.slot_bank_from_tt(
     hsz,
     cfg.n_slots,
@@ -193,7 +189,7 @@ test "T-lm-p5-2 機制審計：槽缺陷 = e_coarsen；BSR 殘差≈0；層殘�
 
 ///|
 test "T-lm-p5-3 詞表與 token：vocab = bpe_vocab + 1；n_tokens 截斷生效" {
-  let arena = @markov.arena_new(1 << 16)
+  let arena = @markov.Arena(1 << 16)
   let cfg = @lm.Lm5Config::{
     n_merges: 64,
     n_ctx: 16,
@@ -245,8 +241,8 @@ test "T-lm-p5-3 詞表與 token：vocab = bpe_vocab + 1；n_tokens 截斷生效"
 
 ///|
 test "P2 val NLL 可複現：同輸入兩次 lm5_pretrain → val NLL/count 位元一致" {
-  let arena1 = @markov.arena_new(1 << 16)
-  let arena2 = @markov.arena_new(1 << 16)
+  let arena1 = @markov.Arena(1 << 16)
+  let arena2 = @markov.Arena(1 << 16)
   let m1 = @lm.lm5_pretrain(excerpt5(), tiny5_cfg(), arena1)
   let m2 = @lm.lm5_pretrain(excerpt5(), tiny5_cfg(), arena2)
   let (v1, c1) = @lm.lm5_val_nll(m1, 1, 4)

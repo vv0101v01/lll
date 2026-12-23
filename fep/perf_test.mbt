@@ -18,7 +18,7 @@ test "T3-pf-1 axpy 就地 = 參考（含別名 y≡x）" {
 
 ///|
 test "T3-pf-2 對數查表誤差 ≤ h²/(8a²)" {
-  let t = @fep.mk_logtab(0.5, 4.0, 512)
+  let t = @fep.LogTab(lo=0.5, hi=4.0, n=512)
   let e = @fep.logtab_max_error(t)
   let b = @fep.logtab_error_bound(t)
   assert_true(e <= b + 1.0e-15, msg="誤差 ≤ 界")
@@ -63,37 +63,37 @@ test "T3-DSL1 e_precision ⇔ 1/σ²（eDSL 與底層公式一致）" {
 ///|
 test "T3-DSL smoke：18 種 eDSL 全部可調用" {
   // 高階 13
-  let mu = @markov.mk_dist(3, fn(x) { [0.3, 0.4, 0.3][x] })
+  let mu = @markov.Kernel::dist(3, fn(x) { [0.3, 0.4, 0.3][x] })
   let o = @markov.random_kernel(3, 3, 777)
-  let v = @fep.mk_vfe(mu, o)
-  let q = @markov.mk_dist(3, fn(x) { [0.5, 0.2, 0.3][x] })
+  let v = @fep.VarFree(prior=mu, likelihood=o)
+  let q = @markov.Kernel::dist(3, fn(x) { [0.5, 0.2, 0.3][x] })
   let _f = @fep.e_vfe(v, q, 0)
   let _s = @fep.e_surprise(@markov.uniform(3), 1)
   let _c = @fep.e_complex(v, q)
-  let b = @fep.mk_fep(mu, [o], @markov.uniform(3))
+  let b = @fep.Fep(prior=mu, likes=[o], pref=@markov.uniform(3))
   let _g = @fep.e_gfe(b, 0)
   let _val = @fep.e_value(b, 0)
   let _pr = @fep.e_precision([1.0, 2.0], [0.5, 0.5])
   let _fg = @fep.e_fisher(2.0, [1.0, 0.0])
   let _ne = @fep.e_ness(
     @markov.uniform(2),
-    @markov.mk_kernel(2, 2, fn(i, j) { [0.7, 0.3, 0.4, 0.6][i * 2 + j] }),
+    @markov.Kernel(rows=2, cols=2, fn(i, j) { [0.7, 0.3, 0.4, 0.6][i * 2 + j] }),
   )
   let rho = @fep.ou_stationary_grid(1.0, 1.0, 51, 4.0)
   let _fp = @fep.e_fp(rho, 1.0, 1.0, 0.16)
   let _gc = @fep.e_gencoord([1.0, 2.0, 3.0], 0.5)
   let _sy = @fep.e_sync(
-    @markov.mk_kernel(2, 2, fn(i, j) { [0.6, 0.4, 0.3, 0.7][i * 2 + j] }),
-    @markov.mk_kernel(2, 2, fn(i, j) { [0.6, 0.4, 0.3, 0.7][i * 2 + j] }),
+    @markov.Kernel(rows=2, cols=2, fn(i, j) { [0.6, 0.4, 0.3, 0.7][i * 2 + j] }),
+    @markov.Kernel(rows=2, cols=2, fn(i, j) { [0.6, 0.4, 0.3, 0.7][i * 2 + j] }),
   )
   let _pc = @fep.e_pc(
-    @fep.PCParams::{ m0: 0.0, p0: 1.0, a: 1.0, q: 1.0, r: 1.0, },
+    @fep.PCParams(m0=0.0, p0=1.0, a=1.0, q=1.0, r=1.0),
     1.0,
     100,
     0.1,
   )
   let _bf = @fep.e_bethe(
-    @fep.mk_bethe(2, [1.0, 1.0], [1.0, 1.0], [1.0, 1.0], [1.0, 0.5, 0.5, 1.0], [
+    @fep.BetheChain(u0=[1.0, 1.0], u1=[1.0, 1.0], u2=[1.0, 1.0], p01=[1.0, 0.5, 0.5, 1.0], p12=[
       1.0, 0.5, 0.5, 1.0,
     ]),
   )
@@ -101,7 +101,7 @@ test "T3-DSL smoke：18 種 eDSL 全部可調用" {
   let _x = [1.0, 2.0]
   let y = [1.0, 1.0]
   @fep.e_scratch(0.5, _x, y)
-  let t = @fep.mk_logtab(1.0, 2.0, 64)
+  let t = @fep.LogTab(lo=1.0, hi=2.0, n=64)
   let _lt = @fep.e_logtab(t, 1.5)
   let _sp = @fep.e_sypack([1.0, 0.5, 2.0], 2, [1.0, 1.0])
   assert_true(true, msg="16 eDSL 全部可調用")
@@ -116,7 +116,7 @@ test "T3-pf-1 回歸：殘差函式不改寫呼叫端陣列" {
 
 ///|
 test "T3-pf-2 回歸：寬範圍查表在小端仍準確，誤差界有意義" {
-  let t = @fep.mk_logtab(1.0e-6, 1.0, 4096)
+  let t = @fep.LogTab(lo=1.0e-6, hi=1.0, n=4096)
   for x in [1.0e-6, 2.0e-6, 1.0e-5, 1.0e-4, 3.0e-4, 0.01, 0.3, 0.5, 0.7, 1.0] {
     assert_true(
       (@fep.e_logtab(t, x) - @math.ln(x)).abs() < 1.0e-6,

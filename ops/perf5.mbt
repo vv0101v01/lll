@@ -174,7 +174,7 @@ pub fn op_compose_tiled(f : TypedOp, g : TypedOp, bs : Int32) -> TypedOp {
   guard f.inn == g.out else { abort("op_compose_tiled: shape mismatch") }
   let a = @markov.contiguous_buf(f.m)
   let b = @markov.contiguous_buf(g.m)
-  mk_op(g.inn, f.out, matmul_tiled_rect(a, f.out, f.inn, b, g.inn, bs))
+  TypedOp(inn=g.inn, out=f.out, matmul_tiled_rect(a, f.out, f.inn, b, g.inn, bs))
 }
 
 ///|

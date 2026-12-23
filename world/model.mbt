@@ -287,7 +287,7 @@ fn sheaf_residual(
   n : Int32,
 ) -> Double {
   let size = 1 << n
-  let dummy = @markov.mk_flat(1, 1, [1.0])
+  let dummy = @markov.Kernel::flat(rows=1, cols=1, [1.0])
   let margs : Array[@markov.Kernel] = Array::make(0, dummy)
   let masks : Array[Int32] = []
   for i in 0..<n {
@@ -306,9 +306,9 @@ fn sheaf_residual(
           m[k] = 1.0e-9
         }
       }
-      margs.push(@markov.mk_flat(1, 4, e))
+      margs.push(@markov.Kernel::flat(rows=1, cols=4, e))
       masks.push(mask)
-      margs.push(@markov.mk_flat(1, 4, m))
+      margs.push(@markov.Kernel::flat(rows=1, cols=4, m))
       masks.push(mask)
     }
   }
@@ -330,15 +330,15 @@ fn twin_ace(
   vo : Int32,
 ) -> Double {
   let (w, a, b) = model_params(th)
-  let dag = @markov.mk_dag(3, [(0, 1), (0, 2), (1, 2)])
-  let c0 = @markov.mk_kernel(1, 2, fn(_, col) {
+  let dag = @markov.Dag(n=3, [(0, 1), (0, 2), (1, 2)])
+  let c0 = @markov.Kernel(rows=1, cols=2, fn(_, col) {
     if col == 1 {
       w
     } else {
       1.0 - w
     }
   })
-  let c1 = @markov.mk_kernel(2, 2, fn(row, col) {
+  let c1 = @markov.Kernel(rows=2, cols=2, fn(row, col) {
     let p = if row == 0 { a[src] } else { b[src] }
     if col == 1 {
       p
@@ -346,7 +346,7 @@ fn twin_ace(
       1.0 - p
     }
   })
-  let c2 = @markov.mk_kernel(4, 2, fn(row, col) {
+  let c2 = @markov.Kernel(rows=4, cols=2, fn(row, col) {
     let r = row % 2
     let u = (row >> 1) % 2
     let p = if mode == 1 {

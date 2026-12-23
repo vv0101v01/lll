@@ -142,7 +142,7 @@ test "L6 ll_* 底層語法封裝（15 項）" {
   let bias = [1.0, 0.5, -1.0]
   let val = [1.0, 2.5, 6.5]
   close_l(@ops.ll_dirty(dag, w, bias, val, 0, 4.0), 0.0, 1.0e-12)
-  let sv = @sheaf.zview([1.0, 2.0, 3.0], 0, 3)
+  let sv = @sheaf.ZView([1.0, 2.0, 3.0], off=0, len=3)
   close_l(@ops.ll_zview(sv, 1, 2), 0.0, 1.0e-12)
   assert_true(@ops.ll_sram([0, 1, 0], 2, 1) > 0, msg="ll_sram")
   close_l(

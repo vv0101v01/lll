@@ -7,7 +7,7 @@
 
 ///|
 /// 一層。kind 為「承重」或「注意力」；注意力層的 parts 複製自其構成承重項。
-pub(all) struct StackLayer {
+pub struct StackLayer {
   mut index : Int32
   cat : Int32
   kind : String

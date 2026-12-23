@@ -21,7 +21,7 @@
 /// BPE 模型（詞表＋合併規則＋分數表＋特殊 token）。
 /// 詞表佈局（第四輪）：0..C−1 字元、C..C+M−1 合併子詞、
 /// C+M..C+M+S−1 特殊 token（不可切分）、C+M+S 為 <unk>。
-pub(all) struct BpeModel {
+pub struct BpeModel {
   chars : Array[Char] // 字元表（排序唯一）
   char_id : @hashmap.HashMap[Char, Int32] // 字元 → id
   merges : Array[(Int32, Int32)] // rank r 的配對 (a_r, b_r)

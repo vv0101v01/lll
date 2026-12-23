@@ -271,10 +271,10 @@ pub fn t_hctx_7_check() -> Bool {
   let m3 = [0.5, 0.25, 0.25]
   let n3 = [0.25, 0.5, 0.25]
   let lam = [0.03125, 0.25, 0.71875]
-  let mu = @markov.mk_dist(3, fn(x) { m3[x] })
-  let nu = @markov.mk_dist(3, fn(x) { n3[x] })
-  let lk = @markov.mk_dist(3, fn(x) { lam[x] })
-  let f = @markov.mk_kernel(3, 2, fn(x, y) {
+  let mu = @markov.Kernel::dist(3, fn(x) { m3[x] })
+  let nu = @markov.Kernel::dist(3, fn(x) { n3[x] })
+  let lk = @markov.Kernel::dist(3, fn(x) { lam[x] })
+  let f = @markov.Kernel(rows=3, cols=2, fn(x, y) {
     if x == 0 {
       if y == 0 {
         0.5
@@ -381,10 +381,10 @@ pub fn t_hctx_10_check() -> Bool {
   let l20 = [0.125, 0.125, 0.5, 0.25]
   let l21 = [0.5, 0.25, 0.125, 0.125]
   let l22 = [0.25, 0.125, 0.125, 0.5]
-  let mu = @markov.mk_dist(3, fn(x) { m3[x] })
-  let pref = @markov.mk_dist(4, fn(o) { pf[o] })
+  let mu = @markov.Kernel::dist(3, fn(x) { m3[x] })
+  let pref = @markov.Kernel::dist(4, fn(o) { pf[o] })
   let likes = [
-    @markov.mk_kernel(3, 4, fn(s, o) {
+    @markov.Kernel(rows=3, cols=4, fn(s, o) {
       if s == 0 {
         l00[o]
       } else if s == 1 {
@@ -393,7 +393,7 @@ pub fn t_hctx_10_check() -> Bool {
         l02[o]
       }
     }),
-    @markov.mk_kernel(3, 4, fn(s, o) {
+    @markov.Kernel(rows=3, cols=4, fn(s, o) {
       if s == 0 {
         l10[o]
       } else if s == 1 {
@@ -402,7 +402,7 @@ pub fn t_hctx_10_check() -> Bool {
         l12[o]
       }
     }),
-    @markov.mk_kernel(3, 4, fn(s, o) {
+    @markov.Kernel(rows=3, cols=4, fn(s, o) {
       if s == 0 {
         l20[o]
       } else if s == 1 {
@@ -412,7 +412,7 @@ pub fn t_hctx_10_check() -> Bool {
       }
     }),
   ]
-  let b = mk_fep(mu, likes, pref)
+  let b = Fep(prior=mu, likes~, pref~)
   // (1) 自寫 G_EFE 對拍 −(V_e + V_p) < 1e-8
   for a in 0..<3 {
     let g0 = t_hctx_10_g_efe(b, a)
@@ -423,7 +423,7 @@ pub fn t_hctx_10_check() -> Bool {
   }
   // (2) argmin 平手取小索引（三動作似然全同 → G 全同 → 取 0）
   let likes2 = [likes[0], likes[0], likes[0]]
-  let b2 = mk_fep(mu, likes2, pref)
+  let b2 = Fep(prior=mu, likes=likes2, pref~)
   let g2 = Array::make(3, 0.0)
   for a in 0..<3 {
     g2[a] = t_hctx_10_g_efe(b2, a)
@@ -432,7 +432,7 @@ pub fn t_hctx_10_check() -> Bool {
     return false
   }
   // (3) 感知更新後 VFE 不增（posterior 為 VFE 極小點）
-  let o_k = @markov.mk_kernel(3, 4, fn(s, o) {
+  let o_k = @markov.Kernel(rows=3, cols=4, fn(s, o) {
     if s == 0 {
       l00[o]
     } else if s == 1 {
@@ -441,7 +441,7 @@ pub fn t_hctx_10_check() -> Bool {
       l02[o]
     }
   })
-  let v = mk_vfe(mu, o_k)
+  let v = VarFree(prior=mu, likelihood=o_k)
   let f_prior = vfe(v, mu, 1)
   let post = vfe_post(v, 1)
   let f_post = vfe(v, post, 1)

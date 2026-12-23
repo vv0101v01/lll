@@ -33,7 +33,7 @@
 
 ///|
 /// 兩時間尺度系統狀態。
-pub(all) struct SlaveSys {
+pub struct SlaveSys {
   a : Array[Double] // 資料譜（觀測）
   fast : Array[Double] // 快變量 f（自由能學習）
   slow : Array[Double] // 慢變量 s（張量網絡儲存；i ≥ r 恆為 0）
@@ -45,22 +45,27 @@ pub(all) struct SlaveSys {
 
 ///|
 /// 初始化：f = s = 0（全冷啟動），序參數個數 r，速率 α_f ≫ α_s。
-pub fn slave_init(
+pub fn SlaveSys::SlaveSys(
   a : Array[Double],
-  r : Int32,
-  af : Double,
-  as_ : Double,
-  dt : Double,
+  rank~ : Int32,
+  fast~ : Double,
+  slow~ : Double,
+  dt~ : Double,
 ) -> SlaveSys {
   let n = a.length()
-  let rr = if r < 0 { 0 } else if r > n { n } else { r }
-  SlaveSys::{
-    a: Array::makei(n, fn(i) { a[i] }),
+  if rank < 0 || rank > n {
+    abort("SlaveSys: rank must be 0..|a|")
+  }
+  if !(slow >= 0.0 && fast >= slow && dt > 0.0) {
+    abort("SlaveSys: need fast >= slow >= 0 and dt > 0")
+  }
+  {
+    a: a.copy(),
     fast: Array::make(n, 0.0),
     slow: Array::make(n, 0.0),
-    r: rr,
-    af,
-    as_,
+    r: rank,
+    af: fast,
+    as_: slow,
     dt,
   }
 }
@@ -231,6 +236,6 @@ pub fn slave_from_layer(
 ) -> (SlaveSys, Double) {
   let n = layer.sigma.length()
   let rr = if r < 0 { 0 } else if r > n { n } else { r }
-  let st = slave_init(layer.sigma, rr, af, as_, dt)
+  let st = SlaveSys(layer.sigma, rank=rr, fast=af, slow=as_, dt~)
   (st, slaved_energy_share(layer.sigma, rr))
 }

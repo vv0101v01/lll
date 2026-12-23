@@ -4,7 +4,7 @@
 /// 洪泛解碼器 fixture：極端溫度（0.05），使取樣塌縮到單一 token → 表面洪泛。
 fn flood_decoder() -> @lm.Decoder {
   let hd = toy_head()
-  let gate = @markov.mk_flat(4, 2, [0.9, 0.1, 0.8, 0.2, 0.2, 0.8, 0.1, 0.9])
+  let gate = @markov.Kernel::flat(rows=4, cols=2, [0.9, 0.1, 0.8, 0.2, 0.2, 0.8, 0.1, 0.9])
   // 溫度：常溫列（V=4 下 surp 上限 ln4≈1.39，門檻 1.0 可觸發）
   let temps = [0.9, 1.0, 1.2]
   @lm.decoder_new(hd, gate, [0.5, 0.5], temps, 11UL)

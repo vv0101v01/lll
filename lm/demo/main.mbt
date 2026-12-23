@@ -4,7 +4,7 @@
 fn main {
   let corpus = @lm.sample_text(250)
   println("@@HEADER corpus_chars=\{corpus.char_length()}")
-  let arena = @markov.arena_new(1 << 20)
+  let arena = @markov.Arena(1 << 20)
   let cfg = @lm.lm_config_default()
   let t0 = @env.now()
   let m = @lm.lm_pretrain(corpus, cfg, arena)

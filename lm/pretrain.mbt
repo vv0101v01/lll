@@ -26,7 +26,7 @@
 
 ///|
 /// 預訓練超參數（第四輪擴充）。
-pub(all) struct LmConfig {
+pub struct LmConfig {
   n_merges : Int32
   n_ctx : Int32 // PPMI 上下文列數 csz
   d : Int32 // 嵌入維度
@@ -83,7 +83,7 @@ pub fn lm_config_default() -> LmConfig {
 
 ///|
 /// 預訓練結果聚合（第四輪）。
-pub(all) struct LmModel {
+pub struct LmModel {
   bpe : BpeModel
   tokens : Array[Int32]
   emb : Embed // Arena 上的 vsz×d 嵌入
@@ -378,7 +378,7 @@ fn pretrain_base(
       }
     }
   }
-  let gate = @markov.mk_flat(vsz, hsz, gate_rows)
+  let gate = @markov.Kernel::flat(rows=vsz, cols=hsz, gate_rows)
   // 8) 過渡核 T（訓練段；以 leaky 快狀態 x 的支撐累積）：
   //     T[i][j] = Σ_t x_t[i]·u_{t+1}[j]（i ∈ supp(x_t)、j ∈ supp(u_{t+1})）
   let tsup = t_sup

@@ -53,7 +53,7 @@ pub fn garbling_det(e1 : Kernel, e2 : Kernel) -> Kernel? {
   let mut counter = 0
   while counter < total {
     let code = counter
-    let g = mk_kernel(y2, y1, fn(r, c) {
+    let g = Kernel(rows=y2, cols=y1, fn(r, c) {
       let mut t = code
       let mut k = 0
       while k < r {
@@ -101,7 +101,7 @@ pub fn garbling_const(e1 : Kernel, e2 : Kernel) -> Kernel? {
       }
     }
   }
-  let g = mk_kernel(e2.cols, e1.cols, fn(_, c) { at(e1, 0, c) })
+  let g = Kernel(rows=e2.cols, cols=e1.cols, fn(_, c) { at(e1, 0, c) })
   if garbling_residual(e1, e2, g) <= 1.0e-9 {
     Some(g)
   } else {
@@ -313,8 +313,8 @@ fn exp_value(
 ///|
 /// T-bl-5 正交特化：投影對稱冪等 + 序 ⟺ 像包含。
 pub fn bl_orth_check() -> Bool {
-  let fine = mk_det(4, [0, 1, 2, 3])
-  let coarse = mk_det(4, [0, 0, 1, 1])
+  let fine = Kernel::det([0, 1, 2, 3], cod=4)
+  let coarse = Kernel::det([0, 0, 1, 1], cod=4)
   let h = [1.5, -0.5, 2.0, 0.25]
   let g = [-1.0, 0.75, 0.5, 1.25]
   let mut ok = true
@@ -377,8 +377,8 @@ pub fn bl_orth_check() -> Bool {
 ///|
 /// T-bl-6 對偶特化：決策價值配對（序、嚴格分離、g-中介同值）。
 pub fn bl_dual_check() -> Bool {
-  let fine = mk_det(4, [0, 1, 2, 3])
-  let coarse = mk_det(4, [0, 0, 1, 1])
+  let fine = Kernel::det([0, 1, 2, 3], cod=4)
+  let coarse = Kernel::det([0, 0, 1, 1], cod=4)
   let mu = [0.25, 0.25, 0.25, 0.25]
   let w_id = [
     [1.0, 0.0, 0.0, 0.0],
@@ -431,16 +431,16 @@ pub fn bl_quot_check() -> Bool {
     } else {
       [0, 1, 2, 3]
     }
-    let e = mk_det(if case == 2 { 4 } else { 3 }, table)
+    let e = Kernel::det(table, cod=if case == 2 { 4 } else { 3 })
     let cls = fiber_class(e)
     let nc = n_fiber_classes(cls)
     // 滿射 canon：Ω → 類；單射 m：類 → 像
-    let canon = mk_det(nc, cls)
+    let canon = Kernel::det(cls, cod=nc)
     let ys = Array::make(nc, -1)
     for w in 0..<e.rows {
       ys[cls[w]] = at_e_y(e, w)
     }
-    let m = mk_kernel(nc, e.cols, fn(c, y) {
+    let m = Kernel(rows=nc, cols=e.cols, fn(c, y) {
       if ys[c] == y {
         1.0
       } else {
@@ -465,8 +465,8 @@ pub fn bl_quot_check() -> Bool {
     }
   }
   // 交換方形：fine → coarse（序方向）
-  let fine = mk_det(4, [0, 1, 2, 3])
-  let coarse = mk_det(4, [0, 0, 1, 1])
+  let fine = Kernel::det([0, 1, 2, 3], cod=4)
+  let coarse = Kernel::det([0, 0, 1, 1], cod=4)
   let cf = fiber_class(fine)
   let cc = fiber_class(coarse)
   if !refines(cf, cc) {
@@ -474,10 +474,10 @@ pub fn bl_quot_check() -> Bool {
   }
   let nf = n_fiber_classes(cf)
   let nc2 = n_fiber_classes(cc)
-  let canon_f = mk_det(nf, cf)
-  let canon_c = mk_det(nc2, cc)
+  let canon_f = Kernel::det(cf, cod=nf)
+  let canon_c = Kernel::det(cc, cod=nc2)
   // γ：fine 類 → coarse 類（良定：細化保證單值）
-  let gamma = mk_kernel(nf, nc2, fn(a, b) {
+  let gamma = Kernel(rows=nf, cols=nc2, fn(a, b) {
     let mut hit = false
     for w in 0..<4 {
       if cf[w] == a && cc[w] == b {

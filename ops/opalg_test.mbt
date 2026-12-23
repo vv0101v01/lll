@@ -20,11 +20,11 @@ test "T5-opalg-1 馬可夫算子複合封閉" {
 
 ///|
 test "T5-opalg-2 伴隨反同態 + 張量相容 + 對合" {
-  let f = @ops.mk_op(2, 3, [1.0, 0.5, 0.0, 2.0, 1.0, 0.0])
-  let g = @ops.mk_op(3, 2, [1.0, 0.0, 0.0, 1.0, 2.0, 0.0])
+  let f = @ops.TypedOp(inn=2, out=3, [1.0, 0.5, 0.0, 2.0, 1.0, 0.0])
+  let g = @ops.TypedOp(inn=3, out=2, [1.0, 0.0, 0.0, 1.0, 2.0, 0.0])
   close5(@ops.adjoint_compose_residual(f, g), 0.0, 1.0e-12)
   close5(
-    @ops.adjoint_tensor_residual(f, @ops.mk_op(2, 2, [0.0, 1.0, 1.0, 0.0])),
+    @ops.adjoint_tensor_residual(f, @ops.TypedOp(inn=2, out=2, [0.0, 1.0, 1.0, 0.0])),
     0.0,
     1.0e-12,
   )

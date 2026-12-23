@@ -71,7 +71,7 @@ pub fn org_embedding_op(f : Array[Int32], dst_n : Int32) -> TypedOp {
   for i in 0..<src_n {
     vals[f[i] * src_n + i] = 1.0
   }
-  mk_op(src_n, dst_n, vals)
+  TypedOp(inn=src_n, out=dst_n, vals)
 }
 
 ///|

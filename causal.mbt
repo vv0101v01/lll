@@ -39,7 +39,7 @@ pub fn graph_surgery(dag : Dag, v : Int32) -> Dag {
       kept.push(e)
     }
   }
-  mk_dag(dag.n, kept)
+  Dag(n=dag.n, kept)
 }
 
 ///|
@@ -54,7 +54,7 @@ pub fn cpd_truncate(
   }
   let out = Array::makei(cpds.length(), fn(i) { cpds[i] })
   let c = cpds[v]
-  out[v] = mk_kernel(c.rows, c.cols, fn(_, j) {
+  out[v] = Kernel(rows=c.rows, cols=c.cols, fn(_, j) {
     if j == val {
       1.0
     } else {
@@ -88,7 +88,7 @@ pub fn do_truncation_residual(
   // 手術後 v 無父（CPD 用 rows = 1 的常數列建構）
   let g2 = graph_surgery(dag, v)
   let c2 = Array::makei(cpds.length(), fn(i) { cpds[i] })
-  c2[v] = mk_kernel(1, 2, fn(_, j) { if j == val { 1.0 } else { 0.0 } })
+  c2[v] = Kernel(rows=1, cols=2, fn(_, j) { if j == val { 1.0 } else { 0.0 } })
   let k1 = bn_joint(dag, cpd_truncate(cpds, v, val))
   let k2 = bn_joint(g2, c2)
   max_diff(k1, k2)
@@ -107,7 +107,7 @@ pub fn keep_marg(j : Kernel, keep : Int32) -> Kernel {
     let key = rank_of(col & keep, keep)
     out[key] = out[key] + at(j, 0, col)
   }
-  mk_flat(1, size, out)
+  Kernel::flat(rows=1, cols=size, out)
 }
 
 ///|
@@ -170,7 +170,7 @@ pub fn twin_joint(
   }
   let n = dag.n
   let total = 1 << (2 * n)
-  mk_kernel(1, total, fn(_, col) {
+  Kernel(rows=1, cols=total, fn(_, col) {
     let mut p = 1.0
     for v in 0..<n {
       let xf = (col >> v) & 1
@@ -283,8 +283,8 @@ pub fn twin_consistency_residual(
   }
   let jf = bn_joint(dag, cpds)
   let jc = trunc_single(dag, cpds, s_mask, s_val)
-  let a = max_diff(mk_flat(1, total, fact), jf)
-  let b = max_diff(mk_flat(1, total, cf), jc)
+  let a = max_diff(Kernel::flat(rows=1, cols=total, fact), jf)
+  let b = max_diff(Kernel::flat(rows=1, cols=total, cf), jc)
   if a > b {
     a
   } else {
@@ -306,7 +306,7 @@ pub fn bn_do_joint(
     if ((s_mask >> v) & 1) == 1 {
       let val = (s_val >> v) & 1
       let c = cpds[v]
-      c2[v] = mk_kernel(c.rows, c.cols, fn(_, j) {
+      c2[v] = Kernel(rows=c.rows, cols=c.cols, fn(_, j) {
         if j == val {
           1.0
         } else {

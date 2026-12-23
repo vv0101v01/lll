@@ -129,7 +129,7 @@ pub fn det_system_kernel(f : Array[Int32], n : Int32) -> @markov.Kernel {
       abort("det_system_kernel: f[i] out of range")
     }
   }
-  @markov.mk_kernel(n, n, fn(i, j) { if j == f[i] { 1.0 } else { 0.0 } })
+  @markov.Kernel(rows=n, cols=n, fn(i, j) { if j == f[i] { 1.0 } else { 0.0 } })
 }
 
 ///|
@@ -152,7 +152,7 @@ pub fn bisim_to_partition(
     }
     class_of[i] = rep_to_cls[rep]
   }
-  mk_partition(n, k, class_of)
+  Partition(class_of)
 }
 
 ///|
@@ -198,7 +198,7 @@ pub fn bisim_lumpability_bridge_residual(
       rep_of[c] = i
     }
   }
-  let g_det = @markov.mk_kernel(k, k, fn(c, c2) {
+  let g_det = @markov.Kernel(rows=k, cols=k, fn(c, c2) {
     if part.class_of[f[rep_of[c]]] == c2 {
       1.0
     } else {
@@ -237,14 +237,14 @@ pub fn bisim_dynlens_bridge_residual(
     obs_idx[i] = found
   }
   let m = uniq.length()
-  let o_k = @markov.mk_kernel(n, m, fn(s, y) {
+  let o_k = @markov.Kernel(rows=n, cols=m, fn(s, y) {
     if y == obs_idx[s] {
       1.0
     } else {
       0.0
     }
   })
-  let put_k = @markov.mk_kernel(n * m, n, fn(r, next_s) {
+  let put_k = @markov.Kernel(rows=n * m, cols=n, fn(r, next_s) {
     let s = r / m
     if next_s == f[s] {
       1.0
@@ -253,7 +253,7 @@ pub fn bisim_dynlens_bridge_residual(
     }
   })
   let step_k = det_system_kernel(f, n)
-  let dl = @optics.mk_dyn(n, m, n, o_k, put_k, step_k)
+  let dl = @optics.DynLens(get=o_k, put=put_k, step=step_k)
   let db = @optics.dyn_bisim(dl, dl)
   let bs = bisim_self(f, obs, n)
   let mut bad = 0.0

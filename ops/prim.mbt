@@ -193,7 +193,7 @@ pub fn dist_step(mu : Array[Double], p : @markov.Kernel) -> Array[Double] {
   guard p.rows == p.cols && mu.length() == p.rows else {
     abort("dist_step: shape mismatch")
   }
-  let dist = @markov.mk_flat(1, p.rows, mu)
+  let dist = @markov.Kernel::flat(rows=1, cols=p.rows, mu)
   @markov.contiguous_buf(@markov.pushforward(dist, p))
 }
 

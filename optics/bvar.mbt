@@ -62,7 +62,7 @@ pub fn project_to_support(p : @markov.Kernel, s_mask : Int32) -> @markov.Kernel 
   if z <= 1.0e-15 {
     abort("project_to_support: mask carries no mass")
   }
-  @markov.mk_dist(p.cols, fn(x) {
+  @markov.Kernel::dist(p.cols, fn(x) {
     if ((s_mask >> x) & 1) == 1 {
       @markov.at(p, 0, x) / z
     } else {
@@ -79,7 +79,7 @@ pub fn kl_q_post(
   y : Int32,
   q : @markov.Kernel,
 ) -> Double {
-  let eb = mk_exact(mu, o)
+  let eb = ExactBayes(prior=mu, likelihood=o)
   let p = ex_post(eb, y)
   @markov.kl(q, p)
 }
@@ -98,9 +98,9 @@ pub fn kl_q_post(
 ///|
 /// T2-vb-3 正交特化：I-投影極小＋駐點。
 pub fn vb_orth_check() -> Bool {
-  let mu = @markov.mk_dist(4, fn(x) { [0.4, 0.3, 0.2, 0.1][x] })
+  let mu = @markov.Kernel::dist(4, fn(x) { [0.4, 0.3, 0.2, 0.1][x] })
   let o = @markov.random_kernel(4, 2, 362)
-  let eb = mk_exact(mu, o)
+  let eb = ExactBayes(prior=mu, likelihood=o)
   let p = ex_post(eb, 1)
   let s_mask = 0b0111
   if @markov.at(p, 0, 3) <= 1.0e-6 {
@@ -125,7 +125,7 @@ pub fn vb_orth_check() -> Bool {
   for v in qp {
     zp = zp + v
   }
-  let qpp = @markov.mk_dist(4, fn(x) { qp[x] / zp })
+  let qpp = @markov.Kernel::dist(4, fn(x) { qp[x] / zp })
   if kl_q_post(mu, o, 1, qpp) < k0 - 1.0e-12 {
     ok = false
   }
@@ -148,7 +148,7 @@ pub fn vb_orth_check() -> Bool {
     for w in raw {
       z2 = z2 + w
     }
-    @markov.mk_dist(4, fn(x) { raw[x] / z2 })
+    @markov.Kernel::dist(4, fn(x) { raw[x] / z2 })
   }
   let fd = (kl_q_post(mu, o, 1, mk_pm(1.0)) - kl_q_post(mu, o, 1, mk_pm(-1.0))) /
     (2.0 * eps)
@@ -161,14 +161,14 @@ pub fn vb_orth_check() -> Bool {
 ///|
 /// T2-vb-4 對偶特化：Fenchel 弱／強對偶 + 配對形式。
 pub fn vb_dual_check() -> Bool {
-  let mu = @markov.mk_dist(3, fn(x) { [0.3, 0.4, 0.3][x] })
-  let o = @markov.mk_kernel(3, 2, fn(x, y) {
+  let mu = @markov.Kernel::dist(3, fn(x) { [0.3, 0.4, 0.3][x] })
+  let o = @markov.Kernel(rows=3, cols=2, fn(x, y) {
     [[0.6, 0.4], [0.3, 0.7], [0.5, 0.5]][x][y]
   })
   let y0 = 0
   let nu = @markov.pushforward(mu, o)
   let ln_nu = @math.ln(@markov.at(nu, 0, y0))
-  let eb = mk_exact(mu, o)
+  let eb = ExactBayes(prior=mu, likelihood=o)
   let post = ex_post(eb, y0)
   let mut ok = true
   // 強對偶：後驗達等
@@ -178,9 +178,9 @@ pub fn vb_dual_check() -> Bool {
   }
   // 弱對偶：掃描 q 皆不為負間隙
   let qs = [
-    @markov.mk_dist(3, fn(x) { [0.5, 0.25, 0.25][x] }),
-    @markov.mk_dist(3, fn(x) { [0.2, 0.5, 0.3][x] }),
-    @markov.mk_dist(3, fn(x) { [1.0 / 3.0, 1.0 / 3.0, 1.0 / 3.0][x] }),
+    @markov.Kernel::dist(3, fn(x) { [0.5, 0.25, 0.25][x] }),
+    @markov.Kernel::dist(3, fn(x) { [0.2, 0.5, 0.3][x] }),
+    @markov.Kernel::dist(3, fn(x) { [1.0 / 3.0, 1.0 / 3.0, 1.0 / 3.0][x] }),
     project_to_support(post, 0b011),
   ]
   for q in qs {
@@ -190,7 +190,7 @@ pub fn vb_dual_check() -> Bool {
     }
   }
   // 配對形式：ELBO = ⟨q, ln(μ·o)⟩ + H(q)
-  let q = @markov.mk_dist(3, fn(x) { [0.5, 0.25, 0.25][x] })
+  let q = @markov.Kernel::dist(3, fn(x) { [0.5, 0.25, 0.25][x] })
   let mut pair = 0.0
   for x in 0..<3 {
     let w = @markov.at(mu, 0, x) * @markov.at(o, x, y0)
@@ -209,9 +209,9 @@ pub fn vb_dual_check() -> Bool {
 ///|
 /// T2-vb-5 商特化：支撐投影冪等商 + 支撐外質量偵測。
 pub fn vb_quot_check() -> Bool {
-  let mu = @markov.mk_dist(4, fn(x) { [0.4, 0.3, 0.2, 0.1][x] })
+  let mu = @markov.Kernel::dist(4, fn(x) { [0.4, 0.3, 0.2, 0.1][x] })
   let o = @markov.random_kernel(4, 2, 362)
-  let eb = mk_exact(mu, o)
+  let eb = ExactBayes(prior=mu, likelihood=o)
   let p = ex_post(eb, 1)
   let s_mask = 0b0111
   let qs = project_to_support(p, s_mask)

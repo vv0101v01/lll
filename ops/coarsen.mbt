@@ -30,7 +30,7 @@
 
 ///|
 #derive(Eq, Debug)
-pub(all) struct Partition {
+pub struct Partition {
   n : Int32
   n_classes : Int32
   class_of : Array[Int32]
@@ -38,26 +38,18 @@ pub(all) struct Partition {
 
 ///|
 /// 建構並校驗非空分割 π : {0..n-1} → {0..n_classes-1}（每類至少一個元素）。
-pub fn mk_partition(
-  n : Int32,
-  n_classes : Int32,
-  class_of : Array[Int32],
-) -> Partition {
-  guard n >= 1 && n_classes >= 1 && n_classes <= n && class_of.length() == n else {
-    abort("mk_partition: invalid sizes")
+pub fn Partition::Partition(class_of : Array[Int32]) -> Partition {
+  let n = class_of.length()
+  let n_classes = class_of.fold(init=0, (m, c) => if c >= m { c + 1 } else { m })
+  guard n >= 1 && n_classes <= n && class_of.all(c => c >= 0) else {
+    abort("Partition: class_of must map 0..n into 0..k with k <= n")
   }
-  let cnt = Array::make(n_classes, 0)
-  for i in 0..<n {
-    let c = class_of[i]
-    guard c >= 0 && c < n_classes else {
-      abort("mk_partition: class_of out of range")
-    }
-    cnt[c] = cnt[c] + 1
+  let seen = Array::make(n_classes, false)
+  for c in class_of {
+    seen[c] = true
   }
-  for c in 0..<n_classes {
-    guard cnt[c] > 0 else { abort("mk_partition: empty class") }
-  }
-  Partition::{ n, n_classes, class_of: [ for x in class_of => x ], }
+  guard seen.all(s => s) else { abort("Partition: empty class") }
+  { n, n_classes, class_of: class_of.copy() }
 }
 
 ///|
@@ -78,7 +70,7 @@ pub fn class_size(part : Partition, c : Int32) -> Int32 {
 ///|
 /// 確定性推前算子 P（n × k）：`P[x, π(x)] = 1`，即 `π_*(μ) = μ · P`。
 pub fn partition_proj(part : Partition) -> @markov.Kernel {
-  @markov.mk_kernel(part.n, part.n_classes, fn(x, c) {
+  @markov.Kernel(rows=part.n, cols=part.n_classes, fn(x, c) {
     if part.class_of[x] == c {
       1.0
     } else {
@@ -91,7 +83,7 @@ pub fn partition_proj(part : Partition) -> @markov.Kernel {
 /// 類均勻抬升算子 U（k × n）：`U[c, x] = 1/|c|` 若 `π(x) = c`，滿足 `U · P = I_k`。
 pub fn partition_lift(part : Partition) -> @markov.Kernel {
   let sizes = [ for c in 0..<part.n_classes => class_size(part, c).to_double() ]
-  @markov.mk_kernel(part.n_classes, part.n, fn(c, x) {
+  @markov.Kernel(rows=part.n_classes, cols=part.n, fn(c, x) {
     if part.class_of[x] == c {
       1.0 / sizes[c]
     } else {
@@ -117,7 +109,7 @@ pub fn push_partition(mu : @markov.Kernel, part : Partition) -> @markov.Kernel {
     let c = part.class_of[x]
     out[c] = out[c] + @markov.at(mu, 0, x)
   }
-  @markov.mk_flat(1, part.n_classes, out)
+  @markov.Kernel::flat(rows=1, cols=part.n_classes, out)
 }
 
 ///|
@@ -165,7 +157,7 @@ pub fn coarsen_kernel(k : @markov.Kernel, part : Partition) -> @markov.Kernel {
       buf[c * nc + c2] = buf[c * nc + c2] * inv
     }
   }
-  @markov.mk_flat(nc, nc, buf)
+  @markov.Kernel::flat(rows=nc, cols=nc, buf)
 }
 
 ///|
@@ -361,7 +353,7 @@ pub fn lumpability_refine(
       next_cls[worst_x] = next_k
       next_k = next_k + 1
     }
-    cur = mk_partition(n, next_k, next_cls)
+    cur = Partition(next_cls)
   }
   cur
 }
@@ -372,9 +364,9 @@ pub fn lumpability_refine(
 ///   U·P = I_k、Π = P·U 對稱冪等（Π²=Π, Πᵀ=Π）、且 `coarsen_kernel(K, π) == U·K·P`。
 pub fn qc_orth_check() -> Bool {
   // 同時檢驗等長分割 [0,0,1,1] 與不等長分割 [0,0,0,1]
-  let p_eq = mk_partition(4, 2, [0, 0, 1, 1])
-  let p_uneq = mk_partition(4, 2, [0, 0, 0, 1])
-  let k = @markov.mk_kernel(4, 4, fn(i, j) {
+  let p_eq = Partition([0, 0, 1, 1])
+  let p_uneq = Partition([0, 0, 0, 1])
+  let k = @markov.Kernel(rows=4, cols=4, fn(i, j) {
     if i < 2 {
       if j < 2 {
         0.35
@@ -412,8 +404,8 @@ pub fn qc_orth_check() -> Bool {
 ///|
 /// [對偶空間] T5-qc-6：配對 ⟨π_*μ, w⟩ = ⟨μ, P·w⟩；且對所有 Dirac δ_x 滿足 L¹ ≤ r₁ 且緊確！
 pub fn qc_dual_check() -> Bool {
-  let part = mk_partition(4, 2, [0, 0, 1, 1])
-  let mu = @markov.mk_flat(1, 4, [0.1, 0.3, 0.2, 0.4])
+  let part = Partition([0, 0, 1, 1])
+  let mu = @markov.Kernel::flat(rows=1, cols=4, [0.1, 0.3, 0.2, 0.4])
   let w = [1.7, -0.8]
   let pm = push_partition(mu, part)
   let mut lhs = 0.0
@@ -428,7 +420,7 @@ pub fn qc_dual_check() -> Bool {
     return false
   }
   // 精確可聚併鏈：L¹ = 0
-  let k = @markov.mk_kernel(4, 4, fn(i, j) {
+  let k = @markov.Kernel(rows=4, cols=4, fn(i, j) {
     if i < 2 {
       if j < 2 {
         0.35
@@ -445,7 +437,7 @@ pub fn qc_dual_check() -> Bool {
     return false
   }
   // 不可聚併鏈：對所有 Dirac 分佈 δ_x 檢驗 L¹ ≤ r₁，且最大者緊確等於 r₁
-  let rk = @markov.mk_kernel(4, 4, fn(i, j) {
+  let rk = @markov.Kernel(rows=4, cols=4, fn(i, j) {
     if i == 0 {
       if j < 2 {
         0.45
@@ -482,8 +474,8 @@ pub fn qc_dual_check() -> Bool {
 /// [商空間] T5-qc-7：可聚併鏈於全單純形頂點（Dirac）零誤差；不可聚併鏈經 `lumpability_refine`
 /// 細化後可達零損失商核。
 pub fn qc_quot_check() -> Bool {
-  let part = mk_partition(4, 2, [0, 0, 1, 1])
-  let k = @markov.mk_kernel(4, 4, fn(i, j) {
+  let part = Partition([0, 0, 1, 1])
+  let k = @markov.Kernel(rows=4, cols=4, fn(i, j) {
     if i < 2 {
       if j < 2 {
         0.35
@@ -501,7 +493,7 @@ pub fn qc_quot_check() -> Bool {
       return false
     }
   }
-  let rk = @markov.mk_kernel(4, 4, fn(i, j) {
+  let rk = @markov.Kernel(rows=4, cols=4, fn(i, j) {
     if i == 0 {
       if j < 2 {
         0.45

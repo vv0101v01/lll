@@ -15,7 +15,7 @@
 
 ///|
 /// 有序融合因子嵌入（可學：leaf、γ_emb、A/B vals；拓撲凍結）。
-pub(all) struct FusionEmb {
+pub struct FusionEmb {
   d : Int32 // 向量維
   nleaf : Int32 // 256 + 31 + 1(unk)
   leaf : Array[Double] // nleaf×d（row-major）
@@ -133,7 +133,7 @@ pub fn fusion_token_vec(
 
 ///|
 /// E_cache 派生快取（非可學；version 供 P3 checkpoint 版本號）。
-pub(all) struct ECache {
+pub struct ECache {
   d : Int32
   vsz : Int32 // V+1（含 <unk> 列）
   tab : Array[Double] // vsz×d（row-major）

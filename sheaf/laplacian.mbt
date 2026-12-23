@@ -146,7 +146,7 @@ pub fn harmonic_residual1(c : CellSheaf, t : Array[Double]) -> Double {
 fn lap_signed_cell() -> CellSheaf {
   let alpha = [1.0, 1.0, 1.0]
   let beta = [-1.0, 1.0, 1.0]
-  mk_cell(alpha, beta, compatible_gamma(alpha, beta))
+  CellSheaf(alpha~, beta~, gamma=compatible_gamma(alpha, beta))
 }
 
 ///|

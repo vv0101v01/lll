@@ -9,7 +9,7 @@
 ///   T-dis-3 與貝氏公式一致：h 即後驗 P(z | x,y)。
 
 ///|
-pub(all) struct Disintegration {
+pub struct Disintegration {
   marginal : Kernel // X → Y
   given : Kernel // X×Y → Z
 }
@@ -21,14 +21,14 @@ pub fn disintegrate(f : Kernel, z_size : Int32) -> Disintegration {
     abort("disintegrate: |Z| must positively divide f.cols")
   }
   let y_size = f.cols / z_size
-  let marg = mk_kernel(f.rows, y_size, fn(x, y) {
+  let marg = Kernel(rows=f.rows, cols=y_size, fn(x, y) {
     let mut s = 0.0
     for zz in 0..<z_size {
       s = s + at(f, x, y * z_size + zz)
     }
     s
   })
-  let given = mk_kernel(f.rows * y_size, z_size, fn(r, zz) {
+  let given = Kernel(rows=f.rows * y_size, cols=z_size, fn(r, zz) {
     let x = r / y_size
     let y = r % y_size
     let m = at(marg, x, y)
@@ -50,7 +50,7 @@ pub fn reconstruct(d : Disintegration, z_size : Int32) -> Kernel {
   if given.rows != marg.rows * y_size || given.cols != z_size {
     abort("reconstruct: incompatible disintegration")
   }
-  mk_kernel(marg.rows, y_size * z_size, fn(x, c) {
+  Kernel(rows=marg.rows, cols=y_size * z_size, fn(x, c) {
     let y = c / z_size
     let zz = c % z_size
     at(marg, x, y) * at(given, x * y_size + y, zz)

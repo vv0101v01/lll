@@ -21,21 +21,25 @@
 
 ///|
 /// 半馬可夫模型：觀測前 n_obs 個節點；cpds 覆蓋全 N 節點。
-pub(all) struct SmModel {
+pub struct SmModel {
   dag : Dag
   cpds : Array[Kernel]
   n_obs : Int32
 }
 
 ///|
-pub fn mk_sm(n_obs : Int32, dag : Dag, cpds : Array[Kernel]) -> SmModel {
+pub fn SmModel::SmModel(
+  dag : Dag,
+  cpds~ : Array[Kernel],
+  observed~ : Int32,
+) -> SmModel {
   if cpds.length() != dag.n {
-    abort("mk_sm: need one CPD per node")
+    abort("SmModel: need one CPD per node")
   }
-  if n_obs < 1 || n_obs > dag.n {
-    abort("mk_sm: bad n_obs")
+  if observed < 1 || observed > dag.n {
+    abort("SmModel: observed must be 1..|V|")
   }
-  SmModel::{ dag, cpds, n_obs, }
+  { dag, cpds, n_obs: observed }
 }
 
 ///|

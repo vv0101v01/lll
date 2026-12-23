@@ -25,7 +25,7 @@
 
 ///|
 /// 張量核心（因式打包 + 雙緩衝）。
-pub(all) struct TCore {
+pub struct TCore {
   rows : Int32
   cols : Int32
   n : Int32 // 模態數
@@ -37,7 +37,7 @@ pub(all) struct TCore {
 
 ///|
 /// 核心打包：NtfLayer → 連續因式緩衝（n(1+rows+cols) 個 Double）。
-pub fn tcore_pack(layer : NtfLayer) -> TCore {
+pub fn TCore::TCore(layer : NtfLayer) -> TCore {
   let rows = layer.dims[0]
   let cols = layer.dims[1]
   let n = layer.sigma.length()

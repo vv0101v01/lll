@@ -28,7 +28,7 @@ pub fn t_hctx_4_check() -> Bool {
   let as_ = 2.0
   // (1) 追蹤：長時間後前 r 分量 s→a、f→s；i ≥ r 恆 0
   let dt = 0.01
-  let mut st = slave_init(a, r, af, as_, dt)
+  let mut st = SlaveSys(a, rank=r, fast=af, slow=as_, dt~)
   for _ in 0..<2000 {
     st = slave_step(st)
   }

@@ -13,14 +13,23 @@
 ///                （無噪時 O∘後驗 = δ_a；有噪時 = 預測分佈 ≠ δ_a）。
 
 ///|
-pub(all) struct FiberMap {
+pub struct FiberMap {
   ks : Array[Kernel] // ks[i] : A_i → B_i
+}
+
+///|
+/// 以逐纖維核建構（索引集非空）。
+pub fn FiberMap::FiberMap(ks : Array[Kernel]) -> FiberMap {
+  if ks.length() < 1 {
+    abort("FiberMap: index set must be non-empty")
+  }
+  { ks, }
 }
 
 ///|
 /// 單位纖維映射（逐點 id）。
 pub fn fiber_id(src : Array[Int32]) -> FiberMap {
-  FiberMap::{ ks: Array::makei(src.length(), fn(i) { idn(src[i]) }), }
+  FiberMap(Array::makei(src.length(), fn(i) { idn(src[i]) }))
 }
 
 ///|
@@ -35,7 +44,7 @@ pub fn fiber_seq(f : FiberMap, g : FiberMap) -> FiberMap {
     }
     compose(g.ks[i], f.ks[i])
   })
-  FiberMap::{ ks, }
+  FiberMap(ks)
 }
 
 ///|
@@ -55,7 +64,7 @@ pub fn fiber_max_diff(a : FiberMap, b : FiberMap) -> Double {
 }
 
 ///|
-pub(all) struct Lens {
+pub struct Lens {
   s : Int32 // |S|
   a : Int32 // |A|
   get : Kernel // S → A
@@ -63,11 +72,13 @@ pub(all) struct Lens {
 }
 
 ///|
-pub fn mk_lens(s : Int32, a : Int32, get : Kernel, put : Kernel) -> Lens {
-  if get.rows != s || get.cols != a || put.rows != s * a || put.cols != s {
-    abort("mk_lens: shape mismatch")
+pub fn Lens::Lens(get~ : Kernel, put~ : Kernel) -> Lens {
+  let s = get.rows
+  let a = get.cols
+  if put.rows != s * a || put.cols != s {
+    abort("Lens: put must be S×A → S for get : S → A")
   }
-  Lens::{ s, a, get, put, }
+  { s, a, get, put }
 }
 
 ///|
@@ -88,7 +99,7 @@ pub fn law_lens_putput(l : Lens) -> Double {
   let sa = l.s * l.a
   let saa = sa * l.a
   // π₁₂：保留 (s, a₁)
-  let keep1 = mk_kernel(saa, sa, fn(r, c) {
+  let keep1 = Kernel(rows=saa, cols=sa, fn(r, c) {
     if c == r / l.a {
       1.0
     } else {
@@ -96,7 +107,7 @@ pub fn law_lens_putput(l : Lens) -> Double {
     }
   })
   // π₁₃：保留 (s, a₂)
-  let keep2 = mk_kernel(saa, sa, fn(r, c) {
+  let keep2 = Kernel(rows=saa, cols=sa, fn(r, c) {
     if c == r / (l.a * l.a) * l.a + r % l.a {
       1.0
     } else {
@@ -104,7 +115,7 @@ pub fn law_lens_putput(l : Lens) -> Double {
     }
   })
   // π₃：取 a₂（one-hot）
-  let get_a2 = mk_kernel(saa, l.a, fn(r, c) {
+  let get_a2 = Kernel(rows=saa, cols=l.a, fn(r, c) {
     if c == r % l.a {
       1.0
     } else {
@@ -121,7 +132,7 @@ pub fn law_lens_putput(l : Lens) -> Double {
 pub fn projection_lens(a : Int32, r : Int32) -> Lens {
   let s = a * r
   let get = fst(a, r)
-  let put = mk_kernel(s * a, s, fn(row, c) {
+  let put = Kernel(rows=s * a, cols=s, fn(row, c) {
     let sa = row / a // s 索引 = a₀·r + r₀
     let a1 = row % a
     let r0 = sa % r
@@ -131,7 +142,7 @@ pub fn projection_lens(a : Int32, r : Int32) -> Lens {
       0.0
     }
   })
-  mk_lens(s, a, get, put)
+  Lens(get~, put~)
 }
 
 ///|
@@ -142,8 +153,8 @@ pub fn bayes_lens(o : Kernel, mu : Dist) -> Lens {
     abort("bayes_lens: prior must be a Dist on S")
   }
   let post = bayes(o, mu) // A → S
-  let put = mk_kernel(o.rows * o.cols, o.rows, fn(row, sp) {
+  let put = Kernel(rows=o.rows * o.cols, cols=o.rows, fn(row, sp) {
     at(post, row % o.cols, sp)
   })
-  mk_lens(o.rows, o.cols, o, put)
+  Lens(get=o, put~)
 }

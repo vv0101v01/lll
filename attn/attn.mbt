@@ -8,7 +8,7 @@
 
 ///|
 /// 注意力參數（投影權重與相對位置偏置表，偏置表長 max_dist）。
-pub(all) struct AttnWeights {
+pub struct AttnWeights {
   wq : Array[Double] // D×D row-major
   wk : Array[Double]
   wv : Array[Double]
@@ -21,7 +21,7 @@ pub let max_dist : Int32 = 16
 
 ///|
 /// 注意力格參數與消融開關。
-pub(all) struct AttnCfg {
+pub struct AttnCfg {
   heads : Int32 // 並聯透鏡數（格1，cat2）
   d : Int32 // 每頭維度；總寬 D = heads*d
   window : Int32 // 窗口 K（格3）
@@ -37,7 +37,7 @@ pub(all) struct AttnCfg {
 ///|
 /// KV 環（cat5 OpenSys 狀態）：容量 cap 固定，滿了丟最舊位置。
 /// 只有前 len 格有效；keys／vals 長度恆為 cap。
-pub(all) struct KvRing {
+pub struct KvRing {
   cap : Int32
   mut len : Int32
   pos : Array[Int32]
@@ -46,9 +46,9 @@ pub(all) struct KvRing {
 }
 
 ///|
-pub fn ring_new(cap : Int32) -> KvRing {
+pub fn KvRing::KvRing(cap : Int32) -> KvRing {
   if cap < 1 {
-    abort("ring_new: 容量須 ≥ 1")
+    abort("KvRing: 容量須 ≥ 1")
   }
   let pos : Array[Int32] = []
   let keys : Array[Array[Double]] = []
@@ -111,9 +111,9 @@ pub fn cell1_qkv(
   wv : Array[Double],
   dim : Int32,
 ) -> (Array[Double], Array[Double], Array[Double]) {
-  let xm = @markov.mk_flat(1, dim, x)
+  let xm = @markov.Kernel::flat(rows=1, cols=dim, x)
   let proj = fn(w : Array[Double]) -> Array[Double] {
-    @markov.contiguous_buf(@markov.matmul(xm, @markov.mk_flat(dim, dim, w)))
+    @markov.contiguous_buf(@markov.matmul(xm, @markov.Kernel::flat(rows=dim, cols=dim, w)))
   }
   (proj(wq), proj(wk), proj(wv))
 }
@@ -141,7 +141,7 @@ pub fn cell2_weights(
   for i in 0..<m {
     e.push(@math.exp(adj[i] - mx))
   }
-  @markov.contiguous_buf(@markov.normalize_rows(@markov.mk_flat(1, m, e)))
+  @markov.contiguous_buf(@markov.normalize_rows(@markov.Kernel::flat(rows=1, cols=m, e)))
 }
 
 ///|
@@ -258,7 +258,7 @@ pub fn cell4_segment(
   for i in 0..<n {
     class_of.push(i / seg)
   }
-  let part = @ops.mk_partition(n, nseg, class_of)
+  let part = @ops.Partition(class_of)
   // 窗口內的 softmax 質量 μ（Dist）
   let mut mx = -1.0e300
   for i in 0..<n {
@@ -280,7 +280,7 @@ pub fn cell4_segment(
   for i in 0..<n {
     mu[i] = mu[i] / tot
   }
-  let coarse = @ops.push_partition(@markov.mk_flat(1, n, mu), part)
+  let coarse = @ops.push_partition(@markov.Kernel::flat(rows=1, cols=n, mu), part)
   let mut best : Int32 = 0
   for c in 0..<nseg {
     if @markov.at(coarse, 0, c) > @markov.at(coarse, 0, best) {

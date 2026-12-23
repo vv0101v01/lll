@@ -6,7 +6,7 @@
 ///   T2-po-2 重參數化保律：參數同構 u : P≅P′ 光學化後三律殘差不變。
 
 ///|
-pub(all) struct ParamLens {
+pub struct ParamLens {
   s : Int32
   a : Int32
   p : Int32
@@ -15,23 +15,19 @@ pub(all) struct ParamLens {
 }
 
 ///|
-pub fn mk_popt(
-  s : Int32,
-  a : Int32,
-  p : Int32,
-  get : @markov.Kernel,
-  put : @markov.Kernel,
+pub fn ParamLens::ParamLens(
+  p~ : Int32,
+  get~ : @markov.Kernel,
+  put~ : @markov.Kernel,
 ) -> ParamLens {
-  if s < 1 ||
-    a < 1 ||
-    p < 1 ||
-    get.rows != s * p ||
-    get.cols != a ||
-    put.rows != s * p * a ||
-    put.cols != s * p {
-    abort("mk_popt: shape mismatch ((s*p)→a, (s*p*a)→(s*p))")
+  let a = get.cols
+  if p < 1 ||
+    get.rows % p != 0 ||
+    put.rows != get.rows * a ||
+    put.cols != get.rows {
+    abort("ParamLens: need get : S×P → A and put : S×P×A → S×P")
   }
-  ParamLens::{ s, a, p, get, put, }
+  { s: get.rows / p, a, p, get, put }
 }
 
 ///|
@@ -74,7 +70,7 @@ pub fn repar_popt(
   let pp = l.p
   let get2 = @markov.compose(l.get, @markov.tensor(@markov.idn(l.s), u)) // (s*p')→a
   // pre : (s*p'*a) → (s*p*a)：以 u 推進 p
-  let pre = @markov.mk_kernel(l.s * pp * l.a, l.s * pp * l.a, fn(r, c) {
+  let pre = @markov.Kernel(rows=l.s * pp * l.a, cols=l.s * pp * l.a, fn(r, c) {
     let s1 = r / (pp * l.a)
     let p1 = r / l.a % pp
     let a1 = r % l.a
@@ -87,7 +83,7 @@ pub fn repar_popt(
       0.0
     }
   })
-  let post = @markov.mk_kernel(l.s * pp, l.s * pp, fn(r, c) {
+  let post = @markov.Kernel(rows=l.s * pp, cols=l.s * pp, fn(r, c) {
     let s1 = r / pp
     let p1 = r % pp
     let s2 = c / pp
@@ -99,5 +95,5 @@ pub fn repar_popt(
     }
   })
   let put2 = @markov.compose(post, @markov.compose(l.put, pre))
-  mk_popt(l.s, l.a, pp, get2, put2)
+  ParamLens(p=pp, get=get2, put=put2)
 }

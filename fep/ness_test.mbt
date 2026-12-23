@@ -3,7 +3,7 @@
 ///|
 test "T3-ness-1 穩態精確；可逆 EPR=0；非可逆 EPR>0（見證）" {
   // 可逆（對稱）鏈
-  let pr = @markov.mk_kernel(3, 3, fn(i, j) {
+  let pr = @markov.Kernel(rows=3, cols=3, fn(i, j) {
     [0.6, 0.3, 0.1, 0.3, 0.5, 0.2, 0.1, 0.2, 0.7][i * 3 + j]
   })
   let pir = @fep.stationary(pr)
@@ -14,7 +14,7 @@ test "T3-ness-1 穩態精確；可逆 EPR=0；非可逆 EPR>0（見證）" {
   )
   assert_true(@fep.reversibility_residual(pir, pr) < 1.0e-9, msg="細緻平衡")
   // 非可逆（循環傾向）鏈：EPR > 0
-  let pn = @markov.mk_kernel(3, 3, fn(i, j) {
+  let pn = @markov.Kernel(rows=3, cols=3, fn(i, j) {
     [0.7, 0.2, 0.1, 0.1, 0.7, 0.2, 0.2, 0.1, 0.7][i * 3 + j]
   })
   let pin = @fep.stationary(pn)
@@ -110,12 +110,12 @@ test "T3-gm-1 冪零 D^n=0、兩算法一致、導數重構 f(t)" {
 ///|
 test "T3-ness-1 回歸：非雙隨機鏈解 πP = π（非均勻）" {
   // 兩狀態：π = (b, a)/(a+b)，a = P01 = 0.3、b = P10 = 0.1
-  let p2 = @markov.mk_flat(2, 2, [0.7, 0.3, 0.1, 0.9])
+  let p2 = @markov.Kernel::flat(rows=2, cols=2, [0.7, 0.3, 0.1, 0.9])
   let pi2 = @fep.stationary(p2)
   assert_true((@markov.at(pi2, 0, 0) - 0.25).abs() < 1.0e-12)
   assert_true((@markov.at(pi2, 0, 1) - 0.75).abs() < 1.0e-12)
   // 含暫態之鏈：暫態質量為 0
-  let p3 = @markov.mk_flat(3, 3, [0.0, 1.0, 0.0, 0.0, 0.6, 0.4, 0.0, 0.2, 0.8])
+  let p3 = @markov.Kernel::flat(rows=3, cols=3, [0.0, 1.0, 0.0, 0.0, 0.6, 0.4, 0.0, 0.2, 0.8])
   let pi3 = @fep.stationary(p3)
   assert_true(@fep.stationary_residual(pi3, p3) < 1.0e-12)
   assert_true(@markov.at(pi3, 0, 0).abs() < 1.0e-12)

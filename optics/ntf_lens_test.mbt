@@ -3,7 +3,7 @@
 ///|
 test "T-ntf-lens-1 put∘get = id：r ≥ rank K 時往返無損" {
   // 秩 2 之 3×4 張量：Q 張滿列空間時 put(get(K)) = K
-  let k = @markov.mk_kernel(3, 4, fn(i, j) {
+  let k = @markov.Kernel(rows=3, cols=4, fn(i, j) {
     (i + 1).to_double() * (j + 2).to_double() +
     (2.0 - i.to_double()) * (j.to_double() - 1.0)
   })

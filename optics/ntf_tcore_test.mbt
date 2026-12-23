@@ -4,7 +4,7 @@
 test "T-ntf-tcore-1 不物化等值：二次型與能量皆等於物化參考" {
   let k = @markov.random_kernel(5, 4, 1511)
   let layer = @optics.ntf_fuse(k, 0.0, 1.0e-3, -1.0, 1.0e-6)
-  let t = @optics.tcore_pack(layer)
+  let t = @optics.TCore(layer)
   let x = [0.5, -1.25, 2.0, 0.75, -0.5]
   let y = [1.0, -0.25, 0.5, 2.0]
   check_close(@optics.tcore_quad_residual(t, layer, x, y), 0.0, 1.0e-12)
@@ -26,11 +26,11 @@ test "T-ntf-tcore-1 不物化等值：二次型與能量皆等於物化參考" {
 
 ///|
 test "T-ntf-tcore-2 雙緩衝：staging 不可見、swap 生效、swap² = id" {
-  let k = @markov.mk_kernel(3, 3, fn(i, j) {
+  let k = @markov.Kernel(rows=3, cols=3, fn(i, j) {
     (i + 1).to_double() * (j + 1).to_double()
   })
   let layer = @optics.ntf_fuse(k, 0.0, 1.0e-3, -1.0, 1.0e-9)
-  let t = @optics.tcore_pack(layer)
+  let t = @optics.TCore(layer)
   let e0 = @optics.tcore_energy(t)
   // staged 寫入不影響作用中量測
   let staged = @optics.tcore_stage_sigma(t, 0, 99.0)
@@ -60,19 +60,19 @@ test "T-ntf-tcore-2 雙緩衝：staging 不可見、swap 生效、swap² = id" {
 test "T-ntf-tcore-3 搬運節省：打包長度 < 稠密張量、無物化寫入" {
   let k = @markov.random_kernel(8, 8, 1512)
   // 低秩：r = 2（tau < 0 停用補全，δ 極小 ⇒ 取數值秩）
-  let lowrank = @markov.mk_kernel(8, 8, fn(i, j) {
+  let lowrank = @markov.Kernel(rows=8, cols=8, fn(i, j) {
     (i.to_double() + 1.0) * (j.to_double() - 1.0) +
     (2.0 - i.to_double()) * (j.to_double() + 0.5)
   })
   let layer = @optics.ntf_fuse(lowrank, 0.0, 1.0e-3, -1.0, 1.0e-12)
-  let t = @optics.tcore_pack(layer)
+  let t = @optics.TCore(layer)
   assert_true(
     @optics.tcore_traffic(t) < @optics.tcore_dense_traffic(t),
     msg="打包長度須小於稠密張量",
   )
   assert_true(@optics.tcore_traffic_ratio(t) < 1.0, msg="流量比 < 1")
   // 滿秩時亦正確（僅不節省）
-  let full = @optics.tcore_pack(@optics.ntf_fuse(k, 0.0, 1.0e-3, -1.0, 0.0))
+  let full = @optics.TCore(@optics.ntf_fuse(k, 0.0, 1.0e-3, -1.0, 0.0))
   check_close(
     @optics.tcore_energy_residual(
       full,
@@ -87,7 +87,7 @@ test "T-ntf-tcore-3 搬運節省：打包長度 < 稠密張量、無物化寫入
 test "T-ntf-tcore-4 下溢截斷：沖零計數與能量損失受界" {
   let k = @markov.random_kernel(4, 4, 1513)
   let layer = @optics.ntf_fuse(k, 0.0, 1.0e-3, 1.0e-9, 0.0) // 含補全之小譜
-  let t = @optics.tcore_pack(layer)
+  let t = @optics.TCore(layer)
   let e0 = @optics.tcore_energy(t)
   let (t2, cnt) = @optics.tcore_flush_underflow(t, 1.0e-6)
   let e1 = @optics.tcore_energy(t2)
@@ -117,7 +117,7 @@ test "T-ntf-tcore-5 eDSL 二十六：e_ntf_tcore 端到端（不物化等值＋�
   check_close(quad_res, 0.0, 1.0e-12)
   // 流量比由秩決定：全秩核 > 1（無節省）、低秩核 < 1（有節省）
   assert_true(traffic_hi > 1.0, msg="全秩核流量比應 > 1（實測 2.0）")
-  let lowrank = @markov.mk_kernel(6, 5, fn(i, j) {
+  let lowrank = @markov.Kernel(rows=6, cols=5, fn(i, j) {
     (i.to_double() + 1.0) * (j.to_double() - 1.0) +
     (2.0 - i.to_double()) * (j.to_double() + 0.5)
   })
@@ -129,7 +129,7 @@ test "T-ntf-tcore-5 eDSL 二十六：e_ntf_tcore 端到端（不物化等值＋�
     msg="低秩時流量應較稠密小",
   )
   // 打包後不物化能量亦等值（獨立路徑）
-  let t = @optics.tcore_pack(layer)
+  let t = @optics.TCore(layer)
   check_close(@optics.tcore_energy_residual(t, layer), 0.0, 1.0e-12)
 }
 
@@ -142,7 +142,7 @@ test "T-ntf-tcore-2 回歸：連續 staging 累積，swap 一次全部發布" {
     -1.0,
     0.0,
   )
-  let t = @optics.tcore_pack(layer)
+  let t = @optics.TCore(layer)
   assert_true(t.n >= 2, msg="需至少兩個模態")
   let s0 = @optics.tcore_active(t)[0]
   let s1 = @optics.tcore_active(t)[1]
@@ -174,7 +174,7 @@ test "T-ntf-tcore-4 回歸：flush_underflow 不得丟棄未發布的暫存寫�
     -1.0,
     0.0,
   )
-  let t = @optics.tcore_pack(layer)
+  let t = @optics.TCore(layer)
   let a = @optics.tcore_stage_sigma(t, 0, 99.0)
   let b = @optics.tcore_stage_sigma(a, 1, 1.0e-9)
   let (f, cnt) = @optics.tcore_flush_underflow(b, 1.0e-6)

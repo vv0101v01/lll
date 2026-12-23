@@ -4,7 +4,7 @@
 /// 小型解碼器 fixture：toy_head 的 H=2、V=4 模型，gate 對稱。
 fn toy_decoder() -> @lm.Decoder {
   let hd = toy_head()
-  let gate = @markov.mk_flat(4, 2, [0.9, 0.1, 0.8, 0.2, 0.2, 0.8, 0.1, 0.9])
+  let gate = @markov.Kernel::flat(rows=4, cols=2, [0.9, 0.1, 0.8, 0.2, 0.2, 0.8, 0.1, 0.9])
   let mu0 = [0.5, 0.5]
   let temps = [0.9, 1.0, 1.1]
   @lm.decoder_new(hd, gate, mu0, temps, 42UL)
@@ -76,7 +76,7 @@ test "T-lm-dec-5 確定性：同種子同序列；不同種子有差異" {
   }
   let dcb = {
     let hd = toy_head()
-    let gate = @markov.mk_flat(4, 2, [0.9, 0.1, 0.8, 0.2, 0.2, 0.8, 0.1, 0.9])
+    let gate = @markov.Kernel::flat(rows=4, cols=2, [0.9, 0.1, 0.8, 0.2, 0.2, 0.8, 0.1, 0.9])
     @lm.decoder_new(hd, gate, [0.5, 0.5], [0.9, 1.0, 1.1], 43UL)
   }
   let (t3, _a3, _g3, _c3, _s3) = @lm.decoder_generate(dcb, 0, 30)
@@ -221,7 +221,7 @@ fn toy_ssm_expect(
 ///|
 test "T-lm-dec 回歸：reset 回到建構時的 SSM 狀態（保留暖啟動）" {
   let hd = toy_head()
-  let gate = @markov.mk_flat(4, 2, [0.9, 0.1, 0.8, 0.2, 0.2, 0.8, 0.1, 0.9])
+  let gate = @markov.Kernel::flat(rows=4, cols=2, [0.9, 0.1, 0.8, 0.2, 0.2, 0.8, 0.1, 0.9])
   let warm = toy_warm_ssm()
   let ref_ssm = @lm.ssm5_clone(warm)
   let dc = @lm.decoder_new_ssm(hd, gate, [0.5, 0.5], [1.0], 1UL, warm, 0, 0)
@@ -243,11 +243,11 @@ test "T-lm-dec 回歸：門控驚奇度用 surp_head（訓練時的教師頭）"
   let teacher = @lm.head_new(
     [[0.5, 2.0, 5.0, 10.0], [10.0, 5.0, 2.0, 0.5]],
     [0.4, 0.3, 0.2, 0.1],
-    @markov.mk_flat(4, 2, [1.0, 0.0, 0.8, 0.2, 0.2, 0.8, 0.0, 1.0]),
+    @markov.Kernel::flat(rows=4, cols=2, [1.0, 0.0, 0.8, 0.2, 0.2, 0.8, 0.0, 1.0]),
     0.5,
     0.01,
   )
-  let gate = @markov.mk_flat(4, 2, [0.9, 0.1, 0.8, 0.2, 0.2, 0.8, 0.1, 0.9])
+  let gate = @markov.Kernel::flat(rows=4, cols=2, [0.9, 0.1, 0.8, 0.2, 0.2, 0.8, 0.1, 0.9])
   let mu0 = [0.9, 0.1]
   let warm = toy_warm_ssm()
   let ref_teacher = @lm.ssm5_clone(warm)
@@ -297,7 +297,7 @@ test "T-lkri-2 引用白名單硬過濾（過濾器契約＋真實 decode loop�
   assert_true(es == 0.0, msg="空名單→全 0")
 
   // (2) 真實管線：lm5 模型 → 真實解碼器 → 白名單 → 生成
-  let arena = @markov.arena_new(1 << 16)
+  let arena = @markov.Arena(1 << 16)
   let m = @lm.lm5_pretrain(@lm.sample_text(60), tiny5_cfg(), arena)
   let temps = [0.9, 0.95, 1.0, 1.1, 1.25]
   let dc = @lm.decoder_new_ssm(

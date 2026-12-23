@@ -174,7 +174,7 @@ test "A5 格5 反向寫入：只寫被定址位置；能量 eᵀΓe；驗證失�
 
 ///|
 test "KV 環：容量固定，滿了丟最舊位置" {
-  let r = @attn.ring_new(3)
+  let r = @attn.KvRing(3)
   for t in 0..<5 {
     @attn.ring_push(r, t, [0.0], [0.0])
   }
@@ -193,7 +193,7 @@ test "一步注意力：五格串接；拆走任一格（消融）輸出或寫�
     bias: zeros_bias(),
   }
   // 建 KV 環（推理模式，不寫入）
-  let ring = @attn.ring_new(8)
+  let ring = @attn.KvRing(8)
   let xs : Array[Array[Double]] = [
     [1.0, 0.0, 0.0, 0.5],
     [0.0, 1.0, 0.5, 0.0],
@@ -243,7 +243,7 @@ test "一步注意力：五格串接；拆走任一格（消融）輸出或寫�
   )
 
   // 消融：拆走格5（put）→ 不寫入、值不變
-  let ring_b = @attn.ring_new(8)
+  let ring_b = @attn.KvRing(8)
   for t in 0..<5 {
     let _ = @attn.attend_step(cfg, w, ring_b, xs[t], t, None)
   }
@@ -259,7 +259,7 @@ test "一步注意力：五格串接；拆走任一格（消融）輸出或寫�
   assert_true(!wrote_np, msg="拆走格5 不應寫入")
 
   // 消融：拆走格3（窗口取全部）→ 輸出須與全開不同（窗口 K=2 < n=6）
-  let ring_c = @attn.ring_new(8)
+  let ring_c = @attn.KvRing(8)
   for t in 0..<5 {
     let _ = @attn.attend_step(cfg, w, ring_c, xs[t], t, None)
   }
@@ -291,7 +291,7 @@ test "邊界：K=0（窗口全空）不崩潰，輸出為零、不寫入" {
     bias: zeros_bias(),
   }
   let cfg = { ..base_cfg(), window: 0, }
-  let ring = @attn.ring_new(8)
+  let ring = @attn.KvRing(8)
   let (out, wrote, _) = @attn.attend_step(
     cfg,
     w,
@@ -344,7 +344,7 @@ test "panic 邊界回歸：時間戳倒退須中止（即使未來位置不在�
     wv: identity_w(4),
     bias: zeros_bias(),
   }
-  let ring = @attn.ring_new(8)
+  let ring = @attn.KvRing(8)
   let _ = @attn.attend_step(cfg, w, ring, [1.0, 0.0, 0.0, 0.0], 5, None)
   // t = 3 < 5：窗口 K=1 只取分數最高的目前 token，舊程式照常輸出
   let _ = @attn.attend_step(cfg, w, ring, [0.0, 3.0, 0.0, 0.0], 3, None)

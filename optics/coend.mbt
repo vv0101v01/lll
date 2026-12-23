@@ -7,10 +7,29 @@
 ///   T2-co-2 同調實例：連通 zigzag → 單類；兩連通分量 → 兩類（π₀ 實例）。
 
 ///|
-pub(all) struct CoendData {
+pub struct CoendData {
   n : Int32 // 物件數
   pts : Array[Int32] // pts[c] = |P(c,c)|
   edges : Array[(Int32, Int32)] // 全局點對（由雙自然性識別）
+}
+
+///|
+/// 不變量：每個物件恰有一個點數；點對落在全局點範圍 [0, Σ pts)。
+pub fn CoendData::CoendData(
+  n~ : Int32,
+  pts~ : Array[Int32],
+  edges? : Array[(Int32, Int32)] = [],
+) -> CoendData {
+  if n < 1 || pts.length() != n || !pts.all(p => p >= 0) {
+    abort("CoendData: need one non-negative point count per object")
+  }
+  let total = pts.fold(init=0, (a, p) => a + p)
+  for e in edges {
+    if e.0 < 0 || e.0 >= total || e.1 < 0 || e.1 >= total {
+      abort("CoendData: edge endpoint out of range")
+    }
+  }
+  { n, pts, edges }
 }
 
 ///|
@@ -172,7 +191,7 @@ fn class_project(x : Array[Double], cls : Array[Int32]) -> Array[Double] {
 /// T2-co-3 正交特化：類投影對稱冪等 + 不變⇔常數。
 pub fn co_orth_check() -> Bool {
   // 兩類夾具：{0,1}、{2}
-  let d = CoendData::{ n: 1, pts: [3], edges: [(0, 1)], }
+  let d = CoendData(n=1, pts=[3], edges=[(0, 1)])
   let cls = coend_classes(d)
   if n_classes(cls) != 2 {
     return false
@@ -220,12 +239,8 @@ pub fn co_orth_check() -> Bool {
 ///|
 /// T2-co-4 對偶特化：配對相容 ⟺ 分解存在（雙向機械驗證）。
 pub fn co_dual_check() -> Bool {
-  let seed = CoendData::{ n: 2, pts: [2, 1], edges: [], }
-  let d = CoendData::{
-    n: 2,
-    pts: [2, 1],
-    edges: dina_pairs(seed, 0, 1, [1], [0]) + [(0, 1)],
-  }
+  let seed = CoendData(n=2, pts=[2, 1], edges=[])
+  let d = CoendData(n=2, pts=[2, 1], edges=dina_pairs(seed, 0, 1, [1], [0]) + [(0, 1)])
   let cls = coend_classes(d)
   let mut ok = true
   // (a) 所有配對被商消沒
@@ -273,12 +288,12 @@ pub fn co_dual_check() -> Bool {
 /// T2-co-5 商特化：π₀ 實例 + 泛性質唯一提升 + 分離。
 pub fn co_quot_check() -> Bool {
   // π₀：連通 zigzag → 1 類；分離 → 2 類
-  let d1 = CoendData::{ n: 1, pts: [3], edges: [(0, 1), (1, 2)], }
+  let d1 = CoendData(n=1, pts=[3], edges=[(0, 1), (1, 2)])
   let c1 = coend_classes(d1)
   if n_classes(c1) != 1 {
     return false
   }
-  let d2 = CoendData::{ n: 1, pts: [3], edges: [(0, 1)], }
+  let d2 = CoendData(n=1, pts=[3], edges=[(0, 1)])
   let c2 = coend_classes(d2)
   if n_classes(c2) != 2 {
     return false

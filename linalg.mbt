@@ -93,7 +93,7 @@ fn rref_core(f : Kernel) -> (Int32, Kernel, Kernel, Array[Int32]) {
     piv.push(c)
     rk = rk + 1
   }
-  (rk, mk_flat(x, y, r0), mk_flat(x, x, v0), piv)
+  (rk, Kernel::flat(rows=x, cols=y, r0), Kernel::flat(rows=x, cols=x, v0), piv)
 }
 
 ///|
@@ -170,7 +170,7 @@ pub fn invert_square(a : Kernel) -> Kernel {
       }
     }
   }
-  mk_kernel(n, n, fn(i, j) { m[i * w + n + j] })
+  Kernel(rows=n, cols=n, fn(i, j) { m[i * w + n + j] })
 }
 
 ///|
@@ -180,7 +180,7 @@ pub fn matmul(a : Kernel, b : Kernel) -> Kernel {
   if a.cols != b.rows {
     abort("matmul: shape mismatch")
   }
-  mk_kernel(a.rows, b.cols, fn(i, j) {
+  Kernel(rows=a.rows, cols=b.cols, fn(i, j) {
     let mut s = 0.0
     for k in 0..<a.cols {
       s = s + at(a, i, k) * at(b, k, j)
@@ -191,7 +191,7 @@ pub fn matmul(a : Kernel, b : Kernel) -> Kernel {
 
 ///|
 /// 第一同構分解 f = mono ∘ epi（epi: X→r 滿、mono: r→Y 單、r = rank f）。
-pub(all) struct Factor {
+pub struct Factor {
   epi : Kernel // X → r（商投影）
   mono : Kernel // r → Y（單射）
   rank : Int32
@@ -204,9 +204,9 @@ pub fn first_iso(f : Kernel) -> Factor {
   let (r, rr, _, piv) = rref_core(f)
   // f = V⁻¹·R 且 R 之主元行為單位行 ⟹ V⁻¹ 之前 r 行 = f 之主元行（免求逆）
   let epi = if r == 0 {
-    mk_kernel(f.rows, 1, fn(i, _) { if i == 0 { 1.0 } else { 0.0 } })
+    Kernel(rows=f.rows, cols=1, fn(i, _) { if i == 0 { 1.0 } else { 0.0 } })
   } else {
-    mk_kernel(f.rows, r, fn(i, k) { at(f, i, piv[k]) })
+    Kernel(rows=f.rows, cols=r, fn(i, k) { at(f, i, piv[k]) })
   }
   let mono = subkernel(rr, 0, 0, if r == 0 { 1 } else { r }, f.cols)
   Factor::{ epi, mono, rank: r, }
@@ -341,18 +341,18 @@ fn orth_core(f : Kernel) -> (Kernel, Kernel, Int32) {
     }
   }
   if r == 0 {
-    let c0 = mk_kernel(x, 1, fn(_, _) { 0.0 })
-    let q0 = mk_kernel(1, y, fn(_, _) { 0.0 })
+    let c0 = Kernel(rows=x, cols=1, fn(_, _) { 0.0 })
+    let q0 = Kernel(rows=1, cols=y, fn(_, _) { 0.0 })
     return (c0, q0, 0)
   }
-  let coords = mk_kernel(x, r, fn(i, k) {
+  let coords = Kernel(rows=x, cols=r, fn(i, k) {
     let mut d = 0.0
     for j in 0..<y {
       d = d + at(f, i, j) * q[k * y + j]
     }
     d
   })
-  (coords, mk_flat(r, y, q), r)
+  (coords, Kernel::flat(rows=r, cols=y, q), r)
 }
 
 ///|
@@ -372,7 +372,7 @@ pub fn orth_residual(f : Kernel) -> Double {
   }
   // Q·Qᵀ = I_r
   let qqt = matmul(q, transpose(q))
-  let ident = mk_kernel(r, r, fn(i, j) { if i == j { 1.0 } else { 0.0 } })
+  let ident = Kernel(rows=r, cols=r, fn(i, j) { if i == j { 1.0 } else { 0.0 } })
   let e1 = max_diff(qqt, ident)
   if e1 > d || e1.is_nan() {
     d = e1

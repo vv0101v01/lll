@@ -34,7 +34,7 @@ pub fn markov_op(weights : Array[Double], n : Int32) -> TypedOp {
       vals[r * n + c] = weights[r * n + c] / s
     }
   }
-  mk_op(n, n, vals)
+  TypedOp(inn=n, out=n, vals)
 }
 
 ///|
@@ -97,7 +97,7 @@ pub fn markov_closure_residual(ops : Array[TypedOp]) -> Double {
 fn markov_projector(n : Int32) -> TypedOp {
   guard n >= 1 else { abort("markov_projector: n must be >= 1") }
   let w = 1.0 / n.to_double()
-  mk_op(n, n, Array::make(n * n, w))
+  TypedOp(inn=n, out=n, Array::make(n * n, w))
 }
 
 ///|

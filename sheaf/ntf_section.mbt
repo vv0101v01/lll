@@ -29,7 +29,7 @@ pub fn ntf_section_mask(
   if mask.length() != k.rows * k.cols {
     abort("ntf_section_mask: mask length must be rows*cols")
   }
-  @markov.mk_kernel(k.rows, k.cols, fn(i, j) {
+  @markov.Kernel(rows=k.rows, cols=k.cols, fn(i, j) {
     if mask[i * k.cols + j] {
       @markov.at(k, i, j)
     } else {
@@ -82,7 +82,7 @@ pub fn ntf_section_restrict(
 ) -> @markov.Kernel {
   let rmax = layer.sigma.length()
   let rr = if r < 0 { 0 } else if r > rmax { rmax } else { r }
-  @markov.mk_kernel(layer.dims[0], layer.dims[1], fn(i, j) {
+  @markov.Kernel(rows=layer.dims[0], cols=layer.dims[1], fn(i, j) {
     let mut acc = 0.0
     for t in 0..<rr {
       acc = acc +

@@ -53,17 +53,17 @@ test "T5-pim-1 PIM 部分和 = 全和；搬運 k < n；banks ≥ n 邊界" {
 ///|
 test "T5-DSL1 eDSL 19 種全可調用（含 e_ntf_sched）" {
   // 高階 12
-  let f = @ops.mk_op(2, 3, [1.0, 0.5, 0.0, 2.0, 1.0, 0.0])
-  let g = @ops.mk_op(2, 2, [0.0, 1.0, 1.0, 0.0])
-  let fp = @ops.mk_op(3, 2, [1.0, 0.0, 0.0, 1.0, 2.0, 0.0])
-  let gp = @ops.mk_op(2, 4, [1.0, 0.0, 0.0, 1.0, 0.5, 0.0, 0.0, 2.0])
+  let f = @ops.TypedOp(inn=2, out=3, [1.0, 0.5, 0.0, 2.0, 1.0, 0.0])
+  let g = @ops.TypedOp(inn=2, out=2, [0.0, 1.0, 1.0, 0.0])
+  let fp = @ops.TypedOp(inn=3, out=2, [1.0, 0.0, 0.0, 1.0, 2.0, 0.0])
+  let gp = @ops.TypedOp(inn=2, out=4, [1.0, 0.0, 0.0, 1.0, 0.5, 0.0, 0.0, 2.0])
   close5(@ops.e_typed(f, g, fp, gp), 0.0, 1.0e-12)
   close5(@ops.e_circuit([f], [fp, gp]), 0.0, 1.0e-12)
   let p = @ops.markov_op([0.7, 0.2, 0.1, 0.1, 0.8, 0.1, 0.2, 0.2, 0.6], 3)
   close5(@ops.e_opalg([p]), 0.0, 1.0e-12)
   close5(@ops.e_trace(3), 0.0, 1.0e-12)
   assert_true(
-    @ops.e_poly(@ops.mk_poly([2, 1]), @ops.mk_poly([1, 1])),
+    @ops.e_poly(@ops.Poly([2, 1]), @ops.Poly([1, 1])),
     msg="e_poly",
   )
   close5(
@@ -71,9 +71,9 @@ test "T5-DSL1 eDSL 19 種全可調用（含 e_ntf_sched）" {
     0.0,
     1.0e-12,
   )
-  let o1 = @ops.mk_opensys(1, 1, 1, [0.5], [1.0], [1.0], [0.0])
-  let o2 = @ops.mk_opensys(1, 1, 1, [0.3], [1.0], [1.0], [0.5])
-  let o3 = @ops.mk_opensys(1, 1, 1, [0.2], [1.0], [1.0], [0.0])
+  let o1 = @ops.OpenSys(ns=1, ni=1, no=1, a=[0.5], b=[1.0], c=[1.0], d=[0.0])
+  let o2 = @ops.OpenSys(ns=1, ni=1, no=1, a=[0.3], b=[1.0], c=[1.0], d=[0.5])
+  let o3 = @ops.OpenSys(ns=1, ni=1, no=1, a=[0.2], b=[1.0], c=[1.0], d=[0.0])
   close5(@ops.e_odsys(o1, o2, o3), 0.0, 1.0e-12)
   close5(@ops.e_flow([0.0, -1.0, 1.0, 0.0], 2, 0.3, 0.5), 0.0, 1.0e-12)
   close5(
@@ -110,7 +110,7 @@ test "T5-DSL1 eDSL 19 種全可調用（含 e_ntf_sched）" {
   let (lk, lp_part) = lumpable_chain()
   let cr = @ops.e_coarsen(lk, lp_part)
   assert_true(cr < 1.0e-12, msg="e_coarsen 可集中鏈缺陷 0")
-  let lp = @ops.mk_lp(2, 3, [1.0, 1.0, 0.0, 0.0, 1.0, 1.0], [1.0, 1.0], [
+  let lp = @ops.Lp(a=[1.0, 1.0, 0.0, 0.0, 1.0, 1.0], b=[1.0, 1.0], c=[
     2.0, 1.0, 3.0,
   ])
   let (obj, opt, gap) = @ops.e_colgen(lp, [0, 1], 30)

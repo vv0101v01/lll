@@ -25,7 +25,7 @@
 /// ================================================================
 
 ///|
-pub(all) struct Lm5Config {
+pub struct Lm5Config {
   n_merges : Int32
   n_ctx : Int32
   d : Int32
@@ -92,7 +92,7 @@ pub fn lm5_config_default() -> Lm5Config {
 
 ///|
 /// 第五輪模型聚合。
-pub(all) struct LmModel5 {
+pub struct LmModel5 {
   bpe : BpeModel
   tokens : Array[Int32]
   emb : Embed
@@ -240,7 +240,7 @@ pub fn lm5_pretrain(
     }
     let pmc = if pm <= 1.0e-300 { 1.0e-300 } else { pm }
     one1[0] = if pmc > 1.0 { 1.0 } else { pmc }
-    let surp = @fep.e_surprise(@markov.mk_flat(1, 1, one1), 0)
+    let surp = @fep.e_surprise(@markov.Kernel::flat(rows=1, cols=1, one1), 0)
     let u = gate_vec(gate, o, hsz)
     let mu = ssm5_step(ssm, u, surp)
     let ov = toks[i + 1]
@@ -264,7 +264,7 @@ pub fn lm5_pretrain(
     }
     let pmc = if pm <= 1.0e-300 { 1.0e-300 } else { pm }
     one1[0] = if pmc > 1.0 { 1.0 } else { pmc }
-    let surp = @fep.e_surprise(@markov.mk_flat(1, 1, one1), 0)
+    let surp = @fep.e_surprise(@markov.Kernel::flat(rows=1, cols=1, one1), 0)
     let u = gate_vec(gate, o, hsz)
     let _ = ssm5_step(ssm, u, surp)
   }
@@ -336,7 +336,7 @@ pub fn lm5_val_states(
     }
     let pmc = if pm <= 1.0e-300 { 1.0e-300 } else { pm }
     one1[0] = if pmc > 1.0 { 1.0 } else { pmc }
-    let surp = @fep.e_surprise(@markov.mk_flat(1, 1, one1), 0)
+    let surp = @fep.e_surprise(@markov.Kernel::flat(rows=1, cols=1, one1), 0)
     let u = gate_vec(m.gate, o, hsz)
     let mu = ssm5_step(ssm, u, surp)
     if (i - m.train_n) % stride == 0 {
@@ -465,15 +465,11 @@ pub fn lm5_edsl_witness(
 ) -> (Double, Double, Double, Double, Double, Double) {
   // @ops.e_coarsen：槽庫粗粒化缺陷（以 T 重建）
   let hsz = m.head.hsz
-  let tk = @markov.mk_flat(
-    hsz,
-    hsz,
-    Array::makei(hsz * hsz, fn(idx) {
+  let tk = @markov.Kernel::flat(rows=hsz, cols=hsz, Array::makei(hsz * hsz, fn(idx) {
       let i = idx / hsz
       let j = idx % hsz
       m.tt[j * hsz + i]
-    }),
-  )
+    }))
   let bank = slot_bank_from_tt(
     hsz,
     if m.slot_k > 0 {
@@ -520,7 +516,7 @@ pub fn lm5_edsl_witness(
   let s5 = ssm5_clone(m.ssm_start)
   let (bsr, odsys, zview) = ssm5_audit(s5)
   // @ops.e_colgen：一個小 LP 的憑證間隙（與 world 同型）
-  let lp = @ops.mk_lp(2, 3, [1.0, 1.0, 0.0, 0.0, 0.5, 1.0], [1.0, 0.5], [
+  let lp = @ops.Lp(a=[1.0, 1.0, 0.0, 0.0, 0.5, 1.0], b=[1.0, 0.5], c=[
     2.0, 1.5, 0.0,
   ])
   let (_obj, _opt, gap) = @ops.e_colgen(lp, [0, 2], 16)

@@ -15,7 +15,7 @@ pub fn step(c : Kernel, y_size : Int32) -> Kernel {
     abort("step: c : X→X×Y required")
   }
   let xs = c.rows
-  mk_kernel(xs, xs, fn(x, xp) {
+  Kernel(rows=xs, cols=xs, fn(x, xp) {
     let mut s = 0.0
     for y in 0..<y_size {
       s = s + at(c, x, xp * y_size + y)
@@ -38,7 +38,7 @@ pub fn behavior(c : Kernel, y_size : Int32, n : Int32) -> Kernel {
   while t < n {
     let h2 = h * y_size
     let prev = cur
-    let nxt = mk_kernel(xs, xs * h2, fn(x, col) {
+    let nxt = Kernel(rows=xs, cols=xs * h2, fn(x, col) {
       let xp = col / h2
       let hist2 = col % h2
       let hist = hist2 / y_size
@@ -55,7 +55,7 @@ pub fn behavior(c : Kernel, y_size : Int32, n : Int32) -> Kernel {
   }
   // 邊緣化末狀態：X → Y^n
   let joint = cur
-  mk_kernel(xs, h, fn(x, hist) {
+  Kernel(rows=xs, cols=h, fn(x, hist) {
     let mut acc = 0.0
     for xp in 0..<xs {
       acc = acc + at(joint, x, xp * h + hist)
@@ -75,7 +75,7 @@ pub fn behavior_paths(c : Kernel, y_size : Int32, n : Int32) -> Kernel {
   for _ in 0..<n {
     h = h * y_size
   }
-  mk_kernel(xs, h, fn(x0, hist) {
+  Kernel(rows=xs, cols=h, fn(x0, hist) {
     let ys = Array::make(n, 0)
     let mut tmp = hist
     let mut i = n - 1
@@ -149,7 +149,7 @@ pub fn poly_system(coefs : Array[Double], m : Int32, noise : Kernel) -> Kernel {
   if m < 2 || noise.rows != m || noise.cols != m {
     abort("poly_system: noise must be m→m")
   }
-  let base = mk_kernel(m, m, fn(x, xp) {
+  let base = Kernel(rows=m, cols=m, fn(x, xp) {
     let mut v = 0.0
     let mut pw = 1.0
     let mut k = 0

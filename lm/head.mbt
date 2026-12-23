@@ -21,7 +21,7 @@
 
 ///|
 /// 輸出投影頭。
-pub(all) struct Head {
+pub struct Head {
   w : Array[Double] // hsz×d 投影權重（row-major）
   hsz : Int32 // hsz
   d : Int32 // d
@@ -65,7 +65,7 @@ pub fn head_new(
     for o in 0..<vsz {
       row[o] = row[o] / z
     }
-    likes.push(@markov.mk_flat(1, vsz, row))
+    likes.push(@markov.Kernel::flat(rows=1, cols=vsz, row))
   }
   // 每狀態嶺迴歸
   let wmat = Array::make(hsz * d, 0.0)
@@ -99,7 +99,7 @@ pub fn head_new(
     }
   }
   // 投影似然：Z = wmat·Eᵀ（zc_matmul_into，寫進出緩衝）
-  let wk = @markov.mk_flat(hsz, d, wmat)
+  let wk = @markov.Kernel::flat(rows=hsz, cols=d, wmat)
   let et = @markov.strided_to_kernel(
     @markov.strided_transpose(@markov.strided_of_kernel(emb_e)),
   )
@@ -125,10 +125,10 @@ pub fn head_new(
     for o in 0..<vsz {
       row[o] = row[o] / z
     }
-    likes_proj.push(@markov.mk_flat(1, vsz, row))
+    likes_proj.push(@markov.Kernel::flat(rows=1, cols=vsz, row))
   }
   // 對數查表（ln 近似，範圍 [1e-6, 1]）
-  let logtab = @fep.mk_logtab(1.0e-6, 1.0, 4096)
+  let logtab = @fep.LogTab(lo=1.0e-6, hi=1.0, n=4096)
   Head::{ w: wmat, hsz, d, vocab: vsz, likes, likes_proj, log_p1, logtab, }
 }
 

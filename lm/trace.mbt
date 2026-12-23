@@ -14,7 +14,7 @@
 
 ///|
 /// 鏡記錄。
-pub(all) struct TraceRec {
+pub struct TraceRec {
   step : Int32
   kind : Int32 // 1=plain、2=受閘動作、3=核准
   payload : Int32

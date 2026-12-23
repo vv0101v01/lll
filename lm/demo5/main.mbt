@@ -7,7 +7,7 @@
 fn main {
   let corpus = @lm.sample_text(250)
   println("@@HEADER v=5 corpus_chars=\{corpus.char_length()}")
-  let arena = @markov.arena_new(1 << 20)
+  let arena = @markov.Arena(1 << 20)
   // v5 配置（Alice 小語料：BPE 仍 8192 上限但語料自然截斷；L=2、K=16 槽）
   let cfg0 = @lm.lm5_config_default()
   let cfg = @lm.Lm5Config::{

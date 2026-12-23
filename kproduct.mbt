@@ -19,7 +19,7 @@ pub fn kproduct(mu : Kernel, nu : Kernel) -> Kernel {
   if mu.rows != 1 || nu.rows != 1 {
     abort("kproduct: both inputs must be Dist")
   }
-  mk_kernel(1, mu.cols * nu.cols, fn(_, c) {
+  Kernel(rows=1, cols=mu.cols * nu.cols, fn(_, c) {
     at(mu, 0, c / nu.cols) * at(nu, 0, c % nu.cols)
   })
 }
@@ -32,7 +32,7 @@ pub fn marginal(j : Kernel, x_size : Int32, which : Int32) -> Kernel {
   }
   let y_size = j.cols / x_size
   if which == 0 {
-    mk_kernel(1, x_size, fn(_, a) {
+    Kernel(rows=1, cols=x_size, fn(_, a) {
       let mut s = 0.0
       for b in 0..<y_size {
         s = s + at(j, 0, a * y_size + b)
@@ -40,7 +40,7 @@ pub fn marginal(j : Kernel, x_size : Int32, which : Int32) -> Kernel {
       s
     })
   } else if which == 1 {
-    mk_kernel(1, y_size, fn(_, b) {
+    Kernel(rows=1, cols=y_size, fn(_, b) {
       let mut s = 0.0
       for a in 0..<x_size {
         s = s + at(j, 0, a * y_size + b)
@@ -243,16 +243,16 @@ fn tab_at(tab : Array[Double], key : Int32) -> Double {
 ///|
 /// T-kp-6 正交特化：I-投影分解 + 極小。
 pub fn kp_orth_check() -> Bool {
-  let p = mk_dist(6, fn(k) { [0.1, 0.2, 0.15, 0.25, 0.1, 0.2][k] })
-  let mu = mk_dist(2, fn(x) { [0.4, 0.6][x] })
-  let nu = mk_dist(3, fn(y) { [1.0 / 3.0, 1.0 / 3.0, 1.0 / 3.0][y] })
+  let p = Kernel::dist(6, fn(k) { [0.1, 0.2, 0.15, 0.25, 0.1, 0.2][k] })
+  let mu = Kernel::dist(2, fn(x) { [0.4, 0.6][x] })
+  let nu = Kernel::dist(3, fn(y) { [1.0 / 3.0, 1.0 / 3.0, 1.0 / 3.0][y] })
   let px = marginal(p, 2, 0)
   let py = marginal(p, 2, 1)
   let mut ok = true
   // 分解恆等（掃描多組 μ、ν）
-  for mu2 in [mu, mk_dist(2, fn(x) { [0.6, 0.4][x] })] {
-    for nu2 in [nu, mk_dist(3, fn(y) { [0.2, 0.5, 0.3][y] })] {
-      let lhs = kl(p, indep(mu2, nu2))
+  for mu2 in [mu, Kernel::dist(2, fn(x) { [0.6, 0.4][x] })] {
+    for nu2 in [nu, Kernel::dist(3, fn(y) { [0.2, 0.5, 0.3][y] })] {
+      let lhs = kl(p, kproduct(mu2, nu2))
       let rhs = mutual_info(p, 2) + kl(px, mu2) + kl(py, nu2)
       if (lhs - rhs).abs() > 1.0e-12 || lhs.is_nan() {
         ok = false
@@ -260,12 +260,12 @@ pub fn kp_orth_check() -> Bool {
     }
   }
   // q* = p_X⊗p_Y 達下界 I；且不大於任意 μ⊗ν
-  let qstar = indep(px, py)
+  let qstar = kproduct(px, py)
   let i0 = mutual_info(p, 2)
   if (kl(p, qstar) - i0).abs() > 1.0e-12 {
     ok = false
   }
-  if kl(p, indep(mu, nu)) < kl(p, qstar) - 1.0e-12 {
+  if kl(p, kproduct(mu, nu)) < kl(p, qstar) - 1.0e-12 {
     ok = false
   }
   ok
@@ -274,16 +274,16 @@ pub fn kp_orth_check() -> Bool {
 ///|
 /// T-kp-7 對偶特化：雙鏈式望遠鏡 + 條件互信息配對。
 pub fn kp_dual_check() -> Bool {
-  let p = mk_dist(6, fn(k) { [0.1, 0.2, 0.15, 0.25, 0.1, 0.2][k] })
-  let mu = mk_dist(2, fn(x) { [0.4, 0.6][x] })
-  let nu = mk_dist(3, fn(y) { [1.0 / 3.0, 1.0 / 3.0, 1.0 / 3.0][y] })
+  let p = Kernel::dist(6, fn(k) { [0.1, 0.2, 0.15, 0.25, 0.1, 0.2][k] })
+  let mu = Kernel::dist(2, fn(x) { [0.4, 0.6][x] })
+  let nu = Kernel::dist(3, fn(y) { [1.0 / 3.0, 1.0 / 3.0, 1.0 / 3.0][y] })
   let px = marginal(p, 2, 0)
   let py = marginal(p, 2, 1)
-  let total = kl(p, indep(mu, nu))
+  let total = kl(p, kproduct(mu, nu))
   // X-先：KL(p‖μ⊗ν) = KL(p_X‖μ) + KL(p‖p_X⊗ν)
-  let path_x = kl(px, mu) + kl(p, indep(px, nu))
+  let path_x = kl(px, mu) + kl(p, kproduct(px, nu))
   // Y-先：KL(p‖μ⊗ν) = KL(p_Y‖ν) + KL(p‖μ⊗p_Y)
-  let path_y = kl(py, nu) + kl(p, indep(mu, py))
+  let path_y = kl(py, nu) + kl(p, kproduct(mu, py))
   let mut ok = true
   if (path_x - total).abs() > 1.0e-12 {
     ok = false
@@ -295,9 +295,9 @@ pub fn kp_dual_check() -> Bool {
     ok = false
   }
   // 條件互信息配對：I(A;B|C) = E_A KL(p_{BC|A}‖ p_{B|A}⊗p_{C|A})
-  let mu_a = mk_dist(2, fn(a) { [0.4, 0.6][a] })
-  let kb = mk_kernel(2, 2, fn(a, b) { if a == b { 0.8 } else { 0.2 } })
-  let kc = mk_kernel(2, 2, fn(a, c) { if a == c { 0.7 } else { 0.3 } })
+  let mu_a = Kernel::dist(2, fn(a) { [0.4, 0.6][a] })
+  let kb = Kernel(rows=2, cols=2, fn(a, b) { if a == b { 0.8 } else { 0.2 } })
+  let kc = Kernel(rows=2, cols=2, fn(a, c) { if a == c { 0.7 } else { 0.3 } })
   // 星形 CI：j(a,b,c) = μ_A(a)·K_B(a→b)·K_C(a→c)
   let j = ci_glue(mu_a, 0b001, kb, 0b010, kc, 0b100)
   // 手算 E_A KL（主序：col = a + 2b + 4c；p(bc|a) = j(a,b,c)/p_A(a)）
@@ -345,15 +345,15 @@ pub fn kp_dual_check() -> Bool {
 ///|
 /// T-kp-8 商特化：DPI 縮性 + 等號 ⟺ 乘積。
 pub fn kp_quot_check() -> Bool {
-  let mu = mk_dist(2, fn(x) { [0.4, 0.6][x] })
-  let nu = mk_dist(3, fn(y) { [0.2, 0.5, 0.3][y] })
+  let mu = Kernel::dist(2, fn(x) { [0.4, 0.6][x] })
+  let nu = Kernel::dist(3, fn(y) { [0.2, 0.5, 0.3][y] })
   // 相依聯合（對角集中；2×3）
-  let dep = mk_dist(6, fn(k) { [0.45, 0.05, 0.05, 0.05, 0.4, 0.0][k] })
+  let dep = Kernel::dist(6, fn(k) { [0.45, 0.05, 0.05, 0.05, 0.4, 0.0][k] })
   let mut ok = true
-  for p in [dep, mk_dist(6, fn(k) { [0.1, 0.2, 0.15, 0.25, 0.1, 0.2][k] })] {
+  for p in [dep, Kernel::dist(6, fn(k) { [0.1, 0.2, 0.15, 0.25, 0.1, 0.2][k] })] {
     let px = marginal(p, 2, 0)
     let py = marginal(p, 2, 1)
-    let total = kl(p, indep(mu, nu))
+    let total = kl(p, kproduct(mu, nu))
     // DPI 雙向：商（邊緣）後散度不增
     if kl(px, mu) > total + 1.0e-12 {
       ok = false
@@ -363,10 +363,10 @@ pub fn kp_quot_check() -> Bool {
     }
   }
   // 等號：p 為乘積 ⟺ 商後相等（兩側皆 0）
-  let prod = indep(mu, nu)
+  let prod = kproduct(mu, nu)
   let px = marginal(prod, 2, 0)
   let py = marginal(prod, 2, 1)
-  let total0 = kl(prod, indep(mu, nu))
+  let total0 = kl(prod, kproduct(mu, nu))
   if (kl(py, nu) - total0).abs() > 1.0e-12 {
     ok = false
   }
@@ -374,8 +374,8 @@ pub fn kp_quot_check() -> Bool {
     ok = false
   }
   // 非乘積：嚴格缺口見證（total − 商項 > 0）
-  let dep2 = mk_dist(6, fn(k) { if k == 0 || k == 4 { 0.5 } else { 0.0 } })
-  let gap = kl(dep2, indep(mu, nu)) - kl(marginal(dep2, 2, 1), nu)
+  let dep2 = Kernel::dist(6, fn(k) { if k == 0 || k == 4 { 0.5 } else { 0.0 } })
+  let gap = kl(dep2, kproduct(mu, nu)) - kl(marginal(dep2, 2, 1), nu)
   if gap <= 1.0e-6 {
     ok = false
   }

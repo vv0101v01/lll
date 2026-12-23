@@ -1,171 +1,26 @@
 ///|
-/// ---------------- 範疇3 接口（fep@cat3） ----------------
-/// 接口 = 預留作握手與黏合之函式：VarFree 往返、
-/// eDSL 高階 13 種轉發、核心函式轉發、
-/// 產生器：對數網格查表產生器。
+/// 範疇3 接口：`VarFree` ↔ `Envelope`，佈局 `Dense(x, y)`，
+/// 載荷為 mu(1×x) ⧺ o(x×y) 的共享緩衝。
 
 ///|
-/// 接口識別（握手用）。
-pub fn iface_id() -> String {
-  "fep@cat3"
-}
-
-///|
-/// 握手：接受五接口與外部端口。
-pub fn iface_handshake(peer : String) -> Bool {
-  @markov.iface_handshake(peer)
-}
-
-///|
-/// 黏合（入向，零拷貝）：Envelope → VarFree；
-/// marks = [x, y]，values = mu(1×x) ⧺ o(x×y) 共享緩衝（mk_view 視圖）。
+/// 黏合（入向，零拷貝）。
 pub fn iface_glue(env : @markov.Envelope) -> VarFree {
-  let env = @markov.envelope_compact(env)
-  if env.marks.length() != 2 {
-    abort("fep.iface_glue: need marks [x, y]")
-  }
-  let x = env.marks[0]
-  let y = env.marks[1]
-  if x < 1 || y < 1 || env.off + x + x * y > env.values.length() {
-    abort("fep.iface_glue: shape mismatch")
-  }
-  VarFree::{
+  let (x, y, buf, off) = env.dense()
+  {
     x,
     y,
-    mu: @markov.mk_view(1, x, env.values, env.off),
-    o: @markov.mk_view(x, y, env.values, env.off + x),
+    mu: @markov.Kernel::view(rows=1, cols=x, off~, buf),
+    o: @markov.Kernel::view(rows=x, cols=y, off=off + x, buf),
   }
 }
 
 ///|
-/// 黏合（出向，零拷貝）：VarFree → Envelope：共享打包緩衝（off 隨視圖）。
+/// 黏合（出向，零拷貝）：共享打包緩衝。
 pub fn iface_release(v : VarFree) -> @markov.Envelope {
-  @markov.Envelope::{
-    tag: "fep@cat3",
-    values: v.mu.buf,
-    marks: [v.x, v.y],
-    off: v.mu.off,
-  }
-}
-
-///|
-/// ===== 產生器：對數網格查表產生器 =====
-/// 產生 0 < lo < hi 之均勻網格與 ln 查表（線性插值基礎）。
-pub fn gen_log_grid_lut(lo : Double, hi : Double, n : Int32) -> LogTab {
-  mk_logtab(lo, hi, n)
-}
-
-///|
-/// 對數網格產生器之網格點重取（同包可視欄位）。
-pub fn gen_log_grid_points(t : LogTab) -> Array[Double] {
-  Array::makei(t.tab.length(), fn(i) { t.lo + i.to_double() * t.h })
-}
-
-///|
-/// ===== eDSL 高階 13 種轉發（接口命名空間 dsl_*） =====
-pub fn dsl_vfe(v : VarFree, q : @markov.Kernel, yy : Int32) -> Double {
-  e_vfe(v, q, yy)
-}
-
-///|
-pub fn dsl_surprise(p : @markov.Kernel, x : Int32) -> Double {
-  e_surprise(p, x)
-}
-
-///|
-pub fn dsl_complex(v : VarFree, q : @markov.Kernel) -> Double {
-  e_complex(v, q)
-}
-
-///|
-pub fn dsl_gfe(b : Fep, a : Int32) -> Double {
-  e_gfe(b, a)
-}
-
-///|
-pub fn dsl_value(b : Fep, a : Int32) -> Double {
-  e_value(b, a)
-}
-
-///|
-pub fn dsl_precision(gamma : Array[Double], e : Array[Double]) -> Double {
-  e_precision(gamma, e)
-}
-
-///|
-pub fn dsl_fisher(sig2 : Double, g : Array[Double]) -> Array[Double] {
-  e_fisher(sig2, g)
-}
-
-///|
-pub fn dsl_ness(pi : @markov.Kernel, p : @markov.Kernel) -> Double {
-  e_ness(pi, p)
-}
-
-///|
-pub fn dsl_fp(
-  rho : Array[Double],
-  k : Double,
-  d : Double,
-  h : Double,
-) -> Double {
-  e_fp(rho, k, d, h)
-}
-
-///|
-pub fn dsl_gencoord(coeffs : Array[Double], t : Double) -> Double {
-  e_gencoord(coeffs, t)
-}
-
-///|
-pub fn dsl_sync(p : @markov.Kernel, q : @markov.Kernel) -> Array[Int32]? {
-  e_sync(p, q)
-}
-
-///|
-pub fn dsl_pc(p : PCParams, y : Double, steps : Int32, rate : Double) -> Double {
-  e_pc(p, y, steps, rate)
-}
-
-///|
-pub fn dsl_bethe(c : BetheChain) -> Double {
-  e_bethe(c)
-}
-
-///|
-/// ===== 核心函式轉發（其他函式之接口子集） =====
-pub fn core_mk_vfe(mu : @markov.Kernel, o : @markov.Kernel) -> VarFree {
-  mk_vfe(mu, o)
-}
-
-///|
-pub fn core_vfe(v : VarFree, q : @markov.Kernel, yy : Int32) -> Double {
-  vfe(v, q, yy)
-}
-
-///|
-pub fn core_entropy_production(
-  pi : @markov.Kernel,
-  p : @markov.Kernel,
-) -> Double {
-  entropy_production_rate(pi, p)
-}
-
-///|
-pub fn core_mk_logtab(lo : Double, hi : Double, n : Int32) -> LogTab {
-  mk_logtab(lo, hi, n)
-}
-
-///|
-pub fn core_logtab_eval(t : LogTab, x : Double) -> Double {
-  logtab_eval(t, x)
-}
-
-///|
-pub fn core_sypack_matvec(
-  packed : Array[Double],
-  n : Int32,
-  x : Array[Double],
-) -> Array[Double] {
-  sypack_matvec(packed, n, x)
+  @markov.Envelope(
+    v.mu.buf,
+    layout=Dense(v.x, v.y),
+    port=In(Fep),
+    off=v.mu.off,
+  )
 }

@@ -25,7 +25,7 @@
 ///              `odsys_quot_check`（極小商實現零損失降維）。
 
 ///|
-pub(all) struct OpenSys {
+pub struct OpenSys {
   ns : Int32 // 狀態維度（0 表示無狀態直通系統）
   ni : Int32 // 輸入維度 ≥ 1
   no : Int32 // 輸出維度 ≥ 1
@@ -37,23 +37,23 @@ pub(all) struct OpenSys {
 
 ///|
 /// 建構開放系統（嚴格形狀校驗）。
-pub fn mk_opensys(
-  ns : Int32,
-  ni : Int32,
-  no : Int32,
-  a : Array[Double],
-  b : Array[Double],
-  c : Array[Double],
-  d : Array[Double],
+pub fn OpenSys::OpenSys(
+  ns~ : Int32,
+  ni~ : Int32,
+  no~ : Int32,
+  a~ : Array[Double],
+  b~ : Array[Double],
+  c~ : Array[Double],
+  d~ : Array[Double],
 ) -> OpenSys {
   guard ns >= 0 && ni >= 1 && no >= 1 else {
-    abort("mk_opensys: invalid dimensions")
+    abort("OpenSys: invalid dimensions")
   }
   guard a.length() == ns * ns &&
     b.length() == ns * ni &&
     c.length() == no * ns &&
     d.length() == no * ni else {
-    abort("mk_opensys: matrix length mismatch")
+    abort("OpenSys: matrix length mismatch")
   }
   OpenSys::{ ns, ni, no, a, b, c, d, }
 }
@@ -186,7 +186,7 @@ pub fn opensys_feedback(s : OpenSys) -> OpenSys {
   let n = s.ni
   let i_minus_d = mat_sub_flat(mat_identity_flat(n), s.d)
   let m = @markov.contiguous_buf(
-    @markov.invert_square(@markov.mk_flat(n, n, i_minus_d)),
+    @markov.invert_square(@markov.Kernel::flat(rows=n, cols=n, i_minus_d)),
   )
   let d_cl = mat_mul_flat(m, n, n, s.d, n, n)
   if s.ns == 0 {
@@ -216,7 +216,7 @@ pub fn opensys_conjugate(s : OpenSys, p : Array[Double]) -> OpenSys {
     abort("opensys_conjugate: need ns >= 1 and ns×ns matrix P")
   }
   let pinv = @markov.contiguous_buf(
-    @markov.invert_square(@markov.mk_flat(s.ns, s.ns, p)),
+    @markov.invert_square(@markov.Kernel::flat(rows=s.ns, cols=s.ns, p)),
   )
   let pa = mat_mul_flat(p, s.ns, s.ns, s.a, s.ns, s.ns)
   let a2 = mat_mul_flat(pa, s.ns, s.ns, pinv, s.ns, s.ns)
@@ -283,7 +283,7 @@ pub fn opensys_observability(s : OpenSys) -> @markov.Kernel {
       ca_k = mat_mul_flat(ca_k, s.no, s.ns, s.a, s.ns, s.ns)
     }
   }
-  @markov.mk_flat(rows, s.ns, buf)
+  @markov.Kernel::flat(rows~, cols=s.ns, buf)
 }
 
 ///|
@@ -303,20 +303,20 @@ pub fn opensys_controllability(s : OpenSys) -> @markov.Kernel {
       ab_k = mat_mul_flat(s.a, s.ns, s.ns, ab_k, s.ns, s.ni)
     }
   }
-  @markov.mk_flat(s.ns, cols, buf)
+  @markov.Kernel::flat(rows=s.ns, cols~, buf)
 }
 
 ///|
 /// 脈衝響應（Markov 參數）：h_0 = D，h_k = C · A^{k-1} · B（k = 1..horizon-1）。
 pub fn opensys_impulse(s : OpenSys, horizon : Int32) -> Array[@markov.Kernel] {
   guard horizon >= 1 else { abort("opensys_impulse: horizon must be >= 1") }
-  let out : Array[@markov.Kernel] = [@markov.mk_flat(s.no, s.ni, s.d)]
+  let out : Array[@markov.Kernel] = [@markov.Kernel::flat(rows=s.no, cols=s.ni, s.d)]
   if horizon == 1 {
     return out
   }
   if s.ns == 0 {
     for _k in 1..<horizon {
-      out.push(@markov.mk_flat(s.no, s.ni, Array::make(s.no * s.ni, 0.0)))
+      out.push(@markov.Kernel::flat(rows=s.no, cols=s.ni, Array::make(s.no * s.ni, 0.0)))
     }
     return out
   }
@@ -324,7 +324,7 @@ pub fn opensys_impulse(s : OpenSys, horizon : Int32) -> Array[@markov.Kernel] {
   for k in 1..<horizon {
     let ca = mat_mul_flat(s.c, s.no, s.ns, pow_a, s.ns, s.ns)
     let h = mat_mul_flat(ca, s.no, s.ns, s.b, s.ns, s.ni)
-    out.push(@markov.mk_flat(s.no, s.ni, h))
+    out.push(@markov.Kernel::flat(rows=s.no, cols=s.ni, h))
     if k + 1 < horizon {
       pow_a = mat_mul_flat(pow_a, s.ns, s.ns, s.a, s.ns, s.ns)
     }
@@ -422,15 +422,7 @@ pub fn opensys_minimize(s : OpenSys) -> OpenSys {
 /// [正交空間] 可觀測子空間正交投影基 Q 滿足 Q·Qᵀ = I_r 且投影後脈衝響應不變。
 pub fn odsys_orth_check() -> Bool {
   // 3 態系統中第 3 態不可觀測（C 僅觀測 x₀+x₁，x₂ 不耦合至 x₀, x₁）
-  let s = mk_opensys(
-    3,
-    1,
-    1,
-    [0.5, 0.2, 0.0, 0.0, 0.4, 0.0, 0.3, -0.1, 0.9],
-    [1.0, 0.5, 2.0],
-    [1.0, 1.0, 0.0],
-    [0.25],
-  )
+  let s = OpenSys(ns=3, ni=1, no=1, a=[0.5, 0.2, 0.0, 0.0, 0.4, 0.0, 0.3, -0.1, 0.9], b=[1.0, 0.5, 2.0], c=[1.0, 1.0, 0.0], d=[0.25])
   let obs = opensys_observability(s)
   let (_, qk) = @markov.orth_factor(obs)
   let qqt = @markov.matmul(qk, @markov.transpose(qk))
@@ -451,15 +443,7 @@ pub fn odsys_orth_check() -> Bool {
 ///|
 /// [對偶空間] Kalman 可控–可觀測對偶：Obs(s†) = Ctrl(s)ᵀ 且 h_{s†}(k) = h_s(k)ᵀ。
 pub fn odsys_dual_check() -> Bool {
-  let s = mk_opensys(
-    2,
-    2,
-    1,
-    [0.6, 0.1, -0.2, 0.5],
-    [1.0, 0.3, -0.4, 0.8],
-    [0.7, -0.5],
-    [0.2, 0.4],
-  )
+  let s = OpenSys(ns=2, ni=2, no=1, a=[0.6, 0.1, -0.2, 0.5], b=[1.0, 0.3, -0.4, 0.8], c=[0.7, -0.5], d=[0.2, 0.4])
   let sd = opensys_dual(s)
   let e_mat = @markov.max_diff(
     opensys_observability(sd),
@@ -480,15 +464,7 @@ pub fn odsys_dual_check() -> Bool {
 ///|
 /// [商空間] 極小實現演算法將 3 態（含不可觀測核）壓縮至 2 態，對任意輸入流行為誤差 = 0。
 pub fn odsys_quot_check() -> Bool {
-  let s = mk_opensys(
-    3,
-    1,
-    1,
-    [0.5, 0.2, 0.0, 0.0, 0.4, 0.0, 0.3, -0.1, 0.9],
-    [1.0, 0.5, 2.0],
-    [1.0, 1.0, 0.0],
-    [0.25],
-  )
+  let s = OpenSys(ns=3, ni=1, no=1, a=[0.5, 0.2, 0.0, 0.0, 0.4, 0.0, 0.3, -0.1, 0.9], b=[1.0, 0.5, 2.0], c=[1.0, 1.0, 0.0], d=[0.25])
   let smin = opensys_minimize(s)
   let us = [[1.0], [-0.5], [0.8], [0.2], [-1.2], [0.4]]
   let y1 = behavior(s, [0.0, 0.0, 0.0], us)

@@ -22,7 +22,7 @@
 
 ///|
 /// head2 超參數（預設值與 Python 原型相同）。
-pub(all) struct Head2Cfg {
+pub struct Head2Cfg {
   topk : Int32 // 截斷 token 數 K
   ridge_frac : Double // 相對嶺 λ = ridge_frac·tr(G)/d
   n_cal : Int32 // 自然梯度校準狀態數
@@ -175,7 +175,7 @@ pub fn head_new2(
       row[o] = row[o] / z
     }
     likes_d.push(row)
-    likes.push(@markov.mk_flat(1, vsz, row))
+    likes.push(@markov.Kernel::flat(rows=1, cols=vsz, row))
   }
   // E 拷貝為二維陣列（加快存取）
   let e2 = Array::makei(vsz, fn(o) {
@@ -252,9 +252,9 @@ pub fn head_new2(
       z[o] = acc
     }
     softmax_rows_into(pr, z, vsz)
-    likes_proj.push(@markov.mk_flat(1, vsz, Array::makei(vsz, fn(o) { pr[o] })))
+    likes_proj.push(@markov.Kernel::flat(rows=1, cols=vsz, Array::makei(vsz, fn(o) { pr[o] })))
   }
-  let logtab = @fep.mk_logtab(1.0e-6, 1.0, 4096)
+  let logtab = @fep.LogTab(lo=1.0e-6, hi=1.0, n=4096)
   Head::{ w: ng, hsz, d, vocab: vsz, likes, likes_proj, log_p1, logtab, }
 }
 

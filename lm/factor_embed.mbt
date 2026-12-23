@@ -11,7 +11,7 @@
 
 ///|
 /// 因子化嵌入：葉表（row-major，nleaf×d）與每個詞元的葉清單快取。
-pub(all) struct FactorEmb {
+pub struct FactorEmb {
   d : Int32
   nleaf : Int32
   leaf : Array[Double]

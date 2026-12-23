@@ -79,13 +79,13 @@ pub fn intertwiner_horizontal_residual(
   let e1 = intertwiner_residual(s, a1, b1, n1)
   let e2 = intertwiner_residual(t, a2, b2, n2)
   let st = @markov.contiguous_buf(
-    op_tensor(mk_op(n1, n1, s), mk_op(n2, n2, t)).m,
+    op_tensor(TypedOp(inn=n1, out=n1, s), TypedOp(inn=n2, out=n2, t)).m,
   )
   let a12 = @markov.contiguous_buf(
-    op_tensor(mk_op(n1, n1, a1), mk_op(n2, n2, a2)).m,
+    op_tensor(TypedOp(inn=n1, out=n1, a1), TypedOp(inn=n2, out=n2, a2)).m,
   )
   let b12 = @markov.contiguous_buf(
-    op_tensor(mk_op(n1, n1, b1), mk_op(n2, n2, b2)).m,
+    op_tensor(TypedOp(inn=n1, out=n1, b1), TypedOp(inn=n2, out=n2, b2)).m,
   )
   let e3 = intertwiner_residual(st, a12, b12, n1 * n2)
   max_err(max_err(e1, e2), e3)
@@ -103,10 +103,10 @@ pub fn interchange_law_residual(
   n2 : Int32,
 ) -> Double {
   interchange_residual(
-    mk_op(n1, n1, s1),
-    mk_op(n2, n2, t1),
-    mk_op(n1, n1, s2),
-    mk_op(n2, n2, t2),
+    TypedOp(inn=n1, out=n1, s1),
+    TypedOp(inn=n2, out=n2, t1),
+    TypedOp(inn=n1, out=n1, s2),
+    TypedOp(inn=n2, out=n2, t2),
   )
 }
 

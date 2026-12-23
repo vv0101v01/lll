@@ -8,24 +8,21 @@
 ///   T2-op-3 忘卻函子：lens → mono 保 get、保合成。
 
 ///|
-pub(all) struct MonoOptic {
+pub struct MonoOptic {
   s : Int32
   a : Int32
   get : @markov.Kernel // s→a
 }
 
 ///|
-pub fn mk_mono(s : Int32, a : Int32, get : @markov.Kernel) -> MonoOptic {
-  if s < 1 || a < 1 || get.rows != s || get.cols != a {
-    abort("mk_mono: get must be s→a")
-  }
-  MonoOptic::{ s, a, get, }
+pub fn MonoOptic::MonoOptic(get : @markov.Kernel) -> MonoOptic {
+  { s: get.rows, a: get.cols, get }
 }
 
 ///|
 /// 忽卻 put：雙向 → 單態。
 pub fn mono_of(l : @markov.Lens) -> MonoOptic {
-  mk_mono(l.s, l.a, l.get)
+  MonoOptic(l.get)
 }
 
 ///|
@@ -34,7 +31,7 @@ pub fn comp_mono(p : MonoOptic, q : MonoOptic) -> MonoOptic {
   if p.a != q.s {
     abort("comp_mono: p.a must equal q.s")
   }
-  mk_mono(p.s, q.a, @markov.compose(q.get, p.get))
+  MonoOptic(@markov.compose(q.get, p.get))
 }
 
 ///|
@@ -50,7 +47,7 @@ pub fn comp_lens(l1 : @markov.Lens, l2 : @markov.Lens) -> @markov.Lens {
     abort("comp_lens: both gets must be deterministic")
   }
   let get = @markov.compose(l2.get, l1.get)
-  let put = @markov.mk_kernel(l1.s * l2.a, l1.s, fn(r, c) {
+  let put = @markov.Kernel(rows=l1.s * l2.a, cols=l1.s, fn(r, c) {
     let s = r / l2.a
     let b = r % l2.a
     let mut acc = 0.0
@@ -67,7 +64,7 @@ pub fn comp_lens(l1 : @markov.Lens, l2 : @markov.Lens) -> @markov.Lens {
     }
     acc
   })
-  @markov.mk_lens(l1.s, l2.a, get, put)
+  @markov.Lens(get~, put~)
 }
 
 ///|
@@ -98,7 +95,7 @@ fn proj_last(rows : Int32, cols : Int32) -> @markov.Kernel {
   if rows < 1 || cols < 1 || rows % cols != 0 {
     abort("proj_last: rows must be a positive multiple of cols")
   }
-  @markov.mk_kernel(rows, cols, fn(r, c) {
+  @markov.Kernel(rows~, cols~, fn(r, c) {
     if c == r % cols {
       1.0
     } else {
@@ -146,7 +143,7 @@ fn putput_residual(put : @markov.Kernel, st : Int32, a : Int32) -> Double {
     abort("putput_residual: shape mismatch")
   }
   // keep1 : (st×a)×a → st×a（丟 a₂）
-  let keep1 = @markov.mk_kernel(st * a * a, st * a, fn(r, c) {
+  let keep1 = @markov.Kernel(rows=st * a * a, cols=st * a, fn(r, c) {
     if c == r / a {
       1.0
     } else {
@@ -157,7 +154,7 @@ fn putput_residual(put : @markov.Kernel, st : Int32, a : Int32) -> Double {
   let ga2 = proj_last(st * a * a, a)
   let r1 = @markov.compose(put, @markov.pair(m1, ga2))
   // keep2 : (st×a)×a → st×a（保留 (x, a₂)）
-  let keep2 = @markov.mk_kernel(st * a * a, st * a, fn(r, c) {
+  let keep2 = @markov.Kernel(rows=st * a * a, cols=st * a, fn(r, c) {
     if c == r / (a * a) * a + r % a {
       1.0
     } else {

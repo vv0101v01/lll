@@ -14,7 +14,7 @@ pub fn t_hctx_5_check() -> Bool {
   for i in 0..<12 {
     buf[i] = (i + 1).to_double() * 0.5
   }
-  let k = @markov.mk_flat(3, 4, buf)
+  let k = @markov.Kernel::flat(rows=3, cols=4, buf)
   let k2 = @markov.recode_zero_copy(k, 3, 4, 7)
   if !physical_equal(k.buf, k2.buf) {
     return false
@@ -31,7 +31,7 @@ pub fn t_hctx_5_check() -> Bool {
   for i in 0..<16 {
     full[i] = (i * 7 % 5).to_double() * 0.25 - 0.4
   }
-  let b = bsr_from_dense(full, 4, 2)
+  let b = Bsr(full, n=4, block=2)
   let x = [1.0, -2.0, 0.5, 3.0]
   let y1 = bsr_matvec(b, x)
   for i in 0..<4 {

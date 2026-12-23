@@ -9,12 +9,27 @@
 ///           迭代中自由能單調不增（下降見證）。
 
 ///|
-pub(all) struct PCParams {
+pub struct PCParams {
   m0 : Double
   p0 : Double
   a : Double
   q : Double
   r : Double
+}
+
+///|
+/// 線性高斯鏈 x₀ ~ N(m0, p0)、x₁ = a·x₀ + N(0, q)、y = x₁ + N(0, r)；方差皆須為正。
+pub fn PCParams::PCParams(
+  m0~ : Double,
+  p0~ : Double,
+  a~ : Double,
+  q~ : Double,
+  r~ : Double,
+) -> PCParams {
+  if !(p0 > 0.0 && q > 0.0 && r > 0.0) {
+    abort("PCParams: variances must be positive")
+  }
+  { m0, p0, a, q, r }
 }
 
 ///|

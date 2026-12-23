@@ -40,7 +40,7 @@
 
 ///|
 /// 驚奇度門控參數（快層動態遺忘）。
-pub(all) struct GateCfg {
+pub struct GateCfg {
   rho_min : Double // 高驚奇（g→1）時遺忘下限
   rho_max : Double // 低驚奇（g→0）時遺忘上限
   s0 : Double // 驚奇門檻（nats）
@@ -139,7 +139,7 @@ pub fn state_step_rho(
 
 ///|
 /// 慢層粗粒化槽庫：H 狀態 → K 槽（分割 π）、商核 Ḡ、駐留質量。
-pub(all) struct SlotBank {
+pub struct SlotBank {
   hsz : Int32
   k : Int32
   part : @ops.Partition // 分割 π（@ops.mk_partition）
@@ -164,7 +164,7 @@ pub fn slot_bank_new(
   if tk.rows != hsz || tk.cols != hsz {
     abort("slot_bank_new: tk must be hsz×hsz")
   }
-  let part = @ops.mk_partition(hsz, k, class_of)
+  let part = @ops.Partition(class_of)
   let gbar = @ops.coarsen_kernel(tk, part)
   let defect = @ops.e_coarsen(tk, part)
   let inv_sz = Array::make(k, 0.0)
@@ -226,7 +226,7 @@ pub fn slot_bank_step(sb : SlotBank, mu : Array[Double]) -> Array[Double] {
 /// 槽步（eDSL 見證路徑）：以 @ops.push_partition 與 @markov.pushforward
 /// 重算同一語意，供與快路徑等值審計（T-lm-ssm-4）。
 pub fn slot_bank_step_edsl(sb : SlotBank, mu : Array[Double]) -> Array[Double] {
-  let mu_k = @markov.mk_flat(1, sb.hsz, Array::makei(sb.hsz, fn(i) { mu[i] }))
+  let mu_k = @markov.Kernel::flat(rows=1, cols=sb.hsz, Array::makei(sb.hsz, fn(i) { mu[i] }))
   let z = @ops.push_partition(mu_k, sb.part)
   let m_new = Array::make(sb.k, 0.0)
   let mut mz = 0.0
@@ -240,7 +240,7 @@ pub fn slot_bank_step_edsl(sb : SlotBank, mu : Array[Double]) -> Array[Double] {
       m_new[c] = m_new[c] / mz
     }
   }
-  let mm = @markov.mk_flat(1, sb.k, Array::makei(sb.k, fn(c) { m_new[c] }))
+  let mm = @markov.Kernel::flat(rows=1, cols=sb.k, Array::makei(sb.k, fn(c) { m_new[c] }))
   let pred = @markov.pushforward(mm, sb.gbar)
   let lift = Array::make(sb.hsz, 0.0)
   for h in 0..<sb.hsz {
@@ -369,13 +369,13 @@ pub fn slot_bank_from_tt(
   }
   let kk = if k > hsz { hsz } else { k }
   let class_of = slot_partition_kmeans(cent_flat, hsz, hsz, kk)
-  let tk = @markov.mk_flat(hsz, hsz, cent_flat)
+  let tk = @markov.Kernel::flat(rows=hsz, cols=hsz, cent_flat)
   Some(slot_bank_new(hsz, kk, class_of, tk, lam, w_slot))
 }
 
 ///|
 /// 多層 BSR 殘差堆疊＋驚奇度門控＋慢層槽庫（第五輪狀態機）。
-pub(all) struct Ssm5 {
+pub struct Ssm5 {
   hsz : Int32
   l : Int32 // 層數（2..4 常態；1 = 單層）
   gc : GateCfg
@@ -560,7 +560,7 @@ pub fn ssm5_audit(d : Ssm5) -> (Double, Double, Double) {
     @ops.e_odsys(d.layers[0].s1, d.layers[0].s2, d.layers[0].s1)
   }
   // zero-copy 視圖（@sheaf.e_zview）：acc 緩衝上的偏移視圖
-  let zv = @sheaf.zview(d.acc, 0, d.hsz)
+  let zv = @sheaf.ZView(d.acc, off=0, len=d.hsz)
   let zr = @sheaf.e_zview(zv, 0, if d.hsz > 1 { d.hsz - 1 } else { 1 })
   (bsr_max, od, zr)
 }

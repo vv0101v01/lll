@@ -68,7 +68,7 @@ pub fn fn_glue_unique(
 /// 奇偶校驗聯合（3 變數全域位元編碼，遮罩 0b111）：
 /// even：質量在偶校驗位元組合；odd：奇校驗。兩者成對邊緣全同。
 pub fn parity_joint(even : Bool) -> @markov.Kernel {
-  @markov.mk_kernel(1, 8, fn(_, col) {
+  @markov.Kernel(rows=1, cols=8, fn(_, col) {
     let b0 = col & 1
     let b1 = (col >> 1) & 1
     let b2 = (col >> 2) & 1

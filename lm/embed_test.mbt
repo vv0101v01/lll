@@ -2,7 +2,7 @@
 
 ///|
 test "T-lm-emb-1 Arena 別名：zview 與 pool 同一緩衝；zset 寫入可讀出" {
-  let arena = @markov.arena_new(64)
+  let arena = @markov.Arena(64)
   let e = @lm.embed_new(arena, 4, 8)
   assert_true(@lm.embed_aliases_arena(e, arena), msg="aliases arena pool")
   let zv = @lm.embed_zview(e, 2)
@@ -19,7 +19,7 @@ test "T-lm-emb-1 Arena 別名：zview 與 pool 同一緩衝；zset 寫入可讀�
 
 ///|
 test "T-lm-emb-2 視圖偏移與形狀：row.off = pool 起點 + id·d；ZView.len = d" {
-  let arena = @markov.arena_new(256)
+  let arena = @markov.Arena(256)
   let base = @markov.arena_used(arena)
   let e = @lm.embed_new(arena, 6, 8)
   assert_eq(@markov.arena_used(arena), base + 48)
@@ -38,7 +38,7 @@ test "T-lm-emb-2 視圖偏移與形狀：row.off = pool 起點 + id·d；ZView.l
 
 ///|
 test "T-lm-emb-3 跨視圖一致：embed_row 與 embed_zview 逐元素相等；set_row 生效" {
-  let arena = @markov.arena_new(64)
+  let arena = @markov.Arena(64)
   let e = @lm.embed_new(arena, 4, 8)
   @lm.embed_set_row(e, 3, [0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8])
   let row = @lm.embed_row(e, 3)

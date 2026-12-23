@@ -3,7 +3,7 @@
 ///|
 test "T-bayes-1 貝氏恆等式：μ(x)f(x)(y) = ν(y)f†(y)(x)" {
   let f = @markov.random_kernel(3, 2, 81)
-  let mu = @markov.mk_dist(3, fn(x) { [0.2, 0.5, 0.3][x] })
+  let mu = @markov.Kernel::dist(3, fn(x) { [0.2, 0.5, 0.3][x] })
   let d = @markov.bayes(f, mu)
   let nu = @markov.pushforward(mu, f)
   for x in 0..<3 {
@@ -18,14 +18,14 @@ test "T-bayes-1 貝氏恆等式：μ(x)f(x)(y) = ν(y)f†(y)(x)" {
 ///|
 test "T-bayes-2 往返：全支援先驗精確復原；零支援列 a.e. 復原" {
   let f = @markov.random_kernel(3, 2, 82)
-  let full = @markov.mk_dist(3, fn(x) { [0.2, 0.5, 0.3][x] })
+  let full = @markov.Kernel::dist(3, fn(x) { [0.2, 0.5, 0.3][x] })
   let round = @markov.bayes(
     @markov.bayes(f, full),
     @markov.pushforward(full, f),
   )
   check_kernel(round, f, 1.0e-9)
   // 零支援：x=2 為零元 → 只能 a.e. 相等
-  let partial = @markov.mk_dist(3, fn(x) { if x == 2 { 0.0 } else { 0.5 } })
+  let partial = @markov.Kernel::dist(3, fn(x) { if x == 2 { 0.0 } else { 0.5 } })
   let round2 = @markov.bayes(
     @markov.bayes(f, partial),
     @markov.pushforward(partial, f),
@@ -39,8 +39,8 @@ test "T-bayes-2 往返：全支援先驗精確復原；零支援列 a.e. 復原"
 
 ///|
 test "T-bayes-3 隨機同構匕首三律" {
-  let p1 = @markov.mk_det(3, [2, 0, 1])
-  let p2 = @markov.mk_det(3, [1, 2, 0])
+  let p1 = @markov.Kernel::det([2, 0, 1], cod=3)
+  let p2 = @markov.Kernel::det([1, 2, 0], cod=3)
   check_kernel(@markov.dagger_iso(@markov.idn(3)), @markov.idn(3), 0.0)
   check_kernel(@markov.dagger_iso(@markov.dagger_iso(p1)), p1, 0.0)
   let lhs = @markov.dagger_iso(@markov.compose(p2, p1)) // (g∘f)†
@@ -56,7 +56,7 @@ test "T-bayes-4 可逆列隨機必為置換（候選反例之逆含負元）" {
     neg < 0.0,
     msg="逆矩陣含負元 → 非隨機 → 非置換以外之可逆隨機矩陣不存在",
   )
-  let f = @markov.mk_kernel(2, 2, fn(i, j) {
+  let f = @markov.Kernel(rows=2, cols=2, fn(i, j) {
     if i == 0 {
       if j == 0 {
         0.6

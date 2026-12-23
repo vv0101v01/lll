@@ -15,20 +15,20 @@
 
 ///|
 /// 餘層資料：超圖 + 每超邊一條勢函式（rank 編碼因子）。
-pub(all) struct Cosheaf {
+pub struct Cosheaf {
   h : Hypergraph
   pots : Array[Factor]
 }
 
 ///|
 /// 建構：pots[i].mask 須 = h.edges[i]。
-pub fn mk_cosheaf(h : Hypergraph, pots : Array[Factor]) -> Cosheaf {
+pub fn Cosheaf::Cosheaf(h : Hypergraph, pots : Array[Factor]) -> Cosheaf {
   if pots.length() != h.edges.length() {
-    abort("mk_cosheaf: one potential per hyperedge")
+    abort("Cosheaf: one potential per hyperedge")
   }
   for i in 0..<pots.length() {
     if pots[i].mask != h.edges[i] {
-      abort("mk_cosheaf: potential mask must equal hyperedge")
+      abort("Cosheaf: potential mask must equal hyperedge")
     }
   }
   Cosheaf::{ h, pots, }
@@ -132,7 +132,7 @@ pub fn glue_cosheaf(c : Cosheaf) -> @markov.Kernel {
   if z <= 1.0e-300 {
     abort("glue_cosheaf: zero partition function")
   }
-  @markov.mk_flat(1, w.length(), Array::makei(w.length(), fn(t) { w[t] / z }))
+  @markov.Kernel::flat(rows=1, cols=w.length(), Array::makei(w.length(), fn(t) { w[t] / z }))
 }
 
 ///|

@@ -136,21 +136,21 @@ pub fn triangle_contextuality() -> (Bool, Bool) {
   //   μ_BC（0b110，rank = B + 2C）：C = B ⟹ rank ∈ {0, 3}
   //   μ_CA（0b101，rank = A + 2C）：C ≠ A ⟹ rank ∈ {1, 2}
   // 單變數邊緣全同（皆 uniform）⟹ 兩兩相容，然無聯合。
-  let mu_ba = @markov.mk_dist(4, fn(k) {
+  let mu_ba = @markov.Kernel::dist(4, fn(k) {
     if k == 0 || k == 3 {
       0.5
     } else {
       0.0
     }
   })
-  let mu_bc = @markov.mk_dist(4, fn(k) {
+  let mu_bc = @markov.Kernel::dist(4, fn(k) {
     if k == 0 || k == 3 {
       0.5
     } else {
       0.0
     }
   })
-  let mu_ac = @markov.mk_dist(4, fn(k) {
+  let mu_ac = @markov.Kernel::dist(4, fn(k) {
     if k == 1 || k == 2 {
       0.5
     } else {

@@ -10,7 +10,7 @@
 ///   T2-dy-4 深度 k 軌跡可靠：雙模擬對上深度 k 的 obs/next 軌跡一致（有限見證）。
 
 ///|
-pub(all) struct DynLens {
+pub struct DynLens {
   x : Int32
   y : Int32
   xp : Int32
@@ -20,23 +20,17 @@ pub(all) struct DynLens {
 }
 
 ///|
-pub fn mk_dyn(
-  x : Int32,
-  y : Int32,
-  xp : Int32,
-  o : @markov.Kernel,
-  put : @markov.Kernel,
-  step : @markov.Kernel,
+pub fn DynLens::DynLens(
+  get~ : @markov.Kernel,
+  put~ : @markov.Kernel,
+  step~ : @markov.Kernel,
 ) -> DynLens {
-  if o.rows != x ||
-    o.cols != y ||
-    put.rows != x * y ||
-    put.cols != x ||
-    step.rows != x ||
-    step.cols != xp {
-    abort("mk_dyn: shape mismatch")
+  let x = get.rows
+  let y = get.cols
+  if put.rows != x * y || put.cols != x || step.rows != x {
+    abort("DynLens: need put : X×Y → X and step : X → X′ for get : X → Y")
   }
-  DynLens::{ x, y, xp, o, put, step, }
+  { x, y, xp: step.cols, o: get, put, step }
 }
 
 ///|
@@ -242,7 +236,7 @@ pub fn dyn_reopen_law_max(l : DynLens) -> Double {
   let y = l.y
   // 狀態 = x*y：get2 = π_y（末觀測標籤）、put2[(s,a),a'] = (put((s,a),a'), a')
   let get2 = proj_last(x * y, y)
-  let put2 = @markov.mk_kernel(x * y * y, x * y, fn(r, c) {
+  let put2 = @markov.Kernel(rows=x * y * y, cols=x * y, fn(r, c) {
     // r = st*y + a2：st = (s,a) 標籤狀態；c = ns*y + 標籤
     let s = r / y / y
     let a2 = r % y

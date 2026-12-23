@@ -55,7 +55,7 @@ pub fn t_hctx_1_check() -> Bool {
   }
   // (2) w_slot = 0：槽庫存在但權重為 0 → 槽分支不生效，對拍仍成立
   let class_of : Array[Int32] = [0, 1, 0, 1]
-  let tk = @markov.mk_kernel(hsz, hsz, fn(i, j) {
+  let tk = @markov.Kernel(rows=hsz, cols=hsz, fn(i, j) {
     if i == j {
       1.0
     } else {
@@ -69,7 +69,7 @@ pub fn t_hctx_1_check() -> Bool {
     return false
   }
   // (3) 貝氏分支：後驗對拍（手算 normalize(prior·likelihood) ≡ @markov.bayes）
-  let f = @markov.mk_kernel(3, 2, fn(x, y) {
+  let f = @markov.Kernel(rows=3, cols=2, fn(x, y) {
     if x == 0 {
       if y == 0 {
         0.5
@@ -88,7 +88,7 @@ pub fn t_hctx_1_check() -> Bool {
       0.25
     }
   })
-  let mu = @markov.mk_dist(3, fn(x) {
+  let mu = @markov.Kernel::dist(3, fn(x) {
     if x == 0 {
       0.5
     } else if x == 1 {
@@ -182,7 +182,7 @@ pub fn t_lkri_6_check() -> Bool {
   if legal.length() != 13 {
     return false
   }
-  let z = @markov.zdd_new(grammar_families())
+  let z = @markov.Zdd(grammar_families())
   let root = @markov.zdd_of_masks(z, legal)
   // 非法遮罩：information 獨開（無 search）→ ZDD 拒
   if @markov.zdd_member(z, root, 8) {

@@ -56,7 +56,7 @@ pub fn partial_trace_op(
     abort("partial_trace_op: shape mismatch")
   }
   let flat = @markov.contiguous_buf(f.m)
-  mk_op(a, b, partial_trace(flat, a, b, x))
+  TypedOp(inn=a, out=b, partial_trace(flat, a, b, x))
 }
 
 ///|
@@ -132,7 +132,7 @@ pub fn trace_dinaturality_residual(
     }
     g_mat[k * y + l] = 1.0
   }
-  trace_dinaturality_op(mk_op(a * x, b * y, f), mk_op(y, x, g_mat), a, b, x, y)
+  trace_dinaturality_op(TypedOp(inn=a * x, out=b * y, f), TypedOp(inn=y, out=x, g_mat), a, b, x, y)
 }
 
 ///|
@@ -159,7 +159,7 @@ pub fn feedback_trace(
   }
   let i_minus_d = mat_sub_flat(mat_identity_flat(nu), d)
   let inv = @markov.contiguous_buf(
-    @markov.invert_square(@markov.mk_flat(nu, nu, i_minus_d)),
+    @markov.invert_square(@markov.Kernel::flat(rows=nu, cols=nu, i_minus_d)),
   )
   let inv_c = mat_mul_flat(inv, nu, nu, c, nu, nx)
   let b_inv_c = mat_mul_flat(b, ny, nu, inv_c, nu, nx)
@@ -248,14 +248,14 @@ pub fn unguarded_growth_ratio(b : Double, steps : Int32) -> Double {
 /// ---------------- 三空間特化（T5-trace-5）----------------
 /// [正交空間] 正交投影之跡等於秩（Tr(QᵀQ) = rank(Q)）且跡具循環不變性 Tr(AB) = Tr(BA)。
 pub fn trace_orth_check() -> Bool {
-  let op = mk_op(4, 3, [
+  let op = TypedOp(inn=4, out=3, [
     1.0, 2.0, 0.0, 1.0, 0.0, 1.0, 1.0, 2.0, 1.0, 3.0, 1.0, 3.0,
   ])
   let p = op_orth_projector(op)
   let r = @markov.rank_k(op.m)
   let tr_p = partial_trace(@markov.contiguous_buf(p.m), 1, 1, 4)[0]
-  let a = mk_op(3, 2, [1.0, -0.5, 2.0, 0.5, 1.5, -1.0])
-  let b = mk_op(2, 3, [0.5, 1.0, -1.0, 2.0, 1.5, 0.5])
+  let a = TypedOp(inn=3, out=2, [1.0, -0.5, 2.0, 0.5, 1.5, -1.0])
+  let b = TypedOp(inn=2, out=3, [0.5, 1.0, -1.0, 2.0, 1.5, 0.5])
   let tr_ab = partial_trace(@markov.contiguous_buf(op_compose(a, b).m), 1, 1, 2)[0]
   let tr_ba = partial_trace(@markov.contiguous_buf(op_compose(b, a).m), 1, 1, 3)[0]
   (tr_p - r.to_double()).abs() < 1.0e-10 && (tr_ab - tr_ba).abs() < 1.0e-10
@@ -264,13 +264,9 @@ pub fn trace_orth_check() -> Bool {
 ///|
 /// [對偶空間] 偏跡與伴隨交換：Tr^X(f†) = (Tr^X(f))†，且 (Tr_fb(M))† = Tr_fb(M†)。
 pub fn trace_dual_check() -> Bool {
-  let f = mk_op(
-    4,
-    6,
-    [
+  let f = TypedOp(inn=4, out=6, [
       for idx in 0..<24 => ((idx * 7 + 3) % 11 - 5).to_double() * 0.25
-    ],
-  )
+    ])
   let lhs = partial_trace_op(op_adjoint(f), 3, 2, 2)
   let rhs = op_adjoint(partial_trace_op(f, 2, 3, 2))
   let e1 = op_max_diff(lhs, rhs)
@@ -304,7 +300,7 @@ pub fn trace_quot_check() -> Bool {
   // 相似變換 P（回饋子空間座標變換不改寫外部 I/O 算子）
   let p = [2.0, 1.0, 0.5, 1.5]
   let pinv = @markov.contiguous_buf(
-    @markov.invert_square(@markov.mk_flat(2, 2, p)),
+    @markov.invert_square(@markov.Kernel::flat(rows=2, cols=2, p)),
   )
   let b2 = mat_mul_flat(b, 2, 2, pinv, 2, 2)
   let c2 = mat_mul_flat(p, 2, 2, c, 2, 2)

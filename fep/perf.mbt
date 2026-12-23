@@ -71,9 +71,9 @@ pub struct LogTab {
 }
 
 ///|
-pub fn mk_logtab(lo : Double, hi : Double, n : Int32) -> LogTab {
+pub fn LogTab::LogTab(lo~ : Double, hi~ : Double, n~ : Int32) -> LogTab {
   if lo <= 0.0 || hi <= lo || n < 2 {
-    abort("mk_logtab: need 0 < lo < hi and n ≥ 2")
+    abort("LogTab: need 0 < lo < hi and n ≥ 2")
   }
   let h = (hi - lo) / (n - 1).to_double()
   LogTab::{

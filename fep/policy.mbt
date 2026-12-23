@@ -12,7 +12,7 @@
 ///           V_e ≥ 0（非負）；結果與狀態獨立 ⇔ V_e = 0（見證）。
 
 ///|
-pub(all) struct Fep {
+pub struct Fep {
   s : Int32 // 狀態數
   o : Int32 // 結果數
   na : Int32 // 動作數
@@ -22,22 +22,20 @@ pub(all) struct Fep {
 }
 
 ///|
-pub fn mk_fep(
-  mu : @markov.Kernel,
-  likes : Array[@markov.Kernel],
-  pref : @markov.Kernel,
+pub fn Fep::Fep(
+  prior~ : @markov.Kernel,
+  likes~ : Array[@markov.Kernel],
+  pref~ : @markov.Kernel,
 ) -> Fep {
-  if mu.rows != 1 || likes.length() < 1 || pref.rows != 1 {
-    abort("mk_fep: shape mismatch")
+  if prior.rows != 1 || likes.length() < 1 || pref.rows != 1 {
+    abort("Fep: need Dist prior, Dist pref and at least one action")
   }
-  let s = mu.cols
-  let o = pref.cols
-  for k in 0..<likes.length() {
-    if likes[k].rows != s || likes[k].cols != o {
-      abort("mk_fep: likes[a] must be S→O")
+  for k in likes {
+    if k.rows != prior.cols || k.cols != pref.cols {
+      abort("Fep: likes[a] must be S→O")
     }
   }
-  Fep::{ s, o, na: likes.length(), mu, likes, pref, }
+  { s: prior.cols, o: pref.cols, na: likes.length(), mu: prior, likes, pref }
 }
 
 ///|
@@ -63,7 +61,7 @@ pub fn post_out(b : Fep, a : Int32, yy : Int32) -> @markov.Kernel {
   if z <= 1.0e-300 {
     abort("post_out: zero evidence")
   }
-  @markov.mk_dist(b.s, fn(x) {
+  @markov.Kernel::dist(b.s, fn(x) {
     @markov.at(b.mu, 0, x) * @markov.at(lk, x, yy) / z
   })
 }
@@ -72,7 +70,7 @@ pub fn post_out(b : Fep, a : Int32, yy : Int32) -> @markov.Kernel {
 /// 預期自由能 G(a) = Σ_o Q(o|a)·F(post_o; o)（以 vfe 逐結果計算）。
 pub fn g_expect(b : Fep, a : Int32) -> Double {
   let q = predict_out(b, a)
-  let v = mk_vfe(b.mu, b.likes[a])
+  let v = VarFree(prior=b.mu, likelihood=b.likes[a])
   let mut acc = 0.0
   for yy in 0..<b.o {
     let w = @markov.at(q, 0, yy)
@@ -107,7 +105,7 @@ pub fn g_collapse_residual(b : Fep, a : Int32) -> Double {
 /// T3-ef-1b：|G(a) − (E[C] − E[A])|（分解期望版）。
 pub fn g_decomp_residual(b : Fep, a : Int32) -> Double {
   let q = predict_out(b, a)
-  let v = mk_vfe(b.mu, b.likes[a])
+  let v = VarFree(prior=b.mu, likelihood=b.likes[a])
   let mut ec = 0.0
   let mut ea = 0.0
   for yy in 0..<b.o {
@@ -174,7 +172,7 @@ pub fn epistemic_identity_residual(b : Fep, a : Int32) -> Double {
   for x in 0..<b.s {
     let mx = @markov.at(b.mu, 0, x)
     if mx > 0.0 {
-      let row = @markov.mk_dist(b.o, fn(k) { @markov.at(b.likes[a], x, k) })
+      let row = @markov.Kernel::dist(b.o, fn(k) { @markov.at(b.likes[a], x, k) })
       rhs = rhs - mx * expected_surprisal(row)
     }
   }

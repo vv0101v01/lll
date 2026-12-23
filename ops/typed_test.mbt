@@ -9,22 +9,22 @@ fn close5(a : Double, b : Double, eps : Double) -> Unit raise {
 
 ///|
 fn f_ab() -> @ops.TypedOp {
-  @ops.mk_op(2, 3, [1.0, 0.5, 0.0, 2.0, 1.0, 0.0])
+  @ops.TypedOp(inn=2, out=3, [1.0, 0.5, 0.0, 2.0, 1.0, 0.0])
 }
 
 ///|
 fn g_cd() -> @ops.TypedOp {
-  @ops.mk_op(2, 2, [0.0, 1.0, 1.0, 0.0])
+  @ops.TypedOp(inn=2, out=2, [0.0, 1.0, 1.0, 0.0])
 }
 
 ///|
 fn fp_be() -> @ops.TypedOp {
-  @ops.mk_op(3, 2, [1.0, 0.0, 0.0, 1.0, 2.0, 0.0])
+  @ops.TypedOp(inn=3, out=2, [1.0, 0.0, 0.0, 1.0, 2.0, 0.0])
 }
 
 ///|
 fn gp_df() -> @ops.TypedOp {
-  @ops.mk_op(2, 4, [1.0, 0.0, 0.0, 1.0, 0.5, 0.0, 0.0, 2.0])
+  @ops.TypedOp(inn=2, out=4, [1.0, 0.0, 0.0, 1.0, 0.5, 0.0, 0.0, 2.0])
 }
 
 ///|

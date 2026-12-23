@@ -3,10 +3,10 @@
 ///|
 /// 混淆模型：Z→X、Z→Y、X→Y（confounder 例）之二元 CPD 三元組。
 fn conf_model() -> (@markov.Dag, Array[@markov.Kernel]) {
-  let dag = @markov.mk_dag(3, [(0, 2), (0, 1), (1, 2)]) // 0=Z, 1=X, 2=Y
-  let pz = @markov.mk_kernel(1, 2, fn(_, v) { if v == 0 { 0.4 } else { 0.6 } })
+  let dag = @markov.Dag(n=3, [(0, 2), (0, 1), (1, 2)]) // 0=Z, 1=X, 2=Y
+  let pz = @markov.Kernel(rows=1, cols=2, fn(_, v) { if v == 0 { 0.4 } else { 0.6 } })
   // X | Z：Z=0 → P(X=1)=0.2；Z=1 → P(X=1)=0.8
-  let px = @markov.mk_kernel(2, 2, fn(r, v) {
+  let px = @markov.Kernel(rows=2, cols=2, fn(r, v) {
     let p = if r == 0 { 0.2 } else { 0.8 }
     if v == 1 {
       p
@@ -15,7 +15,7 @@ fn conf_model() -> (@markov.Dag, Array[@markov.Kernel]) {
     }
   })
   // Y | (X, Z)，父升序 [0,1] 故 row = z + 2x：P(Y=1) = 0.1 + 0.5x + 0.3z（截斷在 [0,1]）
-  let py = @markov.mk_kernel(4, 2, fn(r, v) {
+  let py = @markov.Kernel(rows=4, cols=2, fn(r, v) {
     let z = r % 2
     let x = r / 2
     let p = 0.1 + 0.5 * x.to_double() + 0.3 * z.to_double()
@@ -54,9 +54,9 @@ test "T-cf-2 後門調整：Σ_z P(y|x,z)P(z) = P(y|do(x))（無混淆時 Σ 退
   let naive = @markov.backdoor_adjust(dag, cpds, 1, 1, 2, 0)
   assert_true((naive - p_do).abs() > 1.0e-3, msg="混淆偏差存在")
   // 無混淆模型：X → Y 單邊
-  let dag2 = @markov.mk_dag(2, [(0, 1)])
-  let px = @markov.mk_kernel(1, 2, fn(_, v) { if v == 0 { 0.5 } else { 0.5 } })
-  let py = @markov.mk_kernel(2, 2, fn(r, v) {
+  let dag2 = @markov.Dag(n=2, [(0, 1)])
+  let px = @markov.Kernel(rows=1, cols=2, fn(_, v) { if v == 0 { 0.5 } else { 0.5 } })
+  let py = @markov.Kernel(rows=2, cols=2, fn(r, v) {
     let p = if r == 0 { 0.2 } else { 0.7 }
     if v == 1 {
       p
@@ -108,9 +108,9 @@ test "T-cf-4 反事實查詢：溯因／前推一致（與截斷模型數值對�
   )
   assert_true(p_cf2 >= 0.0 && p_cf2 <= 1.0, msg="機率界內")
   // 無混淆例（X→Y）：反事實與觀測條件機率一致（一致性律）
-  let dag2 = @markov.mk_dag(2, [(0, 1)])
-  let px = @markov.mk_kernel(1, 2, fn(_, _) { 0.5 })
-  let py = @markov.mk_kernel(2, 2, fn(r, v) {
+  let dag2 = @markov.Dag(n=2, [(0, 1)])
+  let px = @markov.Kernel(rows=1, cols=2, fn(_, _) { 0.5 })
+  let py = @markov.Kernel(rows=2, cols=2, fn(r, v) {
     let p = if r == 0 { 0.2 } else { 0.7 }
     if v == 1 {
       p

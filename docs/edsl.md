@@ -215,7 +215,7 @@ pub(open) trait Syntax : Notation {
 
 - 端口由字串改為型別：`Cat`（五範疇）與 `Port = In(Cat) | External`。未知端口不可能存在；
   外部字串只在邊界經 `Port::parse` 進來。
-- 封包佈局由 `marks : Array[Int32]` 改為 `Layout = Dense(a, b) | Strided(rows, cols, rs, cs)`。
+- 封包佈局由 `marks : Array[Int32]` 改為 `Layout = Dense(a, b) | Stepped(rows, cols, rs, cs)`。
 - `Route` 是路徑的描述值：`Route([Ops]) + Route([Markov])`；`run(env)` 才重鑄。
 
 ## 5. 新增一種語法的步驟

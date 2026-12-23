@@ -22,7 +22,7 @@
 
 ///|
 /// 線上自然梯度快權重層（ΔW 疊加在 Head.w 之上）。
-pub(all) struct OnlineNg {
+pub struct OnlineNg {
   hsz : Int32
   d : Int32
   vocab : Int32

@@ -27,7 +27,7 @@ pub fn restrict(j : Kernel, mask_m : Int32, mask_n : Int32) -> Kernel {
     let key = rank_of(expand_key(col, mask_m) & mask_n, mask_n)
     out[key] = out[key] + at(j, 0, col)
   }
-  mk_flat(1, size, out)
+  Kernel::flat(rows=1, cols=size, out)
 }
 
 ///|
@@ -49,7 +49,7 @@ pub fn glue2(
   let mask_i = mask_m & mask_n
   let mu_i = restrict(mu_m, mask_m, mask_i)
   let size = mask_size(mask_u)
-  mk_kernel(1, size, fn(_, col) {
+  Kernel(rows=1, cols=size, fn(_, col) {
     let key = expand_key(col, mask_u)
     let pm = at(mu_m, 0, rank_of(key & mask_m, mask_m))
     let pn = at(mu_n, 0, rank_of(key & mask_n, mask_n))
@@ -92,7 +92,7 @@ pub fn ci_glue(
   }
   let mask_u = mask_a | mask_b | mask_c
   let size = mask_size(mask_u)
-  mk_kernel(1, size, fn(_, col) {
+  Kernel(rows=1, cols=size, fn(_, col) {
     let key = expand_key(col, mask_u)
     let ka = rank_of(key & mask_a, mask_a)
     let b = rank_of(key & mask_b, mask_b)
@@ -219,8 +219,8 @@ fn pf_broadcast(x : Array[Double], sub : Int32, full : Int32) -> Array[Double] {
 pub fn pf_orth_check() -> Bool {
   let mask_m = 0b011
   let mask_n = 0b110
-  let mu_m = mk_flat(1, 4, [0.25, 0.25, 0.25, 0.25])
-  let mu_n = mk_flat(1, 4, [0.25, 0.25, 0.25, 0.25])
+  let mu_m = Kernel::flat(rows=1, cols=4, [0.25, 0.25, 0.25, 0.25])
+  let mu_n = Kernel::flat(rows=1, cols=4, [0.25, 0.25, 0.25, 0.25])
   let g = glue2(mu_m, mask_m, mu_n, mask_n)
   let gt = Array::makei(8, fn(t) { at(g, 0, t) })
   let a = Array::makei(8, fn(t) { (t * 5 % 7).to_double() * 0.3 - 0.9 })
@@ -275,7 +275,7 @@ pub fn pf_dual_check() -> Bool {
   let mask_k = 0b001
   let mask_n = 0b011
   let mask_m = 0b111
-  let j = mk_flat(1, 8, [0.05, 0.1, 0.15, 0.12, 0.18, 0.14, 0.16, 0.10])
+  let j = Kernel::flat(rows=1, cols=8, [0.05, 0.1, 0.15, 0.12, 0.18, 0.14, 0.16, 0.10])
   let g = Array::makei(4, fn(t) { (t * 5 % 6).to_double() * 0.4 - 0.9 })
   let h = Array::makei(2, fn(t) { (t * 7 % 5).to_double() * 0.5 - 0.8 })
   let mut ok = true
@@ -325,8 +325,8 @@ pub fn pf_dual_check() -> Bool {
 pub fn pf_quot_check() -> Bool {
   let mask_m = 0b011
   let mask_n = 0b110
-  let mu_m = mk_flat(1, 4, [0.25, 0.25, 0.25, 0.25])
-  let mu_n = mk_flat(1, 4, [0.25, 0.25, 0.25, 0.25])
+  let mu_m = Kernel::flat(rows=1, cols=4, [0.25, 0.25, 0.25, 0.25])
+  let mu_n = Kernel::flat(rows=1, cols=4, [0.25, 0.25, 0.25, 0.25])
   let j_ci = glue2(mu_m, mask_m, mu_n, mask_n)
   // 奇偶族：j± = norm(j_CI·(1 ± λχ))，χ = (−1)^{popcount}——同兩邊緣
   let lam = 0.4
@@ -345,7 +345,7 @@ pub fn pf_quot_check() -> Bool {
     for v in raw {
       z = z + v
     }
-    mk_flat(1, 8, Array::makei(8, fn(t) { raw[t] / z }))
+    Kernel::flat(rows=1, cols=8, Array::makei(8, fn(t) { raw[t] / z }))
   }
   let j_plus = mk_parity(1.0)
   let j_minus = mk_parity(-1.0)

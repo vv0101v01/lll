@@ -12,7 +12,7 @@
 ///     T3-bf-3/4/5。
 
 ///|
-pub(all) struct BetheChain {
+pub struct BetheChain {
   k : Int32 // 每節點狀態數
   u0 : Array[Double]
   u1 : Array[Double]
@@ -22,49 +22,28 @@ pub(all) struct BetheChain {
 }
 
 ///|
-pub fn mk_bethe(
-  k : Int32,
-  u0 : Array[Double],
-  u1 : Array[Double],
-  u2 : Array[Double],
-  p01 : Array[Double],
-  p12 : Array[Double],
+pub fn BetheChain::BetheChain(
+  u0~ : Array[Double],
+  u1~ : Array[Double],
+  u2~ : Array[Double],
+  p01~ : Array[Double],
+  p12~ : Array[Double],
 ) -> BetheChain {
+  let k = u0.length()
   if k < 2 ||
-    u0.length() != k ||
     u1.length() != k ||
     u2.length() != k ||
     p01.length() != k * k ||
     p12.length() != k * k {
-    abort("mk_bethe: shape mismatch")
+    abort("BetheChain: shape mismatch")
   }
-  // 勢函數須為正（ln 定義域；防止 1e300 靜默路徑）
-  for v in u0 {
-    if !(v > 0.0) {
-      abort("mk_bethe: potentials must be positive")
+  // 勢函數須為正（ln 定義域；NaN 亦拒絕）
+  for tab in [u0, u1, u2, p01, p12] {
+    if !tab.all(v => v > 0.0) {
+      abort("BetheChain: potentials must be positive")
     }
   }
-  for v in u1 {
-    if !(v > 0.0) {
-      abort("mk_bethe: potentials must be positive")
-    }
-  }
-  for v in u2 {
-    if !(v > 0.0) {
-      abort("mk_bethe: potentials must be positive")
-    }
-  }
-  for v in p01 {
-    if !(v > 0.0) {
-      abort("mk_bethe: potentials must be positive")
-    }
-  }
-  for v in p12 {
-    if !(v > 0.0) {
-      abort("mk_bethe: potentials must be positive")
-    }
-  }
-  BetheChain::{ k, u0, u1, u2, p01, p12, }
+  { k, u0, u1, u2, p01, p12 }
 }
 
 ///|
@@ -301,14 +280,7 @@ fn bethe_F_consistent(c : BetheChain, b1 : Array[Double]) -> Double {
 ///|
 /// T3-bf-3 正交特化：一致流形上固定點為駐點與嚴格極小。
 pub fn bf_orth_check() -> Bool {
-  let c = mk_bethe(
-    2,
-    [1.2, 0.8],
-    [0.9, 1.1],
-    [1.0, 1.0],
-    [1.0, 0.4, 0.4, 1.0],
-    [1.0, 0.6, 0.6, 1.0],
-  )
+  let c = BetheChain(u0=[1.2, 0.8], u1=[0.9, 1.1], u2=[1.0, 1.0], p01=[1.0, 0.4, 0.4, 1.0], p12=[1.0, 0.6, 0.6, 1.0])
   let (mab, mcb) = bethe_messages(c)
   let (_, b1f, _, _, _) = bethe_beliefs(c, mab, mcb)
   let x0 = b1f[0]
@@ -342,14 +314,7 @@ pub fn bf_orth_check() -> Bool {
 ///|
 /// T3-bf-4 對偶特化：強間隙 0 ＋ 弱間隙非負（一致族全域）。
 pub fn bf_dual_check() -> Bool {
-  let c = mk_bethe(
-    2,
-    [1.2, 0.8],
-    [0.9, 1.1],
-    [1.0, 1.0],
-    [1.0, 0.4, 0.4, 1.0],
-    [1.0, 0.6, 0.6, 1.0],
-  )
+  let c = BetheChain(u0=[1.2, 0.8], u1=[0.9, 1.1], u2=[1.0, 1.0], p01=[1.0, 0.4, 0.4, 1.0], p12=[1.0, 0.6, 0.6, 1.0])
   let (mab, mcb) = bethe_messages(c)
   let (_, b1f, _, _, _) = bethe_beliefs(c, mab, mcb)
   let lz = @math.ln(bethe_z(c))
@@ -372,14 +337,7 @@ pub fn bf_dual_check() -> Bool {
 ///|
 /// T3-bf-5 商特化：邊緣相容纖維——固定點相容、擾動消息不相容（見證）。
 pub fn bf_quot_check() -> Bool {
-  let c = mk_bethe(
-    2,
-    [1.2, 0.8],
-    [0.9, 1.1],
-    [1.0, 1.0],
-    [1.0, 0.4, 0.4, 1.0],
-    [1.0, 0.6, 0.6, 1.0],
-  )
+  let c = BetheChain(u0=[1.2, 0.8], u1=[0.9, 1.1], u2=[1.0, 1.0], p01=[1.0, 0.4, 0.4, 1.0], p12=[1.0, 0.6, 0.6, 1.0])
   let k = c.k
   let (mab0, mcb0) = bethe_messages(c)
   let consist = fn(mab : Array[Double], mcb : Array[Double]) -> Double {

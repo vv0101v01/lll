@@ -31,7 +31,7 @@
 
 ///|
 /// 思考段設定。
-pub(all) struct ThinkCfg {
+pub struct ThinkCfg {
   n_plan : Int32 // 規劃步數
   tau_layer : Double // 層殘差門檻
   tau_attr : Double // 回溯接受門檻（margin）
@@ -62,7 +62,7 @@ pub fn think_cfg_default() -> ThinkCfg {
 
 ///|
 /// 思考段結果。
-pub(all) struct ThinkResult {
+pub struct ThinkResult {
   toks : Array[Int32] // 最終 token 序列（恰 n_plan）
   acts : Array[Int32] // 每步動作（溫度索引）
   g_mean : Double // 平均 EFE
@@ -80,7 +80,7 @@ pub(all) struct ThinkResult {
 
 ///|
 /// 思考者（閉環）。
-pub(all) struct Thinker {
+pub struct Thinker {
   dc : Decoder
   cfg : ThinkCfg
   mut rng : Rng
@@ -161,7 +161,7 @@ fn think_rmp_lp(
   a[ncol + act.length()] = 1.0
   c[act.length()] = 0.0
   let b = [1.0, budget]
-  @ops.mk_lp(2, ncol, a, b, c)
+  @ops.Lp(a~, b~, c~)
 }
 
 ///|

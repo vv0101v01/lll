@@ -17,7 +17,7 @@
 
 ///|
 /// 詞嵌入層（Arena 上的 V×d 視圖）。
-pub(all) struct Embed {
+pub struct Embed {
   tab : @markov.Kernel // V×d，位於 Arena 池上（arena_alloc 配置）
   vocab : Int32
   d : Int32

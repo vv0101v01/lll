@@ -4,7 +4,7 @@
 ///|
 /// 測試用：秩 1 矩陣 K = c·u·vᵀ。
 fn rank1(a : Double, b : Double, c : Double, s : Double) -> @markov.Kernel {
-  @markov.mk_kernel(3, 3, fn(i, j) {
+  @markov.Kernel(rows=3, cols=3, fn(i, j) {
     let ui = if i == 0 { a } else if i == 1 { b } else { c }
     let vj = if j == 0 { a } else if j == 1 { b } else { c }
     s * ui * vj
@@ -67,7 +67,7 @@ test "T-ntf-2 奇異值自動補全：零模態補上容量先驗、已觀測分
   check_close(layer.sigma[1], 7.875, 1.0e-9)
   check_close(layer.sigma[2], 7.875, 1.0e-9)
   let read = @optics.ntf_read(layer)
-  let prefix = @markov.mk_kernel(3, 3, fn(i, j) {
+  let prefix = @markov.Kernel(rows=3, cols=3, fn(i, j) {
     let mut acc = 0.0
     for t in 0..<1 {
       acc = acc +
@@ -89,7 +89,7 @@ test "T-ntf-3 正交投影儲存：冪等、對稱、殘差正交、無損" {
   check_close(@optics.projector_residual(q), 0.0, 1.0e-12)
   check_close(@optics.orthogonality_residual(k, q), 0.0, 1.0e-12)
   // 秩 2 矩陣，r = 2 ⇒ 投影為恆等（無損儲存）
-  let r2 = @markov.mk_kernel(3, 4, fn(i, j) {
+  let r2 = @markov.Kernel(rows=3, cols=4, fn(i, j) {
     (i + 1).to_double() * (j + 1).to_double() +
     (j.to_double() - 1.0) * i.to_double()
   })
@@ -107,7 +107,7 @@ test "T-ntf-4 容量恢復：自由能容量缺口 > 0，投影儲存缺口歸�
   let lam = 0.05
   let sp = @optics.svd_small(k, 64)
   // 自由能單獨學習（不補全）：譜收縮 ⇒ 容量不足
-  let shrunk = @markov.mk_kernel(4, 4, fn(i, j) {
+  let shrunk = @markov.Kernel(rows=4, cols=4, fn(i, j) {
     let mut acc = 0.0
     for t in 0..<4 {
       acc = acc +
@@ -139,7 +139,7 @@ test "T-ntf-5 張量網絡維度：δ-截斷、秩下界、參數嚴格節省" {
     msg="δ-截斷之尾能量比須 ≤ δ",
   )
   // 展開秩引理：秩 2 矩陣在 r = 2 時尾能量 = 0
-  let r2 = @markov.mk_kernel(3, 4, fn(i, j) {
+  let r2 = @markov.Kernel(rows=3, cols=4, fn(i, j) {
     (i + 1).to_double() * (j + 1).to_double() +
     (i.to_double() - 1.0) * j.to_double()
   })
@@ -149,7 +149,7 @@ test "T-ntf-5 張量網絡維度：δ-截斷、秩下界、參數嚴格節省" {
   assert_eq(@optics.tt_param_count([4, 4, 4], [2, 2]), 32)
   assert_eq(@optics.dense_param_count([4, 4, 4]), 64)
   // 秩 2 之 6×8 張量：δ-截斷取 r = 2 ⇒ 參數 6·2 + 2·8 = 28 < 48
-  let lowrank = @markov.mk_kernel(6, 8, fn(i, j) {
+  let lowrank = @markov.Kernel(rows=6, cols=8, fn(i, j) {
     (i.to_double() + 1.0) * (j.to_double() + 2.0) +
     (2.0 - i.to_double()) * (j.to_double() - 1.0)
   })
@@ -171,7 +171,7 @@ test "T-ntf-6 對偶空間：伴隨配對恆等式與最優步長單調下降" {
   // 由零張量出發：一步最優步長使殘差嚴格下降
   let (_, before, after) = @optics.ntf_dual_step(
     k,
-    @markov.mk_kernel(4, 5, fn(_, _) { 0.0 }),
+    @markov.Kernel(rows=4, cols=5, fn(_, _) { 0.0 }),
     q,
   )
   assert_true(after < before, msg="對偶更新必使殘差嚴格下降")
@@ -179,7 +179,7 @@ test "T-ntf-6 對偶空間：伴隨配對恆等式與最優步長單調下降" {
   let (_, qf) = @optics.ntf_project_store(k, 4)
   let (_, b2, a2) = @optics.ntf_dual_step(
     k,
-    @markov.mk_kernel(4, 5, fn(_, _) { 0.0 }),
+    @markov.Kernel(rows=4, cols=5, fn(_, _) { 0.0 }),
     qf,
   )
   check_close(b2, @optics.fro2(k).sqrt(), 1.0e-10)
@@ -196,7 +196,7 @@ test "T-ntf-7 商空間壓縮：Eckart–Young 精確式與秩截斷" {
     check_close(@optics.eckart_young_residual(k, r), 0.0, 1.0e-10)
   }
   // 精確秩 2：r = 2 時丟棄能量 = 0
-  let r2 = @markov.mk_kernel(4, 5, fn(i, j) {
+  let r2 = @markov.Kernel(rows=4, cols=5, fn(i, j) {
     (i.to_double() + 0.5) * (j.to_double() - 1.0) +
     i.to_double() * 2.0 * j.to_double()
   })
@@ -208,7 +208,7 @@ test "T-ntf-7 商空間壓縮：Eckart–Young 精確式與秩截斷" {
 
 ///|
 test "T-ntf-8 三演算法同構：正交/對偶/商 三路徑重建一致" {
-  let r2 = @markov.mk_kernel(4, 4, fn(i, j) {
+  let r2 = @markov.Kernel(rows=4, cols=4, fn(i, j) {
     (i.to_double() + 1.0) * (j.to_double() + 2.0) +
     (1.0 - i.to_double()) * (2.0 - j.to_double())
   })
@@ -250,7 +250,7 @@ test "T-ntf-9 底層等值：V128 FMA 內積與分塊融合投影" {
 ///|
 test "T-ntf-10 融合層端到端：學習→投影→讀出之損失有界且參數節省" {
   // 8×8、精確秩 3 之張量：r = 3 ⇒ 參數 8·3 + 3·8 + 3 = 51 < 64
-  let k = @markov.mk_kernel(8, 8, fn(i, j) {
+  let k = @markov.Kernel(rows=8, cols=8, fn(i, j) {
     (i.to_double() + 1.0) * (j.to_double() - 1.0) +
     (2.0 - i.to_double()) * (j.to_double() + 0.5) +
     i.to_double() * i.to_double() * (j.to_double() * j.to_double())
@@ -260,7 +260,7 @@ test "T-ntf-10 融合層端到端：學習→投影→讀出之損失有界且�
   assert_eq(layer.bonds[0], 3)
   let read = @optics.ntf_read(layer)
   // δ-截斷誤差 ≤ δ·‖K‖²（尾能量界）
-  let d = @markov.mk_kernel(8, 8, fn(i, j) {
+  let d = @markov.Kernel(rows=8, cols=8, fn(i, j) {
     @markov.at(k, i, j) - @markov.at(read, i, j)
   })
   let tail = @optics.fro2(d)
@@ -294,13 +294,13 @@ test "T-ntf-5 回歸：δ = 0 之零尾不得因消去誤差而算入 bond" {
 ///|
 test "T-ntf-2 回歸：svd_small 與整體縮放無關（小尺度、大尺度零模態）" {
   let base = fn(scale : Double) {
-    @markov.mk_kernel(3, 4, fn(i, j) {
+    @markov.Kernel(rows=3, cols=4, fn(i, j) {
       scale * ((i * 5 + j * 3) % 7 + 1).to_double()
     })
   }
   let s1 = @optics.svd_small(base(1.0), 64).s
   let rank1 = fn(scale : Double) {
-    @markov.mk_kernel(3, 3, fn(i, j) {
+    @markov.Kernel(rows=3, cols=3, fn(i, j) {
       scale * (i + 1).to_double() * (j + 1).to_double()
     })
   }
@@ -309,7 +309,7 @@ test "T-ntf-2 回歸：svd_small 與整體縮放無關（小尺度、大尺度�
       let sp = @optics.svd_small(k, 64)
       // vt 之列正交歸一
       let vtv = @markov.matmul(sp.vt, @markov.transpose(sp.vt))
-      let id = @markov.mk_kernel(vtv.rows, vtv.rows, fn(i, j) {
+      let id = @markov.Kernel(rows=vtv.rows, cols=vtv.rows, fn(i, j) {
         if i == j {
           1.0
         } else {

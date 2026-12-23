@@ -132,7 +132,7 @@ pub fn e_ntf_slave(
   dt : Double,
   steps : Int32,
 ) -> (Double, Double, Double) {
-  let st = @optics.slave_run(@optics.slave_init(a, r, af, as_, dt), steps)
+  let st = @optics.slave_run(@optics.SlaveSys(a, rank=r, fast=af, slow=as_, dt~), steps)
   (
     @optics.slave_error(st),
     @optics.slave_adiabatic_bound(st),

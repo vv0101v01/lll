@@ -5,7 +5,7 @@
 fn toy_head() -> @lm.Head {
   let cnt = [[10.0, 5.0, 2.0, 0.5], [0.5, 2.0, 5.0, 10.0]]
   let p1 = [0.4, 0.3, 0.2, 0.1]
-  let e = @markov.mk_flat(4, 2, [1.0, 0.0, 0.8, 0.2, 0.2, 0.8, 0.0, 1.0])
+  let e = @markov.Kernel::flat(rows=4, cols=2, [1.0, 0.0, 0.8, 0.2, 0.2, 0.8, 0.0, 1.0])
   @lm.head_new(cnt, p1, e, 0.5, 0.01)
 }
 

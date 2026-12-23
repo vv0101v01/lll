@@ -41,7 +41,7 @@ fn micro_chain(
     mu0[y] = (1.0 - SIG_NOISE) * a0 + SIG_NOISE * (l1[y] / z1)
     mu1[y] = (1.0 - SIG_NOISE) * a1 + SIG_NOISE * (l0[y] / z0)
   }
-  let k = @markov.mk_kernel(size, size, fn(x, y) {
+  let k = @markov.Kernel(rows=size, cols=size, fn(x, y) {
     let wx = post1[x]
     (1.0 - wx) * mu0[y] + wx * mu1[y]
   })
@@ -57,7 +57,7 @@ fn wbin_partition(post1 : Array[Double], nbins : Int32) -> @ops.Partition {
     let c = @math.floor(post1[x] * nbins.to_double()).to_int()
     cls[x] = if c < 0 { 0 } else if c >= nbins { nbins - 1 } else { c }
   }
-  @ops.mk_partition(size, nbins, cls)
+  @ops.Partition(cls)
 }
 
 ///|
@@ -68,7 +68,7 @@ fn coarsen_audit(
   post1 : Array[Double],
 ) -> (Double, Double, Double, Bool) {
   let size = k.rows
-  let mu = @markov.mk_kernel(1, size, fn(_, _x) { 1.0 / size.to_double() })
+  let mu = @markov.Kernel(rows=1, cols=size, fn(_, _x) { 1.0 / size.to_double() })
   let p2 = wbin_partition(post1, 2)
   let p4 = wbin_partition(post1, 4)
   let p8 = wbin_partition(post1, 8)
@@ -135,7 +135,7 @@ fn interaction_graph(
       }
     }
   }
-  @sheaf.mk_graph(n, edges)
+  @sheaf.Graph(n~, edges)
 }
 
 ///|
@@ -158,7 +158,7 @@ fn jtree_audit(
     tab[y] = cnt[y] / n_total
   }
   let full_mask = size - 1
-  let f = @sheaf.mk_factor(full_mask, tab)
+  let f = @sheaf.Factor(mask=full_mask, tab)
   // 消去最高位變數，對照 eliminate_marginal_residual
   let re = @sheaf.eliminate_marginal_residual(f, n - 1)
   // 團數（clique 數）：以弦化圖 max_cliques 取得
@@ -178,14 +178,14 @@ fn jtree_audit(
 fn blanket_audit() -> (Int32, Int32, Int32, Bool) {
   // 節點編號：0=R、1=S0、2=S1、3=S2、4=S3（n=4 的前線變數）
   let edges : Array[(Int32, Int32)] = [(0, 1), (0, 2), (0, 3), (0, 4)]
-  let dag = @markov.mk_dag(5, edges)
+  let dag = @markov.Dag(n=5, edges)
   // 毯：節點 3 表示 S2（victim 2 → 節點 3）
   let v = 3
   let b0 = @markov.blanket(dag, v)
   // 增邊：S0→S2（節點 1→3）：偵測到複製故障後重劃毯
-  let b1 = @markov.reblanket(dag, true, 1, 3, v)
+  let b1 = @markov.blanket(@markov.redivide_dag(dag, Add, 1, 3), v)
   // 刪回：毯復原
-  let b2 = @markov.reblanket(dag, false, 1, 3, v)
+  let b2 = @markov.blanket(@markov.redivide_dag(dag, Cut, 1, 3), v)
   // 封閉見證：毯 ∪ {v} 之外無殘留相依路徑（d-分離）
   // 節點 4（S3）與 v=3 在 MB={0,1} 下應 d-分離
   let sep = @markov.d_separate(dag, v, 4, b0)

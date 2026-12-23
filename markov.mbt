@@ -17,7 +17,7 @@
 ///        於 Stoch 中一般態射不保 copy，故馬可夫範疇【不可】宣告 copy 自然性
 ///        （那會塌縮為全確定性範疇）。此處謹慎宣告：copy 僅為餘代數結構，
 ///        其自然性是【定理】且等價於確定性（見 det.mbt 測試）。
-pub(all) struct Kernel {
+pub struct Kernel {
   rows : Int32 // |X| 定義域
   cols : Int32 // |Y| 值域
   buf : Array[Double] // 底層緩衝（可與其他核共享）
@@ -39,13 +39,13 @@ pub fn at(k : Kernel, i : Int32, j : Int32) -> Double {
 
 ///|
 /// 以元素函式建構核（分配新緩衝）。
-pub fn mk_kernel(
-  rows : Int32,
-  cols : Int32,
+pub fn Kernel::Kernel(
+  rows~ : Int32,
+  cols~ : Int32,
   f : (Int32, Int32) -> Double,
 ) -> Kernel {
   if rows < 1 || cols < 1 {
-    abort("mk_kernel: empty object (sizes must be >= 1)")
+    abort("Kernel: empty object (sizes must be >= 1)")
   }
   let buf = Array::make(rows * cols, 0.0)
   for i in 0..<rows {
@@ -53,19 +53,20 @@ pub fn mk_kernel(
       buf[i * cols + j] = f(i, j)
     }
   }
-  Kernel::{ rows, cols, buf, off: 0, rs: cols, cs: 1, tag: 0, }
+  { rows, cols, buf, off: 0, rs: cols, cs: 1, tag: 0 }
 }
 
 ///|
 /// 零複製建構：直接採用呼叫者緩衝（不複製資料）。
-pub fn mk_flat(rows : Int32, cols : Int32, buf : Array[Double]) -> Kernel {
-  if rows < 1 || cols < 1 {
-    abort("mk_flat: empty object (sizes must be >= 1)")
-  }
+pub fn Kernel::flat(
+  rows~ : Int32,
+  cols~ : Int32,
+  buf : Array[Double],
+) -> Kernel {
   if buf.length() != rows * cols {
-    abort("mk_flat: buffer length mismatch")
+    abort("Kernel::flat: buffer length mismatch")
   }
-  Kernel::{ rows, cols, buf, off: 0, rs: cols, cs: 1, tag: 0, }
+  Kernel::view(rows~, cols~, buf)
 }
 
 ///|
@@ -100,19 +101,19 @@ pub fn subkernel(
 
 ///|
 /// 零複製視圖建構：以外部共享緩衝 + 偏移構造核（不複製資料）。
-pub fn mk_view(
-  rows : Int32,
-  cols : Int32,
+pub fn Kernel::view(
+  rows~ : Int32,
+  cols~ : Int32,
+  off? : Int32 = 0,
   buf : Array[Double],
-  off : Int32,
 ) -> Kernel {
   if rows < 1 || cols < 1 {
-    abort("mk_view: empty object (sizes must be >= 1)")
+    abort("Kernel::view: empty object (sizes must be >= 1)")
   }
   if off < 0 || off + rows * cols > buf.length() {
-    abort("mk_view: buffer range mismatch")
+    abort("Kernel::view: buffer range mismatch")
   }
-  Kernel::{ rows, cols, buf, off, rs: cols, cs: 1, tag: 0, }
+  { rows, cols, buf, off, rs: cols, cs: 1, tag: 0 }
 }
 
 ///|
@@ -171,7 +172,7 @@ pub fn max_diff(a : Kernel, b : Kernel) -> Double {
 ///|
 /// 單位態射 id_X。
 pub fn idn(n : Int32) -> Kernel {
-  mk_kernel(n, n, fn(i, j) { if i == j { 1.0 } else { 0.0 } })
+  Kernel(rows=n, cols=n, fn(i, j) { if i == j { 1.0 } else { 0.0 } })
 }
 
 ///|
@@ -180,7 +181,7 @@ pub fn compose(g : Kernel, f : Kernel) -> Kernel {
   if f.cols != g.rows {
     abort("compose: shape mismatch f.cols != g.rows")
   }
-  mk_kernel(f.rows, g.cols, fn(i, j) {
+  Kernel(rows=f.rows, cols=g.cols, fn(i, j) {
     let mut acc = 0.0
     for m in 0..<f.cols {
       acc = acc + at(f, i, m) * at(g, m, j)
@@ -200,10 +201,10 @@ pub fn pushforward(mu : Kernel, f : Kernel) -> Kernel {
 
 ///|
 /// 單列分佈建構（校驗非負與歸一）。
-pub fn mk_dist(cols : Int32, f : (Int32) -> Double) -> Dist {
-  let k = mk_kernel(1, cols, fn(_, j) { f(j) })
+pub fn Kernel::dist(cols : Int32, f : (Int32) -> Double) -> Dist {
+  let k = Kernel(rows=1, cols~, (_, j) => f(j))
   if !is_stochastic(k) {
-    abort("mk_dist: not a probability distribution")
+    abort("Kernel::dist: not a probability distribution")
   }
   k
 }
@@ -214,19 +215,19 @@ pub fn dirac(cols : Int32, i : Int32) -> Dist {
   if i < 0 || i >= cols {
     abort("dirac: point out of range")
   }
-  mk_kernel(1, cols, fn(_, j) { if j == i { 1.0 } else { 0.0 } })
+  Kernel(rows=1, cols~, fn(_, j) { if j == i { 1.0 } else { 0.0 } })
 }
 
 ///|
 /// 均勻分佈。
 pub fn uniform(cols : Int32) -> Dist {
-  mk_kernel(1, cols, fn(_, _) { 1.0 / cols.to_double() })
+  Kernel(rows=1, cols~, fn(_, _) { 1.0 / cols.to_double() })
 }
 
 ///|
 /// 張量 f ⊗ g：(X1×X2) → (Y1×Y2)；行/列編碼為主序（X1/Y1 主導）。
 pub fn tensor(f : Kernel, g : Kernel) -> Kernel {
-  mk_kernel(f.rows * g.rows, f.cols * g.cols, fn(r, c) {
+  Kernel(rows=f.rows * g.rows, cols=f.cols * g.cols, fn(r, c) {
     let i1 = r / g.rows
     let i2 = r % g.rows
     let j1 = c / g.cols
@@ -238,7 +239,7 @@ pub fn tensor(f : Kernel, g : Kernel) -> Kernel {
 ///|
 /// 編織 swap：X×Y → Y×X。
 pub fn swap(x : Int32, y : Int32) -> Kernel {
-  mk_kernel(x * y, y * x, fn(r, c) {
+  Kernel(rows=x * y, cols=y * x, fn(r, c) {
     let a = r / y
     let b = r % y
     if c == b * x + a {
@@ -252,7 +253,7 @@ pub fn swap(x : Int32, y : Int32) -> Kernel {
 ///|
 /// 結合子 α：(X×Y)×Z → X×(Y×Z)。
 pub fn assoc_l(x : Int32, y : Int32, z : Int32) -> Kernel {
-  mk_kernel(x * y * z, x * y * z, fn(r, c) {
+  Kernel(rows=x * y * z, cols=x * y * z, fn(r, c) {
     let a = r / (y * z)
     let b = r / z % y
     let cc = r % z
@@ -267,7 +268,7 @@ pub fn assoc_l(x : Int32, y : Int32, z : Int32) -> Kernel {
 ///|
 /// 逆結合子 α⁻¹：X×(Y×Z) → (X×Y)×Z。
 pub fn assoc_r(x : Int32, y : Int32, z : Int32) -> Kernel {
-  mk_kernel(x * y * z, x * y * z, fn(r, c) {
+  Kernel(rows=x * y * z, cols=x * y * z, fn(r, c) {
     let a = r / (y * z)
     let b = r / z % y
     let cc = r % z
@@ -282,13 +283,13 @@ pub fn assoc_r(x : Int32, y : Int32, z : Int32) -> Kernel {
 ///|
 /// 投影 π₁：X×Y → X（one-hot 核）。
 pub fn fst(x : Int32, y : Int32) -> Kernel {
-  mk_kernel(x * y, x, fn(r, c) { if c == r / y { 1.0 } else { 0.0 } })
+  Kernel(rows=x * y, cols=x, fn(r, c) { if c == r / y { 1.0 } else { 0.0 } })
 }
 
 ///|
 /// 投影 π₂：X×Y → Y（one-hot 核）。
 pub fn snd(x : Int32, y : Int32) -> Kernel {
-  mk_kernel(x * y, y, fn(r, c) { if c == r % y { 1.0 } else { 0.0 } })
+  Kernel(rows=x * y, cols=y, fn(r, c) { if c == r % y { 1.0 } else { 0.0 } })
 }
 
 ///|
@@ -297,7 +298,7 @@ pub fn pair(f : Kernel, g : Kernel) -> Kernel {
   if f.rows != g.rows {
     abort("pair: common input required")
   }
-  mk_kernel(f.rows, f.cols * g.cols, fn(r, c) {
+  Kernel(rows=f.rows, cols=f.cols * g.cols, fn(r, c) {
     let a = c / g.cols
     let b = c % g.cols
     at(f, r, a) * at(g, r, b)
@@ -307,13 +308,13 @@ pub fn pair(f : Kernel, g : Kernel) -> Kernel {
 ///|
 /// 複製 Δ_X：X → X×X（餘代數結構；非自然——見 law_copy_naturality）。
 pub fn copy(x : Int32) -> Kernel {
-  mk_kernel(x, x * x, fn(r, c) { if c == r * x + r { 1.0 } else { 0.0 } })
+  Kernel(rows=x, cols=x * x, fn(r, c) { if c == r * x + r { 1.0 } else { 0.0 } })
 }
 
 ///|
 /// 捨棄 !_X：X → 1（單位對象終結，唯一態射）。
 pub fn discard(x : Int32) -> Kernel {
-  mk_kernel(x, 1, fn(_, _) { 1.0 })
+  Kernel(rows=x, cols=1, fn(_, _) { 1.0 })
 }
 
 ///|
@@ -419,7 +420,7 @@ pub fn law_discard_unique(f : Kernel) -> Double {
 /// ---------------------- 可重現性質測試用發生器 ----------------------
 /// 確定性擬隨機核：由下標算術公式生成後逐列歸一（可重現、無外部狀態）。
 pub fn random_kernel(rows : Int32, cols : Int32, seed : Int32) -> Kernel {
-  let raw = mk_kernel(rows, cols, fn(i, j) {
+  let raw = Kernel(rows~, cols~, fn(i, j) {
     // 取非負剩餘（MoonBit 之 % 保留被除數符號；負種子或溢位否則產生非正項）
     let r = (i * 73 + j * 137 + seed * 199 + (i + 1) * (j + 1) * (seed + 3)) %
       97
@@ -431,7 +432,7 @@ pub fn random_kernel(rows : Int32, cols : Int32, seed : Int32) -> Kernel {
 ///|
 /// 逐列歸一（使任意非負表成為列隨機核）。
 pub fn normalize_rows(k : Kernel) -> Kernel {
-  mk_kernel(k.rows, k.cols, fn(i, j) {
+  Kernel(rows=k.rows, cols=k.cols, fn(i, j) {
     let mut s = 0.0
     for m in 0..<k.cols {
       s = s + at(k, i, m)

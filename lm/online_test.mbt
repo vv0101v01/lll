@@ -177,7 +177,7 @@ test "T-lkri-1 w_loss 梯度隔離（真實線上 NG 管線）" {
   assert_true(la0 == lb0 && la1 == lb1, msg="隔離段 loss 不變")
 
   // 全管線（真實 lm5 模型）：w≡1 與非加權路徑位元恆等；遮罩改變梯度
-  let arena = @markov.arena_new(1 << 16)
+  let arena = @markov.Arena(1 << 16)
   let m = @lm.lm5_pretrain(@lm.sample_text(60), tiny5_cfg(), arena)
   let nv = m.tokens.length() - m.train_n
   assert_true(nv >= 40, msg="val 段足夠 ctx=32")

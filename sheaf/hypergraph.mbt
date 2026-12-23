@@ -14,21 +14,21 @@
 
 ///|
 /// 超圖：n 頂點、edges = 超邊遮罩（非空、去重）。
-pub(all) struct Hypergraph {
+pub struct Hypergraph {
   n : Int32
   edges : Array[Int32]
 }
 
 ///|
 /// 建超圖（遮罩須非空、位元 ∈ [0,n)）。
-pub fn mk_hypergraph(n : Int32, edges : Array[Int32]) -> Hypergraph {
+pub fn Hypergraph::Hypergraph(n~ : Int32, edges : Array[Int32]) -> Hypergraph {
   if n < 1 {
-    abort("mk_hypergraph: empty vertex set")
+    abort("Hypergraph: empty vertex set")
   }
   let out = Array::make(0, 0)
   for e in edges {
     if e <= 0 || e >> n != 0 {
-      abort("mk_hypergraph: edge mask out of range")
+      abort("Hypergraph: edge mask out of range")
     }
     let mut dup = false
     for f in out {
@@ -270,9 +270,9 @@ fn marg_project(
 ///|
 /// T4-hg-5 正交特化：投影對稱冪等 + IPFP 聯合為共同不動點。
 pub fn hg_orth_check() -> Bool {
-  let h = mk_hypergraph(3, [0b011, 0b110])
-  let mu01 = @markov.mk_kernel(1, 4, fn(_, col) { [0.3, 0.1, 0.2, 0.4][col] })
-  let mu12 = @markov.mk_kernel(1, 4, fn(_, col) {
+  let h = Hypergraph(n=3, [0b011, 0b110])
+  let mu01 = @markov.Kernel(rows=1, cols=4, fn(_, col) { [0.3, 0.1, 0.2, 0.4][col] })
+  let mu12 = @markov.Kernel(rows=1, cols=4, fn(_, col) {
     let b = col % 2
     let c = col / 2
     if b == c {
@@ -355,7 +355,7 @@ pub fn hg_dual_check() -> Bool {
       [0b001, 0b010, 0b100, 0b011]
     }
     let n = 3
-    let h = mk_hypergraph(n, edges)
+    let h = Hypergraph(n~, edges)
     let m = h.edges.length()
     let u = Array::makei(n, fn(i) { (i * 7 % 5).to_double() * 0.5 - 1.0 })
     let f = Array::makei(m, fn(i) { (i * 3 % 4).to_double() * 0.7 - 0.9 })
@@ -402,7 +402,7 @@ pub fn hg_quot_check() -> Bool {
         edges.push(subsets[i])
       }
     }
-    let h = mk_hypergraph(3, edges)
+    let h = Hypergraph(n=3, edges)
     let a = is_acyclic(h)
     let b = gyo_empties(h)
     if a != b {

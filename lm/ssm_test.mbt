@@ -22,7 +22,7 @@ fn toy_tk4() -> @markov.Kernel {
   let tn = [
     0.5, 0.3, 0.2, 0.0, 0.1, 0.6, 0.3, 0.0, 0.0, 0.2, 0.5, 0.3, 0.2, 0.0, 0.1, 0.7,
   ]
-  @markov.mk_flat(h, h, tn)
+  @markov.Kernel::flat(rows=h, cols=h, tn)
 }
 
 ///|
@@ -139,7 +139,7 @@ test "T-lm-ssm-4 槽庫：質量守恆、defect 與 @ops.e_coarsen 一致、快�
   )
   assert_true(sb.defect >= 0.0, msg="defect nonneg")
   // 均勻鏈：壓縮零損失
-  let uk = @markov.mk_flat(2, 2, [0.5, 0.5, 0.5, 0.5])
+  let uk = @markov.Kernel::flat(rows=2, cols=2, [0.5, 0.5, 0.5, 0.5])
   let sb2 = @lm.slot_bank_new(2, 1, [0, 0], uk, 0.8, 0.3)
   assert_true(sb2.defect < 1.0e-15, msg="uniform chain lumpable")
   // 質量推前守恆

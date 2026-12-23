@@ -78,7 +78,7 @@ pub fn stationary(p : @markov.Kernel) -> @markov.Kernel {
   // 只求解一次（原實作在 mk_dist 閉包內重解 n 次，O(n⁴) 浪費）
   let pi = solve_linear(a, b)
   // 暫態之零質量可能帶 −1e-17 級捨入誤差
-  @markov.mk_dist(n, fn(i) {
+  @markov.Kernel::dist(n, fn(i) {
     if pi[i] < 0.0 && pi[i] > -1.0e-12 {
       0.0
     } else {

@@ -57,7 +57,7 @@ pub fn eng_zset(v : @markov.ZView, i : Int32, x : Double) -> Unit {
 ///|
 /// Kernel 行視圖（root eDSL view）。
 pub fn eng_view(k : @markov.Kernel, i : Int32) -> @markov.ZView {
-  @markov.view(k, i)
+  @markov.zrow(k, i)
 }
 
 ///|
@@ -67,7 +67,7 @@ pub fn eng_szview(
   off : Int32,
   len : Int32,
 ) -> @sheaf.ZView {
-  @sheaf.zview(base, off, len)
+  @sheaf.ZView(base, off~, len~)
 }
 
 ///|
@@ -85,7 +85,7 @@ pub fn eng_sparse_from_dense(
   n : Int32,
   bs : Int32,
 ) -> @sheaf.Bsr {
-  @sheaf.bsr_from_dense(full, n, bs)
+  @sheaf.Bsr(full, n~, block=bs)
 }
 
 ///|
@@ -133,7 +133,7 @@ pub fn eng_axpy(a : Double, x : Array[Double], y : Array[Double]) -> Unit {
 ///|
 /// 對數查表（fep perf：預計算網格 + 線性插值）。
 pub fn eng_logtab(lo : Double, hi : Double, n : Int32) -> @fep.LogTab {
-  @fep.mk_logtab(lo, hi, n)
+  @fep.LogTab(lo~, hi~, n~)
 }
 
 ///|
@@ -200,7 +200,7 @@ pub fn eng_dma_stage(
 ///|
 /// 雙緩衝建立（optics perf）。
 pub fn eng_mk_dbl_buf(n : Int32) -> @optics.DblBuf {
-  @optics.mk_dbl_buf(n)
+  @optics.DblBuf(n)
 }
 
 ///|
@@ -256,7 +256,7 @@ pub fn eng_fuse_traffic(
 ///|
 /// root 底層：零拷貝視圖語法。
 pub fn ll_view(k : @markov.Kernel, i : Int32) -> @markov.ZView {
-  @markov.view(k, i)
+  @markov.zrow(k, i)
 }
 
 ///|

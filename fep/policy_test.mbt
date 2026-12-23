@@ -2,12 +2,12 @@
 
 ///|
 fn bandit() -> @fep.Fep {
-  let mu = @markov.mk_dist(3, fn(x) { [0.3, 0.4, 0.3][x] })
+  let mu = @markov.Kernel::dist(3, fn(x) { [0.3, 0.4, 0.3][x] })
   let l0 = @markov.random_kernel(3, 3, 511)
   let l1 = @markov.random_kernel(3, 3, 512)
   let l2 = @markov.random_kernel(3, 3, 513)
-  let pref = @markov.mk_dist(3, fn(y) { [0.6, 0.3, 0.1][y] })
-  @fep.mk_fep(mu, [l0, l1, l2], pref)
+  let pref = @markov.Kernel::dist(3, fn(y) { [0.6, 0.3, 0.1][y] })
+  @fep.Fep(prior=mu, likes=[l0, l1, l2], pref~)
 }
 
 ///|
@@ -30,10 +30,10 @@ test "T3-val-1 認知價值：資訊增益身分 + 非負 + 獨立性零見證" 
     assert_true(@fep.epistemic_value(b, a) >= -1.0e-12, msg="V_e ≥ 0")
   }
   // 獨立性見證：likes 各列相同 → V_e = 0
-  let mu = @markov.mk_dist(3, fn(x) { [0.3, 0.4, 0.3][x] })
-  let row = @markov.mk_dist(4, fn(y) { [0.4, 0.3, 0.2, 0.1][y] })
-  let lk = @markov.mk_kernel(3, 4, fn(_i, j) { @markov.at(row, 0, j) })
-  let b2 = @fep.mk_fep(mu, [lk], @markov.uniform(4))
+  let mu = @markov.Kernel::dist(3, fn(x) { [0.3, 0.4, 0.3][x] })
+  let row = @markov.Kernel::dist(4, fn(y) { [0.4, 0.3, 0.2, 0.1][y] })
+  let lk = @markov.Kernel(rows=3, cols=4, fn(_i, j) { @markov.at(row, 0, j) })
+  let b2 = @fep.Fep(prior=mu, likes=[lk], pref=@markov.uniform(4))
   assert_true(@fep.epistemic_value(b2, 0) < 1.0e-9, msg="獨立 → V_e = 0")
 }
 

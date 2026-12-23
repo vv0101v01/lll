@@ -24,7 +24,7 @@ pub fn ipfp(
     abort("ipfp: shape mismatch")
   }
   let size = 1 << n_vars
-  let p = @markov.mk_kernel(1, size, fn(_, _c) { 1.0 / size.to_double() })
+  let p = @markov.Kernel(rows=1, cols=size, fn(_, _c) { 1.0 / size.to_double() })
   let mut pass = 0
   while pass < n_pass {
     let mut k = 0

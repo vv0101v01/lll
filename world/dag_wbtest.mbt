@@ -49,7 +49,7 @@ test "world DAG 的毯與模型分佈一致（自由、受害者、改接、鏈�
     let esrc = Array::makei(KMAX, fn(k) { if k < n { es[k] } else { -1 } })
     let emode = Array::makei(KMAX, fn(k) { if esrc[k] >= 0 { 1 } else { 0 } })
     let (_, l0, l1) = struct_probs(th, esrc, emode, n)
-    let dag = @markov.mk_dag(9, world_dag_edges(esrc, n))
+    let dag = @markov.Dag(n=9, world_dag_edges(esrc, n))
     for v in 0..<n {
       let mb = @markov.blanket(dag, v + 1)
       assert_eq(mb, model_blanket(l0, l1, n, v))

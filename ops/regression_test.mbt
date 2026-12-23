@@ -10,7 +10,7 @@
 test "REG-1 coarsen: T5-qc-2 對 Dirac 分佈 L¹ ≤ r 緊確成立" {
   // 類 {0,1} 內 row0→類0=0.9, row1→類0=0.1，商核 Ḡ(0,·)=[0.5,0.5]
   // 舊 L∞ 殘差給 0.4，但對 δ₀ 之實際 L¹ 誤差為 |0.9-0.5|+|0.1-0.5| = 0.8 > 0.4！
-  let rk = @markov.mk_kernel(4, 4, fn(i, j) {
+  let rk = @markov.Kernel(rows=4, cols=4, fn(i, j) {
     if i == 0 {
       if j < 2 {
         0.45
@@ -29,7 +29,7 @@ test "REG-1 coarsen: T5-qc-2 對 Dirac 分佈 L¹ ≤ r 緊確成立" {
       0.35
     }
   })
-  let part = @ops.mk_partition(4, 2, [0, 0, 1, 1])
+  let part = @ops.Partition([0, 0, 1, 1])
   let r = @ops.coarsening_residual(rk, part)
   for x in 0..<4 {
     let d = @markov.dirac(4, x)
@@ -83,7 +83,7 @@ test "REG-4 traced: trace_vanishing_residual 真兩次 partial_trace 複合" {
 ///|
 test "REG-5 colgen: cg_orth_price_residual 對真實斜交基底 A_B 正交化並拒絕秩虧 LP" {
   // 斜交非單位基底 LP：min 3x0 + 2x1 + 5x2 s.t. [2 1 1; 1 3 0] x = [4, 7]
-  let lp = @ops.mk_lp(2, 3, [2.0, 1.0, 1.0, 1.0, 3.0, 0.0], [4.0, 7.0], [
+  let lp = @ops.Lp(a=[2.0, 1.0, 1.0, 1.0, 3.0, 0.0], b=[4.0, 7.0], c=[
     3.0, 2.0, 5.0,
   ])
   let res = @ops.cg_solve(lp, [0, 1], 40)
@@ -94,7 +94,7 @@ test "REG-5 colgen: cg_orth_price_residual 對真實斜交基底 A_B 正交化�
   )
   assert_true(@ops.cg_structure_witness(lp, res), msg="structure witness")
   // 反例：秩虧 LP（第二列 = 2 × 第一列）不得被正交定價恆真放過！
-  let bad_lp = @ops.mk_lp(2, 3, [1.0, 2.0, 3.0, 2.0, 4.0, 6.0], [1.0, 2.0], [
+  let bad_lp = @ops.Lp(a=[1.0, 2.0, 3.0, 2.0, 4.0, 6.0], b=[1.0, 2.0], c=[
     1.0, 1.0, 1.0,
   ])
   let fake_r = @ops.CgResult::{
@@ -117,7 +117,7 @@ test "REG-6 coarsen: lumpability_refine 對 tol > 0 須嚴格滿足 coarsening_r
   // 類 0 = {0,1,2,3} 至兩類轉移輪廓：[0.5,0.5], [0.7,0.3], [0.7,0.3], [0.3,0.7]
   // 類平均 Ḡ(0,·) = [0.55, 0.45]，狀態 3 離平均 L¹ = 0.50 > tol = 0.40；
   // 舊貪婪演算法以半徑 tol 歸類全落入同類並提前退出，違反後置條件！
-  let k5 = @markov.mk_kernel(5, 5, fn(i, j) {
+  let k5 = @markov.Kernel(rows=5, cols=5, fn(i, j) {
     let p0 = if i == 0 {
       0.5
     } else if i == 1 || i == 2 {
@@ -133,7 +133,7 @@ test "REG-6 coarsen: lumpability_refine 對 tol > 0 須嚴格滿足 coarsening_r
       1.0 - p0
     }
   })
-  let p5 = @ops.mk_partition(5, 2, [0, 0, 0, 0, 1])
+  let p5 = @ops.Partition([0, 0, 0, 0, 1])
   let tol = 0.4
   let refined = @ops.lumpability_refine(k5, p5, tol)
   assert_true(
@@ -146,15 +146,7 @@ test "REG-6 coarsen: lumpability_refine 對 tol > 0 須嚴格滿足 coarsening_r
 test "REG-7 odsys: opensys_minimize 同時消除不可控與不可觀測狀態（完整 Kalman 極小實現）" {
   // 狀態 0 可控可觀測；狀態 1 不可控（B[1]=0、A 對角）但可觀測（C[1]=1）；
   // 狀態 2 不可觀測（C[2]=0）但可控（B[2]=2）→ 真正 Kalman 極小維度為 1（非 2）！
-  let s = @ops.mk_opensys(
-    3,
-    1,
-    1,
-    [0.5, 0.0, 0.0, 0.0, 0.9, 0.0, 0.0, 0.0, 0.7],
-    [1.0, 0.0, 2.0],
-    [1.0, 1.0, 0.0],
-    [0.2],
-  )
+  let s = @ops.OpenSys(ns=3, ni=1, no=1, a=[0.5, 0.0, 0.0, 0.0, 0.9, 0.0, 0.0, 0.0, 0.7], b=[1.0, 0.0, 2.0], c=[1.0, 1.0, 0.0], d=[0.2])
   let smin = @ops.opensys_minimize(s)
   assert_true(
     smin.ns == 1,
@@ -173,7 +165,7 @@ test "REG-7 odsys: opensys_minimize 同時消除不可控與不可觀測狀態�
 test "panic REG-8 circuit: circuit_optimize 拒絕型別不合線路" {
   let bad : @ops.Circuit = @ops.CSeq(
     @ops.CWire(5),
-    @ops.CBox(@ops.mk_op(2, 2, [1.0, 0.0, 0.0, 1.0])),
+    @ops.CBox(@ops.TypedOp(inn=2, out=2, [1.0, 0.0, 0.0, 1.0])),
   )
   let _ = @ops.circuit_optimize(bad)
 }
@@ -181,7 +173,7 @@ test "panic REG-8 circuit: circuit_optimize 拒絕型別不合線路" {
 ///|
 test "panic REG-9 circuit: circuit_compress_rank 拒絕型別不合線路" {
   let bad : @ops.Circuit = @ops.CSeq(
-    @ops.CBox(@ops.mk_op(2, 3, [1.0, 0.0, 0.0, 1.0, 1.0, 1.0])),
+    @ops.CBox(@ops.TypedOp(inn=2, out=3, [1.0, 0.0, 0.0, 1.0, 1.0, 1.0])),
     @ops.CWire(2),
   )
   let _ = @ops.circuit_compress_rank(bad)

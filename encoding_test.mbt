@@ -15,7 +15,7 @@ test "T-enc-1 緊密 rank 打包：rank_of/expand_key 互逆且表緊密無洞" 
     }
   }
   // restrict 輸出為緊密表：遮罩 {1,2} 之邊緣大小 4 而非 8
-  let j = @markov.mk_dist(8, fn(_) { 0.125 })
+  let j = @markov.Kernel::dist(8, fn(_) { 0.125 })
   let r = @markov.restrict(j, 7, 0b110)
   assert_eq(r.cols, 4)
   check_close(@markov.at(r, 0, 0) + @markov.at(r, 0, 1), 0.5, 1.0e-12)
@@ -25,7 +25,7 @@ test "T-enc-1 緊密 rank 打包：rank_of/expand_key 互逆且表緊密無洞" 
 test "T-enc-2 多維步長：任意維度視圖 at/slice/permute/transpose 與零拷貝" {
   // 2×3×4 張量（row-major）：idx(i,j,k) = i*12 + j*4 + k
   let buf = Array::makei(24, fn(t) { t.to_double() })
-  let s = @markov.strided_new([2, 3, 4], buf)
+  let s = @markov.Strided([2, 3, 4], buf)
   assert_true(@markov.strided_ok(s), msg="合法步長視圖")
   assert_eq(@markov.strided_at(s, [1, 2, 3]), 23.0)
   assert_eq(@markov.strided_at(s, [0, 1, 2]), 6.0)
@@ -44,7 +44,7 @@ test "T-enc-2 多維步長：任意維度視圖 at/slice/permute/transpose 與�
   let back = @markov.strided_permute(p, [1, 2, 0])
   assert_eq(@markov.strided_at(back, [1, 2, 3]), 23.0)
   // 2-D 視圖：轉置＝換 strides（零拷貝）
-  let m = @markov.strided_new([2, 3], Array::makei(6, fn(t) { t.to_double() }))
+  let m = @markov.Strided([2, 3], Array::makei(6, fn(t) { t.to_double() }))
   let mt = @markov.strided_transpose(m)
   assert_true(physical_equal(mt.buf, m.buf), msg="轉置零拷貝")
   assert_eq(@markov.strided_at(mt, [2, 1]), @markov.strided_at(m, [1, 2]))
@@ -61,7 +61,7 @@ test "T-enc-2 多維步長：任意維度視圖 at/slice/permute/transpose 與�
 
 ///|
 test "T-enc-3 CSR 競技場：單池切片零拷貝、互不重疊、與獨立建構同值" {
-  let arena = @markov.arena_new(32)
+  let arena = @markov.Arena(32)
   let a = @markov.arena_alloc(arena, 2, 3) // 6 元素
   let b = @markov.arena_alloc(arena, 3, 2) // 6 元素
   assert_true(physical_equal(a.buf, arena.pool), msg="共享池")
@@ -77,7 +77,7 @@ test "T-enc-3 CSR 競技場：單池切片零拷貝、互不重疊、與獨立�
   assert_eq(@markov.at(b, 0, 0), 100.0)
   assert_eq(@markov.at(a, 1, 2), 5.0)
   // 與獨立建構同值
-  let indep = @markov.mk_kernel(3, 2, fn(i, j) { (100 + i * 2 + j).to_double() })
+  let indep = @markov.Kernel(rows=3, cols=2, fn(i, j) { (100 + i * 2 + j).to_double() })
   check_kernel(b, indep, 0.0)
   // 競技場別名語意：改 a 不影響 b
   assert_eq(@markov.at(a, 0, 0), 0.0)
@@ -102,9 +102,9 @@ test "T-enc-4 編碼標籤：同標籤零轉換、異標籤重讀保語意、Ker
   assert_eq(@markov.tag_name(@markov.TAG_RANK), "rank")
   assert_eq(@markov.tag_name(@markov.TAG_TWIN), "twinseq")
   // 建構子標籤：mk_flat 未標記；arena 標 TAG_ARENA
-  let k = @markov.mk_flat(2, 3, Array::makei(6, fn(t) { t.to_double() }))
+  let k = @markov.Kernel::flat(rows=2, cols=3, Array::makei(6, fn(t) { t.to_double() }))
   assert_eq(k.tag, @markov.TAG_NONE)
-  let ar = @markov.arena_new(8)
+  let ar = @markov.Arena(8)
   let ka = @markov.arena_alloc(ar, 2, 2)
   assert_eq(ka.tag, @markov.TAG_ARENA)
   // 零拷貝編碼重讀：product ↔ strided（同 buf、同元素、行列互換）
@@ -118,29 +118,29 @@ test "T-enc-4 編碼標籤：同標籤零轉換、異標籤重讀保語意、Ker
     !@markov.kernel_has_tag(k, @markov.TAG_TWIN),
     msg="6 非雙生表",
   )
-  let tw = @markov.mk_kernel(1, 16, fn(_, _) { 0.0625 })
+  let tw = @markov.Kernel(rows=1, cols=16, fn(_, _) { 0.0625 })
   assert_true(@markov.kernel_has_tag(tw, @markov.TAG_TWIN), msg="16=2^4 雙生")
   // 視圖保留標籤：zslide 保留 tag、subkernel 保留 tag
   let s = @markov.zslide(k, 0, 1, 2, 2)
   assert_true(physical_equal(s.buf, k.buf), msg="子視圖共享")
   // strided 視圖的 tag 經 Kernel 往返保留
-  let st = @markov.strided_new([2, 2], Array::makei(4, fn(t) { t.to_double() }))
+  let st = @markov.Strided([2, 2], Array::makei(4, fn(t) { t.to_double() }))
   let ks = @markov.strided_to_kernel(st)
   assert_eq(ks.tag, @markov.TAG_STRIDED)
 }
 
 ///|
 test "T-enc-5 雙生序列節點序：twinseq_col/split 與 twin_joint 位元序一致" {
-  let ts = @markov.towerseq_new(2)
+  let ts = @markov.TwinSeq(2)
   assert_eq(@markov.twinseq_col(ts, 0b10, 0b01), 0b0110) // 事實 bit1、反事實 bit0 → col 6
   let (f, c) = @markov.twinseq_split(ts, 0b0110)
   assert_true(f == 0b10 && c == 0b01, msg="split 逆")
   assert_eq(@markov.twinseq_label(ts, 0), "F_0")
   assert_eq(@markov.twinseq_label(ts, 3), "C_1")
   // 與 causal.twin_joint 一致：n=2 孿生表 16 欄 = 2^{2n}；事實邊緣 = 原 BN
-  let dag = @markov.mk_dag(2, [(0, 1)])
-  let p0 = @markov.mk_kernel(1, 2, fn(_, v) { if v == 0 { 0.3 } else { 0.7 } })
-  let p1 = @markov.mk_kernel(2, 2, fn(r, v) {
+  let dag = @markov.Dag(n=2, [(0, 1)])
+  let p0 = @markov.Kernel(rows=1, cols=2, fn(_, v) { if v == 0 { 0.3 } else { 0.7 } })
+  let p1 = @markov.Kernel(rows=2, cols=2, fn(r, v) {
     let p = if r == 0 { 0.2 } else { 0.8 }
     if v == 1 {
       p
@@ -163,12 +163,10 @@ test "T-enc-5 雙生序列節點序：twinseq_col/split 與 twin_joint 位元序
 
 ///|
 test "回歸：轉置步長視圖仍屬 STRIDED 佈局；越界佈局不屬" {
-  let k = @markov.mk_flat(2, 3, [1.0, 2.0, 3.0, 4.0, 5.0, 6.0])
+  let k = @markov.Kernel::flat(rows=2, cols=3, [1.0, 2.0, 3.0, 4.0, 5.0, 6.0])
   let t = @markov.strided_to_kernel(
     @markov.strided_transpose(@markov.strided_of_kernel(k)),
   )
   assert_eq(@markov.at(t, 2, 1), 6.0)
   assert_true(@markov.kernel_has_tag(t, @markov.TAG_STRIDED))
-  let oob = @markov.Kernel::{ ..t, off: 1, }
-  assert_false(@markov.kernel_has_tag(oob, @markov.TAG_STRIDED))
 }

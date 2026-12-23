@@ -20,16 +20,16 @@
 
 ///|
 #derive(Eq, Debug)
-pub(all) struct Poly {
+pub struct Poly {
   arity : Array[Int32]
 }
 
 ///|
 /// 建構多項式函子（要求至少 1 項且各項元數 ≥ 0）。
-pub fn mk_poly(arity : Array[Int32]) -> Poly {
-  guard arity.length() >= 1 else { abort("mk_poly: empty polynomial") }
+pub fn Poly::Poly(arity : Array[Int32]) -> Poly {
+  guard arity.length() >= 1 else { abort("Poly: empty polynomial") }
   for a in arity {
-    guard a >= 0 else { abort("mk_poly: negative arity") }
+    guard a >= 0 else { abort("Poly: negative arity") }
   }
   Poly::{ arity: [ for a in arity => a ], }
 }
@@ -165,7 +165,7 @@ pub fn poly_map_compose_residual(
 ///   - `on_pos : src(1) → dst(1)`（前向位置映射）
 ///   - `on_dir[i] : dst[on_pos[i]] → src[i]`（反向方向拉回）
 #derive(Eq, Debug)
-pub(all) struct PolyLens {
+pub struct PolyLens {
   src : Poly
   dst : Poly
   on_pos : Array[Int32]
@@ -174,29 +174,29 @@ pub(all) struct PolyLens {
 
 ///|
 /// 建構並校驗依賴透鏡 `PolyLens`。
-pub fn mk_poly_lens(
-  src : Poly,
-  dst : Poly,
-  on_pos : Array[Int32],
-  on_dir : Array[Array[Int32]],
+pub fn PolyLens::PolyLens(
+  src~ : Poly,
+  dst~ : Poly,
+  on_pos~ : Array[Int32],
+  on_dir~ : Array[Array[Int32]],
 ) -> PolyLens {
   let n = src.arity.length()
   let m = dst.arity.length()
   guard on_pos.length() == n && on_dir.length() == n else {
-    abort("mk_poly_lens: length mismatch with src positions")
+    abort("PolyLens: length mismatch with src positions")
   }
   for i in 0..<n {
     let q_pos = on_pos[i]
     guard q_pos >= 0 && q_pos < m else {
-      abort("mk_poly_lens: on_pos out of range")
+      abort("PolyLens: on_pos out of range")
     }
     let dirs = on_dir[i]
     guard dirs.length() == dst.arity[q_pos] else {
-      abort("mk_poly_lens: on_dir length != dst arity")
+      abort("PolyLens: on_dir length != dst arity")
     }
     for d in dirs {
       guard d >= 0 && d < src.arity[i] else {
-        abort("mk_poly_lens: direction index out of src arity")
+        abort("PolyLens: direction index out of src arity")
       }
     }
   }
@@ -216,16 +216,11 @@ pub fn mk_poly_lens(
 /// 單位透鏡 `id_p : p → p`。
 pub fn poly_lens_id(p : Poly) -> PolyLens {
   let n = p.arity.length()
-  mk_poly_lens(
-    p,
-    p,
-    [
+  PolyLens(src=p, dst=p, on_pos=[
       for i in 0..<n => i
-    ],
-    [
+    ], on_dir=[
       for i in 0..<n => [ for d in 0..<p.arity[i] => d ]
-    ],
-  )
+    ])
 }
 
 ///|
@@ -246,7 +241,7 @@ pub fn poly_lens_compose(phi : PolyLens, psi : PolyLens) -> PolyLens {
       ]
     }
   ]
-  mk_poly_lens(phi.src, psi.dst, on_pos, on_dir)
+  PolyLens(src=phi.src, dst=psi.dst, on_pos~, on_dir~)
 }
 
 ///|
@@ -322,14 +317,14 @@ pub fn poly_lens_to_dynlens(phi : PolyLens) -> @optics.DynLens {
       abort("poly_lens_to_dynlens: dst must be monomial O·y^O")
     }
   }
-  let obs_k = @markov.mk_kernel(s, o, fn(st, y) {
+  let obs_k = @markov.Kernel(rows=s, cols=o, fn(st, y) {
     if y == phi.on_pos[st] {
       1.0
     } else {
       0.0
     }
   })
-  let put_k = @markov.mk_kernel(s * o, s, fn(r, next_s) {
+  let put_k = @markov.Kernel(rows=s * o, cols=s, fn(r, next_s) {
     let st = r / o
     let y = r % o
     if next_s == phi.on_dir[st][y] {
@@ -338,7 +333,7 @@ pub fn poly_lens_to_dynlens(phi : PolyLens) -> @optics.DynLens {
       0.0
     }
   })
-  let step_k = @markov.mk_kernel(s, s, fn(st, next_s) {
+  let step_k = @markov.Kernel(rows=s, cols=s, fn(st, next_s) {
     let y = phi.on_pos[st]
     if next_s == phi.on_dir[st][y] {
       1.0
@@ -346,7 +341,7 @@ pub fn poly_lens_to_dynlens(phi : PolyLens) -> @optics.DynLens {
       0.0
     }
   })
-  @optics.mk_dyn(s, o, s, obs_k, put_k, step_k)
+  @optics.DynLens(get=obs_k, put=put_k, step=step_k)
 }
 
 ///|

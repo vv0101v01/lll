@@ -7,7 +7,7 @@
 ///           ——若假設 PutGet 成立則與計算矛盾，故噪聲下律不成立。
 
 ///|
-pub(all) struct ExactBayes {
+pub struct ExactBayes {
   x : Int32
   y : Int32
   mu : @markov.Kernel // 1×X
@@ -15,11 +15,14 @@ pub(all) struct ExactBayes {
 }
 
 ///|
-pub fn mk_exact(mu : @markov.Kernel, o : @markov.Kernel) -> ExactBayes {
-  if mu.rows != 1 || mu.cols != o.rows {
-    abort("mk_exact: mu must be a Dist on the domain of o")
+pub fn ExactBayes::ExactBayes(
+  prior~ : @markov.Kernel,
+  likelihood~ : @markov.Kernel,
+) -> ExactBayes {
+  if prior.rows != 1 || prior.cols != likelihood.rows {
+    abort("ExactBayes: prior must be a Dist on the domain of likelihood")
   }
-  ExactBayes::{ x: o.rows, y: o.cols, mu, o, }
+  { x: likelihood.rows, y: likelihood.cols, mu: prior, o: likelihood }
 }
 
 ///|
@@ -41,7 +44,7 @@ pub fn ex_post(d : ExactBayes, yy : Int32) -> @markov.Kernel {
   if z <= 1.0e-15 {
     @markov.uniform(d.x)
   } else {
-    @markov.mk_dist(d.x, fn(x) {
+    @markov.Kernel::dist(d.x, fn(x) {
       @markov.at(d.mu, 0, x) * @markov.at(d.o, x, yy) / z
     })
   }
@@ -55,7 +58,7 @@ pub fn ex_put_dist(d : ExactBayes, nu : @markov.Kernel) -> @markov.Kernel {
   }
   // 預計算各觀測後驗（避免逐元素重複構建 Kernel）
   let posts = Array::makei(d.y, fn(yy) { ex_post(d, yy) })
-  @markov.mk_dist(d.x, fn(x) {
+  @markov.Kernel::dist(d.x, fn(x) {
     let mut s = 0.0
     for yy in 0..<d.y {
       let w = @markov.at(nu, 0, yy)

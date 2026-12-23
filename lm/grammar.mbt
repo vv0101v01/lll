@@ -75,7 +75,7 @@ pub fn grammar_legal_masks() -> Array[Int32] {
 
 ///|
 /// 語法：ZDD 管理器與合法狀態族根（建立一次，重複使用）。
-pub(all) struct Grammar {
+pub struct Grammar {
   z : @markov.Zdd
   root : Int32
 }
@@ -83,7 +83,7 @@ pub(all) struct Grammar {
 ///|
 /// 建立語法（ZDD 編碼合法狀態族）。
 pub fn grammar_new() -> Grammar {
-  let z = @markov.zdd_new(grammar_families())
+  let z = @markov.Zdd(grammar_families())
   let root = @markov.zdd_of_masks(z, grammar_legal_masks())
   Grammar::{ z, root, }
 }

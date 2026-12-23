@@ -60,7 +60,7 @@ pub fn conjugate(p : @markov.Kernel, h : Array[Int32]) -> @markov.Kernel {
     used[hi] = true
     inv[hi] = i
   }
-  @markov.mk_kernel(n, n, fn(a, b) { @markov.at(p, inv[a], inv[b]) })
+  @markov.Kernel(rows=n, cols=n, fn(a, b) { @markov.at(p, inv[a], inv[b]) })
 }
 
 ///|

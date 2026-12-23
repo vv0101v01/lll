@@ -15,7 +15,7 @@
 ///   T5-typed-4 三空間特化（正交／對偶／商）：`op_orth_check`、`op_dual_check`、`op_quot_check`。
 
 ///|
-pub(all) struct TypedOp {
+pub struct TypedOp {
   inn : Int32
   out : Int32
   m : @markov.Kernel // out × inn（行向量作用：v ↦ m · v）
@@ -38,20 +38,18 @@ pub impl OperadMorphism for TypedOp with fn to_kernel(self) -> @markov.Kernel {
 
 ///|
 /// 零拷貝包覆既有核 `m`（rows == out, cols == inn）。
-pub fn mk_op_view(inn : Int32, out : Int32, m : @markov.Kernel) -> TypedOp {
-  guard inn >= 1 && out >= 1 && m.rows == out && m.cols == inn else {
-    abort("mk_op_view: shape mismatch")
-  }
-  TypedOp::{ inn, out, m, }
+pub fn TypedOp::of_matrix(m : @markov.Kernel) -> TypedOp {
+  { inn: m.cols, out: m.rows, m }
 }
 
 ///|
 /// 從平面列主序緩衝（out × inn）建立 `TypedOp`。
-pub fn mk_op(inn : Int32, out : Int32, vals : Array[Double]) -> TypedOp {
-  guard inn >= 1 && out >= 1 && vals.length() == out * inn else {
-    abort("mk_op: shape mismatch")
-  }
-  TypedOp::{ inn, out, m: @markov.mk_flat(out, inn, vals), }
+pub fn TypedOp::TypedOp(
+  inn~ : Int32,
+  out~ : Int32,
+  vals : Array[Double],
+) -> TypedOp {
+  { inn, out, m: @markov.Kernel::flat(rows=out, cols=inn, vals) }
 }
 
 ///|
@@ -211,8 +209,7 @@ pub fn unital_residual(f : TypedOp) -> Double {
 /// [正交空間] 正交分解 `op = C · Q`（Q 行正交 `Q Qᵀ = I_r`），委派 `@markov.orth_factor`。
 pub fn op_orth_factor(op : TypedOp) -> (TypedOp, TypedOp) {
   let (c, q) = @markov.orth_factor(op.m)
-  let r = q.rows
-  (mk_op_view(r, op.out, c), mk_op_view(op.inn, r, q))
+  (TypedOp::of_matrix(c), TypedOp::of_matrix(q))
 }
 
 ///|
@@ -250,14 +247,13 @@ pub fn op_dual_pairing_residual(
 /// 回傳 `(mono : r→out, epi : inn→r, rank)`，FLOPs 自 `out·inn` 降為 `r·(out+inn)`。
 pub fn op_quot_factor(op : TypedOp) -> (TypedOp, TypedOp, Int32) {
   let fa = @markov.first_iso(op.m)
-  let r = if fa.rank == 0 { 1 } else { fa.rank }
-  (mk_op_view(r, op.out, fa.epi), mk_op_view(op.inn, r, fa.mono), fa.rank)
+  (TypedOp::of_matrix(fa.epi), TypedOp::of_matrix(fa.mono), fa.rank)
 }
 
 ///|
 /// [正交空間] T5-typed-4a 見證：正交分解重構、Q Qᵀ = I、投影對稱冪等。
 pub fn op_orth_check() -> Bool {
-  let op = mk_op(4, 3, [
+  let op = TypedOp(inn=4, out=3, [
     1.0, 2.0, 0.0, 1.0, 0.0, 1.0, 1.0, 2.0, 1.0, 3.0, 1.0, 3.0,
   ])
   let (c, q) = op_orth_factor(op)
@@ -272,8 +268,8 @@ pub fn op_orth_check() -> Bool {
 ///|
 /// [對偶空間] T5-typed-4b 見證：配對恆等式 + 反同態 (g∘f)† = f†∘g† + 對合 f†† = f。
 pub fn op_dual_check() -> Bool {
-  let f = mk_op(3, 2, [0.5, -1.0, 2.0, 1.5, 0.25, -0.5])
-  let g = mk_op(2, 3, [1.0, 0.5, -0.5, 2.0, 0.0, 1.0])
+  let f = TypedOp(inn=3, out=2, [0.5, -1.0, 2.0, 1.5, 0.25, -0.5])
+  let g = TypedOp(inn=2, out=3, [1.0, 0.5, -0.5, 2.0, 0.0, 1.0])
   let pair_e = op_dual_pairing_residual(f, [1.0, -2.0, 0.5], [0.7, -1.3])
   let chain_e = op_max_diff(
     op_adjoint(op_compose(g, f)),
@@ -296,7 +292,7 @@ pub fn op_quot_check() -> Bool {
       (t / 6 % 2 + 1).to_double() * v[t % 6]
     }
   ]
-  let op = mk_op(6, 6, vals)
+  let op = TypedOp(inn=6, out=6, vals)
   let (mono, epi, r) = op_quot_factor(op)
   let recon = op_max_diff(op_compose(mono, epi), op)
   let dense_cost = op.inn * op.out

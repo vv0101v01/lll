@@ -18,7 +18,7 @@ fn toy_head2_cfg() -> @lm.Head2Cfg {
 fn toy_head2() -> @lm.Head {
   let cnt = [[10.0, 5.0, 2.0, 0.5], [0.5, 2.0, 5.0, 10.0]]
   let p1 = [0.4, 0.3, 0.2, 0.1]
-  let e = @markov.mk_flat(4, 2, [1.0, 0.0, 0.8, 0.2, 0.2, 0.8, 0.0, 1.0])
+  let e = @markov.Kernel::flat(rows=4, cols=2, [1.0, 0.0, 0.8, 0.2, 0.2, 0.8, 0.0, 1.0])
   @lm.head_new2(cnt, p1, e, 0.5, toy_head2_cfg())
 }
 
@@ -58,7 +58,7 @@ test "T-lm-head2-2 自然梯度：校準後受訓狀態的 NLL 不升" {
   // 造一個略微失配的投影（以較小嶺擬合），校準後應改善或不變
   let cnt = [[6.0, 3.0, 1.0, 0.5, 0.2, 0.1], [0.1, 0.2, 0.5, 1.0, 3.0, 6.0]]
   let p1 = [0.35, 0.25, 0.15, 0.1, 0.08, 0.07]
-  let e = @markov.mk_flat(6, 3, [
+  let e = @markov.Kernel::flat(rows=6, cols=3, [
     1.0, 0.0, 0.0, 0.7, 0.7, 0.0, 0.6, 0.3, 0.7, 0.3, 0.6, 0.7, 0.0, 0.7, 0.7, 0.0,
     0.0, 1.0,
   ])
@@ -103,7 +103,7 @@ test "T-lm-head2-2 自然梯度：校準後受訓狀態的 NLL 不升" {
 ///|
 test "T-lm-head2-3 packed CG：上三角打包 matvec 等價全矩陣；CG 解殘差小" {
   // 3×3 對稱正定 F
-  let f = @markov.mk_flat(3, 3, [4.0, 1.0, 0.5, 1.0, 3.0, 0.2, 0.5, 0.2, 2.0])
+  let f = @markov.Kernel::flat(rows=3, cols=3, [4.0, 1.0, 0.5, 1.0, 3.0, 0.2, 0.5, 0.2, 2.0])
   let full = Array::make(9, 0.0)
   for i in 0..<3 {
     for j in 0..<3 {

@@ -2,17 +2,17 @@
 
 ///|
 fn poly_p() -> @ops.Poly {
-  @ops.mk_poly([2, 1])
+  @ops.Poly([2, 1])
 }
 
 ///|
 fn poly_q() -> @ops.Poly {
-  @ops.mk_poly([1, 1])
+  @ops.Poly([1, 1])
 }
 
 ///|
 fn poly_r() -> @ops.Poly {
-  @ops.mk_poly([2])
+  @ops.Poly([2])
 }
 
 ///|

@@ -40,7 +40,7 @@ fn main {
   let seed = 42
   let (samp, _reg) = gen_world(seed)
   // ── Arena：跨 tick 持久化的連續參數緩衝 θ（1×17 視圖）
-  let arena = @markov.arena_new(DIM)
+  let arena = @markov.Arena(DIM)
   let theta = @markov.arena_alloc(arena, 1, DIM)
   let arena_ok = physical_equal(theta.buf, arena.pool) &&
     @markov.arena_used(arena) == DIM
@@ -100,12 +100,9 @@ fn main {
       n_total = n_total + cnt[y]
     }
     // ── ① pipe 反向路徑（θ 封套：optics→ops→sheaf→markov，零拷貝）
-    let env0 = @markov.iface_release(theta)
-    let e1 = @pipe.pull(env0, "optics@cat2")
-    let e2 = @pipe.pull(e1, "ops@cat5")
-    let e3 = @pipe.pull(e2, "sheaf@cat4")
-    let e4 = @pipe.pull(e3, "markov@cat1")
-    let back = @markov.iface_glue(e4)
+    let back = @markov.iface_glue(
+      @pipe.Route([Optics, Ops, Sheaf, Markov]).run(@markov.iface_release(theta)),
+    )
     let pipe_ok = physical_equal(back.buf, arena.pool) && back.off == theta.off
     if pipe_ok {
       n_pipe_ok = n_pipe_ok + 1
@@ -137,7 +134,7 @@ fn main {
       }
     }
     // 原地更新：θ ← θ − η·d（zc_linc_into，共享 Arena 池）
-    let stepk = @markov.mk_flat(1, DIM, step)
+    let stepk = @markov.Kernel::flat(rows=1, cols=DIM, step)
     let upd = @markov.zc_linc_into(arena.pool, 1.0, theta, 1.0, stepk)
     let _ = upd
     // clip θ ∈ [−9, 9]
@@ -173,7 +170,7 @@ fn main {
       if mode == 0 {
         if margin > TAU_ATTR_REM {
           let w = jj + 1
-          let dag_pre = @markov.mk_dag(9, world_dag_edges(esrc, n))
+          let dag_pre = @markov.Dag(n=9, world_dag_edges(esrc, n))
           let u = world_parent(esrc, n, jj)
           // 移除結構邊（故障結束）
           esrc[jj] = -1
@@ -181,8 +178,8 @@ fn main {
           did = 2
           n_accept = n_accept + 1
           // reblanket：刪來源邊、接回 R→S_jj（受害者回復受 regime 驅動）
-          let cut = @markov.redivide_dag(dag_pre, false, u, w)
-          let mb = @markov.reblanket(cut, true, 0, w, w)
+          let cut = @markov.redivide_dag(dag_pre, Cut, u, w)
+          let mb = @markov.blanket(@markov.redivide_dag(cut, Add, 0, w), w)
           println(
             "@@EVENT t=\{t} kind=remove src=\{ii} vic=\{jj} mode=0 margin=\{r6(margin)} ace=0 mb=\{mb} rs=\{r6(rs)} n=\{n}",
           )
@@ -214,16 +211,16 @@ fn main {
         ace_l = ace
         if margin > TAU_ATTR_ADD && ace.abs() > TAU_ACE {
           let w = jj + 1
-          let dag_pre = @markov.mk_dag(9, world_dag_edges(esrc, n))
+          let dag_pre = @markov.Dag(n=9, world_dag_edges(esrc, n))
           let old_parent = world_parent(esrc, n, jj) // R 或舊來源
           esrc[jj] = ii
           emode[jj] = mode
           did = 1
           n_accept = n_accept + 1
           // reblanket：以 S_ii→S_jj 取代舊父邊，重算受害者毯
-          let cut = @markov.redivide_dag(dag_pre, false, old_parent, w)
-          let mb = @markov.reblanket(cut, true, ii + 1, w, w)
-          let dag_now = @markov.mk_dag(9, world_dag_edges(esrc, n))
+          let cut = @markov.redivide_dag(dag_pre, Cut, old_parent, w)
+          let mb = @markov.blanket(@markov.redivide_dag(cut, Add, ii + 1, w), w)
+          let dag_now = @markov.Dag(n=9, world_dag_edges(esrc, n))
           // 毯封閉：w ⊥ 其餘非 MB 節點 | MB(w)
           let mut sep_ok = true
           for k in 1..<=8 {
@@ -332,21 +329,21 @@ fn main {
     }
   }
   // ── 自我測試見證（一次性）：@markov.certify_inconsistent 硬矛盾證書
-  let mu_ab = @markov.mk_kernel(1, 4, fn(_, c) {
+  let mu_ab = @markov.Kernel(rows=1, cols=4, fn(_, c) {
     if c == 0 || c == 3 {
       0.5
     } else {
       0.0
     }
   })
-  let mu_ac = @markov.mk_kernel(1, 4, fn(_, c) {
+  let mu_ac = @markov.Kernel(rows=1, cols=4, fn(_, c) {
     if c == 0 || c == 3 {
       0.5
     } else {
       0.0
     }
   })
-  let mu_bc = @markov.mk_kernel(1, 4, fn(_, c) {
+  let mu_bc = @markov.Kernel(rows=1, cols=4, fn(_, c) {
     // B=g(A)、C=h(A) 但 (g,h) 的聯合與 μ_BC 支援不交（矛盾）
     if c == 1 || c == 2 {
       0.5

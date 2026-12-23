@@ -93,7 +93,7 @@ fn is_dropped(ord : Int32) -> Bool {
 
 ///|
 /// 正規化統計（丟棄／空白摺疊／標點映射的個數；供審計與測試）。
-pub(all) struct NormStats {
+pub struct NormStats {
   dropped : Int32
   spaces_collapsed : Int32
   mapped_punct : Int32

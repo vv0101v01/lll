@@ -1,0 +1,189 @@
+///|
+/// 範疇間的中立載荷（`Envelope`）與端口型別。
+///
+/// 端口是型別而非字串：不存在的端口寫不出來，外部字串只能經 `Port::parse` 進入。
+/// 佈局是列舉而非整數陣列：緊湊與步長兩種讀法由模式匹配分派。
+/// 零拷貝契約（T-zc-5）：`iface_release` 共享源緩衝，`iface_glue` 直接取視圖，
+/// 五範疇全程不搬移資料。
+
+///|
+/// 五範疇；宣告順序即名錄順序。
+#derive(Eq, Debug)
+pub(all) enum Cat {
+  Markov
+  Optics
+  Fep
+  Sheaf
+  Ops
+}
+
+///|
+/// 端口：五範疇之一，或管線外部。
+#derive(Eq, Debug)
+pub(all) enum Port {
+  In(Cat)
+  External
+}
+
+///|
+/// 五範疇名錄。
+pub fn Cat::all() -> Array[Cat] {
+  [Markov, Optics, Fep, Sheaf, Ops]
+}
+
+///|
+/// 範疇編號 1..5。
+pub fn Cat::index(self : Cat) -> Int32 {
+  match self {
+    Markov => 1
+    Optics => 2
+    Fep => 3
+    Sheaf => 4
+    Ops => 5
+  }
+}
+
+///|
+/// 端口的對外名稱（`Port::parse` 的反函數）。
+pub fn Port::name(self : Port) -> String {
+  match self {
+    In(Markov) => "markov@cat1"
+    In(Optics) => "optics@cat2"
+    In(Fep) => "fep@cat3"
+    In(Sheaf) => "sheaf@cat4"
+    In(Ops) => "ops@cat5"
+    External => "external"
+  }
+}
+
+///|
+/// 外部字串進入管線的唯一入口；未知名稱回傳 `None`。
+pub fn Port::parse(name : String) -> Port? {
+  for c in Cat::all() {
+    if In(c).name() == name {
+      return Some(In(c))
+    }
+  }
+  if name == External.name() {
+    Some(External)
+  } else {
+    None
+  }
+}
+
+///|
+/// 載荷佈局。`Dense(a, b)` 的語意由持有端口決定：
+/// markov (rows, cols)、optics (s, a)、fep (x, y)、sheaf (mask, len)、ops (inn, out)；
+/// `Stepped` 是切片／轉置等步長視圖。
+#derive(Eq, Debug)
+pub(all) enum Layout {
+  Dense(Int32, Int32)
+  Stepped(rows~ : Int32, cols~ : Int32, rs~ : Int32, cs~ : Int32)
+}
+
+///|
+/// 中立載荷：共享緩衝視圖（off 起算，不複製）、佈局與持有端口。
+pub struct Envelope {
+  port : Port
+  values : Array[Double]
+  layout : Layout
+  off : Int32
+}
+
+///|
+/// 不變量：off 落在緩衝內；步長視圖的每個元素都在緩衝內。
+pub fn Envelope::Envelope(
+  values : Array[Double],
+  layout~ : Layout,
+  port? : Port = External,
+  off? : Int32 = 0,
+) -> Envelope {
+  let inside = match layout {
+    Dense(a, b) => a >= 0 && b >= 1 && off <= values.length()
+    Stepped(rows~, cols~, rs~, cs~) =>
+      rows >= 1 &&
+      cols >= 1 &&
+      rs >= 1 &&
+      cs >= 1 &&
+      off + (rows - 1) * rs + (cols - 1) * cs < values.length()
+  }
+  if off < 0 || !inside {
+    abort("Envelope: layout out of range")
+  }
+  { port, values, layout, off }
+}
+
+///|
+/// 黏合（入向，零拷貝）：直接取共享緩衝視圖。
+pub fn iface_glue(env : Envelope) -> Kernel {
+  match env.layout {
+    Dense(rows, cols) => Kernel::view(rows~, cols~, off=env.off, env.values)
+    Stepped(rows~, cols~, rs~, cs~) =>
+      { rows, cols, buf: env.values, off: env.off, rs, cs, tag: 0 }
+  }
+}
+
+///|
+/// 黏合（出向，零拷貝）：共享源緩衝；步長視圖保留 rs、cs，元素位置不失真。
+pub fn iface_release(k : Kernel) -> Envelope {
+  let layout = if is_contiguous(k) {
+    Dense(k.rows, k.cols)
+  } else {
+    Stepped(rows=k.rows, cols=k.cols, rs=k.rs, cs=k.cs)
+  }
+  Envelope(k.buf, layout~, port=In(Markov), off=k.off)
+}
+
+///|
+/// 出向的共用步驟：連續佈局共享緩衝，步長視圖複製成緊湊行主序。
+pub fn Envelope::of_kernel(
+  k : Kernel,
+  port~ : Port,
+  layout~ : Layout,
+) -> Envelope {
+  if is_contiguous(k) {
+    Envelope(k.buf, layout~, port~, off=k.off)
+  } else {
+    Envelope(contiguous_buf(k), layout~, port~)
+  }
+}
+
+///|
+/// 入向的共用步驟：取 (a, b) 與緊湊載荷；步長封包先壓成行主序（此時才複製）。
+pub fn Envelope::dense(
+  self : Envelope,
+) -> (Int32, Int32, Array[Double], Int32) {
+  match self.layout {
+    Dense(a, b) => (a, b, self.values, self.off)
+    Stepped(rows~, cols~, ..) =>
+      (rows, cols, contiguous_buf(iface_glue(self)), 0)
+  }
+}
+
+///|
+/// T-zc-5：release → glue 全程同一緩衝、同一佈局。
+pub fn zshare_witness(env : Envelope) -> Bool {
+  let back = iface_release(iface_glue(env))
+  physical_equal(back.values, env.values) &&
+  back.off == env.off &&
+  back.layout == env.layout &&
+  back.port == env.port
+}
+
+///|
+/// 主序乘積編碼：col = x·|Y| + y。
+pub fn prod_encode(x : Int32, y : Int32, y_size~ : Int32) -> Int32 {
+  if y_size < 1 || x < 0 || y < 0 || y >= y_size {
+    abort("prod_encode: bad cell")
+  }
+  x * y_size + y
+}
+
+///|
+/// 主序乘積解碼：col ↦ (x, y)。
+pub fn prod_decode(col : Int32, y_size~ : Int32) -> (Int32, Int32) {
+  if y_size < 1 || col < 0 {
+    abort("prod_decode: bad col")
+  }
+  (col / y_size, col % y_size)
+}

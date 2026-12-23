@@ -23,7 +23,7 @@
 
 ///|
 /// 多詞上下文狀態動力學（雙時間尺度 leaky ＋ 過渡回饋；OpenSys 串聯實現）。
-pub(all) struct StateDyn {
+pub struct StateDyn {
   hsz : Int32
   rho : Double // 快層遺忘因子
   rho_slow : Double // 慢層遺忘因子
@@ -91,17 +91,17 @@ pub fn state_dyn_new(
   let cs = 1.0 - rho_slow
   let b1 = scaled_eye(h, c1)
   // s1：u → y₁（y₁ = A₁ x₁ + c₁ u）
-  let s1 = @ops.mk_opensys(h, h, h, a1, b1, a1, b1)
+  let s1 = @ops.OpenSys(ns=h, ni=h, no=h, a=a1, b=b1, c=a1, d=b1)
   // s2：y₁ → y₂（x₂' = ρ₂ x₂ + (1−ρ₂) y₁；y₂ = w₂ x₂' + (1−w₂) y₁）
   let a2 = scaled_eye(h, rho_slow)
   let b2 = scaled_eye(h, cs)
   let c2 = scaled_eye(h, w_slow * rho_slow)
   let d2 = scaled_eye(h, w_slow * cs + (1.0 - w_slow))
-  let s2 = @ops.mk_opensys(h, h, h, a2, b2, c2, d2)
+  let s2 = @ops.OpenSys(ns=h, ni=h, no=h, a=a2, b=b2, c=c2, d=d2)
   // 串聯（2H 狀態）；系統矩陣 A 以 BSR 分塊稀疏存儲
   let series = @ops.opensys_series(s1, s2)
   let bs = pick_bs(2 * h, bs_hint)
-  let ab = @sheaf.bsr_from_dense(series.a, 2 * h, bs)
+  let ab = @sheaf.Bsr(series.a, n=2 * h, block=bs)
   let d2s = 1.0 - w_slow + w_slow * cs
   StateDyn::{
     hsz: h,

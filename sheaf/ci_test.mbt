@@ -3,9 +3,9 @@
 ///|
 test "T4-ci-1 IPFP：語境邊緣復原" {
   // 三語境 uniform 邊緣（AB、BC、CA）→ 最大熵 = 均勻獨立
-  let mu_ab = @markov.mk_kernel(1, 4, fn(_, _) { 0.25 })
-  let mu_bc = @markov.mk_kernel(1, 4, fn(_, _) { 0.25 })
-  let mu_ca = @markov.mk_kernel(1, 4, fn(_, _) { 0.25 })
+  let mu_ab = @markov.Kernel(rows=1, cols=4, fn(_, _) { 0.25 })
+  let mu_bc = @markov.Kernel(rows=1, cols=4, fn(_, _) { 0.25 })
+  let mu_ca = @markov.Kernel(rows=1, cols=4, fn(_, _) { 0.25 })
   let margs = [mu_ab, mu_bc, mu_ca]
   let masks = [0b011, 0b110, 0b101]
   let p = @sheaf.ipfp(margs, masks, 3, 50)
@@ -17,14 +17,14 @@ test "T4-ci-1 IPFP：語境邊緣復原" {
 
 ///|
 test "T4-maxent-1 最大熵：KL(q‖p*) ≥ 0 且 H(q) ≤ H(p*)（奇偶見證）" {
-  let mu_ab = @markov.mk_kernel(1, 4, fn(_, _) { 0.25 })
-  let mu_bc = @markov.mk_kernel(1, 4, fn(_, _) { 0.25 })
-  let mu_ca = @markov.mk_kernel(1, 4, fn(_, _) { 0.25 })
+  let mu_ab = @markov.Kernel(rows=1, cols=4, fn(_, _) { 0.25 })
+  let mu_bc = @markov.Kernel(rows=1, cols=4, fn(_, _) { 0.25 })
+  let mu_ca = @markov.Kernel(rows=1, cols=4, fn(_, _) { 0.25 })
   let margs = [mu_ab, mu_bc, mu_ca]
   let masks = [0b011, 0b110, 0b101]
   let p_star = @sheaf.ipfp(margs, masks, 3, 50)
   // q = 偶校驗聯合：同成對邊緣（uniform）
-  let q = @markov.mk_kernel(1, 8, fn(_, col) {
+  let q = @markov.Kernel(rows=1, cols=8, fn(_, col) {
     let par = (col & 1) + ((col >> 1) & 1) + ((col >> 2) & 1)
     if par % 2 == 0 {
       0.25

@@ -17,7 +17,7 @@ pub fn bayes(f : Kernel, mu : Kernel) -> Kernel {
     abort("bayes: prior must be Dist on the domain of f")
   }
   let nu = pushforward(mu, f)
-  mk_kernel(f.cols, f.rows, fn(y, x) {
+  Kernel(rows=f.cols, cols=f.rows, fn(y, x) {
     let den = at(nu, 0, y)
     if den > 1.0e-12 {
       at(mu, 0, x) * at(f, x, y) / den
@@ -30,7 +30,7 @@ pub fn bayes(f : Kernel, mu : Kernel) -> Kernel {
 ///|
 /// 轉置（僅對 0/1 型核保持隨機性；一般核僅作線性代數工具）。
 pub fn transpose(f : Kernel) -> Kernel {
-  mk_kernel(f.cols, f.rows, fn(i, j) { at(f, j, i) })
+  Kernel(rows=f.cols, cols=f.rows, fn(i, j) { at(f, j, i) })
 }
 
 ///|
@@ -77,7 +77,7 @@ pub fn dagger_iso(f : Kernel) -> Kernel {
 /// T-bayes-5 正交特化：置換 ⟺ FᵀF = I。
 pub fn bayes_orth_check() -> Bool {
   // 2×2：置換矩陣（FᵀF = I）與非置換（行交疊 → FᵀF ≠ I）
-  let iso = mk_det(2, [1, 0]) // [[0,1],[1,0]]
+  let iso = Kernel::det([1, 0], cod=2) // [[0,1],[1,0]]
   let iso_t = transpose(iso)
   let prod = compose(iso, iso_t) // Fᵀ∘F（iso 先行 → FᵀF）
   let mut ok = true
@@ -90,7 +90,7 @@ pub fn bayes_orth_check() -> Bool {
     }
   }
   // 3×3 置換
-  let p3 = mk_det(3, [2, 0, 1])
+  let p3 = Kernel::det([2, 0, 1], cod=3)
   let p3t = transpose(p3)
   let p3p = compose(p3, p3t)
   for y in 0..<3 {
@@ -102,7 +102,7 @@ pub fn bayes_orth_check() -> Bool {
     }
   }
   // 非置換見證：FᵀF ≠ I（mk_det(2,[0,0])：兩列同像）
-  let bad = mk_det(2, [0, 0])
+  let bad = Kernel::det([0, 0], cod=2)
   let badt = transpose(bad)
   let badp = compose(bad, badt)
   let mut differs = false
@@ -120,9 +120,9 @@ pub fn bayes_orth_check() -> Bool {
 ///|
 /// T-bayes-6 對偶特化：核配對 + dagger 合成反序。
 pub fn bayes_dual_check() -> Bool {
-  let p = mk_dist(3, fn(k) { [0.2, 0.5, 0.3][k] })
-  let g = mk_kernel(3, 2, fn(w, y) { if y == w % 2 { 0.7 } else { 0.3 } })
-  let h = mk_dist(2, fn(k) { [0.4, 0.6][k] })
+  let p = Kernel::dist(3, fn(k) { [0.2, 0.5, 0.3][k] })
+  let g = Kernel(rows=3, cols=2, fn(w, y) { if y == w % 2 { 0.7 } else { 0.3 } })
+  let h = Kernel::dist(2, fn(k) { [0.4, 0.6][k] })
   let mut ok = true
   // ⟨p·g, h⟩ = ⟨p, g·h⟩（g·h = h 拉回到 Ω）
   let pg = pushforward(p, g)
@@ -142,7 +142,7 @@ pub fn bayes_dual_check() -> Bool {
     ok = false
   }
   // dagger 合成反序：transpose(compose(p2,p1)) = compose(dagger p1, dagger p2)
-  let f = mk_kernel(2, 3, fn(y, w) { if w % 2 == y { 0.6 } else { 0.4 } })
+  let f = Kernel(rows=2, cols=3, fn(y, w) { if w % 2 == y { 0.6 } else { 0.4 } })
   let lhs2 = transpose(compose(f, g)) // g 先行：Ω→Y→Ω′
   let rhs2 = compose(transpose(g), transpose(f))
   if max_diff(lhs2, rhs2) > 1.0e-12 {
@@ -150,7 +150,7 @@ pub fn bayes_dual_check() -> Bool {
   }
   // 傳遞配對：⟨p·(f∘g), k⟩ = ⟨p·g, f·k⟩（同一路徑兩種括號）
   let t = compose(f, g) // Ω→Ω′（g 先行）
-  let k = mk_dist(3, fn(i) { [0.5, 0.2, 0.3][i] })
+  let k = Kernel::dist(3, fn(i) { [0.5, 0.2, 0.3][i] })
   let pt = pushforward(p, t)
   let mut l3 = 0.0
   for i in 0..<3 {
@@ -171,7 +171,7 @@ pub fn bayes_dual_check() -> Bool {
 /// T-bayes-7 商特化：退化（零列）商的復原結構。
 pub fn bayes_quot_check() -> Bool {
   // F：三態全塌到 y=0（零列：第二輸出永不出現）
-  let f = mk_det(3, [0, 0, 0])
+  let f = Kernel::det([0, 0, 0], cod=3)
   let fd = transpose(f)
   let mut ok = true
   // dagger 對合
@@ -192,7 +192,7 @@ pub fn bayes_quot_check() -> Bool {
     ok = false
   }
   let c = at(fft, 0, 0) // 本例 = |X| = 3
-  let proj = mk_kernel(2, 2, fn(x, y) { at(fft, x, y) / c })
+  let proj = Kernel(rows=2, cols=2, fn(x, y) { at(fft, x, y) / c })
   if max_diff(compose(proj, proj), proj) > 1.0e-12 {
     ok = false
   }
@@ -210,7 +210,7 @@ pub fn bayes_quot_check() -> Bool {
     ok = false
   }
   // 觀測等價 + 先驗 MAP 復原（支撐 = 全纖維）
-  let prior = mk_dist(3, fn(x) { [0.4, 0.35, 0.25][x] })
+  let prior = Kernel::dist(3, fn(x) { [0.4, 0.35, 0.25][x] })
   let obs = pushforward(prior, f) // = [1, 0]
   if (at(obs, 0, 0) - 1.0).abs() > 1.0e-12 || at(obs, 0, 1).abs() > 1.0e-12 {
     ok = false
@@ -225,7 +225,7 @@ pub fn bayes_quot_check() -> Bool {
       map_x = x
     }
   }
-  let map_pt = mk_dist(3, fn(x) { if x == map_x { 1.0 } else { 0.0 } })
+  let map_pt = Kernel::dist(3, fn(x) { if x == map_x { 1.0 } else { 0.0 } })
   if max_diff(pushforward(map_pt, f), obs) > 1.0e-12 {
     ok = false
   }

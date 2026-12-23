@@ -36,7 +36,7 @@
 
 ///|
 /// 解碼器（第四輪）。
-pub(all) struct Decoder {
+pub struct Decoder {
   fep : @fep.Fep // 模板 Fep（mu = mu0；完整 H×V×A 溫度核）
   hd : Head
   temps : Array[Double]
@@ -67,7 +67,7 @@ pub(all) struct Decoder {
 
 ///|
 /// 解碼器狀態快照（<think> 回溯用）。
-pub(all) struct DecSnap {
+pub struct DecSnap {
   mu : Array[Double]
   xf : Array[Double]
   xs : Array[Double]
@@ -121,7 +121,7 @@ pub fn decoder_new_dyn(
   for o in 0..<vs {
     pref_row[o] = pref_row[o] / pz
   }
-  let pref = @markov.mk_flat(1, vs, pref_row)
+  let pref = @markov.Kernel::flat(rows=1, cols=vs, pref_row)
   // 溫度核 likes_a[h][o] ∝ likes[h][o]^(1/τ)（行歸一）
   let likes_a : Array[@markov.Kernel] = []
   for t in 0..<temps.length() {
@@ -141,10 +141,10 @@ pub fn decoder_new_dyn(
         buf[h * vs + o] = buf[h * vs + o] / z
       }
     }
-    likes_a.push(@markov.mk_flat(hs, vs, buf))
+    likes_a.push(@markov.Kernel::flat(rows=hs, cols=vs, buf))
   }
-  let mu_k = @markov.mk_flat(1, hs, mu0)
-  let fep = @fep.mk_fep(mu_k, likes_a, pref)
+  let mu_k = @markov.Kernel::flat(rows=1, cols=hs, mu0)
+  let fep = @fep.Fep(prior=mu_k, likes=likes_a, pref~)
   Decoder::{
     fep,
     hd,
@@ -474,7 +474,7 @@ fn topk_indices(v : Array[Double], k : Int32) -> Array[Int32] {
 ///|
 /// active-set 切片 Fep：μ 的 top-k 狀態 × q 的 top-K 結果。
 /// 回傳 (fep, act_states, tok_list, q_slice)。
-pub(all) struct SliceFep {
+pub struct SliceFep {
   fep : @fep.Fep
   act : Array[Int32]
   toks : Array[Int32]
@@ -517,7 +517,7 @@ pub fn build_slice_fep(
   let kt = if k_tok <= 0 || k_tok > vs { vs } else { k_tok }
   let tk = topk_indices(q0, kt)
   // 切片核：mu'、likes_a'（每動作 k×kt，溫度硬化並行歸一）、pref'
-  let mu_k = @markov.mk_flat(1, ka, mus)
+  let mu_k = @markov.Kernel::flat(rows=1, cols=ka, mus)
   let na = dc.temps.length()
   let likes_sl : Array[@markov.Kernel] = []
   for a in 0..<na {
@@ -539,7 +539,7 @@ pub fn build_slice_fep(
         buf[i * kt + j] = buf[i * kt + j] / z
       }
     }
-    likes_sl.push(@markov.mk_flat(ka, kt, buf))
+    likes_sl.push(@markov.Kernel::flat(rows=ka, cols=kt, buf))
   }
   let pref_row = Array::make(kt, 0.0)
   let mut pz = 0.0
@@ -551,8 +551,8 @@ pub fn build_slice_fep(
   for j in 0..<kt {
     pref_row[j] = pref_row[j] / pz
   }
-  let pref = @markov.mk_flat(1, kt, pref_row)
-  let fep = @fep.mk_fep(mu_k, likes_sl, pref)
+  let pref = @markov.Kernel::flat(rows=1, cols=kt, pref_row)
+  let fep = @fep.Fep(prior=mu_k, likes=likes_sl, pref~)
   SliceFep::{ fep, act, toks: tk, }
 }
 
@@ -949,7 +949,7 @@ pub fn decoder_slice_mass(dc : Decoder, mu : Array[Double]) -> (Double, Double) 
 
 ///|
 /// 決定性亂數（LCG；與 world 模組同族）。
-pub(all) struct Rng {
+pub struct Rng {
   mut s : UInt64
 }
 

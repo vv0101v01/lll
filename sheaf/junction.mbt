@@ -120,17 +120,17 @@ pub fn running_intersection_residual(
 
 ///|
 /// 因子：mask = 變數遮罩（全域位元），tab = rank 打包表（2^{|mask|} 元）。
-pub(all) struct Factor {
+pub struct Factor {
   mask : Int32
   tab : Array[Double]
 }
 
 ///|
 /// 因子建構：表長須 = 2^{|mask|}。
-pub fn mk_factor(mask : Int32, tab : Array[Double]) -> Factor {
+pub fn Factor::Factor(mask~ : Int32, tab : Array[Double]) -> Factor {
   let sz = 1 << popc(mask)
   if tab.length() != sz {
-    abort("mk_factor: table must be 2^|mask| (rank encoding)")
+    abort("Factor: table must be 2^|mask| (rank encoding)")
   }
   Factor::{ mask, tab, }
 }
@@ -267,13 +267,10 @@ fn expand_to(x : Array[Double], sub : Int32, v_mask : Int32) -> Array[Double] {
 ///|
 /// T4-jt-5 正交特化：袋投影對稱冪等、保留袋邊緣；非袋向量被真投影（見證）。
 pub fn jt_orth_check() -> Bool {
-  let g = mk_graph(4, [(0, 1), (1, 2), (0, 2), (2, 3)])
+  let g = Graph(n=4, [(0, 1), (1, 2), (0, 2), (2, 3)])
   let (bags, _par) = junction_tree(g)
   let v_mask = 0b1111
-  let f = mk_factor(
-    v_mask,
-    Array::makei(16, fn(t) { 0.25 + (t * 7 % 5).to_double() * 0.5 }),
-  )
+  let f = Factor(mask=v_mask, Array::makei(16, fn(t) { 0.25 + (t * 7 % 5).to_double() * 0.5 }))
   let a = Array::makei(16, fn(t) { (t * 5 % 7).to_double() * 0.3 - 0.9 })
   let b = Array::makei(16, fn(t) { (t * 3 % 11).to_double() * 0.2 - 1.1 })
   let mut ok = true
@@ -304,7 +301,7 @@ pub fn jt_orth_check() -> Bool {
     // 邊緣一致：Π_B f 之 B-邊緣 = f 之 B-邊緣（消去法雙徑）
     let pf = orth_project_b(f.tab, v_mask, bm)
     let m1 = marg_to(f, bm)
-    let m2 = marg_to(mk_factor(v_mask, pf), bm)
+    let m2 = marg_to(Factor(mask=v_mask, pf), bm)
     if m1.mask != bm || m2.mask != bm || m1.tab.length() != m2.tab.length() {
       ok = false
     } else {
@@ -322,10 +319,7 @@ pub fn jt_orth_check() -> Bool {
 /// T4-jt-6 對偶特化：消去–擴張配對恆等式與複合反序。
 pub fn jt_dual_check() -> Bool {
   let v_mask = 0b1111
-  let f = mk_factor(
-    v_mask,
-    Array::makei(16, fn(t) { 0.5 + (t * 11 % 6).to_double() * 0.4 }),
-  )
+  let f = Factor(mask=v_mask, Array::makei(16, fn(t) { 0.5 + (t * 11 % 6).to_double() * 0.4 }))
   let u = 0
   let v = 2
   let mask_u = v_mask ^ (1 << u)
@@ -363,7 +357,7 @@ pub fn jt_dual_check() -> Bool {
 ///|
 /// T4-jt-7 商特化：團樹乘積公式復原（RT 良定 + 沿分隔子黏合精確）。
 pub fn jt_quot_check() -> Bool {
-  let g = mk_graph(4, [(0, 1), (1, 2), (0, 2), (2, 3)])
+  let g = Graph(n=4, [(0, 1), (1, 2), (0, 2), (2, 3)])
   let (bags, par) = junction_tree(g)
   if running_intersection_residual(bags, par, 4) > 1.0e-12 {
     return false
@@ -388,7 +382,7 @@ pub fn jt_quot_check() -> Bool {
   }
   let p = Array::makei(16, fn(t) { tab[t] / z })
   // 各袋邊緣與分隔子邊緣
-  let full = mk_factor(0b1111, p)
+  let full = Factor(mask=0b1111, p)
   let bmarg : Array[Array[Double]] = []
   for bm in bags {
     bmarg.push(marg_to(full, bm).tab)

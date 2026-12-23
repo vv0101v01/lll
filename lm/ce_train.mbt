@@ -13,7 +13,7 @@
 
 ///|
 /// CE 訓練狀態（BPE 模型參照＋參數＋optimizer 動量＋RNG＋步數）。
-pub(all) struct CeTrainState {
+pub struct CeTrainState {
   b : BpeModel
   fe : FusionEmb
   ec : ECache
@@ -165,7 +165,7 @@ pub fn ce_train_step(
 
 ///|
 /// checkpoint 快照（RNG／optimizer 動量／E_cache 版本號／全參數）。
-pub(all) struct CeCheckpoint {
+pub struct CeCheckpoint {
   leaf : Array[Double]
   gamma : Array[Double]
   a_val : Array[Double]

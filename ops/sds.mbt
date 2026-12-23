@@ -92,7 +92,7 @@ pub fn ergodic_kernel2(alpha : Double) -> @markov.Kernel {
   guard alpha > 0.0 && alpha < 1.0 else {
     abort("ergodic_kernel2: alpha must be in (0, 1)")
   }
-  @markov.mk_flat(2, 2, [1.0 - alpha, alpha, alpha, 1.0 - alpha])
+  @markov.Kernel::flat(rows=2, cols=2, [1.0 - alpha, alpha, alpha, 1.0 - alpha])
 }
 
 ///|

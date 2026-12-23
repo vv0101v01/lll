@@ -45,7 +45,7 @@ fn p4_banned(b : @lm.BpeModel, t : Int32) -> Bool {
 
 ///|
 test "P4 三平面閉環 e2e：語言段落→知識過濾→推理注入/憑證鏈，組合重放全合法" {
-  let arena = @markov.arena_new(1 << 16)
+  let arena = @markov.Arena(1 << 16)
   let m = @lm.lm5_pretrain(excerpt5(), tiny5_cfg(), arena)
   let b = m.bpe
 

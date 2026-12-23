@@ -20,7 +20,7 @@
 ///   T-cg-5 c-component 因子化分佈極射線列生成。
 
 ///|
-pub(all) struct Lp {
+pub struct Lp {
   m : Int32
   n : Int32
   a : Array[Double] // m×n row-major
@@ -29,25 +29,21 @@ pub(all) struct Lp {
 }
 
 ///|
-pub fn mk_lp(
-  m : Int32,
-  n : Int32,
-  a : Array[Double],
-  b : Array[Double],
-  c : Array[Double],
+pub fn Lp::Lp(
+  a~ : Array[Double],
+  b~ : Array[Double],
+  c~ : Array[Double],
 ) -> Lp {
-  guard m >= 1 &&
-    n >= m &&
-    a.length() == m * n &&
-    b.length() == m &&
-    c.length() == n else {
-    abort("mk_lp: shape mismatch")
+  let m = b.length()
+  let n = c.length()
+  guard m >= 1 && n >= m && a.length() == m * n else {
+    abort("Lp: need A : m×n with n >= m >= 1")
   }
-  Lp::{ m, n, a, b, c, }
+  { m, n, a, b, c }
 }
 
 ///|
-pub(all) struct CgResult {
+pub struct CgResult {
   x : Array[Double]
   y : Array[Double]
   obj : Double
@@ -64,7 +60,7 @@ fn cg_at(lp : Lp, i : Int32, j : Int32) -> Double {
 
 ///|
 fn cg_basis_kernel(lp : Lp, basis : Array[Int32]) -> @markov.Kernel {
-  @markov.mk_kernel(lp.m, lp.m, fn(i, j) { cg_at(lp, i, basis[j]) })
+  @markov.Kernel(rows=lp.m, cols=lp.m, fn(i, j) { cg_at(lp, i, basis[j]) })
 }
 
 ///|
@@ -285,7 +281,7 @@ fn cg_enum(
 
 ///|
 fn cg_sub(lp : Lp, rows : Array[Int32], cols : Array[Int32]) -> @markov.Kernel {
-  @markov.mk_kernel(rows.length(), cols.length(), fn(i, j) {
+  @markov.Kernel(rows=rows.length(), cols=cols.length(), fn(i, j) {
     cg_at(lp, rows[i], cols[j])
   })
 }
