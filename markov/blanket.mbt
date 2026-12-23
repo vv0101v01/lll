@@ -36,35 +36,32 @@ pub fn Dag::Dag(n~ : Int32, edges : Array[(Int32, Int32)]) -> Dag {
     }
     par[v].push(u)
   }
-  // 無環性（拓撲剝離）：循環會使 d-分離/祖先語義失效
-  let done = Array::make(n, false)
-  let mut remaining = n
-  let mut changed = true
-  while changed {
-    changed = false
-    for v in 0..<n {
-      if !done[v] {
-        let mut ready = true
-        for p in par[v] {
-          if !done[p] {
-            ready = false
-          }
-        }
-        if ready {
-          done[v] = true
-          remaining = remaining - 1
-          changed = true
-        }
-      }
-    }
-  }
-  if remaining > 0 {
+  guard topo_order(par).length() == n else {
+    // 循環會使 d-分離與祖先語義失效
     abort("Dag: graph must be acyclic")
   }
   for ps in par {
     ps.sort() // bn_joint／twin_joint 之 CPD 列以父節點升序打包
   }
   Dag::{ n, par, }
+}
+
+///|
+/// 父節點先於子節點的次序；環上與環之後的節點不列出。
+fn topo_order(par : Array[Array[Int32]]) -> Array[Int32] {
+  let done = Array::make(par.length(), false)
+  let out = []
+  let mut before = -1
+  while out.length() > before {
+    before = out.length()
+    for v, ps in par {
+      if !done[v] && ps.all(p => done[p]) {
+        done[v] = true
+        out.push(v)
+      }
+    }
+  }
+  out
 }
 
 ///|

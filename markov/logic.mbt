@@ -89,22 +89,6 @@ fn satisfiable(n : Int32, rules : Array[Clause]) -> (Array[Int32]) -> Bool {
 }
 
 ///|
-/// 父節點先於子節點的次序。
-fn topo_order(dag : Dag) -> Array[Int32] {
-  let done = Array::make(dag.n, false)
-  let out = []
-  while out.length() < dag.n {
-    for v in 0..<dag.n {
-      if !done[v] && dag.par[v].all(p => done[p]) {
-        done[v] = true
-        out.push(v)
-      }
-    }
-  }
-  out
-}
-
-///|
 /// T-zdd-5 決策圖後端的 BN 推論：回傳 P(規則成立) 與每個節點的 P(X_v=1 | 規則)。
 /// 規則機率為 0 時回 `None`。與逐節點呼叫 `cf_query(rules=)` 同值；這裡一次編譯、
 /// 一次掃描得到全部節點，代價是圖的大小取決於原子次序而非誘導寬度。
@@ -117,7 +101,7 @@ pub fn wmc_posterior(
   // 每個節點的參數原子緊接在其狀態原子之前，圖才會窄
   let (w, out) : (Array[Double], Array[Double]) = ([], [])
   let state = Array::make(dag.n, 0)
-  for v in topo_order(dag) {
+  for v in topo_order(dag.par) {
     for r in 0..<cpds[v].rows {
       w.push(at(cpds[v], r, 1))
       out.push(at(cpds[v], r, 0))

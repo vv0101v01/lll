@@ -306,7 +306,7 @@ fn t3_vfe() -> Bool {
   for yy in 0..<v.y {
     ok = ok && z(@fep.vfe_bound_residual(v, q, yy))
     // 交叉驗證：fep 與 cat2 ELBO 同一實體
-    // F = −ELBO（§17：ln ν − ELBO = KL(q‖post) = F + ln ν）
+    // F = −ELBO（§21：ln ν − ELBO = KL(q‖post) = F + ln ν）
     ok = ok && approx(@fep.vfe(v, q, yy), -@optics.elbo(mu, o, yy, q))
     ok = ok && @fep.vfe(v, q, yy) >= -@math.ln(@markov.at(nu, 0, yy)) - 1.0e-9
   }
@@ -585,6 +585,24 @@ fn t4_diffuse() -> Bool {
   g.conflict() is Some(core) &&
   core.length() == 20 &&
   @sheaf.GraphSheaf(Array::make(20, 1), links[1:].to_owned()).conflict() is None
+}
+
+///|
+/// 同一個矛盾三角環，精度與數值換單位後判定不變；相容的環不誤報。
+fn t4_scale() -> Bool {
+  let one = @markov.idn(1)
+  let ring = (prec : Double, unit : Double, gap : Double) => {
+    let want = [0.1 * unit, 0.2 * unit, (gap - 0.3) * unit]
+    let links = Array::makei(3, v => {
+      @sheaf.Link(v, one, (v + 1) % 3, one, prec=[prec], want=[want[v]])
+    })
+    @sheaf.GraphSheaf(Array::make(3, 1), links)
+  }
+  [(1.0e-18, 1.0), (1.0, 1.0e9), (1.0e12, 1.0e-9)].all(p => {
+    ring(p.0, p.1, 0.01).conflict() == Some([0, 1, 2]) &&
+    ring(p.0, p.1, 0.0).conflict() is None &&
+    ring(p.0, p.1, 0.01).repair().length() == 1
+  })
 }
 
 ///|
@@ -977,7 +995,7 @@ fn t5_bridge_cat4() -> Bool {
 }
 
 ///|
-// —— 第二輪擴充：線性代數特化、因果截斷、動態重劃分、弦圖/樹分解/超圖/餘層、商壓縮 ——
+// —— 線性代數特化、因果截斷、動態重劃分、弦圖/樹分解/超圖/餘層、商壓縮 ——
 
 fn tlin_iso() -> Bool {
   let f = @markov.random_kernel(4, 5, 501)
@@ -1170,7 +1188,7 @@ fn tzc_share() -> Bool {
 }
 
 ///|
-// —— 第三輪擴充：ZDD、c-component 分解、列生成、編碼系統 ——
+// —— ZDD、c-component 分解、列生成、編碼系統 ——
 
 fn tzdd() -> Bool {
   let z = @markov.Zdd(4)
@@ -1197,6 +1215,20 @@ fn tzdd_wmc() -> Bool {
   z(total - 0.875) &&
   z(mass[3] / total - 3.0 / 7.0) &&
   z(mass[5] / total - 0.5)
+}
+
+///|
+/// 12 個互斥三元組：極小碰集為每組各取一個，共 3¹² 個；b(b(F)) = F。
+fn tzdd_blocker() -> Bool {
+  let d = @markov.Zdd(36)
+  let f = Array::makei(12, i => {
+    @markov.zdd_set(d, [3 * i, 3 * i + 1, 3 * i + 2])
+  }).fold(init=0, (acc, s) => @markov.zdd_union(d, acc, s))
+  let b = @markov.zdd_blocker(d, f)
+  let cost = Array::makei(36, k => (k % 3 + 1).to_double())
+  @markov.zdd_count(d, b) == 531441L &&
+  @markov.zdd_blocker(d, b) == f &&
+  @markov.zdd_cheapest(d, b, cost) == Some(Array::makei(12, i => 3 * i))
 }
 
 ///|
@@ -1301,6 +1333,55 @@ fn tfarkas() -> Bool {
       y[0] + 2.0 * y[1] > 1.0e-6
   }
   yes && no
+}
+
+///|
+/// 奇環的最小頂點覆蓋：每個原子都說成立，每條邊都說兩端不可同真。衝突核有 21 個，
+/// 一條事實同時屬於兩個核，故最少須撤回 ⌈21/2⌉ = 11 條。
+fn tfk_repair() -> Bool {
+  let n = 21
+  let rules = Array::makei(2 * n, k => {
+    if k < n {
+      @markov.Clause([], [k])
+    } else {
+      @markov.Clause([k - n, (k - n + 1) % n], [])
+    }
+  })
+  let cut = @markov.rule_repair(n, rules)
+  let kept = [ for k, r in rules if !cut.contains(k) => r ]
+  cut.length() == 11 && @markov.rule_conflict(n, kept) is None
+}
+
+///|
+/// 後門層的正值性：Z=1（機率 0.3）時從未出現 X=1，該層的 P(Y|X=1) 不可觀測。
+fn tcf_positivity() -> Bool {
+  let dag = @markov.Dag(n=3, [(0, 1), (0, 2), (1, 2)])
+  let cpds = [
+    @markov.Kernel::flat(rows=1, cols=2, [0.7, 0.3]),
+    @markov.Kernel::flat(rows=2, cols=2, [0.5, 0.5, 1.0, 0.0]),
+    @markov.Kernel::flat(rows=4, cols=2, [
+      0.9, 0.1, 0.4, 0.6, 0.2, 0.8, 0.35, 0.65,
+    ]),
+  ]
+  let seen = @markov.backdoor_adjust(dag, cpds, 1, 1, 2, [0])
+  let truth = @markov.cf_query(dag, cpds, 2, pin=[(1, 1)])
+  z(seen.lo - 0.56) && z(seen.hi - 0.86) && seen.covers(truth.lo)
+}
+
+///|
+/// 潛在節點之間另有邊：u(4) → w(3) → 0、u → 1；2 沒有潛在祖先。
+fn tcc_latent_chain() -> Bool {
+  let cpt = (parents : Int32, seed : Int32) => {
+    @markov.random_kernel(1 << parents, 2, seed)
+  }
+  let m = @markov.SmModel(
+    @markov.Dag(n=5, [(4, 3), (3, 0), (4, 1), (0, 2), (1, 2)]),
+    cpds=[cpt(1, 11), cpt(1, 12), cpt(2, 13), cpt(1, 14), cpt(0, 15)],
+    observed=3,
+  )
+  @markov.ccomponent_sets(m) == [[0, 1], [2]] &&
+  z(@markov.c_factorization_residual(m)) &&
+  @markov.ccomponent_partition_witness(m)
 }
 
 ///|
@@ -2833,6 +2914,11 @@ fn main {
       ok: t4_diffuse(),
     },
     Thm::{
+      id: "T4-dif-5",
+      name: "矛盾判定與單位無關：精度跨 30 個數量級、數值跨 18 個數量級",
+      ok: t4_scale(),
+    },
+    Thm::{
       id: "T4-cech",
       name: "切赫：H⁰ = |X| + 好覆蓋 H¹ = 0",
       ok: t4_cech(),
@@ -2965,7 +3051,7 @@ fn main {
     },
     Thm::{
       id: "——",
-      name: "第二輪擴充：線性特化 · 因果 · 動態毯 · 弦/樹/超圖 · 商壓縮",
+      name: "線性特化 · 因果 · 因式化推論 · 動態毯 · 弦/樹/超圖 · 商壓縮",
       ok: true,
     },
     Thm::{
@@ -2999,6 +3085,11 @@ fn main {
       ok: tcf_trunc(),
     },
     Thm::{
+      id: "T-cf-2",
+      name: "後門調整：正值性不成立的層只給區間，並夾住介入真值",
+      ok: tcf_positivity(),
+    },
+    Thm::{
       id: "T-cf-3",
       name: "反事實孿生圖一致：事實/反事實邊緣對齊",
       ok: tcf_twin(),
@@ -3017,6 +3108,11 @@ fn main {
       id: "T-fk",
       name: "法卡斯二擇一：可行點或憑證，皆可代回驗算",
       ok: tfarkas(),
+    },
+    Thm::{
+      id: "T-fk-3",
+      name: "最省修復 = 衝突核的最省碰集：21 階奇環恰撤 11 條",
+      ok: tfk_repair(),
     },
     Thm::{
       id: "T-ca-4/6",
@@ -3060,7 +3156,7 @@ fn main {
     },
     Thm::{
       id: "——",
-      name: "第三輪擴充：ZDD · c-component · 列生成 · 編碼系統（緊密 rank/步長/競技場/雙生序/標籤）",
+      name: "ZDD · 命題規則 · c-component · 列生成 · 編碼系統（緊密 rank/步長/競技場/雙生序/標籤）",
       ok: true,
     },
     Thm::{
@@ -3079,6 +3175,11 @@ fn main {
       ok: tzdd_wmc(),
     },
     Thm::{
+      id: "T-zdd-10",
+      name: "碰集對偶：互斥三元組的極小碰集共 3ⁿ 個，再取一次對偶還原",
+      ok: tzdd_blocker(),
+    },
+    Thm::{
       id: "T-lg",
       name: "命題規則：決策圖與變數消去一致、最小衝突規則",
       ok: tlogic(),
@@ -3087,6 +3188,11 @@ fn main {
       id: "T-cc",
       name: "c-component 分解：c-factorization + 分量分割 + 三空間特化",
       ok: tccfactor(),
+    },
+    Thm::{
+      id: "T-cc-2",
+      name: "潛在節點之間有邊時的分量：共用潛在祖先者同塊",
+      ok: tcc_latent_chain(),
     },
     Thm::{
       id: "T-cg",
@@ -3105,7 +3211,7 @@ fn main {
     },
     Thm::{
       id: "——",
-      name: "範疇2 · 神經張量融合層（NTF，第四輪引入、第七輪擴充；由範疇1 搬入）· 三空間演算法 · V128 硬體加速",
+      name: "範疇2 · 神經張量融合層（NTF）· 三空間演算法 · V128 硬體加速",
       ok: true,
     },
     Thm::{
@@ -3132,7 +3238,19 @@ fn main {
         let l = @optics.ntf_fuse(k, 0.0, 1.0e-3, 1.0e-9, 0.0)
         l.sigma.length() == 1 &&
         approx(l.slack, 2.0 * 7.875 * 7.875) &&
-        z(@markov.max_diff(@optics.ntf_read(l), k))
+        z(@markov.max_diff(@optics.ntf_read(l), k)) &&
+        // 零矩陣沒有任何方向：兩個模態的能量均分到 2×3 格
+        ({
+          let c = @optics.ntf_fuse(
+            @markov.Kernel(rows=2, cols=3, (_, _) => 0.0),
+            0.0,
+            1.0e-3,
+            1.0e-9,
+            0.0,
+          ).core()
+          let e = @edsl_low.tcore_residual(c, [1.0, 0.0], [0.0, 0.0, 1.0]).0
+          z(e - 1.0 / 3.0)
+        })
       },
     },
     Thm::{
@@ -3343,7 +3461,7 @@ fn main {
     },
     Thm::{
       id: "——",
-      name: "第七輪擴充：幾何尾巴守恆 · tcore 不物化 · 快學慢存",
+      name: "幾何尾巴守恆 · tcore 不物化 · 快學慢存",
       ok: true,
     },
     Thm::{

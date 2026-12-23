@@ -575,7 +575,7 @@ pub impl Notation for Diffuse with fn notate(d, s) {
 
 ///|
 pub impl Syntax for Diffuse with fn sign(_) {
-  Sign("diffuse", cat=Sheaf, home="diffusion", theorems="T4-dif-1..4")
+  Sign("diffuse", cat=Sheaf, home="diffusion", theorems="T4-dif-1..5")
 }
 
 ///|
