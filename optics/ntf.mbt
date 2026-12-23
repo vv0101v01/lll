@@ -26,15 +26,22 @@ using @markov {
 /// 維度」。
 ///
 /// 計算機抽象導出的定理（證明與討論見 docs/theory.md §30e）：
-///   T-ntf-1【自由能譜駐點】
-///     譜泛函 F(σ) = ½ Σ_i (σ_i − a_i)² + λ Σ_i ln(σ_i + ε)，
-///     其駐點有閉式解 σ_i* = ½[(a_i − ε) + √((a_i + ε)² − 4λ)]；
-///     λ = 0 ⇒ σ* = a（無收縮）；dσ*/dλ < 0（嚴格單調）；
-///     判別式 ≤ 0 ⇒ 該模態湮滅（σ* = 0）。
-///   T-ntf-2【奇異值自動補全】
-///     未達門檻 τ 之模態視為「未觀測」，以容量先驗 σ̄（已觀測譜均值）代入
-///     a_i ⇒ 補上 σ*_i > 0；補全張量 K̂ = Σ σ*_i u_i v_iᵀ 之前 r 分量等於
-///     K（殘差 0），而 ‖K̂‖² − ‖K‖² > 0（容量被補回）。
+///   T-ntf-1【強凸自由能譜】
+///     F(σ) = ½(σ − a)² + λ ln(σ + w)，σ ≥ 0，寬度 w = max(ε, √(2λ))。
+///     F″ = 1 − λ/(σ+w)² ≥ ½，故極小唯一且為全域極小：
+///         σ* = ½[(a − w) + √((a + w)² − 4λ)]（a > λ/w），否則 0。
+///     σ* 對 a 為 2-Lipschitz、對 √λ 為 2√2-Lipschitz，湮滅門檻 a = λ/w 處連續；
+///     判別式 ≥ w²/4 恆成立，導數 1/√disc 不會發散。λ = 0 ⇒ σ* = a。
+///     （w 固定為 ε 時，λ > ε² 即失去凸性：駐點在 λ_c = (a+ε)²/4 消失，解由
+///     (a−ε)/2 跳到 0，且跳變前它已不是全域極小。）
+///   T-ntf-2【等變補全】
+///     群 O(m)×O(n) 以 K ↦ AKBᵀ 作用。K 的穩定子含所有只轉動未觀測補空間的
+///     (A, B)；取 A = −1 於補空間即知：任何等變映射 Φ 必有 P_L⊥Φ(K) = 0 =
+///     Φ(K)P_R⊥。所以**沒有**非零的等變確定性補全——標準基補方向不行，
+///     α(I − UUᵀ) 也不行（它只對同時共軛 K ↦ AKAᵀ 等變）。
+///     能補的是二階矩：未觀測能量 E 記為補空間區塊上的各向同性變異數
+///         Var⟨x, Δy⟩ = E/((m−r)(n−r)) · ‖P_L⊥x‖²‖P_R⊥y‖²，
+///     期望值不動、E‖K̂ + Δ‖² = ‖K̂‖² + E，且整個分佈等變。
 ///   T-ntf-3【正交投影儲存】
 ///     P = QᵀQ（Q 行正交）滿足 P² = P、Pᵀ = P 與 ⟨K − PK, PK⟩ = 0；
 ///     rank(K) ≤ Q.rows ⇒ ‖PK − K‖ = 0（無損儲存）。
@@ -59,69 +66,10 @@ using @markov {
 ///   A3 商空間   quot_compress —— 譜截斷 = 商化（ntf_quot_compress）
 
 ///|
-/// ---------- 1. 譜分解（對稱 Jacobi 旋轉 + 譜排序） ----------
-/// 對稱矩陣 Jacobi 旋轉特徵分解：回傳（特徵值、V；V 之第 i 欄為第 i 個
-/// 特徵向量）。以相對收斂判據 off ≤ tol·Σ|a_jj| 停止（與整體縮放無關）。
-fn jacobi_sym(a0 : Kernel, sweeps : Int32) -> (Array[Double], Kernel) {
-  let n = a0.rows
-  if a0.cols != n || n < 1 {
-    abort("jacobi_sym: need square nonempty matrix")
-  }
-  let a = Array::makei(n * n, fn(t) { at(a0, t / n, t % n) })
-  let v = Array::makei(n * n, fn(t) { if t / n == t % n { 1.0 } else { 0.0 } })
-  for _sw in 0..<sweeps {
-    let mut off = 0.0
-    let mut diag = 0.0
-    for p in 0..<n {
-      diag = diag + a[p * n + p].abs()
-      for q in (p + 1)..<n {
-        off = off + a[p * n + q] * a[p * n + q]
-      }
-    }
-    if off.sqrt() <= 1.0e-15 * diag {
-      break
-    }
-    for p in 0..<(n - 1) {
-      for q in (p + 1)..<n {
-        let apq = a[p * n + q]
-        if apq.abs() > 0.0 {
-          let theta = (a[q * n + q] - a[p * n + p]) / (2.0 * apq)
-          let sgn = if theta >= 0.0 { 1.0 } else { -1.0 }
-          let t = sgn / (theta.abs() + (theta * theta + 1.0).sqrt())
-          let c = 1.0 / (t * t + 1.0).sqrt()
-          let s = t * c
-          for k in 0..<n {
-            let akp = a[k * n + p]
-            let akq = a[k * n + q]
-            a[k * n + p] = c * akp - s * akq
-            a[k * n + q] = s * akp + c * akq
-          }
-          for k in 0..<n {
-            let apk = a[p * n + k]
-            let aqk = a[q * n + k]
-            a[p * n + k] = c * apk - s * aqk
-            a[q * n + k] = s * apk + c * aqk
-          }
-          for k in 0..<n {
-            let vkp = v[k * n + p]
-            let vkq = v[k * n + q]
-            v[k * n + p] = c * vkp - s * vkq
-            v[k * n + q] = s * vkp + c * vkq
-          }
-        }
-      }
-    }
-  }
-  (
-    Array::makei(n, fn(i) { a[i * n + i] }),
-    @markov.Kernel::flat(rows=n, cols=n, v),
-  )
-}
-
-///|
-/// 譜（奇異值分解）之緊緻載體：K = U·diag(s)·Vᵀ，
-/// u : rows×k（欄為左奇異向量）、vt : k×cols（列為右奇異向量）、
-/// s 已降冪排序。
+/// ---------- 1. 譜分解（單側 Jacobi） ----------
+/// 緊緻奇異值分解 K = U·diag(s)·Vᵀ，s 降冪、長度 min(rows, cols)。
+/// 只有非零模態（σ > 1e-12·σ_max）才有方向：u 為 rows×r、vt 為 r×cols，r = 數值秩。
+/// 零模態的方向沒有定義，故不給。
 pub struct Spectrum {
   s : Array[Double]
   u : Kernel
@@ -129,140 +77,109 @@ pub struct Spectrum {
 }
 
 ///|
-/// 小矩陣 SVD（經 K·Kᵀ 之 Jacobi 譜分解；k = min(rows, cols)）。
-/// σ_i = √max(λ_i, 0)，v_i = Kᵀu_i/σ_i。
-/// 零模態（σ_i ≤ 1e-12·σ_max）之右向量以標準基經 Gram–Schmidt 補全為正交補方向——
-/// 這正是 T-ntf-2「自動補上奇異值」所需之載體：補上的譜值落在 K 之正交
-/// 補空間，故不擾動已觀測分量而只增加儲存容量。
-pub fn svd_small(k : Kernel, sweeps : Int32) -> Spectrum {
-  let m = k.rows
-  let n = k.cols
-  let kk = if m < n { m } else { n }
-  let b = matmul(k, transpose(k))
-  let (d0, v0) = jacobi_sym(b, sweeps)
-  // 依特徵值降冪排序（選擇排序；k 小）
-  let order = Array::makei(m, fn(i) { i })
-  for i in 0..<(m - 1) {
-    let mut best = i
-    for j in (i + 1)..<m {
-      if d0[order[j]] > d0[order[best]] {
-        best = j
-      }
-    }
-    if best != i {
-      let t = order[i]
-      order[i] = order[best]
-      order[best] = t
-    }
-  }
-  let u = @markov.Kernel(rows=m, cols=kk, fn(i, j) { at(v0, i, order[j]) })
-  // σ_j 直接由 ‖Kᵀu_j‖ 量測（而非 √特徵值）：對近零模態避免 √ 放大捨入誤差
-  let s = Array::makei(kk, fn(j) {
-    let mut acc = 0.0
-    for c in 0..<n {
-      let mut w = 0.0
-      for i in 0..<m {
-        w = w + at(k, i, c) * at(u, i, j)
-      }
-      acc = acc + w * w
-    }
-    acc.sqrt()
-  })
-  // 右向量：已觀測模態取 Kᵀu_j/σ_j 並對前面模態再正交化（相對 σ_max 極小者
-  // 之 Kᵀu_j 多為捨入雜訊，正交化後塌縮即視為零模態）；零模態稍後補全
-  let mut smax = 0.0
-  for x in s {
-    smax = @markov.max_err(smax, x)
-  }
-  let tol = 1.0e-12 * smax
-  let vt = Array::make(kk * n, 0.0)
-  let live = Array::make(kk, false)
-  for j in 0..<kk {
-    if s[j] > tol {
-      let v = Array::makei(n, fn(c) {
-        let mut acc = 0.0
-        for i in 0..<m {
-          acc = acc + at(k, i, c) * at(u, i, j)
-        }
-        acc / s[j]
-      })
-      for t in 0..<j {
-        if live[t] {
-          let mut d = 0.0
-          for c in 0..<n {
-            d = d + v[c] * vt[t * n + c]
-          }
-          for c in 0..<n {
-            v[c] = v[c] - d * vt[t * n + c]
-          }
-        }
-      }
-      let mut nrm = 0.0
-      for c in 0..<n {
-        nrm = nrm + v[c] * v[c]
-      }
-      nrm = nrm.sqrt()
-      if nrm > 0.5 || nrm.is_nan() {
-        for c in 0..<n {
-          vt[j * n + c] = v[c] / nrm
-        }
-        live[j] = true
-      }
-    }
-  }
-  // 正交補方向補全（對每個空列，取第一個可正交化之標準基向量）
-  for j in 0..<kk {
-    if !live[j] {
-      let mut done = false
-      let mut cand = 0
-      while !done && cand < n {
-        let v = Array::make(n, 0.0)
-        v[cand] = 1.0
-        for _pass in 0..<2 {
-          for t in 0..<kk {
-            // 對全部已定向量正交（含後面之已觀測模態）
-            let mut d = 0.0
-            for c in 0..<n {
-              d = d + v[c] * vt[t * n + c]
-            }
-            for c in 0..<n {
-              v[c] = v[c] - d * vt[t * n + c]
-            }
-          }
-        }
-        let mut nrm = 0.0
-        for c in 0..<n {
-          nrm = nrm + v[c] * v[c]
-        }
-        nrm = nrm.sqrt()
-        if nrm > 1.0e-8 {
-          for c in 0..<n {
-            vt[j * n + c] = v[c] / nrm
-          }
-          done = true
-        } else {
-          cand = cand + 1
-        }
-      }
-      if !done {
-        // 不變量：k ≤ min(rows, cols)，標準基必可補出正交方向；失敗即中止，
-        // 不可靜默留零列（那會破壞 vt 之行正交性，污染後續所有幾何量）
-        abort("svd_small: right-vector completion failed")
-      }
-    }
-  }
-  Spectrum::{ s, u, vt: @markov.Kernel::flat(rows=kk, cols=n, vt), }
+/// 數值秩（零矩陣記 1：保留一個 σ = 0 的占位方向，不影響任何量）。
+pub fn Spectrum::rank(self : Spectrum) -> Int32 {
+  self.vt.rows
 }
 
 ///|
-/// 譜重建：Σ_i s_i·u_i v_iᵀ（僅取前 r 個模態；r ≤ min(rows, cols)）。
+fn dot_rows(w : Array[Double], n : Int32, p : Int32, q : Int32) -> Double {
+  @edsl_low.dot_range_v128(w, p * n, w, q * n, n)
+}
+
+///|
+/// 兩列旋轉 (w_p, w_q) ← (c·w_p − s·w_q, s·w_p + c·w_q)。
+fn rotate_rows(
+  w : Array[Double],
+  n : Int32,
+  p : Int32,
+  q : Int32,
+  c : Double,
+  s : Double,
+) -> Unit {
+  for k in 0..<n {
+    let (x, y) = (w[p * n + k], w[q * n + k])
+    w[p * n + k] = c * x - s * y
+    w[q * n + k] = s * x + c * y
+  }
+}
+
+///|
+/// 單側 Jacobi（Hestenes）SVD：直接旋轉 K 較短一側的列使其兩兩正交，
+/// 不形成 KKᵀ，故小奇異值不因平方而失去精度（條件數 10¹⁰ 仍可分辨）。
+pub fn svd_small(k : Kernel) -> Spectrum {
+  // 令 X 為較短側在列的矩陣（K 或 Kᵀ）；旋轉累積於 r，恆有 w = r·X
+  let wide = k.rows <= k.cols
+  let x = if wide { k } else { transpose(k) }
+  let (m, n) = (x.rows, x.cols)
+  let scale = @edsl_low.zc_max_abs(x)
+  if scale == 0.0 {
+    let u = Kernel(rows=k.rows, cols=1, (i, _) => if i == 0 { 1.0 } else { 0.0 })
+    let vt = Kernel(rows=1, cols=k.cols, (_, c) => {
+      if c == 0 {
+        1.0
+      } else {
+        0.0
+      }
+    })
+    return { s: Array::make(m, 0.0), u, vt, }
+  }
+  let w = Array::makei(m * n, t => at(x, t / n, t % n) / scale)
+  let r = Array::makei(m * m, t => if t / m == t % m { 1.0 } else { 0.0 })
+  let tol = 4.0e-16 * n.to_double() // 內積本身的捨入量級
+  let mut moved = true
+  let mut sweep = 0
+  while moved {
+    if sweep >= 64 {
+      abort("svd_small: Jacobi sweeps did not converge")
+    }
+    sweep += 1
+    moved = false
+    for p in 0..<(m - 1) {
+      for q in (p + 1)..<m {
+        let (a, b) = (dot_rows(w, n, p, p), dot_rows(w, n, q, q))
+        let g = dot_rows(w, n, p, q)
+        // 範數低於 1e-30 的列遠在秩門檻之下，視為已收斂
+        if a > 1.0e-60 && b > 1.0e-60 && g.abs() > tol * (a * b).sqrt() {
+          let z = (b - a) / (2.0 * g)
+          let t = (if z >= 0.0 { 1.0 } else { -1.0 }) /
+            (z.abs() + (1.0 + z * z).sqrt())
+          let c = 1.0 / (1.0 + t * t).sqrt()
+          rotate_rows(w, n, p, q, c, c * t)
+          rotate_rows(r, m, p, q, c, c * t)
+          moved = true
+        }
+      }
+    }
+  }
+  let norms = Array::makei(m, i => dot_rows(w, n, i, i).sqrt())
+  let order = Array::makei(m, i => i)
+  order.sort_by((i, j) => norms[j].total_compare(norms[i]))
+  let s = order.map(i => norms[i])
+  let mut rank = 1
+  while rank < m && !(s[rank] <= 1.0e-12 * s[0]) {
+    rank += 1
+  }
+  // X = Σ_i r_iᵀ·w_i，故長側向量 = w_i/σ_i、短側向量 = r_i
+  let long = Kernel(rows=rank, cols=n, (i, c) => w[order[i] * n + c] / s[i])
+  let short = Kernel(rows=rank, cols=m, (i, c) => r[order[i] * m + c])
+  let s = s.map(x => x * scale)
+  if wide {
+    { s, u: transpose(short), vt: long, }
+  } else {
+    { s, u: transpose(long), vt: short, }
+  }
+}
+
+///|
+/// 譜重建：Σ_i s_i·u_i v_iᵀ（僅取前 r 個模態；超過數值秩者為零，不必算）。
 pub fn spectrum_rebuild(
   sp : Spectrum,
   r : Int32,
   rows : Int32,
   cols : Int32,
 ) -> Kernel {
-  let rr = if r < 0 { 0 } else if r > sp.s.length() { sp.s.length() } else { r }
+  let rr = if r < 0 { 0 } else if r > sp.rank() { sp.rank() } else { r }
   @markov.Kernel(rows~, cols~, fn(i, c) {
     let mut acc = 0.0
     for t in 0..<rr {
@@ -273,52 +190,56 @@ pub fn spectrum_rebuild(
 }
 
 ///|
-/// ---------- 2. 自由能譜學習（T-ntf-1／T-ntf-2） ----------
-/// T-ntf-1 自由能譜駐點：F(σ) = ½(σ − a)² + λ·ln(σ + ε) 之駐點閉式解。
-/// 由 (σ − a)(σ + ε) + λ = 0 取正根：
-///     σ* = ½[(a − ε) + √((a + ε)² − 4λ)]，
-/// 判別式 ≤ 0（λ > (a + ε)²/4）時模態湮滅，回傳 0。
+/// ---------- 2. 自由能譜學習（T-ntf-1） ----------
+/// 有效寬度 w = max(ε, √(2λ))：使 F″ ≥ ½ 對所有 σ ≥ 0 成立的最小寬度。
+/// λ ≤ ε²/2 時 w = ε，與固定寬度的公式相同。
+pub fn fe_width(lambda : Double, eps : Double) -> Double {
+  if !(eps > 0.0) {
+    abort("fe_width: eps must be > 0")
+  }
+  if !(lambda >= 0.0) {
+    abort("fe_width: lambda must be >= 0")
+  }
+  @markov.max_err(eps, (2.0 * lambda).sqrt())
+}
+
+///|
+/// T-ntf-1 唯一全域極小 σ*（a ≤ λ/w 時為 0）。
 pub fn fe_stationary(a : Double, lambda : Double, eps : Double) -> Double {
-  if eps <= 0.0 {
-    abort("fe_stationary: eps must be > 0")
+  let w = fe_width(lambda, eps)
+  let gain = a * w - lambda // −(兩根之積)；≤ 0 即 F′(0) ≥ 0
+  if gain <= 0.0 {
+    return 0.0
   }
-  if lambda < 0.0 {
-    abort("fe_stationary: lambda must be >= 0")
-  }
-  let disc = (a + eps) * (a + eps) - 4.0 * lambda
-  if disc <= 0.0 {
-    0.0
+  let b = a - w
+  let root = ((a + w) * (a + w) - 4.0 * lambda).sqrt()
+  // b < 0 時 b + root 會相消，改由兩根之積求正根
+  if b >= 0.0 {
+    0.5 * (b + root)
   } else {
-    let r = 0.5 * (a - eps + disc.sqrt())
-    if r > 0.0 {
-      r
-    } else {
-      0.0
-    }
+    2.0 * gain / (root - b)
   }
 }
 
 ///|
-/// T-ntf-1 駐點殘差 |σ² + (ε − a)σ + λ − aε|（0 ⇔ 駐點方程成立）。
+/// T-ntf-1 KKT 殘差：σ* > 0 時為駐點方程 |(σ−a)(σ+w) + λ|；σ* = 0 時為
+/// F′(0)·w 的負部（邊界極小須 F′(0) ≥ 0）。
 pub fn fe_stationary_residual(
   a : Double,
   lambda : Double,
   eps : Double,
 ) -> Double {
-  let disc = (a + eps) * (a + eps) - 4.0 * lambda
-  if disc <= 0.0 {
-    // 湮滅分支：無正駐點（邊界解 s = 0 由 T-ntf-1 之 KKT 條件刻畫，殘差定義為 0）
-    0.0
+  let w = fe_width(lambda, eps)
+  let s = fe_stationary(a, lambda, eps)
+  if s > 0.0 {
+    ((s - a) * (s + w) + lambda).abs()
   } else {
-    // 有正駐點時，夾邊（s 截為 0）會留下非零 KKT 缺口——不得靜默歸零
-    let root = 0.5 * (a - eps + disc.sqrt())
-    let s = if root > 0.0 { root } else { 0.0 }
-    (s * s + (eps - a) * s + lambda - a * eps).abs()
+    @markov.max_err(0.0, a * w - lambda)
   }
 }
 
 ///|
-/// 譜泛函值 F(σ) = ½ Σ (σ_i − a_i)² + λ Σ ln(σ_i + ε)。
+/// 譜泛函值 F(σ) = ½ Σ (σ_i − a_i)² + λ Σ ln(σ_i + w)。
 pub fn fe_value(
   sigma : Array[Double],
   a : Array[Double],
@@ -328,37 +249,20 @@ pub fn fe_value(
   if sigma.length() != a.length() {
     abort("fe_value: length mismatch")
   }
+  let w = fe_width(lambda, eps)
   let mut s = 0.0
   for i in 0..<sigma.length() {
     let d = sigma[i] - a[i]
-    s = s + 0.5 * d * d + lambda * @math.ln(sigma[i] + eps)
+    s = s + 0.5 * d * d + lambda * @math.ln(sigma[i] + w)
   }
   s
 }
 
 ///|
-/// T-ntf-2 奇異值自動補全（譜層）：未觀測模態（seen = false）以容量先驗
-/// prior_i 代入，其餘用觀測譜 obs_i；再逐模態套自由能駐點。
-pub fn fe_fill_spectrum(
-  obs : Array[Double],
-  seen : Array[Bool],
-  prior : Array[Double],
-  lambda : Double,
-  eps : Double,
-) -> Array[Double] {
-  let n = obs.length()
-  if seen.length() != n || prior.length() != n {
-    abort("fe_fill_spectrum: length mismatch")
-  }
-  Array::makei(n, fn(i) {
-    fe_stationary(if seen[i] { obs[i] } else { prior[i] }, lambda, eps)
-  })
-}
-
-///|
 /// ---------- 3. 神經張量融合層（儲存與讀出） ----------
 /// 融合層句柄：張量維度 dims、TT bond 維度 bonds、左／右正交基、
-/// 融合譜 sigma 與自由能溫度 lambda。儲存量 = Σ_i (rows + cols + 1)·r。
+/// 融合譜 sigma、自由能溫度 lambda，以及補空間上的變異數預算 slack（T-ntf-2）。
+/// 儲存量 = Σ_i (rows + cols + 1)·r。
 pub struct NtfLayer {
   dims : Array[Int32] // 模態維度（2 模態：(rows, cols)）
   bonds : Array[Int32] // TT bond 維度（長度 = dims.length − 1）
@@ -366,12 +270,19 @@ pub struct NtfLayer {
   q : Kernel // r×cols 右正交基（行正交，P = qᵀq）
   sigma : Array[Double] // 融合譜（長度 r）
   lambda : Double // 自由能溫度
+  slack : Double // 未落在 u、q 張成空間內的能量（各向同性變異數；無方向）
+}
+
+///|
+/// 期望能量 E‖K̂ + Δ‖² = Σσ² + slack。
+pub fn NtfLayer::energy(self : NtfLayer) -> Double {
+  self.sigma.fold(init=self.slack, (acc, x) => acc + x * x)
 }
 
 ///|
 /// 因式打包為連續緩衝；量測不物化 rows×cols 張量。
 pub fn NtfLayer::core(self : NtfLayer) -> @edsl_low.TCore {
-  @edsl_low.TCore(self.sigma, u=self.u, q=self.q)
+  @edsl_low.TCore(self.sigma, u=self.u, q=self.q, slack=self.slack)
 }
 
 ///|
@@ -447,43 +358,52 @@ pub fn bond_tail_ratio(sigma : Array[Double], r : Int32) -> Double {
 }
 
 ///|
-/// 譜前處理（單一真實來源）：觀測判定 → 容量先驗補全 → 自由能收縮。
-/// 回傳長度 = min(rows, cols) 之融合譜 σ*（未截斷）。
-/// tau：觀測門檻（σ_i ≤ tau 視為未觀測，以已觀測譜均值 σ̄ 補全）；
-///       tau < 0 停用補全（純自由能學習模式）。
+/// 截斷點不切開重根：把 r 延到與 σ_{r−1} 相等（相對 1e-9）的最後一個模態。
+/// 重根子空間內的基底是任意的，只取其中一部分就會破壞等變性。
+pub fn bond_close(sigma : Array[Double], r : Int32) -> Int32 {
+  let mut r = r
+  while r >= 1 &&
+        r < sigma.length() &&
+        sigma[r] > 0.0 &&
+        sigma[r] >= sigma[r - 1] * (1.0 - 1.0e-9) {
+    r += 1
+  }
+  r
+}
+
+///|
+/// 譜前處理（單一真實來源）：觀測判定 → 自由能收縮 → 未觀測能量。
+/// tau：觀測門檻。σ_i ≤ tau 視為未觀測，融合譜記 0，其能量以容量先驗（已觀測譜
+/// 均值 σ̄ 的收縮值）估計；tau < 0 停用補全。回傳 (融合譜 σ*, 未觀測能量)。
 pub fn ntf_spectrum_prime(
   sp : Spectrum,
   lambda : Double,
   eps : Double,
   tau : Double,
-) -> Array[Double] {
-  let n = sp.s.length()
-  let seen = Array::makei(n, fn(i) {
-    if tau < 0.0 {
-      true
+) -> (Array[Double], Double) {
+  let seen = x => tau < 0.0 || x > tau
+  let live = sp.s.filter(seen)
+  let vacant = (sp.s.length() - live.length()).to_double()
+  let prior = if live.is_empty() {
+    1.0
+  } else {
+    live.fold(init=0.0, (a, b) => a + b) / live.length().to_double()
+  }
+  let fill = fe_stationary(prior, lambda, eps)
+  let star = sp.s.map(x => {
+    if seen(x) {
+      fe_stationary(x, lambda, eps)
     } else {
-      sp.s[i] > tau
+      0.0
     }
   })
-  let mut obs_sum = 0.0
-  let mut obs_cnt = 0
-  for i in 0..<n {
-    if seen[i] {
-      obs_sum = obs_sum + sp.s[i]
-      obs_cnt = obs_cnt + 1
-    }
-  }
-  let prior_val = if obs_cnt > 0 { obs_sum / obs_cnt.to_double() } else { 1.0 }
-  let prior = Array::make(n, prior_val)
-  fe_fill_spectrum(sp.s, seen, prior, lambda, eps)
+  (star, vacant * fill * fill)
 }
 
 ///|
-/// 融合（fuse）：譜分解 → 奇異值自動補全（T-ntf-2）→ 自由能收縮（T-ntf-1）
-/// → δ-截斷定 bond（T-ntf-5）→ 正交基儲存（T-ntf-3）。
-/// tau：觀測門檻（σ_i ≤ tau 視為未觀測模態，以容量先驗補全）；
-///      tau < 0 表示**停用補全**（純自由能學習模式，供容量對照）；
-/// delta：尾能量容許比（δ-截斷）。
+/// 融合（fuse）：譜分解 → 自由能收縮（T-ntf-1）→ δ-截斷定 bond（T-ntf-5）→
+/// 正交基儲存（T-ntf-3）；被截斷與未觀測的能量一併記入變異數預算（T-ntf-2）。
+/// 整個過程對 K ↦ AKBᵀ（A、B 正交）等變。
 pub fn ntf_fuse(
   k : Kernel,
   lambda : Double,
@@ -491,28 +411,34 @@ pub fn ntf_fuse(
   tau : Double,
   delta : Double,
 ) -> NtfLayer {
-  let rows = k.rows
-  let cols = k.cols
-  let sp = svd_small(k, 64)
-  let sigma = ntf_spectrum_prime(sp, lambda, eps, tau)
-  let r = bond_choose(sigma, delta)
-  NtfLayer::{
-    dims: [rows, cols],
+  let sp = svd_small(k)
+  let (star, vacant) = ntf_spectrum_prime(sp, lambda, eps, tau)
+  let want = bond_close(star, bond_choose(star, delta))
+  let r = if want < sp.rank() { want } else { sp.rank() }
+  let mut slack = vacant
+  for i in r..<star.length() {
+    slack = slack + star[i] * star[i]
+  }
+  {
+    dims: [k.rows, k.cols],
     bonds: [r],
-    u: subkernel(sp.u, 0, 0, rows, r),
-    q: subkernel(sp.vt, 0, 0, r, cols),
-    sigma: Array::makei(r, fn(i) { sigma[i] }),
+    u: subkernel(sp.u, 0, 0, k.rows, r),
+    q: subkernel(sp.vt, 0, 0, r, k.cols),
+    sigma: Array::makei(r, i => star[i]),
     lambda,
+    slack,
   }
 }
 
 ///|
-/// 讀出（read）：K̂ = U_r·diag(σ*)·V_rᵀ —— 融合層之張量重建。
-pub fn ntf_read(layer : NtfLayer) -> Kernel {
-  let r = layer.sigma.length()
-  let rows = layer.dims[0]
-  let cols = layer.dims[1]
-  @markov.Kernel(rows~, cols~, fn(i, c) {
+/// 讀出（read）：期望張量 K̂ = Σ_{t<r} σ*_t u_t v_tᵀ；`modes` 限制到前幾個模態。
+pub fn ntf_read(
+  layer : NtfLayer,
+  modes~ : Int32 = layer.sigma.length(),
+) -> Kernel {
+  let n = layer.sigma.length()
+  let r = if modes < 0 { 0 } else if modes > n { n } else { modes }
+  @markov.Kernel(rows=layer.dims[0], cols=layer.dims[1], (i, c) => {
     let mut acc = 0.0
     for t in 0..<r {
       acc = acc + layer.sigma[t] * at(layer.u, i, t) * at(layer.q, t, c)
@@ -575,7 +501,7 @@ pub fn ntf_fe_store(
   lambda : Double,
   eps : Double,
 ) -> (Kernel, Double) {
-  let sp = svd_small(k, 64)
+  let sp = svd_small(k)
   let n = sp.s.length()
   let star = Array::makei(n, fn(i) { fe_stationary(sp.s[i], lambda, eps) })
   let shrunk = Spectrum::{ s: star, u: sp.u, vt: sp.vt, }
@@ -613,15 +539,8 @@ pub fn capacity_deficit(k : Kernel, approx : Kernel) -> Double {
 }
 
 ///|
-/// ---------- 5. 三演算法（正交 A1／對偶 A2／商 A3） ----------
-/// A1【正交空間】投影儲存演算法：正交基 + 極小範數投影。
-/// 回傳 (儲存張量、保留模態數 r)：以修正 Gram–Schmidt 建基，投影至 r 維。
-pub fn ntf_orth_store(k : Kernel, r : Int32) -> (Kernel, Int32) {
-  let (store, q) = ntf_project_store(k, r)
-  (store, q.rows)
-}
-
-///|
+/// ---------- 5. 三演算法 ----------
+/// A1【正交空間】即 `ntf_project_store`（第 4 節）；以下為 A2 對偶與 A3 商。
 /// A2【對偶空間】伴隨回投與最優步長：
 ///   E = K − T（對偶空間中的誤差泛函梯度）、PE = P·E、
 ///   η* = ⟨PE, E⟩/‖PE‖²（Cauchy–Schwarz 最小化 ‖E − ηPE‖²），T' = T + η*·PE。
@@ -682,7 +601,7 @@ pub fn dual_optimal_eta(e : Kernel, q : Kernel) -> Double {
 /// A3【商空間】譜截斷 = 商化：K ↦ K_r（丟棄核之補空間），
 /// 回傳 (K_r、丟棄能量 ‖K − K_r‖²)。
 pub fn ntf_quot_compress(k : Kernel, r : Int32) -> (Kernel, Double) {
-  let sp = svd_small(k, 64)
+  let sp = svd_small(k)
   let kr = spectrum_rebuild(sp, r, k.rows, k.cols)
   let d = @markov.Kernel(rows=k.rows, cols=k.cols, fn(i, j) {
     at(k, i, j) - at(kr, i, j)
@@ -693,7 +612,7 @@ pub fn ntf_quot_compress(k : Kernel, r : Int32) -> (Kernel, Double) {
 ///|
 /// T-ntf-7 Eckart–Young 殘差：|‖K − K_r‖² − Σ_{i≥r} σ_i²| / max(1, ‖K‖²)。
 pub fn eckart_young_residual(k : Kernel, r : Int32) -> Double {
-  let sp = svd_small(k, 64)
+  let sp = svd_small(k)
   let (_, discarded) = ntf_quot_compress(k, r)
   let mut tail = 0.0
   for i in 0..<sp.s.length() {
@@ -706,20 +625,12 @@ pub fn eckart_young_residual(k : Kernel, r : Int32) -> Double {
 }
 
 ///|
-/// T-ntf-8 三演算法同構殘差：對同一 rank-r 目標 K_r，
-/// max(‖A1 − K_r‖, ‖A2 − K_r‖, ‖A3 − K_r‖)（前綴重建殘差，0 ⇔ 三者一致）。
+/// T-ntf-8 三演算法同構殘差：正交儲存、對偶一步、譜前綴（svd_small 重建）
+/// 三條路徑對同一 rank-r 目標的最大差。
 pub fn ntf_algo_agreement_residual(k : Kernel, r : Int32) -> Double {
-  let (kr, _) = ntf_quot_compress(k, r)
-  let (a1, _) = ntf_orth_store(k, r)
-  let zero = @markov.Kernel(rows=k.rows, cols=k.cols, fn(_, _) { 0.0 })
-  let (_, qall) = orth_factor(k)
-  let rq = if r < qall.rows { r } else { qall.rows } // r 超過秩時取全部行基
-  let (a2, _, _) = ntf_dual_step(kr, zero, subkernel(qall, 0, 0, rq, k.cols))
-  let d1 = max_diff(spectrum_rebuild(svd_small(k, 64), r, k.rows, k.cols), kr)
-  let d2 = max_diff(a1, a2)
-  let d3 = max_diff(a2, kr)
-  let mut m = d1
-  m = @markov.max_err(m, d2)
-  m = @markov.max_err(m, d3)
-  m
+  let target = spectrum_rebuild(svd_small(k), r, k.rows, k.cols)
+  let (stored, _) = ntf_project_store(k, r)
+  let zero = @markov.Kernel(rows=k.rows, cols=k.cols, (_, _) => 0.0)
+  let (dual, _, _) = ntf_dual_step(target, zero, orth_factor(k).1)
+  @markov.max_err(max_diff(stored, target), max_diff(dual, target))
 }

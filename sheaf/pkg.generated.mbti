@@ -146,15 +146,11 @@ pub fn mcs_order(Graph) -> Array[Int32]
 
 pub fn ntf_section_capacity_gain(@markov.Kernel, Double, Double, Double) -> Double
 
-pub fn ntf_section_glue(@markov.Kernel, Double, Double, Double) -> (@markov.Kernel, Int32)
-
-pub fn ntf_section_glue_layer(@markov.Kernel, Double, Double, Double) -> @optics.NtfLayer
+pub fn ntf_section_glue(@markov.Kernel, Double, Double, Double) -> @optics.NtfLayer
 
 pub fn ntf_section_mask(@markov.Kernel, Array[Bool]) -> @markov.Kernel
 
 pub fn ntf_section_rank(@markov.Kernel, Double) -> Int32
-
-pub fn ntf_section_restrict(@optics.NtfLayer, Int32) -> @markov.Kernel
 
 pub fn ntf_section_restrict_residual(@markov.Kernel, Double, Double, Double, Int32) -> Double
 

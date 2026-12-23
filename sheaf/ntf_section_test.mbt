@@ -49,13 +49,12 @@ test "T-ntf-sec-3 模態計數：r_obs 與滿維黏合" {
   })
   let r = @sheaf.ntf_section_rank(k, 1.0e-9)
   assert_eq(r, 2)
-  let (glued, r_obs) = @sheaf.ntf_section_glue(k, 0.0, 1.0e-3, 1.0e-9)
-  assert_eq(r_obs, 2)
-  // 黏合補至滿維：min(rows, cols) = 3
-  let layer = @sheaf.ntf_section_glue_layer(k, 0.0, 1.0e-3, 1.0e-9)
-  assert_eq(layer.sigma.length(), 3)
-  assert_eq(glued.rows, 3)
-  assert_eq(glued.cols, 4)
+  let layer = @sheaf.ntf_section_glue(k, 0.0, 1.0e-3, 1.0e-9)
+  // 期望張量只含觀測模態；min(3, 4) − 2 = 1 個模態記入預算 σ̄²
+  assert_eq(layer.sigma.length(), 2)
+  close4(@markov.max_diff(@optics.ntf_read(layer), k), 0.0, 1.0e-10)
+  let mean = (layer.sigma[0] + layer.sigma[1]) / 2.0
+  close4(layer.slack, mean * mean, 1.0e-9)
   // eDSL 語法回報 (限制—黏合殘差, 容量增益)
   let (res, gain) = @sheaf.NtfSection(k, rank=2, fe=FreeEnergy(tau=1.0e-9)).run()
   assert_true(res < 1.0e-10, msg="eDSL 限制—黏合律成立")

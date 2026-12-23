@@ -21,6 +21,8 @@
 ///   T-ntf-tcore-3【搬運節省】打包長度 n(1 + rows + cols) < rows·cols
 ///     （當 n 小於調和量級時嚴格節省），且不物化路徑之寫入流量 = 0。
 ///   T-ntf-tcore-4【下溢截斷】打包譜中 σ < uf 之項沖為 0，能量變化 ≤ uf²·n。
+///   T-ntf-tcore-6【補空間】未觀測能量只以一個純量存放；變異數與各向同性代表
+///     都由 ‖x‖² − Σ⟨u_t,x⟩² 一類的投影殘餘算出，無需任何補方向。
 /// 對應 eDSL：NtfTcore。
 
 ///|
@@ -29,6 +31,7 @@ pub struct TCore {
   rows : Int32
   cols : Int32
   n : Int32 // 模態數
+  slack : Double // 補空間上的各向同性能量（無方向，不佔緩衝）
   buf : Array[Double] // 作用中緩衝（佈局見檔頭）
   buf2 : Array[Double] // 備用緩衝（乒乓）
   active : Int32 // 0 = buf，1 = buf2
@@ -38,10 +41,18 @@ pub struct TCore {
 ///|
 /// 核心打包：因式 (u, σ, q) → 連續緩衝（n(1+rows+cols) 個 Double）。
 /// `u` 為 rows×n（欄為左模態）、`q` 為 n×cols（列為右模態）。
-pub fn TCore::TCore(sigma : Array[Double], u~ : Kernel, q~ : Kernel) -> TCore {
+pub fn TCore::TCore(
+  sigma : Array[Double],
+  u~ : Kernel,
+  q~ : Kernel,
+  slack~ : Double = 0.0,
+) -> TCore {
   let (rows, cols, n) = (u.rows, q.cols, sigma.length())
   if u.cols != n || q.rows != n {
     abort("TCore: factor shape mismatch")
+  }
+  if !(slack >= 0.0) || (slack > 0.0 && (n >= rows || n >= cols)) {
+    abort("TCore: slack needs a non-empty complement")
   }
   let len = n + n * rows + n * cols
   let buf = Array::make(len, 0.0)
@@ -60,7 +71,7 @@ pub fn TCore::TCore(sigma : Array[Double], u~ : Kernel, q~ : Kernel) -> TCore {
   for k in 0..<len {
     buf2[k] = buf[k]
   }
-  TCore::{ rows, cols, n, buf, buf2, active: 0, pending: Ref(-1), }
+  { rows, cols, n, slack, buf, buf2, active: 0, pending: Ref(-1), }
 }
 
 ///|
@@ -93,19 +104,7 @@ fn tcore_staging(t : TCore) -> Array[Double] {
 ///|
 /// T-ntf-tcore-2 乒乓交換（對合：swap 兩次回到原狀態）。
 pub fn tcore_swap(t : TCore) -> TCore {
-  TCore::{
-    rows: t.rows,
-    cols: t.cols,
-    n: t.n,
-    buf: t.buf,
-    buf2: t.buf2,
-    active: if t.active == 0 {
-      1
-    } else {
-      0
-    },
-    pending: t.pending,
-  }
+  { ..t, active: 1 - t.active, }
 }
 
 ///|
@@ -166,6 +165,55 @@ pub fn tcore_quad(t : TCore, x : Array[Double], y : Array[Double]) -> Double {
     k = k + 1
   }
   s
+}
+
+///|
+/// 向量扣除因式張成部分後的殘餘：x − Σ_t ⟨f_t, x⟩ f_t，f_t 為起點 `from(t)` 的連續列。
+fn tcore_off_span(
+  t : TCore,
+  from : (Int32) -> Int32,
+  x : Array[Double],
+) -> Array[Double] {
+  let buf = tcore_active(t)
+  let rest = x.copy()
+  for k in 0..<t.n {
+    let at = from(k)
+    let c = dot_range_v128(buf, at, x, 0, x.length())
+    for i in 0..<rest.length() {
+      rest[i] = rest[i] - c * buf[at + i]
+    }
+  }
+  rest
+}
+
+///|
+/// T-ntf-tcore-6 未觀測補空間對二次型的貢獻，仍在因式層計算：
+///   `var`：⟨x, Δy⟩ 的變異數 = E/((m−n)(k−n))·‖P_L⊥x‖²‖P_R⊥y‖²。
+///     對 K ↦ AKBᵀ 等變，任意形狀皆可用。
+///   `floor`：同空間（方陣）時的確定性代表 α⟨P_L⊥x, P_R⊥y⟩，α = √(E/(m−n))。
+///     左右張成空間相同（對稱 K）時即 α⟨x, (I − UUᵀ)y⟩，且 ‖α(I−UUᵀ)‖² = E。
+///     只對同時共軛 K ↦ AKAᵀ 等變；非方陣沒有這樣的算子，回 `None`。
+pub fn tcore_residual(
+  t : TCore,
+  x : Array[Double],
+  y : Array[Double],
+) -> (Double, Double?) {
+  if x.length() != t.rows || y.length() != t.cols {
+    abort("tcore_residual: operand shape mismatch")
+  }
+  if t.slack == 0.0 {
+    return (0.0, if t.rows == t.cols { Some(0.0) } else { None })
+  }
+  let px = tcore_off_span(t, k => tcore_u_off(t, k), x)
+  let py = tcore_off_span(t, k => tcore_q_off(t, k), y)
+  let (dl, dr) = ((t.rows - t.n).to_double(), (t.cols - t.n).to_double())
+  let variance = t.slack / (dl * dr) * dot_v128(px, px) * dot_v128(py, py)
+  let floor = if t.rows == t.cols {
+    Some((t.slack / dl).sqrt() * dot_v128(px, py))
+  } else {
+    None
+  }
+  (variance, floor)
 }
 
 ///|

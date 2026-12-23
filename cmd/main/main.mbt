@@ -2931,17 +2931,18 @@ fn main {
     },
     Thm::{
       id: "T-ntf-1",
-      name: "自由能譜駐點：閉式解殘差 0、λ=0 無收縮、嚴格單調、湮滅分支",
+      name: "強凸自由能譜：閉式全域極小、λ=0 無收縮、單調、湮滅處連續",
       ok: z(@optics.fe_stationary_residual(3.5, 0.05, 1.0e-3)) &&
       z(@optics.fe_stationary_residual(1.0, 0.0, 1.0e-3)) &&
       approx(@optics.fe_stationary(3.5, 0.0, 1.0e-3), 3.5) &&
       @optics.fe_stationary(3.5, 0.02, 1.0e-3) <
       @optics.fe_stationary(3.5, 0.01, 1.0e-3) &&
-      @optics.fe_stationary(1.0, 1.0, 1.0e-3).abs() <= 0.0,
+      @optics.fe_stationary(0.7, 1.0, 1.0e-3).abs() <= 0.0 &&
+      @optics.fe_stationary(0.708, 1.0, 1.0e-3) < 2.0e-3,
     },
     Thm::{
       id: "T-ntf-2",
-      name: "奇異值自動補全：零模態補上容量先驗且不擾動已觀測分量",
+      name: "等變補全：期望張量不動，未觀測能量以容量先驗記入預算",
       ok: {
         let k = @markov.Kernel(rows=3, cols=3, fn(i, j) {
           let a = 1.5
@@ -2950,9 +2951,9 @@ fn main {
           a * ui * vj
         })
         let l = @optics.ntf_fuse(k, 0.0, 1.0e-3, 1.0e-9, 0.0)
-        l.sigma.length() == 3 &&
-        approx(l.sigma[1], 7.875) &&
-        @optics.capacity_ratio(k, @optics.ntf_read(l)) > 2.5
+        l.sigma.length() == 1 &&
+        approx(l.slack, 2.0 * 7.875 * 7.875) &&
+        z(@markov.max_diff(@optics.ntf_read(l), k))
       },
     },
     Thm::{
@@ -2976,7 +2977,7 @@ fn main {
       name: "容量恢復：自由能階段缺口 > 0，投影儲存後缺口歸零",
       ok: {
         let k = @markov.random_kernel(4, 4, 812)
-        let sp = @optics.svd_small(k, 64)
+        let sp = @optics.svd_small(k)
         let shrunk = @markov.Kernel(rows=4, cols=4, fn(i, j) {
           let mut acc = 0.0
           for t in 0..<4 {
@@ -3172,12 +3173,12 @@ fn main {
       ok: z(
         @optics.geo_conservation_residual(
           1.5,
-          @optics.geo_rho_bisect(1.5, 2.0, 80, 1.0e-12),
+          @optics.geo_rho_bisect(1.5, 2.0, 80),
           2.0,
         ),
       ) &&
       approx(
-        @optics.geo_rho_bisect(1.5, 2.0, 80, 1.0e-12),
+        @optics.geo_rho_bisect(1.5, 2.0, 80),
         @optics.geo_rho_closed(1.5, 2.0),
       ) &&
       @optics.geo_energy(1.5, 0.1) > @optics.geo_energy(1.5, 0.05) &&
@@ -3188,39 +3189,34 @@ fn main {
       name: "守恆殘差隨二分迭代減半（40 次達 1e-10）",
       ok: @optics.geo_conservation_residual(
         2.0,
-        @optics.geo_rho_bisect(2.0, 3.0, 40, 0.0),
+        @optics.geo_rho_bisect(2.0, 3.0, 40),
         3.0,
       ) <
       1.0e-10,
     },
     Thm::{
       id: "T-ntf-tail-3",
-      name: "下溢截斷：J 單調、σ̂<uf 沖零、餘項受幾何餘項界控",
+      name: "下溢截斷：J 單調，餘項恆 ≤ uf²/(1−ρ²)（尾長不受方向數限制）",
       ok: {
-        let sigma = [4.0, 2.0, 1.0, 0.5, 0.25, 0.125]
-        let t = @optics.geo_tail_build(sigma, 2, 1.0, 1.0e-6, 80, 4)
-        let actual = @optics.geo_tail_energy_actual(t)
-        t.j_max <= 4 &&
-        actual <= t.target + 1.0e-9 &&
-        t.target - actual <= @optics.geo_trunc_bound(t) + 1.0e-9 &&
-        @optics.geo_tail_build(sigma, 2, 1.0, 10.0, 80, 8).j_max <= t.j_max
+        let build = uf => {
+          @optics.GeoTail(40.0, anchor=1.0, scale=1.0, uf~, iters=80)
+        }
+        let t = build(1.0e-6)
+        t.dropped() <= 1.0e-12 / (1.0 - t.rho * t.rho) &&
+        build(1.0e-2).terms < t.terms
       },
     },
     Thm::{
       id: "T-ntf-tail-4",
-      name: "層擴展：核心與尾巴方向正交、能量可加",
+      name: "能量守恆：核心能量 + 變異數預算 = ‖K‖²（非方陣亦然）",
       ok: {
-        let k = @markov.random_kernel(6, 6, 1601)
-        let (layer, tail) = @optics.ntf_fuse_geo(
-          k, 0.0, 1.0e-3, -1.0, 1.0e-2, 1.0, 1.0e-6, 80,
+        let k = @markov.random_kernel(6, 4, 1601)
+        let layer = @optics.ntf_fuse(k, 0.0, 1.0e-3, -1.0, 0.1)
+        layer.slack > 1.0e-3 &&
+        approx(
+          @markov.fro2(@optics.ntf_read(layer)) + layer.slack,
+          @markov.fro2(k),
         )
-        let r_core = layer.sigma.length() - tail.j_max
-        let mut e = 0.0
-        for v in layer.sigma {
-          e = e + v * v
-        }
-        z(@optics.geo_orthogonality_residual(layer, r_core)) &&
-        approx(@markov.fro2(@optics.ntf_read(layer)), e)
       },
     },
     Thm::{

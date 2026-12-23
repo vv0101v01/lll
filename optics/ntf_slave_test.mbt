@@ -153,7 +153,7 @@ test "T-ntf-2ts-3 對照：顯式歐拉在 h > 2/λ₂ 時發散，精確流不�
 ///|
 test "T-ntf-2ts-4 序參數歸屬：未進儲存的能量佔比 ≤ δ" {
   let k = @markov.random_kernel(6, 6, 1521)
-  let sigma = @optics.svd_small(k, 64).s
+  let sigma = @optics.svd_small(k).s
   for delta in [1.0e-3, 1.0e-2, 0.1] {
     let r = @optics.bond_choose(sigma, delta)
     assert_true(r >= 1 && r <= 6, msg="序參數個數合法")

@@ -41,45 +41,204 @@ test "T-ntf-1 自由能譜駐點：閉式解殘差 0、λ=0 無收縮、嚴格�
       msg="駐點為極小（下側）",
     )
   }
-  // 湮滅：λ > (a + ε)²/4 ⇒ σ* = 0
-  assert_eq(@optics.fe_stationary(1.0, 1.0, eps), 0.0)
-  check_close2(@optics.fe_stationary_residual(1.0, 1.0, eps), 0.0, 1.0e-12)
+  // 湮滅：a ≤ λ/w ⇒ σ* = 0；此時 F′(0) ≥ 0，邊界確為極小
+  assert_eq(@optics.fe_stationary(0.7, 1.0, eps), 0.0)
+  check_close2(@optics.fe_stationary_residual(0.7, 1.0, eps), 0.0, 1.0e-12)
 }
 
 ///|
-test "T-ntf-2 奇異值自動補全：零模態補上容量先驗、已觀測分量不擾動" {
-  // 秩 1：K = s·u·uᵀ，譜 = [s·‖u‖², 0, 0]；此處 ‖u‖² = 5.25
-  let k = rank1(1.0, 2.0, 0.5, 1.5)
-  let sp = @optics.svd_small(k, 64)
-  assert_eq(sp.s.length(), 3)
-  check_close2(sp.s[0], 1.5 * 5.25, 1.0e-10)
-  check_close2(sp.s[1], 0.0, 1.0e-10)
-  // λ = 0、τ 極小：未觀測模態以先驗 σ̄ = 1.5 補上 ⇒ 譜 = [1.5, 1.5, 1.5]
-  let seen = [true, false, false]
-  let prior = [2.0, 2.0, 2.0]
-  let filled = @optics.fe_fill_spectrum(sp.s, seen, prior, 0.0, 1.0e-3)
-  check_close2(filled[1], 2.0, 1.0e-12)
-  check_close2(filled[2], 2.0, 1.0e-12)
-  // 融合層：補全後容量嚴格增加，且前 1 分量仍精確等於 K
-  let layer = @optics.ntf_fuse(k, 0.0, 1.0e-3, 1.0e-9, 0.0)
-  assert_eq(layer.sigma.length(), 3)
-  // 補全之譜值 = 容量先驗 σ̄ = 已觀測譜均值 = 7.875
-  check_close2(layer.sigma[1], 7.875, 1.0e-9)
-  check_close2(layer.sigma[2], 7.875, 1.0e-9)
-  let read = @optics.ntf_read(layer)
-  let prefix = @markov.Kernel(rows=3, cols=3, fn(i, j) {
-    let mut acc = 0.0
-    for t in 0..<1 {
-      acc = acc +
-        layer.sigma[t] * @markov.at(layer.u, i, t) * @markov.at(layer.q, t, j)
+test "T-ntf-1 臨界：σ* 對 a 為 2-Lipschitz、對 √λ 為 2√2-Lipschitz" {
+  let eps = 1.0e-3
+  // λ_c = (a+ε)²/4 為舊公式之跳變點；掃過整段含 λ_c 與湮滅門檻
+  for lam in [1.0e-8, 5.0e-7, 0.01, 0.25, 2.0] {
+    let h = 1.0e-4
+    for i in 0..<20000 {
+      let a = i.to_double() * h
+      let d = @optics.fe_stationary(a + h, lam, eps) -
+        @optics.fe_stationary(a, lam, eps)
+      assert_true(
+        d >= -1.0e-12 && d <= 2.0 * h + 1.0e-12,
+        msg="λ=\{lam} a=\{a}",
+      )
     }
-    acc
+  }
+  for a in [0.01, 0.2, 1.0] {
+    let h = 1.0e-4
+    for i in 0..<20000 {
+      let mu = i.to_double() * h
+      let d = @optics.fe_stationary(a, mu * mu, eps) -
+        @optics.fe_stationary(a, (mu + h) * (mu + h), eps)
+      assert_true(
+        d >= -1.0e-12 && d <= 2.8285 * h + 1.0e-12,
+        msg="a=\{a} μ=\{mu}",
+      )
+    }
+  }
+}
+
+///|
+test "T-ntf-1 全域：σ* 在格點搜尋中恆為最小" {
+  let eps = 1.0e-3
+  for lam in [1.0e-7, 1.0e-3, 0.04, 0.5, 3.0] {
+    for a in [0.0, 0.0632, 0.1, 0.4, 0.7072, 1.2, 4.0] {
+      let best = @optics.fe_value(
+        [@optics.fe_stationary(a, lam, eps)],
+        [a],
+        lam,
+        eps,
+      )
+      for i in 0..<2000 {
+        let f = @optics.fe_value([i.to_double() * 0.0025], [a], lam, eps)
+        assert_true(best <= f + 1.0e-12, msg="λ=\{lam} a=\{a} i=\{i}")
+      }
+    }
+  }
+}
+
+///|
+/// 正交矩陣（隨機矩陣之 QR 因子）。
+fn ortho(n : Int32, seed : Int32) -> @markov.Kernel {
+  @markov.orth_factor(@markov.random_kernel(n, n, seed)).1
+}
+
+///|
+/// 群作用 K ↦ AKBᵀ。
+fn act(
+  a : @markov.Kernel,
+  k : @markov.Kernel,
+  b : @markov.Kernel,
+) -> @markov.Kernel {
+  @markov.matmul(@markov.matmul(a, k), @markov.transpose(b))
+}
+
+///|
+test "T-ntf-2 補全：期望張量不動、未觀測能量以容量先驗記入預算" {
+  // 秩 1：K = s·u·uᵀ，譜 = [s·‖u‖², 0, 0]，‖u‖² = 5.25
+  let k = rank1(1.0, 2.0, 0.5, 1.5)
+  let sp = @optics.svd_small(k)
+  assert_eq(sp.s.length(), 3)
+  assert_eq(sp.rank(), 1) // 零模態沒有方向
+  check_close2(sp.s[0], 7.875, 1.0e-10)
+  check_close2(sp.s[1], 0.0, 1.0e-10)
+  let layer = @optics.ntf_fuse(k, 0.0, 1.0e-3, 1.0e-9, 0.0)
+  assert_eq(layer.sigma.length(), 1)
+  check_close2(@markov.max_diff(@optics.ntf_read(layer), k), 0.0, 1.0e-10)
+  // 兩個未觀測模態各得先驗 σ̄² = 7.875²，期望能量為三倍
+  check_close2(layer.slack, 2.0 * 7.875 * 7.875, 1.0e-8)
+  check_close2(layer.energy() / @markov.fro2(k), 3.0, 1.0e-10)
+  // 停用補全 ⇒ 沒有預算
+  check_close2(@optics.ntf_fuse(k, 0.0, 1.0e-3, -1.0, 0.0).slack, 0.0, 1.0e-20)
+}
+
+///|
+test "T-ntf-2 等變：融合與 K ↦ AKBᵀ 可交換（含截斷、重根、收縮）" {
+  let low = @markov.Kernel(rows=4, cols=5, (i, j) => {
+    (i + 1).to_double() * (j - 1).to_double() + i.to_double()
   })
-  check_close2(@markov.max_diff(prefix, k), 0.0, 1.0e-10)
-  assert_true(
-    @optics.capacity_ratio(k, read) > 2.5,
-    msg="補全後容量比 ≈ 3（三個模態同能量）",
+  // 譜 (3, 2, 2, 1)：δ 截斷落在重根中間
+  let tied = @markov.Kernel(rows=4, cols=5, (i, j) => {
+    if i == j {
+      [3.0, 2.0, 2.0, 1.0][i]
+    } else {
+      0.0
+    }
+  })
+  for seed in 0..<8 {
+    let (a, b) = (ortho(4, 31 + seed), ortho(5, 71 + seed))
+    let check = (k : @markov.Kernel, lam, tau, delta) => {
+      let here = @optics.ntf_fuse(k, lam, 1.0e-3, tau, delta)
+      let there = @optics.ntf_fuse(act(a, k, b), lam, 1.0e-3, tau, delta)
+      check_close2(
+        @markov.max_diff(
+          @optics.ntf_read(there),
+          act(a, @optics.ntf_read(here), b),
+        ),
+        0.0,
+        1.0e-9,
+      )
+      check_close2(there.slack, here.slack, 1.0e-9)
+      assert_eq(there.bonds, here.bonds)
+    }
+    check(low, 0.0, 1.0e-9, 0.0)
+    check(low, 0.3, 1.0e-9, 0.0)
+    check(low, 0.0, 1.0e-9, 0.5)
+    check(tied, 0.0, -1.0, 0.3)
+    check(@markov.random_kernel(4, 5, 900 + seed), 0.05, -1.0, 0.05)
+  }
+}
+
+///|
+test "T-ntf-2 補空間二次型：變異數與各向同性代表皆等變、總能量守恆" {
+  let sym = act(
+    ortho(5, 11),
+    @markov.Kernel(rows=5, cols=5, (i, j) => {
+      if i == j {
+        [4.0, 2.0, 0.0, 0.0, 0.0][i]
+      } else {
+        0.0
+      }
+    }),
+    ortho(5, 11),
   )
+  let t = @optics.ntf_fuse(sym, 0.0, 1.0e-3, 1.0e-9, 0.0).core()
+  let a = ortho(5, 12)
+  let u = @optics.ntf_fuse(act(a, sym, a), 0.0, 1.0e-3, 1.0e-9, 0.0).core()
+  let turn = (x : Array[Double]) => {
+    Array::makei(5, i => {
+      let mut s = 0.0
+      for j in 0..<5 {
+        s = s + @markov.at(a, i, j) * x[j]
+      }
+      s
+    })
+  }
+  let (x, y) = ([0.5, -1.0, 2.0, 0.25, 1.0], [1.0, 0.5, -0.5, 2.0, -1.5])
+  let (v1, f1) = @edsl_low.tcore_residual(t, x, y)
+  let (v2, f2) = @edsl_low.tcore_residual(u, turn(x), turn(y))
+  check_close2(v1, v2, 1.0e-9)
+  check_close2(f1.unwrap(), f2.unwrap(), 1.0e-9)
+  assert_true(v1 > 0.1 && f1.unwrap().abs() > 0.1)
+  // 對整組標準基求和：Σ Var = E；同空間時 ‖α(I − UUᵀ)‖² = E
+  let mut sum = 0.0
+  let mut sq = 0.0
+  let axis = p => Array::makei(5, i => if i == p { 1.0 } else { 0.0 })
+  for p in 0..<5 {
+    for q in 0..<5 {
+      let (v, f) = @edsl_low.tcore_residual(t, axis(p), axis(q))
+      let f = f.unwrap()
+      sum = sum + v
+      sq = sq + f * f
+    }
+  }
+  check_close2(sum, t.slack, 1.0e-9)
+  check_close2(sq, t.slack, 1.0e-9)
+  // 異空間（非方陣）只有變異數
+  let wide = @optics.ntf_fuse(
+    @markov.Kernel(rows=2, cols=3, (_, _) => 1.0),
+    0.0,
+    1.0e-3,
+    1.0e-9,
+    0.0,
+  )
+  assert_true(
+    @edsl_low.tcore_residual(wide.core(), [1.0, 0.0], [0.0, 1.0, 0.0]).1 is None,
+  )
+}
+
+///|
+test "T-ntf-2 病態：分級矩陣的小奇異值與基底正交性" {
+  let s = [1.0, 1.0e-4, 1.0e-8, 1.0e-10]
+  let b = ortho(4, 42)
+  let k = @markov.Kernel(rows=4, cols=4, (i, j) => s[i] * @markov.at(b, i, j))
+  for sp in [@optics.svd_small(k), @optics.svd_small(@markov.transpose(k))] {
+    for i in 0..<4 {
+      check_close2(sp.s[i] / s[i], 1.0, 1.0e-6)
+    }
+    let gram = @markov.matmul(sp.vt, @markov.transpose(sp.vt))
+    check_close2(@markov.max_diff(gram, @markov.idn(4)), 0.0, 1.0e-12)
+    let gram = @markov.matmul(@markov.transpose(sp.u), sp.u)
+    check_close2(@markov.max_diff(gram, @markov.idn(4)), 0.0, 1.0e-12)
+  }
 }
 
 ///|
@@ -105,7 +264,7 @@ test "T-ntf-4 容量恢復：自由能容量缺口 > 0，投影儲存缺口歸�
   let k = @markov.random_kernel(4, 4, 703)
   let eps = 1.0e-3
   let lam = 0.05
-  let sp = @optics.svd_small(k, 64)
+  let sp = @optics.svd_small(k)
   // 自由能單獨學習（不補全）：譜收縮 ⇒ 容量不足
   let shrunk = @markov.Kernel(rows=4, cols=4, fn(i, j) {
     let mut acc = 0.0
@@ -143,7 +302,7 @@ test "T-ntf-5 張量網絡維度：δ-截斷、秩下界、參數嚴格節省" {
     (i + 1).to_double() * (j + 1).to_double() +
     (i.to_double() - 1.0) * j.to_double()
   })
-  let sp = @optics.svd_small(r2, 64)
+  let sp = @optics.svd_small(r2)
   assert_eq(@optics.bond_choose(sp.s, 0.0), 2)
   // TT 參數計數 vs 稠密
   assert_eq(@optics.tt_param_count([4, 4, 4], [2, 2]), 32)
@@ -214,9 +373,7 @@ test "T-ntf-8 三演算法同構：正交/對偶/商 三路徑重建一致" {
   })
   check_close2(@optics.ntf_algo_agreement_residual(r2, 2), 0.0, 1.0e-10)
   let k = @markov.random_kernel(3, 4, 707)
-  // 任一時刻三路徑之差皆有界（一致性，非等值）：上界取尾能量
-  let d = @optics.ntf_algo_agreement_residual(k, 3)
-  assert_true(d >= 0.0, msg="殘差非負")
+  check_close2(@optics.ntf_algo_agreement_residual(k, 3), 0.0, 1.0e-10)
 }
 
 ///|
@@ -273,7 +430,7 @@ test "T-ntf-10 融合層端到端：學習→投影→讀出之損失有界且�
     msg="參數量不超過稠密張量",
   )
   // 讀出之譜與層內譜一致（儲存自洽）
-  let sp = @optics.svd_small(read, 64)
+  let sp = @optics.svd_small(read)
   for i in 0..<layer.sigma.length() {
     check_close2(sp.s[i], layer.sigma[i], 1.0e-8)
   }
@@ -298,7 +455,7 @@ test "T-ntf-2 回歸：svd_small 與整體縮放無關（小尺度、大尺度�
       scale * ((i * 5 + j * 3) % 7 + 1).to_double()
     })
   }
-  let s1 = @optics.svd_small(base(1.0), 64).s
+  let s1 = @optics.svd_small(base(1.0)).s
   let rank1 = fn(scale : Double) {
     @markov.Kernel(rows=3, cols=3, fn(i, j) {
       scale * (i + 1).to_double() * (j + 1).to_double()
@@ -306,7 +463,7 @@ test "T-ntf-2 回歸：svd_small 與整體縮放無關（小尺度、大尺度�
   }
   for scale in [1.0e-9, 1.0e8] {
     for k in [base(scale), rank1(scale)] {
-      let sp = @optics.svd_small(k, 64)
+      let sp = @optics.svd_small(k)
       // vt 之列正交歸一
       let vtv = @markov.matmul(sp.vt, @markov.transpose(sp.vt))
       let id = @markov.Kernel(rows=vtv.rows, cols=vtv.rows, fn(i, j) {
@@ -318,7 +475,7 @@ test "T-ntf-2 回歸：svd_small 與整體縮放無關（小尺度、大尺度�
       })
       assert_true(@markov.max_diff(vtv, id) < 1.0e-9, msg="vt \{scale}")
     }
-    let s = @optics.svd_small(base(scale), 64).s
+    let s = @optics.svd_small(base(scale)).s
     for i in 0..<s.length() {
       check_close2(s[i] / scale, s1[i], 1.0e-9)
     }

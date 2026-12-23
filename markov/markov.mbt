@@ -442,16 +442,25 @@ pub fn law_discard_unique(f : Kernel) -> Double {
 }
 
 ///|
+/// SplitMix64 的輸出函數（雙射、雪崩）：把序號打散成 64 位元。
+fn mix64(x : UInt64) -> UInt64 {
+  let x = (x ^ (x >> 30)) * 0xBF58476D1CE4E5B9
+  let x = (x ^ (x >> 27)) * 0x94D049BB133111EB
+  x ^ (x >> 31)
+}
+
+///|
 /// ---------------------- 可重現性質測試用發生器 ----------------------
-/// 確定性擬隨機核：由下標算術公式生成後逐列歸一（可重現、無外部狀態）。
+/// 確定性擬隨機核：各格由 (seed, i, j) 獨立打散後逐列歸一；無外部狀態。
+/// 項值在 1..97，故全為正；一般位置下滿秩。
 pub fn random_kernel(rows : Int32, cols : Int32, seed : Int32) -> Kernel {
-  let raw = Kernel(rows~, cols~, fn(i, j) {
-    // 取非負剩餘（MoonBit 之 % 保留被除數符號；負種子或溢位否則產生非正項）
-    let r = (i * 73 + j * 137 + seed * 199 + (i + 1) * (j + 1) * (seed + 3)) %
-      97
-    ((if r < 0 { r + 97 } else { r }) + 1).to_double()
+  let stream = mix64(seed.to_int64().reinterpret_as_uint64())
+  Kernel(rows~, cols~, (i, j) => {
+    let cell = (i * cols + j + 1).to_int64().reinterpret_as_uint64()
+    let bits = mix64(stream + cell * 0x9E3779B97F4A7C15)
+    (bits % 97 + 1).to_double()
   })
-  normalize_rows(raw)
+  |> normalize_rows
 }
 
 ///|

@@ -161,3 +161,15 @@ test "T-lin-1 零秩：零矩陣分解為 rank 0，殘差仍為 0" {
   assert_true(fa.epi.rows == 2 && fa.mono.cols == 3, msg="形狀可合成")
   assert_true(@markov.first_iso_residual(z) <= 0.0, msg="重組回零矩陣")
 }
+
+///|
+test "random_kernel 回歸：一般位置下滿秩（舊公式取模前為雙線性，會秩虧）" {
+  for seed in 0..<200 {
+    let k = @markov.random_kernel(4, 4, seed)
+    assert_eq(@markov.orth_factor(k).1.rows, 4)
+  }
+  // 可重現，且不同種子不同
+  let (a, b) = (@markov.random_kernel(3, 3, 7), @markov.random_kernel(3, 3, 7))
+  assert_true(@markov.max_diff(a, b) <= 0.0)
+  assert_true(@markov.max_diff(a, @markov.random_kernel(3, 3, 8)) > 1.0e-3)
+}

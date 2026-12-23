@@ -192,6 +192,8 @@ pub fn tcore_quad(TCore, Array[Double], Array[Double]) -> Double
 
 pub fn tcore_quad_residual(TCore, @markov.Kernel, Array[Double], Array[Double]) -> Double
 
+pub fn tcore_residual(TCore, Array[Double], Array[Double]) -> (Double, Double?)
+
 pub fn tcore_stage_sigma(TCore, Int32, Double) -> TCore
 
 pub fn tcore_swap(TCore) -> TCore
@@ -428,12 +430,13 @@ pub struct TCore {
   rows : Int32
   cols : Int32
   n : Int32
+  slack : Double
   buf : Array[Double]
   buf2 : Array[Double]
   active : Int32
   pending : @ref.Ref[Int32]
 }
-pub fn TCore::TCore(Array[Double], u~ : @markov.Kernel, q~ : @markov.Kernel) -> Self
+pub fn TCore::TCore(Array[Double], u~ : @markov.Kernel, q~ : @markov.Kernel, slack? : Double) -> Self
 
 type Tile
 pub fn Tile::Tile(Int32) -> Self raise @markov.IllFormed

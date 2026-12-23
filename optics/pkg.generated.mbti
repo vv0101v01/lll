@@ -16,6 +16,8 @@ pub fn bayes_identity_residual(Ctx) -> Double
 
 pub fn bond_choose(Array[Double], Double) -> Int32
 
+pub fn bond_close(Array[Double], Int32) -> Int32
+
 pub fn bond_tail_ratio(Array[Double], Int32) -> Double
 
 pub fn capacity_deficit(@markov.Kernel, @markov.Kernel) -> Double
@@ -80,13 +82,13 @@ pub fn fb_post_tau(FeedbackLoop, Double, Int32) -> @markov.Kernel
 
 pub fn fb_pullback_residual(FeedbackLoop, Double, Int32) -> Double
 
-pub fn fe_fill_spectrum(Array[Double], Array[Bool], Array[Double], Double, Double) -> Array[Double]
-
 pub fn fe_stationary(Double, Double, Double) -> Double
 
 pub fn fe_stationary_residual(Double, Double, Double) -> Double
 
 pub fn fe_value(Array[Double], Array[Double], Double, Double) -> Double
+
+pub fn fe_width(Double, Double) -> Double
 
 pub fn fiber_lens_comp(FiberLens, FiberLens) -> FiberLens
 
@@ -98,21 +100,9 @@ pub fn geo_conservation_residual(Double, Double, Double) -> Double
 
 pub fn geo_energy(Double, Double) -> Double
 
-pub fn geo_orthogonality_residual(NtfLayer, Int32) -> Double
-
-pub fn geo_rho_bisect(Double, Double, Int32, Double) -> Double
+pub fn geo_rho_bisect(Double, Double, Int32) -> Double
 
 pub fn geo_rho_closed(Double, Double) -> Double
-
-pub fn geo_tail_build(Array[Double], Int32, Double, Double, Int32, Int32) -> GeoTail
-
-pub fn geo_tail_energy_actual(GeoTail) -> Double
-
-pub fn geo_tail_len(Double, Double, Double, Int32) -> Int32
-
-pub fn geo_tail_values(GeoTail) -> Array[Double]
-
-pub fn geo_trunc_bound(GeoTail) -> Double
 
 pub fn groth_prefix(FiberLens) -> Array[Int32]
 
@@ -140,8 +130,6 @@ pub fn ntf_fe_store(@markov.Kernel, Double, Double) -> (@markov.Kernel, Double)
 
 pub fn ntf_fuse(@markov.Kernel, Double, Double, Double, Double) -> NtfLayer
 
-pub fn ntf_fuse_geo(@markov.Kernel, Double, Double, Double, Double, Double, Double, Int32) -> (NtfLayer, GeoTail)
-
 pub fn ntf_layer_params(NtfLayer) -> Int32
 
 pub fn ntf_lens_get(@markov.Kernel, @markov.Kernel) -> @markov.Kernel
@@ -154,15 +142,13 @@ pub fn ntf_lens_shrink_ratio(@markov.Kernel, Double, Double) -> Double
 
 pub fn ntf_lens_shrink_residual(@markov.Kernel, Double, Double) -> Double
 
-pub fn ntf_orth_store(@markov.Kernel, Int32) -> (@markov.Kernel, Int32)
-
 pub fn ntf_project_store(@markov.Kernel, Int32) -> (@markov.Kernel, @markov.Kernel)
 
 pub fn ntf_quot_compress(@markov.Kernel, Int32) -> (@markov.Kernel, Double)
 
-pub fn ntf_read(NtfLayer) -> @markov.Kernel
+pub fn ntf_read(NtfLayer, modes? : Int32) -> @markov.Kernel
 
-pub fn ntf_spectrum_prime(Spectrum, Double, Double, Double) -> Array[Double]
+pub fn ntf_spectrum_prime(Spectrum, Double, Double, Double) -> (Array[Double], Double)
 
 pub fn orthogonality_residual(@markov.Kernel, @markov.Kernel) -> Double
 
@@ -212,7 +198,7 @@ pub fn spectrum_rebuild(Spectrum, Int32, Int32, Int32) -> @markov.Kernel
 
 pub fn storage_residual(@markov.Kernel, @markov.Kernel) -> Double
 
-pub fn svd_small(@markov.Kernel, Int32) -> Spectrum
+pub fn svd_small(@markov.Kernel) -> Spectrum
 
 pub fn t_hctx_4_check() -> Bool
 
@@ -318,15 +304,15 @@ pub fn FreeEnergy::threshold(Self) -> Double
 pub impl @markov.Notation for FreeEnergy
 
 pub struct GeoTail {
-  c : Double
+  a : Double
   rho : Double
-  sigma_r : Double
   target : Double
-  energy : Double
-  j_max : Int32
+  terms : Int64
   uf : Double
-  iters : Int32
 }
+pub fn GeoTail::GeoTail(Double, anchor~ : Double, scale~ : Double, uf~ : Double, iters~ : Int32) -> Self
+pub fn GeoTail::at(Self, Int64) -> Double
+pub fn GeoTail::dropped(Self) -> Double
 
 type Groth
 pub fn Groth::Groth(FiberLens) -> Self
@@ -354,8 +340,10 @@ pub struct NtfLayer {
   q : @markov.Kernel
   sigma : Array[Double]
   lambda : Double
+  slack : Double
 }
 pub fn NtfLayer::core(Self) -> @edsl_low.TCore
+pub fn NtfLayer::energy(Self) -> Double
 
 type NtfLens
 pub fn NtfLens::NtfLens(@markov.Kernel, read~ : @markov.Kernel, fe? : FreeEnergy) -> Self raise @markov.IllFormed
@@ -371,7 +359,7 @@ pub impl @markov.Syntax for NtfProject
 
 type NtfTail
 pub fn NtfTail::NtfTail(@markov.Kernel, fe? : FreeEnergy, scale? : Double, underflow? : Double) -> Self raise @markov.IllFormed
-pub fn NtfTail::run(Self) -> (Double, Int32, Double)
+pub fn NtfTail::run(Self) -> (Double, Int64, Double)
 pub impl @markov.Notation for NtfTail
 pub impl @markov.Syntax for NtfTail
 
@@ -438,6 +426,7 @@ pub struct Spectrum {
   u : @markov.Kernel
   vt : @markov.Kernel
 }
+pub fn Spectrum::rank(Self) -> Int32
 
 type Tambara
 pub fn Tambara::Tambara(@markov.Stoch, along~ : Int32, base~ : Int32) -> Self raise @markov.IllFormed

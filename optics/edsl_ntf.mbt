@@ -95,7 +95,7 @@ pub impl Syntax for NtfLens with fn judge(d) {
 }
 
 ///|
-/// 奇異值補全並融合成 bond 受限的張量層。
+/// 融合成 bond 受限的張量層；未觀測與被截斷的能量記為無方向的變異數預算。
 struct NtfFill {
   k : Kernel
   fe : FreeEnergy
@@ -126,11 +126,27 @@ pub impl Syntax for NtfFill with fn sign(_) {
 }
 
 ///|
-/// 左右基底皆正交。
+/// 左右基底皆正交；不收縮、不補全時能量守恆；且對座標置換等變。
 pub impl Syntax for NtfFill with fn judge(d) {
   let layer = d.run()
-  Verdict::within(frame_gap(layer.q)) &
-  Verdict::within(frame_gap(transpose(layer.u)))
+  let frames = Verdict::within(frame_gap(layer.q)) &
+    Verdict::within(frame_gap(transpose(layer.u)))
+  let energy = if d.fe.lambda == 0.0 && d.fe.tau is None {
+    let e = @markov.fro2(d.k)
+    Verdict::within((layer.energy() - e).abs() / @markov.max_err(e, 1.0))
+  } else {
+    Verdict::holds(true)
+  }
+  let flip = (k : Kernel) => {
+    Kernel(rows=k.rows, cols=k.cols, (i, j) => {
+      at(k, k.rows - 1 - i, k.cols - 1 - j)
+    })
+  }
+  let moved = { ..d, k: flip(d.k), }.run()
+  frames &
+  energy &
+  Verdict::within(max_diff(ntf_read(moved), flip(ntf_read(layer)))) &
+  Verdict::within((moved.slack - layer.slack).abs())
 }
 
 ///|
@@ -173,7 +189,7 @@ pub impl Syntax for NtfProject with fn judge(d) {
 }
 
 ///|
-/// 幾何尾巴：以等比級數補齊被截去的譜，能量守恆。
+/// 幾何尾巴：以等比級數摘要被截去的譜，能量守恆。
 struct NtfTail {
   k : Kernel
   fe : FreeEnergy
@@ -194,16 +210,18 @@ pub fn NtfTail::NtfTail(
 }
 
 ///|
-/// （公比 ρ, 尾巴長度, 守恆殘差）。
-pub fn NtfTail::run(self : NtfTail) -> (Double, Int32, Double) {
-  let fe = self.fe
-  let sp = svd_small(self.k, 64)
-  let sigma = ntf_spectrum_prime(sp, fe.lambda, fe.eps, fe.threshold())
-  let r = bond_choose(sigma, fe.delta)
-  let cap = sigma.length() - r
-  let tail = geo_tail_build(sigma, r, self.scale, self.underflow, 96, cap)
-  let head = tail.c * tail.sigma_r
-  (tail.rho, tail.j_max, geo_conservation_residual(head, tail.rho, tail.target))
+/// （公比 ρ, 有效模態數, 守恆殘差）。
+pub fn NtfTail::run(self : NtfTail) -> (Double, Int64, Double) {
+  let layer = NtfFill(self.k, fe=self.fe).run()
+  let tail = GeoTail(
+    layer.slack,
+    anchor=layer.sigma[layer.sigma.length() - 1],
+    scale=self.scale,
+    uf=self.underflow,
+    iters=96,
+  )
+  let gap = geo_conservation_residual(tail.a, tail.rho, tail.target)
+  (tail.rho, tail.terms, gap)
 }
 
 ///|
@@ -218,5 +236,5 @@ pub impl Syntax for NtfTail with fn sign(_) {
 
 ///|
 pub impl Syntax for NtfTail with fn judge(d) {
-  Verdict::within(d.run().2.abs(), tol=1.0e-6)
+  Verdict::within(d.run().2, tol=1.0e-6)
 }
