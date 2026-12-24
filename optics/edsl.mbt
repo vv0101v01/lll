@@ -20,6 +20,7 @@ struct Action {
   f : Kernel
   source : Kernel
   target : Kernel
+  res : Double
 }
 
 ///|
@@ -36,12 +37,18 @@ pub fn Action::Action(
     by~,
     "f 須為 X → Y",
   )
-  { f: f.kernel(), source: source.kernel(), target: target.kernel(), }
+  let a : Action = {
+    f: f.kernel(),
+    source: source.kernel(),
+    target: target.kernel(),
+    res: 0.0,
+  }
+  { ..a, res: action_hom_residual(a.source, a.target, a.f), }
 }
 
 ///|
 pub fn Action::run(self : Action) -> Double {
-  action_hom_residual(self.source, self.target, self.f)
+  self.res
 }
 
 ///|
@@ -65,6 +72,7 @@ struct PDouble {
   cell : Kernel
   from : Param1
   to : Param1
+  res : Double
 }
 
 ///|
@@ -80,12 +88,13 @@ pub fn PDouble::PDouble(
     by~,
     "2-胞腔須為 P → Q",
   )
-  { cell: cell.kernel(), from, to, }
+  let d : PDouble = { cell: cell.kernel(), from, to, res: 0.0, }
+  { ..d, res: repar2_residual(d.cell, d.from, d.to), }
 }
 
 ///|
 pub fn PDouble::run(self : PDouble) -> Double {
-  repar2_residual(self.cell, self.from, self.to)
+  self.res
 }
 
 ///|
@@ -108,6 +117,7 @@ pub impl Syntax for PDouble with fn judge(d) {
 struct Repar2 {
   u : Kernel
   state : Int32
+  res : Param1
 }
 
 ///|
@@ -115,12 +125,12 @@ pub fn Repar2::Repar2(u : Stoch, state~ : Int32) -> Repar2 raise IllFormed {
   let u = u.kernel()
   require(@markov.is_stochastic_iso(u), by="repar2", "u 須為置換")
   require(state >= 1, by="repar2", "狀態空間非空")
-  { u, state, }
+  { u, state, res: Param1(@markov.tensor(@markov.idn(state), u), p=u.rows), }
 }
 
 ///|
 pub fn Repar2::run(self : Repar2) -> Param1 {
-  Param1(@markov.tensor(@markov.idn(self.state), self.u), p=self.u.rows)
+  self.res
 }
 
 ///|
@@ -139,9 +149,10 @@ pub impl Syntax for Repar2 with fn judge(d) {
 }
 
 ///|
-/// 光學鏈：`Optic(l1).then(l2)` 只串接，`run` 才合成透鏡。
+/// 光學鏈：`then` 逐步合成透鏡存入 `res`，`run` 只查表。
 struct Optic {
   stages : Array[@markov.Lens]
+  res : @markov.Lens
 }
 
 ///|
@@ -151,7 +162,7 @@ pub fn Optic::Optic(l : @markov.Lens) -> Optic raise IllFormed {
     by="optic",
     "get 須確定（值級合成才良定義）",
   )
-  { stages: [l], }
+  { stages: [l], res: l, }
 }
 
 ///|
@@ -160,16 +171,12 @@ pub fn Optic::then(self : Optic, next : @markov.Lens) -> Optic raise IllFormed {
   let one = Optic(next)
   let tail = self.stages[self.stages.length() - 1]
   require(tail.a == next.s, by="optic", "前段焦點須等於後段來源")
-  { stages: [..self.stages, ..one.stages], }
+  { stages: [..self.stages, ..one.stages], res: comp_lens(self.res, next), }
 }
 
 ///|
 pub fn Optic::run(self : Optic) -> @markov.Lens {
-  let mut out = self.stages[0]
-  for i in 1..<self.stages.length() {
-    out = comp_lens(out, self.stages[i])
-  }
-  out
+  self.res
 }
 
 ///|
@@ -195,7 +202,7 @@ pub impl Syntax for Optic with fn judge(d) {
 ///|
 /// 餘端的類數。
 pub fn CoendData::run(self : CoendData) -> Int32 {
-  @markov.class_count(coend_classes(self))
+  self.res
 }
 
 ///|
@@ -223,6 +230,7 @@ pub impl Syntax for CoendData with fn judge(d) {
 /// 殘差（記住先驗的態射）：後驗加權平均復原先驗。
 struct Residual {
   ctx : Ctx
+  res : Double
 }
 
 ///|
@@ -232,12 +240,13 @@ pub fn Residual::Residual(f : Stoch, prior~ : Law) -> Residual raise IllFormed {
     by="residual",
     "先驗須在 f 的定義域上",
   )
-  { ctx: Ctx(f.kernel(), prior=prior.kernel()), }
+  let r : Residual = { ctx: Ctx(f.kernel(), prior=prior.kernel()), res: 0.0, }
+  { ..r, res: total_probability_residual(r.ctx), }
 }
 
 ///|
 pub fn Residual::run(self : Residual) -> Double {
-  total_probability_residual(self.ctx)
+  self.res
 }
 
 ///|
@@ -261,6 +270,7 @@ struct Tambara {
   g : Kernel
   along : Int32
   base : Int32
+  res : Double
 }
 
 ///|
@@ -270,12 +280,13 @@ pub fn Tambara::Tambara(
   base~ : Int32,
 ) -> Tambara raise IllFormed {
   require(along >= 1 && base >= 1, by="tambara", "作用對象與基底非空")
-  { g: g.kernel(), along, base, }
+  let t : Tambara = { g: g.kernel(), along, base, res: 0.0, }
+  { ..t, res: tambara_natural_residual(t.along, t.base, t.g.rows, t.g), }
 }
 
 ///|
 pub fn Tambara::run(self : Tambara) -> Double {
-  tambara_natural_residual(self.along, self.base, self.g.rows, self.g)
+  self.res
 }
 
 ///|
@@ -297,7 +308,7 @@ pub impl Syntax for Tambara with fn judge(d) {
 ///|
 /// 逐纖維透鏡律的最大殘差。
 pub fn FiberLens::run(self : FiberLens) -> Double {
-  fiber_lens_residual(self)
+  self.res
 }
 
 ///|
@@ -319,16 +330,17 @@ pub impl Syntax for FiberLens with fn judge(d) {
 /// 格羅滕迪克構造：纖維透鏡族的總空間透鏡。
 struct Groth {
   fl : FiberLens
+  res : @markov.Lens
 }
 
 ///|
 pub fn Groth::Groth(fl : FiberLens) -> Groth {
-  { fl, }
+  { fl, res: groth_total(fl), }
 }
 
 ///|
 pub fn Groth::run(self : Groth) -> @markov.Lens {
-  groth_total(self.fl)
+  self.res
 }
 
 ///|
@@ -374,6 +386,7 @@ struct Elbo {
   o : Kernel
   obs : Int32
   q : Kernel
+  res : Double
 }
 
 ///|
@@ -396,12 +409,13 @@ pub fn Elbo::Elbo(
     evidence = evidence + at(mu, 0, x) * at(o, x, obs)
   }
   require(evidence > 0.0, by~, "觀測的證據須為正")
-  { mu, o, obs, q: guess.kernel(), }
+  let q = guess.kernel()
+  { mu, o, obs, q, res: elbo_gap(mu, o, obs, q), }
 }
 
 ///|
 pub fn Elbo::run(self : Elbo) -> Double {
-  elbo_gap(self.mu, self.o, self.obs, self.q)
+  self.res
 }
 
 ///|
@@ -423,7 +437,7 @@ pub impl Syntax for Elbo with fn judge(d) {
 ///|
 /// 參數化光學三律的最大殘差。
 pub fn ParamLens::run(self : ParamLens) -> Double {
-  popt_law_max(self)
+  self.res
 }
 
 ///|
@@ -468,6 +482,7 @@ struct Dyn {
   l : DynLens
   against : DynLens
   depth : Int32
+  res : Double
 }
 
 ///|
@@ -483,13 +498,14 @@ pub fn Dyn::Dyn(
     "兩系統須同型",
   )
   require(depth >= 0, by~, "深度須 ≥ 0")
-  { l, against, depth, }
+  let d : Dyn = { l, against, depth, res: 0.0, }
+  { ..d, res: dyn_trace_residual(d.l, d.against, d.depth), }
 }
 
 ///|
 /// 雙模擬狀態對中，軌跡不一致的次數。
 pub fn Dyn::run(self : Dyn) -> Double {
-  dyn_trace_residual(self.l, self.against, self.depth)
+  self.res
 }
 
 ///|

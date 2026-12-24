@@ -31,6 +31,7 @@ struct Vfe {
   v : VarFree
   q : Kernel
   obs : Int32
+  res : Double
 }
 
 ///|
@@ -46,12 +47,12 @@ pub fn Vfe::Vfe(v : VarFree, guess~ : Law, obs~ : Int32) -> Vfe raise IllFormed 
     by~,
     "猜測的支撐須在後驗支撐內（否則 F = +∞）",
   )
-  { v, q, obs, }
+  { v, q, obs, res: vfe(v, q, obs), }
 }
 
 ///|
 pub fn Vfe::run(self : Vfe) -> Double {
-  vfe(self.v, self.q, self.obs)
+  self.res
 }
 
 ///|
@@ -74,17 +75,19 @@ pub impl Syntax for Vfe with fn judge(d) {
 struct Surprise {
   p : Kernel
   at : Int32
+  res : Double
 }
 
 ///|
 pub fn Surprise::Surprise(p : Law, at~ : Int32) -> Surprise raise IllFormed {
   require(at >= 0 && at < p.size(), by="surprise", "樣本點須在空間內")
-  { p: p.kernel(), at, }
+  let pk = p.kernel()
+  { p: pk, at, res: surprisal(pk, at), }
 }
 
 ///|
 pub fn Surprise::run(self : Surprise) -> Double {
-  surprisal(self.p, self.at)
+  self.res
 }
 
 ///|
@@ -110,6 +113,7 @@ pub impl Syntax for Surprise with fn judge(d) {
 struct Complexity {
   v : VarFree
   q : Kernel
+  res : Double
 }
 
 ///|
@@ -125,12 +129,12 @@ pub fn Complexity::Complexity(
     by~,
     "猜測的支撐須在先驗支撐內（否則 KL = +∞）",
   )
-  { v, q, }
+  { v, q, res: complexity(v, q), }
 }
 
 ///|
 pub fn Complexity::run(self : Complexity) -> Double {
-  complexity(self.v, self.q)
+  self.res
 }
 
 ///|
@@ -165,17 +169,18 @@ fn require_act(b : Fep, act : Int32, by~ : String) -> Unit raise IllFormed {
 struct Gfe {
   b : Fep
   act : Int32
+  res : Double
 }
 
 ///|
 pub fn Gfe::Gfe(b : Fep, act~ : Int32) -> Gfe raise IllFormed {
   require_act(b, act, by="gfe")
-  { b, act, }
+  { b, act, res: g_expect(b, act), }
 }
 
 ///|
 pub fn Gfe::run(self : Gfe) -> Double {
-  g_expect(self.b, self.act)
+  self.res
 }
 
 ///|
@@ -200,17 +205,18 @@ pub impl Syntax for Gfe with fn judge(d) {
 struct Value {
   b : Fep
   act : Int32
+  res : Double
 }
 
 ///|
 pub fn Value::Value(b : Fep, act~ : Int32) -> Value raise IllFormed {
   require_act(b, act, by="value")
-  { b, act, }
+  { b, act, res: epistemic_value(b, act), }
 }
 
 ///|
 pub fn Value::run(self : Value) -> Double {
-  epistemic_value(self.b, self.act)
+  self.res
 }
 
 ///|
@@ -234,6 +240,7 @@ pub impl Syntax for Value with fn judge(d) {
 struct Precision {
   gamma : Array[Double]
   err : Array[Double]
+  res : Double
 }
 
 ///|
@@ -248,12 +255,14 @@ pub fn Precision::Precision(
     "Γ 與 e 須同長且非空",
   )
   require(gamma.all(g => g >= 0.0), by~, "精度須非負")
-  { gamma: gamma.copy(), err: err.copy(), }
+  let gs = gamma.copy()
+  let es = err.copy()
+  { gamma: gs, err: es, res: swe(gs, es), }
 }
 
 ///|
 pub fn Precision::run(self : Precision) -> Double {
-  swe(self.gamma, self.err)
+  self.res
 }
 
 ///|
@@ -287,6 +296,7 @@ pub impl Syntax for Precision with fn judge(d) {
 struct Fisher {
   grad : Array[Double]
   variance : Double
+  res : Array[Double]
 }
 
 ///|
@@ -300,12 +310,13 @@ pub fn Fisher::Fisher(
     "梯度須為 (∂m, ∂σ) 兩分量",
   )
   require(variance > 0.0, by="fisher", "變異數須為正")
-  { grad: grad.copy(), variance, }
+  let g = grad.copy()
+  { grad: g, variance, res: natural_step(fisher_gaussian(variance), g), }
 }
 
 ///|
 pub fn Fisher::run(self : Fisher) -> Array[Double] {
-  natural_step(fisher_gaussian(self.variance), self.grad)
+  self.res
 }
 
 ///|
@@ -328,18 +339,21 @@ pub impl Syntax for Fisher with fn judge(d) {
 struct Ness {
   chain : Kernel
   at : Kernel
+  res : Double
 }
 
 ///|
 pub fn Ness::Ness(chain : Stoch, at~ : Law) -> Ness raise IllFormed {
   require(chain.dom() == chain.cod(), by="ness", "鏈須為 X ⇝ X")
   require(at.size() == chain.dom(), by="ness", "分佈須在 X 上")
-  { chain: chain.kernel(), at: at.kernel(), }
+  let ck = chain.kernel()
+  let ak = at.kernel()
+  { chain: ck, at: ak, res: entropy_production_rate(ak, ck), }
 }
 
 ///|
 pub fn Ness::run(self : Ness) -> Double {
-  entropy_production_rate(self.at, self.chain)
+  self.res
 }
 
 ///|
@@ -367,6 +381,7 @@ struct FokkerPlanck {
   drift : Double
   diffusion : Double
   tol : Double
+  res : Double
 }
 
 ///|
@@ -382,12 +397,20 @@ pub fn FokkerPlanck::FokkerPlanck(
   require(step > 0.0, by~, "網距須為正")
   require(drift > 0.0 && diffusion > 0.0, by~, "漂移與擴散係數須為正")
   require(tol > 0.0, by~, "容差須為正")
-  { rho: rho.copy(), step, drift, diffusion, tol, }
+  let d : FokkerPlanck = {
+    rho: rho.copy(),
+    step,
+    drift,
+    diffusion,
+    tol,
+    res: 0.0,
+  }
+  { ..d, res: fp_stationary_residual(d.rho, d.drift, d.diffusion, d.step), }
 }
 
 ///|
 pub fn FokkerPlanck::run(self : FokkerPlanck) -> Double {
-  fp_stationary_residual(self.rho, self.drift, self.diffusion, self.step)
+  self.res
 }
 
 ///|
@@ -410,6 +433,7 @@ pub impl Syntax for FokkerPlanck with fn judge(d) {
 struct GenCoord {
   coeffs : Array[Double]
   t : Double
+  res : Double
 }
 
 ///|
@@ -418,12 +442,13 @@ pub fn GenCoord::GenCoord(
   t~ : Double,
 ) -> GenCoord raise IllFormed {
   require(coeffs.length() >= 1, by="gencoord", "多項式至少一項")
-  { coeffs: coeffs.copy(), t, }
+  let cs = coeffs.copy()
+  { coeffs: cs, t, res: motion_reconstruct_residual(cs, t), }
 }
 
 ///|
 pub fn GenCoord::run(self : GenCoord) -> Double {
-  motion_reconstruct_residual(self.coeffs, self.t)
+  self.res
 }
 
 ///|
@@ -446,6 +471,7 @@ pub impl Syntax for GenCoord with fn judge(d) {
 struct Sync {
   p : Kernel
   onto : Kernel
+  res : Array[Int32]?
 }
 
 ///|
@@ -458,12 +484,14 @@ pub fn Sync::Sync(p : Stoch, onto~ : Stoch) -> Sync raise IllFormed {
     "兩條鏈須同在 X ⇝ X",
   )
   require(n <= 6, by~, "窮舉上限 6 個狀態")
-  { p: p.kernel(), onto: onto.kernel(), }
+  let pk = p.kernel()
+  let ok = onto.kernel()
+  { p: pk, onto: ok, res: find_sync(pk, ok), }
 }
 
 ///|
 pub fn Sync::run(self : Sync) -> Array[Int32]? {
-  find_sync(self.p, self.onto)
+  self.res
 }
 
 ///|
@@ -491,6 +519,7 @@ struct PredCoding {
   y : Double
   steps : Int32
   rate : Double
+  res : Double
 }
 
 ///|
@@ -505,12 +534,13 @@ pub fn PredCoding::PredCoding(
     by="pc",
     "步數須 ≥ 1、步長須為正",
   )
-  { p, y, steps, rate, }
+  let d : PredCoding = { p, y, steps, rate, res: 0.0, }
+  { ..d, res: pc_convergence_residual(d.p, d.y, d.steps, d.rate), }
 }
 
 ///|
 pub fn PredCoding::run(self : PredCoding) -> Double {
-  pc_convergence_residual(self.p, self.y, self.steps, self.rate)
+  self.res
 }
 
 ///|
@@ -531,7 +561,7 @@ pub impl Syntax for PredCoding with fn judge(d) {
 ///|
 /// 樹上貝特自由能與 −ln Z 的差。
 pub fn BetheChain::run(self : BetheChain) -> Double {
-  bethe_exactness_residual(self)
+  self.res
 }
 
 ///|
@@ -555,6 +585,7 @@ struct NtfFree {
   k : Kernel
   store : Kernel
   onto : Kernel
+  res : (Kernel, Double, Double)
 }
 
 ///|
@@ -570,13 +601,13 @@ pub fn NtfFree::NtfFree(
     "儲存須與 K 同形",
   )
   require(onto.cols == k.cols, by~, "基底須為 r×cols")
-  { k, store, onto, }
+  { k, store, onto, res: ntf_free_step(k, store, onto), }
 }
 
 ///|
 /// （更新後儲存, 更新前誤差, 更新後誤差）。
 pub fn NtfFree::run(self : NtfFree) -> (Kernel, Double, Double) {
-  ntf_free_step(self.k, self.store, self.onto)
+  self.res
 }
 
 ///|
@@ -610,6 +641,7 @@ struct Slave {
   prior : Double
   dt : Double
   steps : Int32
+  res : (Double, Double, Double)
 }
 
 ///|
@@ -627,20 +659,39 @@ pub fn Slave::Slave(
   require(slow > 0.0 && fast >= slow, by~, "速率須 fast ≥ slow > 0")
   require(prior >= 0.0, by~, "先驗彈性須非負")
   require(dt > 0.0 && steps >= 0, by~, "步長須為正、步數須非負")
-  { a: a.copy(), rank, fast, slow, prior, dt, steps, }
+  let d : Slave = {
+    a: a.copy(),
+    rank,
+    fast,
+    slow,
+    prior,
+    dt,
+    steps,
+    res: (0.0, 0.0, 0.0),
+  }
+  let mut st = @optics.SlaveSys(
+    d.a,
+    rank=d.rank,
+    fast=d.fast,
+    slow=d.slow,
+    prior=d.prior,
+    dt=d.dt,
+  )
+  let mut rise = 0.0
+  for _ in 0..<d.steps {
+    rise = @markov.max_err(rise, @optics.slave_lyapunov_violation(st))
+    st = @optics.slave_step(st)
+  }
+  {
+    ..d,
+    res: (@optics.slave_learn_error(st), @optics.slave_store_error(st), rise),
+  }
 }
 
 ///|
 /// （學習誤差 |f − a|, 儲存誤差 |s − Πa|, 途中 Lyapunov 界的最大違反量）。
 pub fn Slave::run(self : Slave) -> (Double, Double, Double) {
-  let { a, rank, fast, slow, prior, dt, steps, } = self
-  let mut st = @optics.SlaveSys(a, rank~, fast~, slow~, prior~, dt~)
-  let mut rise = 0.0
-  for _ in 0..<steps {
-    rise = @markov.max_err(rise, @optics.slave_lyapunov_violation(st))
-    st = @optics.slave_step(st)
-  }
-  (@optics.slave_learn_error(st), @optics.slave_store_error(st), rise)
+  self.res
 }
 
 ///|

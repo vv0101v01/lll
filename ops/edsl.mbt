@@ -27,6 +27,7 @@ struct Interchange {
   g : TypedOp
   f2 : TypedOp
   g2 : TypedOp
+  res : Double
 }
 
 ///|
@@ -38,12 +39,12 @@ pub fn Interchange::Interchange(
 ) -> Interchange raise IllFormed {
   require(f.out == f2.inn, by="typed", "須 out f = inn f₂")
   require(g.out == g2.inn, by="typed", "須 out g = inn g₂")
-  { f, g, f2, g2, }
+  { f, g, f2, g2, res: interchange_residual(f, g, f2, g2), }
 }
 
 ///|
 pub fn Interchange::run(self : Interchange) -> Double {
-  interchange_residual(self.f, self.g, self.f2, self.g2)
+  self.res
 }
 
 ///|
@@ -70,18 +71,19 @@ pub impl Syntax for Interchange with fn judge(d) {
 /// 線路求值計畫：線寬推導成功後，以最佳化的形式求值。
 struct Plan {
   c : Circuit
+  res : TypedOp
 }
 
 ///|
 /// 線寬推導失敗（串聯不接、偏跡寬度不整除）即拒絕建構。
 pub fn Plan::Plan(c : Circuit) -> Plan raise IllFormed {
   ignore(circuit_infer(c))
-  { c, }
+  { c, res: circuit_eval(circuit_optimize(c)), }
 }
 
 ///|
 pub fn Plan::run(self : Plan) -> TypedOp {
-  circuit_eval(circuit_optimize(self.c))
+  self.res
 }
 
 ///|
@@ -105,6 +107,7 @@ pub impl Syntax for Plan with fn judge(d) {
 /// 馬可夫算子列對複合與張量封閉。
 struct OpClosure {
   ops : Array[TypedOp]
+  res : Double
 }
 
 ///|
@@ -119,13 +122,14 @@ pub fn OpClosure::OpClosure(ops : Array[TypedOp]) -> OpClosure raise IllFormed {
       "相鄰算子須首尾相接",
     )
   }
-  { ops: ops.copy(), }
+  let os = ops.copy()
+  { ops: os, res: markov_closure_residual(os), }
 }
 
 ///|
 /// 複合（與前兩項張量）偏離列隨機的程度。
 pub fn OpClosure::run(self : OpClosure) -> Double {
-  markov_closure_residual(self.ops)
+  self.res
 }
 
 ///|
@@ -147,17 +151,18 @@ pub impl Syntax for OpClosure with fn judge(d) {
 /// 拉直律 Tr^X(σ) = id_X。
 struct Yank {
   x : Int32
+  res : Double
 }
 
 ///|
 pub fn Yank::Yank(x : Int32) -> Yank raise IllFormed {
   require(x >= 1, by="trace", "線寬須 ≥ 1")
-  { x, }
+  { x, res: trace_yanking_residual(x), }
 }
 
 ///|
 pub fn Yank::run(self : Yank) -> Double {
-  trace_yanking_residual(self.x)
+  self.res
 }
 
 ///|
@@ -178,8 +183,7 @@ pub impl Syntax for Yank with fn judge(d) {
 ///|
 /// 單位律 p∘y ≅ p ≅ y∘p。
 pub fn Poly::run(self : Poly) -> Bool {
-  poly_equiv(poly_compose(self, poly_unit()), self) &&
-  poly_equiv(poly_compose(poly_unit(), self), self)
+  self.res
 }
 
 ///|
@@ -211,6 +215,7 @@ struct Transport {
   via : Int32
   g : Array[Int32]
   into : Int32
+  res : Double
 }
 
 ///|
@@ -231,12 +236,20 @@ pub fn Transport::Transport(
   require(is_injective_map(f, via), by~, "f 須為到 via 的單射")
   require(g.length() == via, by~, "g 須定義在整個 via 上")
   require(is_injective_map(g, into), by~, "g 須為到 into 的單射")
-  { s: s.copy(), f: f.copy(), via, g: g.copy(), into, }
+  let d : Transport = {
+    s: s.copy(),
+    f: f.copy(),
+    via,
+    g: g.copy(),
+    into,
+    res: 0.0,
+  }
+  { ..d, res: transport_functorial_residual(d.f, d.via, d.g, d.into, d.s), }
 }
 
 ///|
 pub fn Transport::run(self : Transport) -> Double {
-  transport_functorial_residual(self.f, self.via, self.g, self.into, self.s)
+  self.res
 }
 
 ///|
@@ -260,6 +273,7 @@ struct Series3 {
   s1 : OpenSys
   s2 : OpenSys
   s3 : OpenSys
+  res : Double
 }
 
 ///|
@@ -271,12 +285,12 @@ pub fn Series3::Series3(
 ) -> Series3 raise IllFormed {
   require(s1.no == s2.ni, by="odsys", "須 out s₁ = in s₂")
   require(s2.no == s3.ni, by="odsys", "須 out s₂ = in s₃")
-  { s1, s2, s3, }
+  { s1, s2, s3, res: series_associative_residual(s1, s2, s3), }
 }
 
 ///|
 pub fn Series3::run(self : Series3) -> Double {
-  series_associative_residual(self.s1, self.s2, self.s3)
+  self.res
 }
 
 ///|
@@ -306,17 +320,19 @@ struct Flow {
   n : Int32
   s : Double
   t : Double
+  res : Double
 }
 
 ///|
 pub fn Flow::Flow(m : Kernel, s~ : Double, t~ : Double) -> Flow raise IllFormed {
   let a = square(m, by="flow")
-  { m: a, n: m.rows, s, t, }
+  let d : Flow = { m: a, n: m.rows, s, t, res: 0.0, }
+  { ..d, res: flow_semigroup_residual(d.m, d.n, d.s, d.t), }
 }
 
 ///|
 pub fn Flow::run(self : Flow) -> Double {
-  flow_semigroup_residual(self.m, self.n, self.s, self.t)
+  self.res
 }
 
 ///|
@@ -343,6 +359,7 @@ struct DynCat {
   t2 : Array[Double]
   n1 : Int32
   n2 : Int32
+  res : Double
 }
 
 ///|
@@ -362,12 +379,24 @@ pub fn DynCat::DynCat(
   )
   require(s1.rows == s2.rows, by~, "s₁、s₂ 須同階")
   require(t1.rows == t2.rows, by~, "t₁、t₂ 須同階")
-  { s1: a1, s2: a2, t1: b1, t2: b2, n1: s1.rows, n2: t1.rows, }
+  let d : DynCat = {
+    s1: a1,
+    s2: a2,
+    t1: b1,
+    t2: b2,
+    n1: s1.rows,
+    n2: t1.rows,
+    res: 0.0,
+  }
+  {
+    ..d,
+    res: interchange_law_residual(d.s1, d.s2, d.t1, d.t2, d.n1, d.n2),
+  }
 }
 
 ///|
 pub fn DynCat::run(self : DynCat) -> Double {
-  interchange_law_residual(self.s1, self.s2, self.t1, self.t2, self.n1, self.n2)
+  self.res
 }
 
 ///|
@@ -390,6 +419,7 @@ pub impl Syntax for DynCat with fn judge(d) {
 struct Bisim {
   f : Array[Int32]
   obs : Array[Int32]
+  res : Array[Int32]
 }
 
 ///|
@@ -401,14 +431,15 @@ pub fn Bisim::Bisim(
   let n = f.length()
   require(n >= 1 && obs.length() == n, by~, "每個狀態須有後繼與觀測")
   require(f.all(y => y >= 0 && y < n), by~, "後繼須在狀態空間內")
-  { f: f.copy(), obs: obs.copy(), }
+  let fs = f.copy()
+  let os = obs.copy()
+  { f: fs, obs: os, res: bisim_classes(bisim_self(fs, os, n), n), }
 }
 
 ///|
 /// 每個狀態所屬類的代表元（類中最小編號）。
 pub fn Bisim::run(self : Bisim) -> Array[Int32] {
-  let n = self.f.length()
-  bisim_classes(bisim_self(self.f, self.obs, n), n)
+  self.res
 }
 
 ///|
@@ -435,6 +466,7 @@ struct Sds {
   p : Kernel
   s : Int32
   t : Int32
+  res : Double
 }
 
 ///|
@@ -446,12 +478,13 @@ pub fn Sds::Sds(p : Stoch, s~ : Int32, t~ : Int32) -> Sds raise IllFormed {
     by~,
     "步數須非負且總和不溢位",
   )
-  { p: p.kernel(), s, t, }
+  let pk = p.kernel()
+  { p: pk, s, t, res: chapman_kolmogorov_residual(pk, s, t), }
 }
 
 ///|
 pub fn Sds::run(self : Sds) -> Double {
-  chapman_kolmogorov_residual(self.p, self.s, self.t)
+  self.res
 }
 
 ///|
@@ -473,6 +506,7 @@ pub impl Syntax for Sds with fn judge(d) {
 /// 恆等系統的行為是輸入流本身。
 struct Behav {
   inputs : Array[Array[Double]]
+  res : Double
 }
 
 ///|
@@ -488,12 +522,13 @@ pub fn Behav::Behav(inputs : Array[Array[Double]]) -> Behav raise IllFormed {
     by="behav",
     "每個時刻的輸入須同寬",
   )
-  { inputs: inputs.map(u => u.copy()), }
+  let ins = inputs.map(u => u.copy())
+  { inputs: ins, res: behavior_identity_residual(ins[0].length(), ins), }
 }
 
 ///|
 pub fn Behav::run(self : Behav) -> Double {
-  behavior_identity_residual(self.inputs[0].length(), self.inputs)
+  self.res
 }
 
 ///|
@@ -517,6 +552,7 @@ struct Coarsen {
   k : Kernel
   part : Partition
   tol : Double
+  res : Double
 }
 
 ///|
@@ -531,13 +567,14 @@ pub fn Coarsen::Coarsen(
     "鏈須定義在被分割的狀態上",
   )
   require(tol >= 0.0, by="coarsen", "容差須非負")
-  { k: k.kernel(), part: by, tol, }
+  let d : Coarsen = { k: k.kernel(), part: by, tol, res: 0.0, }
+  { ..d, res: coarsening_residual(d.k, d.part), }
 }
 
 ///|
 /// 列 L¹ 缺陷 r₁ = ‖K·P − P·Ḡ‖，即任意初態推前一步的最壞誤差。
 pub fn Coarsen::run(self : Coarsen) -> Double {
-  coarsening_residual(self.k, self.part)
+  self.res
 }
 
 ///|
@@ -561,6 +598,7 @@ struct ColGen {
   lp : Lp
   basis : Array[Int32]
   max_iter : Int32
+  res : CgResult
 }
 
 ///|
@@ -585,12 +623,26 @@ pub fn ColGen::ColGen(
   )
   let (_, xb, _) = cg_solve_basis(lp, basis)
   require(xb.all(x => x >= -1.0e-9), by~, "起始基須可行（x_B ≥ 0）")
-  { lp, basis: basis.copy(), max_iter, }
+  let d : ColGen = {
+    lp,
+    basis: basis.copy(),
+    max_iter,
+    res: CgResult::{
+      x: [],
+      y: [],
+      obj: 0.0,
+      iters: 0,
+      optimal: false,
+      unbounded: false,
+      added: [],
+    },
+  }
+  { ..d, res: cg_solve(d.lp, d.basis, d.max_iter), }
 }
 
 ///|
 pub fn ColGen::run(self : ColGen) -> CgResult {
-  cg_solve(self.lp, self.basis, self.max_iter)
+  self.res
 }
 
 ///|

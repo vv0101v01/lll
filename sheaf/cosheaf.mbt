@@ -17,6 +17,7 @@
 pub struct Cosheaf {
   h : Hypergraph
   pots : Array[@markov.Potential]
+  res : @markov.Kernel? // 黏合聯合預計算；None＝逾枚舉規模上限，run 時動態計算
 }
 
 ///|
@@ -33,7 +34,14 @@ pub fn Cosheaf::Cosheaf(
       abort("Cosheaf: potential scope must equal hyperedge")
     }
   }
-  Cosheaf::{ h, pots, }
+  let c : Cosheaf = { h, pots, res: None, }
+  // 黏合須枚舉全部指派（2^n 格）：逾此界者不可建構時枚舉，
+  // 大模型仍須可建構以便消去法求分割函數，故留待 run 動態計算。
+  if h.n <= 20 {
+    { ..c, res: Some(glue_cosheaf(c)), }
+  } else {
+    c
+  }
 }
 
 ///|

@@ -10,6 +10,7 @@ pub struct FiberLens {
   s : Array[Int32]
   a : Array[Int32]
   ls : Array[@markov.Lens] // ls[i] : s[i] → a[i]
+  res : Double
 }
 
 ///|
@@ -17,7 +18,13 @@ pub fn FiberLens::FiberLens(ls : Array[@markov.Lens]) -> FiberLens {
   if ls.length() < 1 {
     abort("FiberLens: index set must be non-empty")
   }
-  { s: ls.map(l => l.s), a: ls.map(l => l.a), ls, }
+  let fl : FiberLens = {
+    s: ls.map(l => l.s),
+    a: ls.map(l => l.a),
+    ls,
+    res: 0.0,
+  }
+  { ..fl, res: fiber_lens_residual(fl), }
 }
 
 ///|
@@ -39,5 +46,6 @@ pub fn fiber_lens_comp(f : FiberLens, g : FiberLens) -> FiberLens {
   }
   let n = f.ls.length()
   let ls = Array::makei(n, fn(i) { comp_lens(f.ls[i], g.ls[i]) })
-  FiberLens::{ s: f.s, a: g.a, ls, }
+  let fl : FiberLens = { s: f.s, a: g.a, ls, res: 0.0, }
+  { ..fl, res: fiber_lens_residual(fl), }
 }

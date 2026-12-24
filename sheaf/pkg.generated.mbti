@@ -219,6 +219,7 @@ pub struct CellSheaf {
   alpha : Array[Double]
   beta : Array[Double]
   gamma : Array[Double]
+  res : Double
 }
 pub fn CellSheaf::CellSheaf(alpha~ : Array[Double], beta~ : Array[Double], gamma~ : Array[Double]) -> Self
 pub fn CellSheaf::run(Self) -> Double
@@ -246,6 +247,7 @@ pub impl @markov.Syntax for Contexts
 pub struct Cosheaf {
   h : Hypergraph
   pots : Array[@markov.Potential]
+  res : @markov.Kernel?
 }
 pub fn Cosheaf::Cosheaf(Hypergraph, Array[@markov.Potential]) -> Self
 pub fn Cosheaf::run(Self) -> @markov.Kernel
@@ -308,6 +310,7 @@ pub fn GraphSheaf::tension(Self, Array[Double]) -> Array[Array[Double]]
 pub struct Hypergraph {
   n : Int32
   edges : Array[Int32]
+  res : Bool
 }
 pub fn Hypergraph::Hypergraph(n~ : Int32, Array[Int32]) -> Self
 pub fn Hypergraph::run(Self) -> Bool
@@ -389,6 +392,7 @@ pub impl @markov.Syntax for Sheafify
 pub struct Site {
   poset : Poset
   covers : Array[Array[Array[Int32]]]
+  res : Bool
 }
 pub fn Site::Site(Poset, Array[Array[Array[Int32]]]) -> Self
 pub fn Site::run(Self) -> Bool

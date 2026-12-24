@@ -1,7 +1,8 @@
 ///|
 /// 範疇1 eDSL（決策表見 docs/edsl.md §3；底層語法在 `edsl_low/`）。
 ///
-/// 每種語法三段：`T(...)` 只檢查與快照、`run` 才計算、`judge` 裁決主張。
+/// 每種語法三段：`T(...)` 檢查、快照並預計算（零成本分期見 docs/edsl.md §1）、
+/// `run` 只做查表與動態計算、`judge` 裁決主張。
 /// 數值核心（`bayes`、`ci_glue`、`zdd_union`…）是執行層，不認識描述值。
 /// `Lens`、`SmModel` 本身就是領域型別，直接實作 `Syntax`。
 
@@ -27,6 +28,7 @@ pub fn probed(
 struct Dagger {
   f : Stoch
   prior : Law
+  res : Kernel
 }
 
 ///|
@@ -36,12 +38,12 @@ pub fn Dagger::Dagger(f : Stoch, prior~ : Law) -> Dagger raise IllFormed {
     by="dagger",
     "先驗須在 f 的定義域上",
   )
-  { f, prior, }
+  { f, prior, res: bayes(f.k, prior.k), }
 }
 
 ///|
 pub fn Dagger::run(self : Dagger) -> Kernel {
-  bayes(self.f.k, self.prior.k)
+  self.res
 }
 
 ///|
@@ -75,17 +77,18 @@ pub impl Syntax for Dagger with fn judge(d) {
 struct Dis {
   f : Stoch
   tail : Int32
+  res : Disintegration
 }
 
 ///|
 pub fn Dis::Dis(f : Stoch, tail~ : Int32) -> Dis raise IllFormed {
   require(tail >= 1 && f.cod() % tail == 0, by="dis", "|Z| 須整除值域")
-  { f, tail, }
+  { f, tail, res: disintegrate(f.k, tail), }
 }
 
 ///|
 pub fn Dis::run(self : Dis) -> Disintegration {
-  disintegrate(self.f.k, self.tail)
+  self.res
 }
 
 ///|
@@ -109,6 +112,7 @@ struct AlmostSure {
   f : Stoch
   g : Stoch
   under : Law
+  res : Bool
 }
 
 ///|
@@ -120,12 +124,12 @@ pub fn AlmostSure::AlmostSure(
   let by = "ae"
   require(f.dom() == g.dom() && f.cod() == g.cod(), by~, "f、g 須同型")
   require(under.size() == f.dom(), by~, "測度須在定義域上")
-  { f, g, under, }
+  { f, g, under, res: ae_eq(f.k, g.k, under.k), }
 }
 
 ///|
 pub fn AlmostSure::run(self : AlmostSure) -> Bool {
-  ae_eq(self.f.k, self.g.k, self.under.k)
+  self.res
 }
 
 ///|
@@ -152,6 +156,7 @@ struct Glue {
   a : Vars
   b : Vars
   c : Vars
+  res : Kernel
 }
 
 ///|
@@ -181,19 +186,16 @@ pub fn Glue::Glue(
     by~,
     "兩翼值域須為 2^|B|、2^|C|",
   )
-  { apex, left, right, a, b, c, }
+  let g : Glue = { apex, left, right, a, b, c, res: apex.k, }
+  {
+    ..g,
+    res: ci_glue(g.apex.k, g.a.mask, g.left.k, g.b.mask, g.right.k, g.c.mask),
+  }
 }
 
 ///|
 pub fn Glue::run(self : Glue) -> Kernel {
-  ci_glue(
-    self.apex.k,
-    self.a.mask,
-    self.left.k,
-    self.b.mask,
-    self.right.k,
-    self.c.mask,
-  )
+  self.res
 }
 
 ///|
@@ -236,6 +238,7 @@ struct Query {
   v : Int32
   w : Int32
   given : Vars
+  res : Bool
 }
 
 ///|
@@ -250,12 +253,13 @@ pub fn Query::Query(
   require(v != w, by~, "兩端須相異")
   require(!given[v] && !given[w], by~, "端點不得同時為條件")
   require(given.mask >> dag.n == 0, by~, "條件集須在圖內")
-  { dag, v, w, given, }
+  let q : Query = { dag, v, w, given, res: false, }
+  { ..q, res: d_separate(q.dag, q.v, q.w, q.given.mask), }
 }
 
 ///|
 pub fn Query::run(self : Query) -> Bool {
-  d_separate(self.dag, self.v, self.w, self.given.mask)
+  self.res
 }
 
 ///|
@@ -278,6 +282,7 @@ pub impl Syntax for Query with fn judge(d) {
 struct Order {
   e : Stoch
   below : Stoch
+  res : Kernel?
 }
 
 ///|
@@ -287,13 +292,13 @@ pub fn Order::Order(e : Stoch, below~ : Stoch) -> Order raise IllFormed {
     by="order",
     "兩實驗須共用同一狀態空間",
   )
-  { e, below, }
+  { e, below, res: blackwell_le(e.k, below.k), }
 }
 
 ///|
 /// 粗化見證；`None` 即不可粗化（`certify_no_garbling` 另給決策問題作憑證）。
 pub fn Order::run(self : Order) -> Kernel? {
-  blackwell_le(self.e.k, self.below.k)
+  self.res
 }
 
 ///|
@@ -319,16 +324,17 @@ pub impl Syntax for Order with fn judge(d) {
 struct Indep {
   mu : Law
   nu : Law
+  res : Kernel
 }
 
 ///|
 pub fn Indep::Indep(mu : Law, nu : Law) -> Indep {
-  { mu, nu, }
+  { mu, nu, res: kproduct(mu.k, nu.k), }
 }
 
 ///|
 pub fn Indep::run(self : Indep) -> Kernel {
-  kproduct(self.mu.k, self.nu.k)
+  self.res
 }
 
 ///|
@@ -356,16 +362,17 @@ pub impl Syntax for Indep with fn judge(d) {
 struct Lift {
   f : Stoch
   params : Law
+  res : Kernel
 }
 
 ///|
 pub fn Lift::Lift(f : Stoch, params~ : Law) -> Lift {
-  { f, params, }
+  { f, params, res: strength(f.k, params.k), }
 }
 
 ///|
 pub fn Lift::run(self : Lift) -> Kernel {
-  strength(self.f.k, self.params.k)
+  self.res
 }
 
 ///|
@@ -393,6 +400,7 @@ pub impl Syntax for Lift with fn judge(d) {
 struct Fiberwise {
   f : FiberMap
   after : FiberMap
+  res : FiberMap
 }
 
 ///|
@@ -405,12 +413,12 @@ pub fn Fiberwise::Fiberwise(
   for i, k in f.ks {
     require(k.cols == after.ks[i].rows, by~, "逐纖維須可合成")
   }
-  { f, after, }
+  { f, after, res: fiber_seq(f, after), }
 }
 
 ///|
 pub fn Fiberwise::run(self : Fiberwise) -> FiberMap {
-  fiber_seq(self.f, self.after)
+  self.res
 }
 
 ///|
@@ -434,12 +442,9 @@ pub impl Syntax for Fiberwise with fn judge(d) {
 }
 
 ///|
-/// 三律（GetPut、PutGet、PutPut）的最大殘差。
+/// 三律（GetPut、PutGet、PutPut）的最大殘差；建構時已預計算。
 pub fn Lens::run(self : Lens) -> Double {
-  max_err(
-    law_lens_getput(self),
-    max_err(law_lens_putget(self), law_lens_putput(self)),
-  )
+  self.res
 }
 
 ///|
@@ -463,6 +468,7 @@ struct Evolve {
   c : Stoch
   out : Int32
   steps : Int32
+  res : Kernel
 }
 
 ///|
@@ -474,12 +480,12 @@ pub fn Evolve::Evolve(
   let by = "evolve"
   require(out >= 1 && c.cod() == c.dom() * out, by~, "須為 c : X → X×Y")
   require(steps >= 1, by~, "步數須 ≥ 1")
-  { c, out, steps, }
+  { c, out, steps, res: behavior(c.k, out, steps), }
 }
 
 ///|
 pub fn Evolve::run(self : Evolve) -> Kernel {
-  behavior(self.c.k, self.out, self.steps)
+  self.res
 }
 
 ///|
@@ -502,18 +508,20 @@ pub impl Syntax for Evolve with fn judge(d) {
 struct Det {
   table : Array[Int32]
   cod : Int32
+  res : Kernel
 }
 
 ///|
 pub fn Det::Det(table : Array[Int32], cod~ : Int32) -> Det raise IllFormed {
   require(table.length() >= 1, by="det", "定義域非空")
   require(table.all(y => y >= 0 && y < cod), by="det", "像須在值域內")
-  { table: table.copy(), cod, }
+  let snap = table.copy()
+  { table: snap, cod, res: Kernel::det(snap, cod=cod), }
 }
 
 ///|
 pub fn Det::run(self : Det) -> Kernel {
-  Kernel::det(self.table, cod=self.cod)
+  self.res
 }
 
 ///|
@@ -538,6 +546,7 @@ struct Reblanket {
   at : Int32
   edge : (Int32, Int32)
   edit : Edit
+  res : Vars
 }
 
 ///|
@@ -560,7 +569,8 @@ pub fn Reblanket::Reblanket(
       "增邊後須仍無環",
     )
   }
-  { dag, at, edge, edit, }
+  let edited = redivide_dag(dag, edit, u, w)
+  { dag, at, edge, edit, res: Vars::{ mask: blanket(edited, at), }, }
 }
 
 ///|
@@ -570,7 +580,7 @@ fn Reblanket::edited(self : Reblanket) -> Dag {
 
 ///|
 pub fn Reblanket::run(self : Reblanket) -> Vars {
-  Vars::{ mask: blanket(self.edited(), self.at), }
+  self.res
 }
 
 ///|
@@ -659,6 +669,7 @@ struct Twin {
   cpds : Array[Kernel]
   pin : Vars
   to : Vars
+  res : Kernel
 }
 
 ///|
@@ -673,12 +684,19 @@ pub fn Twin::Twin(
   require_cpds(dag, cpds, by)
   require(pin.mask >> dag.n == 0, by~, "干預集須在圖內")
   require(to.within(pin), by~, "取值 1 的節點須屬於干預集")
-  { dag, cpds: cpds.map(c => c.k), pin, to, }
+  let ks = cpds.map(c => c.k)
+  {
+    dag,
+    cpds: ks,
+    pin,
+    to,
+    res: twin_joint(dag, ks, pin.mask, to.mask),
+  }
 }
 
 ///|
 pub fn Twin::run(self : Twin) -> Kernel {
-  twin_joint(self.dag, self.cpds, self.pin.mask, self.to.mask)
+  self.res
 }
 
 ///|
@@ -710,6 +728,7 @@ struct Counter {
   pin : Array[(Int32, Int32)]
   given : Array[(Int32, Int32)]
   width : Int32
+  res : Interval
 }
 
 ///|
@@ -735,20 +754,23 @@ pub fn Counter::Counter(
       require(!pairs[:i].iter().any(q => q.0 == p.0), by~, "節點重複指派")
     }
   }
+  let ks = cpds.map(c => c.k)
+  let pins = pin.copy()
+  let givens = given.copy()
   {
     dag,
-    cpds: cpds.map(c => c.k),
+    cpds: ks,
     y,
-    pin: pin.copy(),
-    given: given.copy(),
+    pin: pins,
+    given: givens,
     width,
+    res: cf_query(dag, ks, y, pin=pins, given=givens, width=width),
   }
 }
 
 ///|
 pub fn Counter::run(self : Counter) -> Interval {
-  let { dag, cpds, y, pin, given, width, } = self
-  cf_query(dag, cpds, y, pin~, given~, width~)
+  self.res
 }
 
 ///|
@@ -767,8 +789,8 @@ pub impl Syntax for Counter with fn sign(_) {
 ///|
 /// 界退化為單點（寬度足夠），且介入值代回事實時與觀測查詢相同（一致性律）。
 pub impl Syntax for Counter with fn judge(d) {
-  let same = { ..d, given: d.pin, }.run()
-  let seen = { ..d, given: d.pin, pin: [], }.run()
+  let same = cf_query(d.dag, d.cpds, d.y, pin=d.pin, given=d.pin, width=d.width)
+  let seen = cf_query(d.dag, d.cpds, d.y, pin=[], given=d.pin, width=d.width)
   Verdict::within(d.run().gap()) & Verdict::within((same.lo - seen.lo).abs())
 }
 
@@ -798,10 +820,11 @@ priv enum FamTree {
 }
 
 ///|
-/// 集合族；`|` 聯、`&` 交、`-` 差只組描述，`run` 才編譯成 ZDD。
+/// 集合族；`|` 聯、`&` 交、`-` 差組出描述並在建構時編譯成 ZDD，`run` 只回傳（查表）。
 struct SetFam {
   n : Int32
   body : FamTree
+  res : (Zdd, Int32)
 }
 
 ///|
@@ -811,7 +834,8 @@ pub fn SetFam::SetFam(
 ) -> SetFam raise IllFormed {
   require(n >= 1 && n <= 16, by="zdd", "變數數須在 1..16")
   require(members.all(m => m.mask >> n == 0), by="zdd", "成員須在宇宙內")
-  { n, body: Members(members.map(m => m.mask)), }
+  let body = Members(members.map(m => m.mask))
+  { n, body, res: compile_fam(n, body), }
 }
 
 ///|
@@ -820,7 +844,9 @@ fn SetFam::join(
   b : SetFam,
   op : (FamTree, FamTree) -> FamTree,
 ) -> SetFam {
-  { n: if a.n >= b.n { a.n } else { b.n }, body: op(a.body, b.body), }
+  let n = if a.n >= b.n { a.n } else { b.n }
+  let body = op(a.body, b.body)
+  { n, body, res: compile_fam(n, body), }
 }
 
 ///|
@@ -839,9 +865,14 @@ pub impl Sub for SetFam with fn sub(a, b) {
 }
 
 ///|
-/// 編譯成零抑制決策圖，回傳（圖, 根節點）。
+/// 編譯成零抑制決策圖，回傳（圖, 根節點）；建構時已完成，此處只查表。
 pub fn SetFam::run(self : SetFam) -> (Zdd, Int32) {
-  let z = Zdd(self.n)
+  self.res
+}
+
+///|
+fn compile_fam(n : Int32, body : FamTree) -> (Zdd, Int32) {
+  let z = Zdd(n)
   letrec go = (body : FamTree) => {
     match body {
       Members(ms) => zdd_of_masks(z, ms)
@@ -850,7 +881,7 @@ pub fn SetFam::run(self : SetFam) -> (Zdd, Int32) {
       Minus(a, b) => zdd_diff(z, go(a), go(b))
     }
   }
-  (z, go(self.body))
+  (z, go(body))
 }
 
 ///|
@@ -904,6 +935,7 @@ pub impl Syntax for SetFam with fn judge(d) {
 struct Rules {
   prior : Array[Double]
   rules : Array[Clause]
+  res : Array[Double]
 }
 
 ///|
@@ -928,20 +960,22 @@ pub fn Rules::Rules(
       rule="規則 {\{list(core)}} 不可同時成立；最少須撤回 {\{list(rule_repair(n, rules))}}",
     )
   }
-  { prior: prior.copy(), rules: rules.copy(), }
+  let ps = prior.copy()
+  let rs = rules.copy()
+  let z = Zdd(ps.length())
+  let (total, mass) = zdd_marginals(
+    z,
+    compile(z, rs),
+    ps,
+    out=ps.map(p => 1.0 - p),
+  )
+  { prior: ps, rules: rs, res: mass.map(m => m / total), }
 }
 
 ///|
-/// 每個原子的後驗 P(xᵢ=1 | 全部規則)。
+/// 每個原子的後驗 P(xᵢ=1 | 全部規則)；建構時已預計算。
 pub fn Rules::run(self : Rules) -> Array[Double] {
-  let z = Zdd(self.prior.length())
-  let (total, mass) = zdd_marginals(
-    z,
-    compile(z, self.rules),
-    self.prior,
-    out=self.prior.map(p => 1.0 - p),
-  )
-  mass.map(m => m / total)
+  self.res
 }
 
 ///|
@@ -969,8 +1003,13 @@ pub impl Syntax for Rules with fn judge(d) {
 
 ///|
 /// c-分解殘差：觀測邊際與 c-因子乘積的最大差。
+/// 小模型於建構時預計算（查表）；逾表格化規模上限者殘差不可建構時計算，
+/// 於此動態計算（大模型仍須可建構以便圖運算，見 T-cc-1）。
 pub fn SmModel::run(self : SmModel) -> Double {
-  c_factorization_residual(self)
+  match self.res {
+    Some(r) => r
+    None => c_factorization_residual(self)
+  }
 }
 
 ///|

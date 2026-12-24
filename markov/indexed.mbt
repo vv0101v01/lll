@@ -67,6 +67,7 @@ pub struct Lens {
   a : Int32 // |A|
   get : Kernel // S → A
   put : Kernel // S×A → S
+  res : Double // 三律殘差（建構時預計算）
 }
 
 ///|
@@ -76,7 +77,17 @@ pub fn Lens::Lens(get~ : Kernel, put~ : Kernel) -> Lens {
   if put.rows != s * a || put.cols != s {
     abort("Lens: put must be S×A → S for get : S → A")
   }
-  { s, a, get, put, }
+  let l : Lens = { s, a, get, put, res: 0.0 }
+  { ..l, res: lens_res(l), }
+}
+
+///|
+/// 三律殘差（只讀 s、a、get、put；供建構子預計算與獨立重算）。
+fn lens_res(l : Lens) -> Double {
+  max_err(
+    law_lens_getput(l),
+    max_err(law_lens_putget(l), law_lens_putput(l)),
+  )
 }
 
 ///|

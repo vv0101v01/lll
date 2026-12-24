@@ -529,6 +529,7 @@ pub struct Lens {
   a : Int32
   get : Kernel
   put : Kernel
+  res : Double
 }
 pub fn Lens::Lens(get~ : Kernel, put~ : Kernel) -> Self
 pub fn Lens::run(Self) -> Double
@@ -616,6 +617,7 @@ pub struct SmModel {
   dag : Dag
   cpds : Array[Kernel]
   n_obs : Int32
+  res : Double?
 }
 pub fn SmModel::SmModel(Dag, cpds~ : Array[Kernel], observed~ : Int32) -> Self
 pub fn SmModel::run(Self) -> Double

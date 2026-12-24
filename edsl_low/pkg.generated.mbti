@@ -307,6 +307,7 @@ pub struct Envelope {
   values : Array[Double]
   layout : Layout
   off : Int32
+  res : Bool
 }
 pub fn Envelope::Envelope(Array[Double], layout~ : Layout, port? : Port, off? : Int32) -> Self
 pub fn Envelope::dense(Self) -> (Int32, Int32, Array[Double], Int32)

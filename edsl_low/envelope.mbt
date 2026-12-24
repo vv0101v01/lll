@@ -59,6 +59,19 @@ pub struct Envelope {
   values : Array[Double]
   layout : Layout
   off : Int32
+  res : Bool // zshare 見證（公開建構子預計算）
+}
+
+///|
+/// 未檢驗的原始建構（只組字面）：`zshare_witness` 內部比較值經由此路徑組裝，
+/// 避免公開建構子的預計算遞迴觸發自身。
+fn envelope_raw(
+  port : Port,
+  values : Array[Double],
+  layout : Layout,
+  off : Int32,
+) -> Envelope {
+  { port, values, layout, off, res: false, }
 }
 
 ///|
@@ -81,7 +94,8 @@ pub fn Envelope::Envelope(
   if off < 0 || !inside {
     abort("Envelope: layout out of range")
   }
-  { port, values, layout, off, }
+  let e = envelope_raw(port, values, layout, off)
+  { ..e, res: zshare_witness(e), }
 }
 
 ///|
@@ -132,7 +146,15 @@ pub fn Envelope::dense(self : Envelope) -> (Int32, Int32, Array[Double], Int32) 
 ///|
 /// T-zc-5：release → glue 全程同一緩衝、同一佈局。
 pub fn zshare_witness(env : Envelope) -> Bool {
-  let back = iface_release(iface_glue(env))
+  let k = iface_glue(env)
+  let layout = if is_contiguous(k) {
+    Dense(k.rows, k.cols)
+  } else {
+    Stepped(rows=k.rows, cols=k.cols, rs=k.rs, cs=k.cs)
+  }
+  // 與 iface_release 相同的值，但直接以原始建構器組裝：
+  // 經公開建構子會遞迴觸發其預計算（本函式→iface_release→建構子→本函式）。
+  let back = envelope_raw(In(Markov), k.buf, layout, k.off)
   physical_equal(back.values, env.values) &&
   back.off == env.off &&
   back.layout == env.layout &&

@@ -17,6 +17,7 @@
 pub struct Hypergraph {
   n : Int32
   edges : Array[Int32]
+  res : Bool
 }
 
 ///|
@@ -40,7 +41,8 @@ pub fn Hypergraph::Hypergraph(n~ : Int32, edges : Array[Int32]) -> Hypergraph {
       out.push(e)
     }
   }
-  Hypergraph::{ n, edges: out, }
+  let h : Hypergraph = { n, edges: out, res: false, }
+  { ..h, res: is_acyclic(h), }
 }
 
 ///|
@@ -81,7 +83,8 @@ pub fn dual_hypergraph(h : Hypergraph) -> Hypergraph {
       out.push(mask)
     }
   }
-  Hypergraph::{ n: m, edges: out, }
+  let h : Hypergraph = { n: m, edges: out, res: false, }
+  { ..h, res: is_acyclic(h), }
 }
 
 ///|

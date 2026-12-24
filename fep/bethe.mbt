@@ -17,6 +17,7 @@ pub struct BetheChain {
   u2 : Array[Double]
   p01 : Array[Double] // k×k row-major
   p12 : Array[Double]
+  res : Double
 }
 
 ///|
@@ -41,7 +42,8 @@ pub fn BetheChain::BetheChain(
       abort("BetheChain: potentials must be positive")
     }
   }
-  { k, u0, u1, u2, p01, p12, }
+  let c : BetheChain = { k, u0, u1, u2, p01, p12, res: 0.0, }
+  { ..c, res: bethe_exactness_residual(c), }
 }
 
 ///|

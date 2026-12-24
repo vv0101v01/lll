@@ -12,6 +12,7 @@ pub struct ParamLens {
   p : Int32
   get : @markov.Kernel // (s*p) → a
   put : @markov.Kernel // (s*p*a) → (s*p)
+  res : Double
 }
 
 ///|
@@ -27,7 +28,8 @@ pub fn ParamLens::ParamLens(
     put.cols != get.rows {
     abort("ParamLens: need get : S×P → A and put : S×P×A → S×P")
   }
-  { s: get.rows / p, a, p, get, put, }
+  let l : ParamLens = { s: get.rows / p, a, p, get, put, res: 0.0, }
+  { ..l, res: popt_law_max(l), }
 }
 
 ///|

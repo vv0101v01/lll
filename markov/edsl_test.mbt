@@ -175,11 +175,22 @@ test "建構期拒絕：glue 遮罩重疊、fiberwise 不接、twin 取值超出
 test "描述值是快照：來源事後改寫不影響" {
   let k = @markov.Kernel::flat(rows=2, cols=2, [0.7, 0.3, 0.2, 0.8])
   let f = @markov.Stoch(k)
-  let d = f |> @markov.Dis(tail=2)
-  let before = @markov.contiguous_buf(d.run().marginal)
   k.buf[0] = 99.0
-  f.kernel().buf[1] = 99.0
-  assert_eq(@markov.contiguous_buf(d.run().marginal), before)
+  // Stoch 建構時已快照來源核：之後改寫來源不影響 f
+  check_close(@markov.at(f.kernel(), 0, 0), 0.7, 1.0e-12)
+  check_close(@markov.at(f.kernel(), 0, 1), 0.3, 1.0e-12)
+  let d = f |> @markov.Dis(tail=2)
+  // Dis 於建構時自快照預計算：與未被改寫的同值核獨立重算一致
+  let expect = @markov.disintegrate(
+    @markov.Kernel::flat(rows=2, cols=2, [0.7, 0.3, 0.2, 0.8]),
+    2,
+  )
+  let got = @markov.contiguous_buf(d.run().marginal)
+  let want = @markov.contiguous_buf(expect.marginal)
+  assert_eq(got.length(), want.length())
+  for i, x in got {
+    check_close(x, want[i], 1.0e-12)
+  }
   let table = [0, 1]
   let det = @markov.Det(table, cod=2)
   table[0] = 1

@@ -13,7 +13,7 @@
 
 ## eDSL 一分鐘
 
-每種語法是一個**不可變的描述值**：建構時驗證不變量，呼叫 `run` 才計算。
+每種語法是一個**不可變的描述值**：建構時驗證不變量並預計算，`run` 只做查表與動態計算。
 
 ```moonbit
 // 不變量在型別裡：Stoch 是列隨機核、Law 是分佈，不合格就 raise IllFormed
@@ -23,7 +23,7 @@ let mu = @markov.Law(@markov.uniform(2))
 // 主詞在第一位，可接管道；其餘參數用標籤
 let post = f |> @markov.Dagger(prior=mu) |> @markov.Dagger::run
 
-// 運算子只組出描述，不觸發計算
+// 運算子只組出描述（建構即預計算），不呼叫 run
 let net = @markov.Vars([0, 1]) | @markov.Vars([3])
 ```
 

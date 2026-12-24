@@ -183,6 +183,7 @@ pub struct BetheChain {
   u2 : Array[Double]
   p01 : Array[Double]
   p12 : Array[Double]
+  res : Double
 }
 pub fn BetheChain::BetheChain(u0~ : Array[Double], u1~ : Array[Double], u2~ : Array[Double], p01~ : Array[Double], p12~ : Array[Double]) -> Self
 pub fn BetheChain::run(Self) -> Double

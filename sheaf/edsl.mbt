@@ -45,6 +45,7 @@ struct Restrict {
   v : Array[Double]
   from : Vars
   to : Vars
+  res : Array[Double]
 }
 
 ///|
@@ -56,12 +57,13 @@ pub fn Restrict::Restrict(
   let by = "restrict"
   require_section(v, [from], by~)
   require(to.within(from), by~, "須 V ⊆ U")
-  { v: v.copy(), from, to, }
+  let vs = v.copy()
+  { v: vs, from, to, res: fn_restrict(vs, from.mask, to.mask), }
 }
 
 ///|
 pub fn Restrict::run(self : Restrict) -> Array[Double] {
-  fn_restrict(self.v, self.from.mask, self.to.mask)
+  self.res
 }
 
 ///|
@@ -91,7 +93,7 @@ pub impl Syntax for Restrict with fn judge(d) {
 ///|
 /// 景的三條公理 (J1)(J2)(J3)。
 pub fn Site::run(self : Site) -> Bool {
-  j_axioms(self)
+  self.res
 }
 
 ///|
@@ -116,6 +118,7 @@ struct Descent {
   u : Vars
   right : Array[Double]
   v : Vars
+  res : (Array[Double], Bool)
 }
 
 ///|
@@ -128,13 +131,15 @@ pub fn Descent::Descent(
   let by = "descent"
   require(left.length() == right.length(), by~, "兩截面須在同一空間")
   require_section(left, [u, v], by~)
-  { left: left.copy(), u, right: right.copy(), v, }
+  let ls = left.copy()
+  let rs = right.copy()
+  { left: ls, u, right: rs, v, res: fn_glue(ls, u.mask, rs, v.mask), }
 }
 
 ///|
 /// （黏合結果, 交集上是否相容）。
 pub fn Descent::run(self : Descent) -> (Array[Double], Bool) {
-  fn_glue(self.left, self.u.mask, self.right, self.v.mask)
+  self.res
 }
 
 ///|
@@ -158,6 +163,7 @@ struct Germ {
   v : Array[Double]
   from : Vars
   to : Vars
+  res : Double
 }
 
 ///|
@@ -168,12 +174,13 @@ pub fn Germ::Germ(
 ) -> Germ raise IllFormed {
   require_section(v, [from], by="germ")
   require(to.within(from), by="germ", "須 V ⊆ U")
-  { v: v.copy(), from, to, }
+  let d : Germ = { v: v.copy(), from, to, res: 0.0, }
+  { ..d, res: germ_restrict_residual(d.v, d.from.mask, d.to.mask), }
 }
 
 ///|
 pub fn Germ::run(self : Germ) -> Double {
-  germ_restrict_residual(self.v, self.from.mask, self.to.mask)
+  self.res
 }
 
 ///|
@@ -198,6 +205,7 @@ struct Sheafify {
   from : Vars
   to : Vars
   n : Int32
+  res : Double
 }
 
 ///|
@@ -211,12 +219,13 @@ pub fn Sheafify::Sheafify(
   require(n >= 1 && n < 30, by~, "點數須在 1..29")
   require((from.mask & space(n)) == from.mask, by~, "開集須落在空間內")
   require(to.within(from), by~, "須 V ⊆ U")
-  { c, from, to, n, }
+  let d : Sheafify = { c, from, to, n, res: 0.0, }
+  { ..d, res: sheafify_unit_natural(d.c, d.from.mask, d.to.mask, d.n), }
 }
 
 ///|
 pub fn Sheafify::run(self : Sheafify) -> Double {
-  sheafify_unit_natural(self.c, self.from.mask, self.to.mask, self.n)
+  self.res
 }
 
 ///|
@@ -241,6 +250,7 @@ struct Pullback {
   along : Vars
   from : Vars
   to : Vars
+  res : Double
 }
 
 ///|
@@ -256,17 +266,16 @@ pub fn Pullback::Pullback(
   for i, x in s {
     require(from[i] || x == 0.0, by~, "截面須支撐在 U 上")
   }
-  { s: s.copy(), along, from, to, }
+  let d : Pullback = { s: s.copy(), along, from, to, res: 0.0, }
+  {
+    ..d,
+    res: pullback_natural_residual(d.s, d.along.mask, d.from.mask, d.to.mask),
+  }
 }
 
 ///|
 pub fn Pullback::run(self : Pullback) -> Double {
-  pullback_natural_residual(
-    self.s,
-    self.along.mask,
-    self.from.mask,
-    self.to.mask,
-  )
+  self.res
 }
 
 ///|
@@ -291,6 +300,7 @@ struct Pushforward {
   along : Vars
   from : Vars
   to : Vars
+  res : Double
 }
 
 ///|
@@ -303,12 +313,16 @@ pub fn Pushforward::Pushforward(
   let by = "pushforward"
   require_section(s, [along, from], by~)
   require(to.within(from), by~, "須 V′ ⊆ V")
-  { s: s.copy(), along, from, to, }
+  let d : Pushforward = { s: s.copy(), along, from, to, res: 0.0, }
+  {
+    ..d,
+    res: unit_natural_residual(d.s, d.along.mask, d.from.mask, d.to.mask),
+  }
 }
 
 ///|
 pub fn Pushforward::run(self : Pushforward) -> Double {
-  unit_natural_residual(self.s, self.along.mask, self.from.mask, self.to.mask)
+  self.res
 }
 
 ///|
@@ -329,7 +343,7 @@ pub impl Syntax for Pushforward with fn judge(d) {
 ///|
 /// 上邊界複形的缺口 ‖δ¹δ⁰‖。
 pub fn CellSheaf::run(self : CellSheaf) -> Double {
-  coboundary_residual(self)
+  self.res
 }
 
 ///|
@@ -352,6 +366,7 @@ pub impl Syntax for CellSheaf with fn judge(d) {
 struct Laplacian {
   cell : CellSheaf
   x : Array[Double]
+  res : (Double, Double)
 }
 
 ///|
@@ -364,13 +379,14 @@ pub fn Laplacian::Laplacian(
     by="laplacian",
     "三角胞腔的餘鏈有 3 個分量",
   )
-  { cell, x: x.copy(), }
+  let d : Laplacian = { cell, x: x.copy(), res: (0.0, 0.0), }
+  { ..d, res: (lap_psd_residual0(d.cell, d.x), lap_psd_residual1(d.cell, d.x)), }
 }
 
 ///|
 /// （0 階缺口, 1 階缺口）。
 pub fn Laplacian::run(self : Laplacian) -> (Double, Double) {
-  (lap_psd_residual0(self.cell, self.x), lap_psd_residual1(self.cell, self.x))
+  self.res
 }
 
 ///|
@@ -399,6 +415,7 @@ fn masks(vs : Array[Vars]) -> Array[Int32] {
 struct Cech {
   cover : Array[Int32]
   n : Int32
+  res : Int32
 }
 
 ///|
@@ -407,13 +424,13 @@ pub fn Cech::Cech(cover : Array[Vars], n~ : Int32) -> Cech raise IllFormed {
   require(n >= 1 && n < 30, by~, "點數須在 1..29")
   let cover = masks(cover)
   require(cech_cover_ok(cover, n), by~, "開集族的聯集須恰為全空間")
-  { cover, n, }
+  { cover, n, res: cech_h0_dim(cover, n), }
 }
 
 ///|
 /// dim H⁰。
 pub fn Cech::run(self : Cech) -> Int32 {
-  cech_h0_dim(self.cover, self.n)
+  self.res
 }
 
 ///|
@@ -437,17 +454,19 @@ pub impl Syntax for Cech with fn judge(d) {
 /// 語境族是否有連結樹（沃羅比約夫：有則任意兩兩相容的邊緣可黏合）。
 struct Vorobev {
   contexts : Array[Int32]
+  res : Bool
 }
 
 ///|
 pub fn Vorobev::Vorobev(contexts : Array[Vars]) -> Vorobev raise IllFormed {
   require(contexts.length() >= 1, by="vorobev", "至少一個語境")
-  { contexts: masks(contexts), }
+  let ms = masks(contexts)
+  { contexts: ms, res: @markov.join_tree(ms.map(@markov.mask_bits)) is Some(_), }
 }
 
 ///|
 pub fn Vorobev::run(self : Vorobev) -> Bool {
-  @markov.join_tree(self.contexts.map(@markov.mask_bits)) is Some(_)
+  self.res
 }
 
 ///|
@@ -497,6 +516,7 @@ fn context_tables(
 /// 語境邊緣是否來自同一個聯合分佈；否則指出極小的矛盾語境集。
 struct Contexts {
   tables : Array[Potential]
+  res : Array[Int32]?
 }
 
 ///|
@@ -504,13 +524,14 @@ pub fn Contexts::Contexts(
   margs : Array[Law],
   over~ : Array[Vars],
 ) -> Contexts raise IllFormed {
-  { tables: context_tables(margs, over, "contexts"), }
+  let ts = context_tables(margs, over, "contexts")
+  { tables: ts, res: conflict_contexts(ts), }
 }
 
 ///|
 /// 極小的不相容語境編號；`None` 表示聯合存在。
 pub fn Contexts::run(self : Contexts) -> Array[Int32]? {
-  conflict_contexts(self.tables)
+  self.res
 }
 
 ///|
@@ -533,6 +554,7 @@ pub impl Syntax for Contexts with fn judge(d) {
 struct Diffuse {
   sheaf : GraphSheaf
   from : Array[Double]
+  res : Array[Double]
 }
 
 ///|
@@ -559,13 +581,15 @@ pub fn Diffuse::Diffuse(
     by~,
     "初值須涵蓋每個莖",
   )
-  { sheaf: GraphSheaf(dims, links), from: from.copy(), }
+  let sh = GraphSheaf(dims, links)
+  let fs = from.copy()
+  { sheaf: sh, from: fs, res: sh.settle(fs), }
 }
 
 ///|
 /// 極限截面。
 pub fn Diffuse::run(self : Diffuse) -> Array[Double] {
-  self.sheaf.settle(self.from)
+  self.res
 }
 
 ///|
@@ -592,6 +616,7 @@ struct CiGlue {
   margs : Array[Potential]
   n : Int32
   sweeps : Int32
+  res : Gibbs
 }
 
 ///|
@@ -616,13 +641,13 @@ pub fn CiGlue::CiGlue(
     by~,
     "邊緣互相矛盾（無聯合分佈）",
   )
-  { margs, n, sweeps, }
+  { margs, n, sweeps, res: ipfp(margs, n=n, sweeps=sweeps), }
 }
 
 ///|
 /// 最大熵聯合的因式形式。
 pub fn CiGlue::run(self : CiGlue) -> Gibbs {
-  ipfp(self.margs, n=self.n, sweeps=self.sweeps)
+  self.res
 }
 
 ///|
@@ -646,6 +671,7 @@ struct MaxEnt {
   star : Kernel
   rival : Kernel
   over : Array[Int32]
+  res : Bool
 }
 
 ///|
@@ -665,13 +691,22 @@ pub fn MaxEnt::MaxEnt(
       "語境須落在變數範圍內",
     )
   }
-  { star: star.kernel(), rival: rival.kernel(), over: masks(over), }
+  let d : MaxEnt = {
+    star: star.kernel(),
+    rival: rival.kernel(),
+    over: masks(over),
+    res: false,
+  }
+  {
+    ..d,
+    res: maxent_witness(d.star, d.rival, d.over) &&
+      maxent_entropy_order(d.star, d.rival),
+  }
 }
 
 ///|
 pub fn MaxEnt::run(self : MaxEnt) -> Bool {
-  maxent_witness(self.star, self.rival, self.over) &&
-  maxent_entropy_order(self.star, self.rival)
+  self.res
 }
 
 ///|
@@ -693,6 +728,7 @@ pub impl Syntax for MaxEnt with fn judge(d) {
 /// 長度 n 的時間軸上，區間行為層的限制函子性。
 struct Behaviour {
   n : Int32
+  res : Double
 }
 
 ///|
@@ -702,12 +738,12 @@ pub fn Behaviour::Behaviour(n : Int32) -> Behaviour raise IllFormed {
     by="behaviour",
     "檢驗用區間 [1,5] 需 6..29 個時刻",
   )
-  { n, }
+  { n, res: behaviour_functorial_residual(n), }
 }
 
 ///|
 pub fn Behaviour::run(self : Behaviour) -> Double {
-  behaviour_functorial_residual(self.n)
+  self.res
 }
 
 ///|
@@ -729,16 +765,17 @@ pub impl Syntax for Behaviour with fn judge(d) {
 /// 弦化：加邊使每個長環有弦。
 struct Chord {
   g : Graph
+  res : Graph
 }
 
 ///|
 pub fn Chord::Chord(g : Graph) -> Chord {
-  { g, }
+  { g, res: triangulate(g), }
 }
 
 ///|
 pub fn Chord::run(self : Chord) -> Graph {
-  triangulate(self.g)
+  self.res
 }
 
 ///|
@@ -762,18 +799,19 @@ pub impl Syntax for Chord with fn judge(d) {
 /// 團樹。
 struct JTree {
   g : Graph
+  res : (Array[Int32], Array[Int32])
 }
 
 ///|
 pub fn JTree::JTree(g : Graph) -> JTree raise IllFormed {
   require(g.n < 30, by="jtree", "袋以遮罩表示，頂點數須 < 30")
-  { g, }
+  { g, res: junction_tree(g), }
 }
 
 ///|
 /// （各袋的頂點遮罩, 父袋編號；根為 −1）。
 pub fn JTree::run(self : JTree) -> (Array[Int32], Array[Int32]) {
-  junction_tree(self.g)
+  self.res
 }
 
 ///|
@@ -796,7 +834,7 @@ pub impl Syntax for JTree with fn judge(d) {
 ///|
 /// α-非循環。
 pub fn Hypergraph::run(self : Hypergraph) -> Bool {
-  is_acyclic(self)
+  self.res
 }
 
 ///|
@@ -816,8 +854,12 @@ pub impl Syntax for Hypergraph with fn judge(h) {
 
 ///|
 /// 勢函數相乘並歸一的聯合分佈。
+/// 小模型於建構時預計算（查表）；逾枚舉規模上限者於此動態計算。
 pub fn Cosheaf::run(self : Cosheaf) -> Kernel {
-  glue_cosheaf(self)
+  match self.res {
+    Some(k) => k
+    None => glue_cosheaf(self)
+  }
 }
 
 ///|
@@ -842,6 +884,7 @@ struct NtfSection {
   s : Kernel
   rank : Int32
   fe : FreeEnergy
+  res : (Double, Double)
 }
 
 ///|
@@ -851,18 +894,22 @@ pub fn NtfSection::NtfSection(
   fe~ : FreeEnergy = FreeEnergy::lossless(),
 ) -> NtfSection raise IllFormed {
   require(rank >= 0, by="ntf_section", "模態數須非負")
-  { s: s.snapshot(), rank, fe, }
+  let ss = s.snapshot()
+  {
+    s: ss,
+    rank,
+    fe,
+    res: (
+      ntf_section_restrict_residual(ss, fe.lambda, fe.eps, fe.threshold(), rank),
+      ntf_section_capacity_gain(ss, fe.lambda, fe.eps, fe.threshold()),
+    ),
+  }
 }
 
 ///|
 /// （限制—黏合殘差, 容量增益）。
 pub fn NtfSection::run(self : NtfSection) -> (Double, Double) {
-  let { lambda, eps, .. } = self.fe
-  let tau = self.fe.threshold()
-  (
-    ntf_section_restrict_residual(self.s, lambda, eps, tau, self.rank),
-    ntf_section_capacity_gain(self.s, lambda, eps, tau),
-  )
+  self.res
 }
 
 ///|

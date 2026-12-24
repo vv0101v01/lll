@@ -30,6 +30,7 @@ pub struct SmModel {
   dag : Dag
   cpds : Array[Kernel]
   n_obs : Int32
+  res : Double? // c-分解殘差預計算；None＝逾表格化規模上限，run 時動態計算
 }
 
 ///|
@@ -44,7 +45,15 @@ pub fn SmModel::SmModel(
   if observed < 1 || observed > dag.n {
     abort("SmModel: observed must be 1..|V|")
   }
-  { dag, cpds, n_obs: observed, }
+  let m : SmModel = { dag, cpds, n_obs: observed, res: None, }
+  // 殘差須整表聯合（2^dag.n 格，見 cells 上限）並列舉全部觀測指派（2^observed）：
+  // 規模逾此界者不可建構時表格化，大模型仍須可建構供圖運算與因子求值（T-cc-1），
+  // 故只在小規模預計算，其餘留待 run 動態計算。
+  if dag.n <= 16 && observed <= 16 {
+    { ..m, res: Some(c_factorization_residual(m)), }
+  } else {
+    m
+  }
 }
 
 ///|

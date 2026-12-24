@@ -57,6 +57,7 @@ struct NtfLens {
   k : Kernel
   q : Kernel
   fe : FreeEnergy
+  res : (Double, Double)
 }
 
 ///|
@@ -66,16 +67,20 @@ pub fn NtfLens::NtfLens(
   fe~ : FreeEnergy = FreeEnergy::lossless(),
 ) -> NtfLens raise IllFormed {
   require(read.cols == k.cols, by="ntf_lens", "基底須為 r×cols")
-  { k: k.snapshot(), q: read.snapshot(), fe, }
+  let d : NtfLens = { k: k.snapshot(), q: read.snapshot(), fe, res: (0.0, 0.0), }
+  {
+    ..d,
+    res: (
+      ntf_lens_roundtrip_residual(d.k, d.q),
+      ntf_lens_shrink_residual(d.k, d.fe.lambda, d.fe.eps),
+    ),
+  }
 }
 
 ///|
 /// （往返殘差, 收縮律違反量）。
 pub fn NtfLens::run(self : NtfLens) -> (Double, Double) {
-  (
-    ntf_lens_roundtrip_residual(self.k, self.q),
-    ntf_lens_shrink_residual(self.k, self.fe.lambda, self.fe.eps),
-  )
+  self.res
 }
 
 ///|
@@ -99,6 +104,7 @@ pub impl Syntax for NtfLens with fn judge(d) {
 struct NtfFill {
   k : Kernel
   fe : FreeEnergy
+  res : NtfLayer
 }
 
 ///|
@@ -106,13 +112,17 @@ pub fn NtfFill::NtfFill(
   k : Kernel,
   fe~ : FreeEnergy = FreeEnergy::lossless(),
 ) -> NtfFill {
-  { k: k.snapshot(), fe, }
+  let ks = k.snapshot()
+  {
+    k: ks,
+    fe,
+    res: ntf_fuse(ks, fe.lambda, fe.eps, fe.threshold(), fe.delta),
+  }
 }
 
 ///|
 pub fn NtfFill::run(self : NtfFill) -> NtfLayer {
-  let fe = self.fe
-  ntf_fuse(self.k, fe.lambda, fe.eps, fe.threshold(), fe.delta)
+  self.res
 }
 
 ///|
@@ -142,7 +152,7 @@ pub impl Syntax for NtfFill with fn judge(d) {
       at(k, k.rows - 1 - i, k.cols - 1 - j)
     })
   }
-  let moved = { ..d, k: flip(d.k), }.run()
+  let moved = NtfFill(flip(d.k), fe=d.fe).run()
   frames &
   energy &
   Verdict::within(max_diff(ntf_read(moved), flip(ntf_read(layer)))) &
@@ -154,6 +164,7 @@ pub impl Syntax for NtfFill with fn judge(d) {
 struct NtfProject {
   k : Kernel
   rank : Int32
+  res : Kernel
 }
 
 ///|
@@ -162,12 +173,13 @@ pub fn NtfProject::NtfProject(
   rank~ : Int32,
 ) -> NtfProject raise IllFormed {
   require(rank >= 1, by="ntf_project", "秩須 ≥ 1")
-  { k: k.snapshot(), rank, }
+  let ks = k.snapshot()
+  { k: ks, rank, res: ntf_project_store(ks, rank).0, }
 }
 
 ///|
 pub fn NtfProject::run(self : NtfProject) -> Kernel {
-  ntf_project_store(self.k, self.rank).0
+  self.res
 }
 
 ///|
@@ -195,6 +207,7 @@ struct NtfTail {
   fe : FreeEnergy
   scale : Double
   underflow : Double
+  res : (Double, Int64, Double)
 }
 
 ///|
@@ -206,22 +219,29 @@ pub fn NtfTail::NtfTail(
 ) -> NtfTail raise IllFormed {
   require(scale > 0.0, by="ntf_tail", "尾巴起始比例須 > 0")
   require(underflow > 0.0, by="ntf_tail", "下溢門檻須 > 0")
-  { k: k.snapshot(), fe, scale, underflow, }
+  let d : NtfTail = {
+    k: k.snapshot(),
+    fe,
+    scale,
+    underflow,
+    res: (0.0, 0, 0.0),
+  }
+  let layer = NtfFill(d.k, fe=d.fe).run()
+  let tail = GeoTail(
+    layer.slack,
+    anchor=layer.sigma[layer.sigma.length() - 1],
+    scale=d.scale,
+    uf=d.underflow,
+    iters=96,
+  )
+  let gap = geo_conservation_residual(tail.a, tail.rho, tail.target)
+  { ..d, res: (tail.rho, tail.terms, gap), }
 }
 
 ///|
 /// （公比 ρ, 有效模態數, 守恆殘差）。
 pub fn NtfTail::run(self : NtfTail) -> (Double, Int64, Double) {
-  let layer = NtfFill(self.k, fe=self.fe).run()
-  let tail = GeoTail(
-    layer.slack,
-    anchor=layer.sigma[layer.sigma.length() - 1],
-    scale=self.scale,
-    uf=self.underflow,
-    iters=96,
-  )
-  let gap = geo_conservation_residual(tail.a, tail.rho, tail.target)
-  (tail.rho, tail.terms, gap)
+  self.res
 }
 
 ///|

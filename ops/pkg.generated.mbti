@@ -454,6 +454,7 @@ pub impl @markov.Syntax for Plan
 #derive(Eq, @debug.Debug)
 pub struct Poly {
   arity : Array[Int32]
+  res : Bool
 }
 pub fn Poly::Poly(Array[Int32]) -> Self
 pub fn Poly::run(Self) -> Bool

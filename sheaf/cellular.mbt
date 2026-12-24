@@ -12,6 +12,7 @@ pub struct CellSheaf {
   alpha : Array[Double] // α_e：e01, e12, e02
   beta : Array[Double] // β_e：同上
   gamma : Array[Double] // γ_e：同上（面映射）
+  res : Double
 }
 
 ///|
@@ -23,7 +24,8 @@ pub fn CellSheaf::CellSheaf(
   if alpha.length() != 3 || beta.length() != 3 || gamma.length() != 3 {
     abort("CellSheaf: need 3 edges")
   }
-  { alpha, beta, gamma, }
+  let c : CellSheaf = { alpha, beta, gamma, res: 0.0, }
+  { ..c, res: coboundary_residual(c), }
 }
 
 ///|

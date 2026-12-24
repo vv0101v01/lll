@@ -16,6 +16,7 @@ pub struct Site {
   poset : Poset
   // 覆蓋族：covers[j] = 物件 j 之覆蓋族列表；每族 = 若干 u（u ≤ j）
   covers : Array[Array[Array[Int32]]]
+  res : Bool
 }
 
 ///|
@@ -32,7 +33,8 @@ pub fn Site::Site(poset : Poset, covers : Array[Array[Array[Int32]]]) -> Site {
       }
     }
   }
-  Site::{ poset, covers, }
+  let s : Site = { poset, covers, res: false, }
+  { ..s, res: j_axioms(s), }
 }
 
 ///|

@@ -227,6 +227,7 @@ pub struct CoendData {
   n : Int32
   pts : Array[Int32]
   edges : Array[(Int32, Int32)]
+  res : Int32
 }
 pub fn CoendData::CoendData(n~ : Int32, pts~ : Array[Int32], edges? : Array[(Int32, Int32)]) -> Self
 pub fn CoendData::run(Self) -> Int32
@@ -285,6 +286,7 @@ pub struct FiberLens {
   s : Array[Int32]
   a : Array[Int32]
   ls : Array[@markov.Lens]
+  res : Double
 }
 pub fn FiberLens::FiberLens(Array[@markov.Lens]) -> Self
 pub fn FiberLens::run(Self) -> Double
@@ -390,6 +392,7 @@ pub struct ParamLens {
   p : Int32
   get : @markov.Kernel
   put : @markov.Kernel
+  res : Double
 }
 pub fn ParamLens::ParamLens(p~ : Int32, get~ : @markov.Kernel, put~ : @markov.Kernel) -> Self
 pub fn ParamLens::run(Self) -> Double

@@ -11,6 +11,7 @@ pub struct CoendData {
   n : Int32 // 物件數
   pts : Array[Int32] // pts[c] = |P(c,c)|
   edges : Array[(Int32, Int32)] // 全局點對（由雙自然性識別）
+  res : Int32 // 類數（建構時預計算）
 }
 
 ///|
@@ -29,7 +30,8 @@ pub fn CoendData::CoendData(
       abort("CoendData: edge endpoint out of range")
     }
   }
-  { n, pts, edges, }
+  let d : CoendData = { n, pts, edges, res: 0, }
+  { ..d, res: @markov.class_count(coend_classes(d)), }
 }
 
 ///|

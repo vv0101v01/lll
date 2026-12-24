@@ -34,18 +34,19 @@ using @markov {
 /// 圖重寫：對已通過型別推導的表達式套用保義規則至不動點。
 struct Rewrite {
   e : Expr
+  res : Expr
 }
 
 ///|
 /// 型別推導失敗（合成不接、配對輸入不同）即拒絕建構。
 pub fn Rewrite::Rewrite(e : Expr) -> Rewrite raise IllFormed {
   ignore(infer(e))
-  { e, }
+  { e, res: optimize(e), }
 }
 
 ///|
 pub fn Rewrite::run(self : Rewrite) -> Expr {
-  optimize(self.e)
+  self.res
 }
 
 ///|
@@ -176,7 +177,7 @@ pub impl Syntax for Reinterpret with fn judge(d) {
 ///|
 /// release → glue 全程是否同一緩衝。
 pub fn Envelope::run(self : Envelope) -> Bool {
-  zshare_witness(self)
+  self.res
 }
 
 ///|
@@ -206,6 +207,7 @@ struct CacheLine {
   trace : Array[Double]
   lines : Int32
   window : Int32
+  res : (Double, Double)
 }
 
 ///|
@@ -217,13 +219,14 @@ pub fn CacheLine::CacheLine(
   let by = "cl"
   require(trace.length() >= 1, by~, "走訪序列非空")
   require(lines >= 1 && window >= 1, by~, "行大小與窗口須 ≥ 1")
-  { trace: trace.copy(), lines, window, }
+  let ts = trace.copy()
+  { trace: ts, lines, window, res: cl_stats(ts, lines, window), }
 }
 
 ///|
 /// （命中率, 未命中率）。
 pub fn CacheLine::run(self : CacheLine) -> (Double, Double) {
-  cl_stats(self.trace, self.lines, self.window)
+  self.res
 }
 
 ///|
@@ -334,6 +337,7 @@ struct NtfPack {
   k : Kernel
   q : Kernel
   tile : Int32
+  res : Double
 }
 
 ///|
@@ -344,13 +348,14 @@ pub fn NtfPack::NtfPack(
 ) -> NtfPack raise IllFormed {
   require(onto.cols == k.cols, by="ntf_pack", "基底須為 r×cols")
   require(tile >= 1, by="ntf_pack", "分塊大小須 ≥ 1")
-  { k: k.snapshot(), q: onto.snapshot(), tile, }
+  let d : NtfPack = { k: k.snapshot(), q: onto.snapshot(), tile, res: 0.0, }
+  { ..d, res: block_project_residual(d.k, d.q, d.tile), }
 }
 
 ///|
 /// 分塊與樸素投影的最大差。
 pub fn NtfPack::run(self : NtfPack) -> Double {
-  block_project_residual(self.k, self.q, self.tile)
+  self.res
 }
 
 ///|
@@ -374,6 +379,7 @@ struct NtfTcore {
   core : TCore
   x : Array[Double]
   y : Array[Double]
+  res : (Double, Double)
 }
 
 ///|
@@ -387,17 +393,21 @@ pub fn NtfTcore::NtfTcore(
     by="ntf_tcore",
     "x、y 長度須為 rows、cols",
   )
-  { core, x: x.copy(), y: y.copy(), }
+  let d : NtfTcore = { core, x: x.copy(), y: y.copy(), res: (0.0, 0.0), }
+  let dense = tcore_materialize(d.core)
+  {
+    ..d,
+    res: (
+      tcore_quad_residual(d.core, dense, d.x, d.y),
+      tcore_traffic_ratio(d.core),
+    ),
+  }
 }
 
 ///|
 /// （與物化參考的相對差, 搬運量比）。
 pub fn NtfTcore::run(self : NtfTcore) -> (Double, Double) {
-  let dense = tcore_materialize(self.core)
-  (
-    tcore_quad_residual(self.core, dense, self.x, self.y),
-    tcore_traffic_ratio(self.core),
-  )
+  self.res
 }
 
 ///|
@@ -542,6 +552,7 @@ struct BlockSparse {
   full : Array[Double]
   n : Int32
   block : Int32
+  bsr : Bsr
 }
 
 ///|
@@ -553,7 +564,8 @@ pub fn BlockSparse::BlockSparse(
   let by = "bsr"
   require(n >= 1 && full.length() == n * n, by~, "矩陣須為 n×n")
   require(block >= 1 && n % block == 0, by~, "塊大小須整除 n")
-  { full: full.copy(), n, block, }
+  let fs = full.copy()
+  { full: fs, n, block, bsr: Bsr(fs, n=n, block=block), }
 }
 
 ///|
@@ -562,7 +574,7 @@ pub fn BlockSparse::run(
   x : Array[Double],
 ) -> Array[Double] raise IllFormed {
   require(x.length() == self.n, by="bsr", "向量長度須等於 n")
-  bsr_matvec(Bsr(self.full, n=self.n, block=self.block), x)
+  bsr_matvec(self.bsr, x)
 }
 
 ///|
@@ -594,6 +606,7 @@ struct Dirty {
   bias : Array[Double]
   value : Array[Double]
   set : (Int32, Double)
+  res : Array[Double]
 }
 
 ///|
@@ -625,21 +638,20 @@ pub fn Dirty::Dirty(
     )
   }
   require(set.0 >= 0 && set.0 < n, by~, "被改的節點須存在")
-  {
-    dag: dag.map(xs => xs.copy()),
-    weight: weight.map(xs => xs.copy()),
-    bias: bias.copy(),
-    value: value.copy(),
-    set,
-  }
+  let ds = dag.map(xs => xs.copy())
+  let ws = weight.map(xs => xs.copy())
+  let bs = bias.copy()
+  let vs = value.copy()
+  let updated = vs.copy()
+  updated[set.0] = set.1
+  let res = dirty_recompute(ds, ws, bs, updated, set.0)
+  { dag: ds, weight: ws, bias: bs, value: vs, set, res, }
 }
 
 ///|
 /// 更新後的全部節點值。
 pub fn Dirty::run(self : Dirty) -> Array[Double] {
-  let value = self.value.copy()
-  value[self.set.0] = self.set.1
-  dirty_recompute(self.dag, self.weight, self.bias, value, self.set.0)
+  self.res
 }
 
 ///|
@@ -724,6 +736,7 @@ struct Sram {
   seq : Array[Int32]
   addrs : Int32
   cap : Int32
+  res : Int32
 }
 
 ///|
@@ -734,13 +747,14 @@ pub fn Sram::Sram(
 ) -> Sram raise IllFormed {
   require(addrs >= 1 && cap >= 0, by="sram", "須有位址，且容量非負")
   require(seq.all(a => a >= 0 && a < addrs), by="sram", "位址須在範圍內")
-  { seq: seq.copy(), addrs, cap, }
+  let ss = seq.copy()
+  { seq: ss, addrs, cap, res: sram_saved_accesses(ss, addrs, cap), }
 }
 
 ///|
 /// 省下的 DRAM 存取數。
 pub fn Sram::run(self : Sram) -> Int32 {
-  sram_saved_accesses(self.seq, self.addrs, self.cap)
+  self.res
 }
 
 ///|
@@ -771,6 +785,7 @@ struct Fuse {
   f : (Double) -> Double
   g : (Double) -> Double
   probe : Array[Double]
+  h : (Double) -> Double // 建構時組好的融和函式；run 只套用
 }
 
 ///|
@@ -781,12 +796,12 @@ pub fn Fuse::Fuse(
   probe~ : Array[Double] = [0.5, 1.0, 2.0, 3.0],
 ) -> Fuse raise IllFormed {
   require(probe.length() >= 1, by="fuse", "至少一個探針")
-  { f, g: after, probe: probe.copy(), }
+  { f, g: after, probe: probe.copy(), h: v => (after)((f)(v)), }
 }
 
 ///|
 pub fn Fuse::run(self : Fuse, x : Array[Double]) -> Array[Double] {
-  x.map(v => (self.g)((self.f)(v)))
+  x.map(self.h)
 }
 
 ///|
@@ -893,6 +908,7 @@ struct NtfSched {
   k : Kernel
   q : Kernel
   tile : Int32
+  res : (Double, Double)
 }
 
 ///|
@@ -903,16 +919,20 @@ pub fn NtfSched::NtfSched(
 ) -> NtfSched raise IllFormed {
   require(onto.cols == k.cols, by="ntf_sched", "基底須為 r×cols")
   require(tile >= 1, by="ntf_sched", "分塊大小須 ≥ 1")
-  { k: k.snapshot(), q: onto.snapshot(), tile, }
+  let d : NtfSched = { k: k.snapshot(), q: onto.snapshot(), tile, res: (0.0, 0.0), }
+  {
+    ..d,
+    res: (
+      ntf_sched_residual(d.k, d.q, d.tile),
+      ntf_sched_lane_coverage(d.k.cols),
+    ),
+  }
 }
 
 ///|
 /// （與樸素投影的最大差, V128 lane 覆蓋率）。
 pub fn NtfSched::run(self : NtfSched) -> (Double, Double) {
-  (
-    ntf_sched_residual(self.k, self.q, self.tile),
-    ntf_sched_lane_coverage(self.k.cols),
-  )
+  self.res
 }
 
 ///|

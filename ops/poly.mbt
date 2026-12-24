@@ -22,6 +22,54 @@
 #derive(Eq, Debug)
 pub struct Poly {
   arity : Array[Int32]
+  res : Bool // 單位律判定（建構時預計算）
+}
+
+///|
+/// 單位律的陣列級判定：複合與同構都只看元數陣列，
+/// 不經 `Poly` 建構（否則預計算會遞迴觸發自身）。
+fn poly_unit_law(arity : Array[Int32]) -> Bool {
+  let sorted = (xs : Array[Int32]) => {
+    let out = [for a in xs => a]
+    out.sort()
+    out
+  }
+  let mul = (a : Array[Int32], b : Array[Int32]) => {
+    let out : Array[Int32] = []
+    for x in a {
+      for y in b {
+        out.push(x + y)
+      }
+    }
+    out
+  }
+  let pow = (q : Array[Int32], d : Int32) => {
+    let mut acc : Array[Int32] = [0]
+    if d != 0 {
+      acc = q
+      for _ in 1..<d {
+        acc = mul(acc, q)
+      }
+    }
+    acc
+  }
+  let compose = (p : Array[Int32], q : Array[Int32]) => {
+    let out : Array[Int32] = []
+    for d in p {
+      for a in pow(q, d) {
+        out.push(a)
+      }
+    }
+    out
+  }
+  sorted(compose(arity, [1])) == sorted(arity) &&
+  sorted(compose([1], arity)) == sorted(arity)
+}
+
+///|
+/// 以陣列建 `Poly` 並預計算單位律（所有建構路徑共用）。
+fn poly_raw(arity : Array[Int32]) -> Poly {
+  { arity, res: poly_unit_law(arity), }
 }
 
 ///|
@@ -31,13 +79,13 @@ pub fn Poly::Poly(arity : Array[Int32]) -> Poly {
   for a in arity {
     guard a >= 0 else { abort("Poly: negative arity") }
   }
-  Poly::{ arity: [ for a in arity => a ], }
+  poly_raw([for a in arity => a])
 }
 
 ///|
 /// 單位多項式 y（單項、元數 1）。
 pub fn poly_unit() -> Poly {
-  Poly::{ arity: [1], }
+  poly_raw([1])
 }
 
 ///|
@@ -63,14 +111,14 @@ fn poly_mul(a : Poly, b : Poly) -> Poly {
       out.push(x + y)
     }
   }
-  Poly::{ arity: out, }
+  poly_raw(out)
 }
 
 ///|
 /// 多項式冪 q^d（d ≥ 0；d = 0 為常數多項式 1 = y^0）。
 fn poly_pow(q : Poly, d : Int32) -> Poly {
   if d == 0 {
-    return Poly::{ arity: [0], }
+    return poly_raw([0])
   }
   let mut acc = q
   for _ in 1..<d {
@@ -89,7 +137,7 @@ pub fn poly_compose(p : Poly, q : Poly) -> Poly {
       out.push(a)
     }
   }
-  Poly::{ arity: out, }
+  poly_raw(out)
 }
 
 ///|
@@ -101,7 +149,7 @@ pub fn poly_tensor(p : Poly, q : Poly) -> Poly {
       out.push(a * b)
     }
   }
-  Poly::{ arity: out, }
+  poly_raw(out)
 }
 
 ///|
