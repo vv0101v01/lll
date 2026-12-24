@@ -30,7 +30,7 @@ pub struct Poly {
 /// 不經 `Poly` 建構（否則預計算會遞迴觸發自身）。
 fn poly_unit_law(arity : Array[Int32]) -> Bool {
   let sorted = (xs : Array[Int32]) => {
-    let out = [for a in xs => a]
+    let out = [ for a in xs => a ]
     out.sort()
     out
   }
@@ -79,7 +79,7 @@ pub fn Poly::Poly(arity : Array[Int32]) -> Poly {
   for a in arity {
     guard a >= 0 else { abort("Poly: negative arity") }
   }
-  poly_raw([for a in arity => a])
+  poly_raw([ for a in arity => a ])
 }
 
 ///|

@@ -565,7 +565,7 @@ pub fn BlockSparse::BlockSparse(
   require(n >= 1 && full.length() == n * n, by~, "矩陣須為 n×n")
   require(block >= 1 && n % block == 0, by~, "塊大小須整除 n")
   let fs = full.copy()
-  { full: fs, n, block, bsr: Bsr(fs, n=n, block=block), }
+  { full: fs, n, block, bsr: Bsr(fs, n~, block~), }
 }
 
 ///|
@@ -796,7 +796,7 @@ pub fn Fuse::Fuse(
   probe~ : Array[Double] = [0.5, 1.0, 2.0, 3.0],
 ) -> Fuse raise IllFormed {
   require(probe.length() >= 1, by="fuse", "至少一個探針")
-  { f, g: after, probe: probe.copy(), h: v => (after)((f)(v)), }
+  { f, g: after, probe: probe.copy(), h: v => after(f(v)), }
 }
 
 ///|
@@ -919,7 +919,12 @@ pub fn NtfSched::NtfSched(
 ) -> NtfSched raise IllFormed {
   require(onto.cols == k.cols, by="ntf_sched", "基底須為 r×cols")
   require(tile >= 1, by="ntf_sched", "分塊大小須 ≥ 1")
-  let d : NtfSched = { k: k.snapshot(), q: onto.snapshot(), tile, res: (0.0, 0.0), }
+  let d : NtfSched = {
+    k: k.snapshot(),
+    q: onto.snapshot(),
+    tile,
+    res: (0.0, 0.0),
+  }
   {
     ..d,
     res: (

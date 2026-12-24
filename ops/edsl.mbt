@@ -388,10 +388,7 @@ pub fn DynCat::DynCat(
     n2: t1.rows,
     res: 0.0,
   }
-  {
-    ..d,
-    res: interchange_law_residual(d.s1, d.s2, d.t1, d.t2, d.n1, d.n2),
-  }
+  { ..d, res: interchange_law_residual(d.s1, d.s2, d.t1, d.t2, d.n1, d.n2), }
 }
 
 ///|

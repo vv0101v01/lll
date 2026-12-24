@@ -516,7 +516,7 @@ pub fn Det::Det(table : Array[Int32], cod~ : Int32) -> Det raise IllFormed {
   require(table.length() >= 1, by="det", "定義域非空")
   require(table.all(y => y >= 0 && y < cod), by="det", "像須在值域內")
   let snap = table.copy()
-  { table: snap, cod, res: Kernel::det(snap, cod=cod), }
+  { table: snap, cod, res: Kernel::det(snap, cod~), }
 }
 
 ///|
@@ -685,13 +685,7 @@ pub fn Twin::Twin(
   require(pin.mask >> dag.n == 0, by~, "干預集須在圖內")
   require(to.within(pin), by~, "取值 1 的節點須屬於干預集")
   let ks = cpds.map(c => c.k)
-  {
-    dag,
-    cpds: ks,
-    pin,
-    to,
-    res: twin_joint(dag, ks, pin.mask, to.mask),
-  }
+  { dag, cpds: ks, pin, to, res: twin_joint(dag, ks, pin.mask, to.mask), }
 }
 
 ///|
@@ -764,7 +758,7 @@ pub fn Counter::Counter(
     pin: pins,
     given: givens,
     width,
-    res: cf_query(dag, ks, y, pin=pins, given=givens, width=width),
+    res: cf_query(dag, ks, y, pin=pins, given=givens, width~),
   }
 }
 

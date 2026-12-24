@@ -67,7 +67,12 @@ pub fn NtfLens::NtfLens(
   fe~ : FreeEnergy = FreeEnergy::lossless(),
 ) -> NtfLens raise IllFormed {
   require(read.cols == k.cols, by="ntf_lens", "基底須為 r×cols")
-  let d : NtfLens = { k: k.snapshot(), q: read.snapshot(), fe, res: (0.0, 0.0), }
+  let d : NtfLens = {
+    k: k.snapshot(),
+    q: read.snapshot(),
+    fe,
+    res: (0.0, 0.0),
+  }
   {
     ..d,
     res: (
@@ -113,11 +118,7 @@ pub fn NtfFill::NtfFill(
   fe~ : FreeEnergy = FreeEnergy::lossless(),
 ) -> NtfFill {
   let ks = k.snapshot()
-  {
-    k: ks,
-    fe,
-    res: ntf_fuse(ks, fe.lambda, fe.eps, fe.threshold(), fe.delta),
-  }
+  { k: ks, fe, res: ntf_fuse(ks, fe.lambda, fe.eps, fe.threshold(), fe.delta), }
 }
 
 ///|

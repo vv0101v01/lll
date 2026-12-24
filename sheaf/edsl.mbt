@@ -380,7 +380,10 @@ pub fn Laplacian::Laplacian(
     "三角胞腔的餘鏈有 3 個分量",
   )
   let d : Laplacian = { cell, x: x.copy(), res: (0.0, 0.0), }
-  { ..d, res: (lap_psd_residual0(d.cell, d.x), lap_psd_residual1(d.cell, d.x)), }
+  {
+    ..d,
+    res: (lap_psd_residual0(d.cell, d.x), lap_psd_residual1(d.cell, d.x)),
+  }
 }
 
 ///|
@@ -461,7 +464,10 @@ struct Vorobev {
 pub fn Vorobev::Vorobev(contexts : Array[Vars]) -> Vorobev raise IllFormed {
   require(contexts.length() >= 1, by="vorobev", "至少一個語境")
   let ms = masks(contexts)
-  { contexts: ms, res: @markov.join_tree(ms.map(@markov.mask_bits)) is Some(_), }
+  {
+    contexts: ms,
+    res: @markov.join_tree(ms.map(@markov.mask_bits)) is Some(_),
+  }
 }
 
 ///|
@@ -641,7 +647,7 @@ pub fn CiGlue::CiGlue(
     by~,
     "邊緣互相矛盾（無聯合分佈）",
   )
-  { margs, n, sweeps, res: ipfp(margs, n=n, sweeps=sweeps), }
+  { margs, n, sweeps, res: ipfp(margs, n~, sweeps~), }
 }
 
 ///|
@@ -700,7 +706,7 @@ pub fn MaxEnt::MaxEnt(
   {
     ..d,
     res: maxent_witness(d.star, d.rival, d.over) &&
-      maxent_entropy_order(d.star, d.rival),
+    maxent_entropy_order(d.star, d.rival),
   }
 }
 
