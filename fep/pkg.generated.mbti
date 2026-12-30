@@ -294,6 +294,7 @@ pub struct VarFree {
   o : @markov.Kernel
 }
 pub fn VarFree::VarFree(prior~ : @markov.Kernel, likelihood~ : @markov.Kernel) -> Self
+pub fn VarFree::prior(Self) -> @markov.Kernel
 
 type Vfe
 pub fn Vfe::Vfe(VarFree, guess~ : @markov.Law, obs~ : Int32) -> Self raise @markov.IllFormed

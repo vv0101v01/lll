@@ -133,6 +133,8 @@ pub fn iface_glue(@edsl_low.Envelope) -> TypedOp
 
 pub fn iface_release(TypedOp) -> @edsl_low.Envelope
 
+pub fn iface_roundtrip_residual(TypedOp) -> Double
+
 pub fn interchange_law_residual(Array[Double], Array[Double], Array[Double], Array[Double], Int32, Int32) -> Double
 
 pub fn interchange_residual(TypedOp, TypedOp, TypedOp, TypedOp) -> Double

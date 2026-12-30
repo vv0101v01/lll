@@ -3,13 +3,13 @@
 以專業、簡潔的 MoonBit 實作馬可夫範疇（Markov category）公理基底（範疇1）、
 參數化態射與雙向光學／貝氏透鏡（範疇2）、自由能原理與主動推論（範疇3）、
 層論黏合原理（範疇4）、操作元與線路圖及動態系統（範疇5）——共
-**107 種 eDSL 語法**（範疇1 19、範疇2 18、範疇3 15、範疇4 21、範疇5 14，另底層 20），
+**133 種 eDSL 語法**（範疇1 19、範疇2 18、範疇3 15、範疇4 21、範疇5 14、跨範疇黏合 26，另底層 20），
 並從可執行計算中**推論出定理與算法**：所有定理皆有
 測試與定理報告支撐。
 
-**現況（2026-12-24）**：
-`moon check --deny-warn` 0 警告 · `moon test --target all` 四後端各 **487** 項全過
-（debug + release）· `moon run cmd/main` **206/206** 全綠。
+**現況（2026-12-30）**：
+`moon check --deny-warn` 0 警告 · `moon test --target all` 四後端各 **493** 項全過
+（debug + release）· `moon run cmd/main` **213/213** 全綠 · `moon run cmd/catalog` **133/133** 成立。
 
 ## eDSL 一分鐘
 
@@ -29,7 +29,37 @@ let net = @markov.Vars([0, 1]) | @markov.Vars([3])
 
 同一個值還能印出數學記號、裁決自己的主張（`Syntax::judge`），
 並放進 `Array[&Syntax]` 一起稽核（`@markov.audit(@optics.gallery())`）。
-設計規則與 107 種語法的決策表見 [docs/edsl.md](docs/edsl.md)。
+設計規則與 133 種語法的決策表見 [docs/edsl.md](docs/edsl.md)。
+
+## 五範疇黏合：兩兩／三三／四四／五全（26 種）
+
+五個範疇在馬可夫範疇的共同隨機通道上，以中立載荷 `Envelope` 投影出「共同邊界限制
+`overlap` ＋ 局部翼 `fiber`」，再按 Čech 相容條件黏合。對 5 大範疇的全部
+C(5,2) + C(5,3) + C(5,4) + C(5,5) = **26** 個子集各有一個可稽核的描述值：
+
+```moonbit
+// 兩兩、三三、四四、五全：26 個具名入口
+let pair = @glue.glue_1_2()              // ⟨1 ⊞ 2⟩
+let triple = @glue.glue_1_3_5()          // ⟨1 ⊞ 3 ⊞ 5⟩
+let all5 = @glue.glue_1_2_3_4_5()        // ⟨1 ⊞ 2 ⊞ 3 ⊞ 4 ⊞ 5⟩
+
+// 執行層：黏合聯合分佈、補丁限制、子覆蓋投影與協調律
+let joint = all5.run()                   // μ(a) · ∏ f_c(a, b_c)
+let patch = all5.patch(@markov.Sheaf)    // 限制到範疇4 的補丁
+let gap = @glue.coherence_residual(all5, pair)  // G(S)|_T = G(T)
+let verdict = all5.judge()               // 交集／原生／歸一／限制復原／預計算一致性
+```
+
+| 層級 | 組合數 | 入口 | 定理 |
+|---|---|---|---|
+| 兩兩互黏 | 10 | `glue_1_2` … `glue_4_5` | `T-glue-2` |
+| 三三互黏 | 10 | `glue_1_2_3` … `glue_3_4_5` | `T-glue-3` |
+| 四四互黏 | 5 | `glue_1_2_3_4` … `glue_2_3_4_5` | `T-glue-4` |
+| 五大範疇全黏合 | 1 | `glue_1_2_3_4_5` | `T-glue-5` |
+
+交集或原生不變量不一致時 `Glue::Glue(...).judge()` 回傳 `ok = false`（非零缺口），
+`Glue::strict` 則以 `IllFormed(by="glue")` 拒絕建構；26 組皆由 `gallery()` 納入
+`@markov.audit` 與 `cmd/catalog`。詳見 [docs/edsl.md](docs/edsl.md) §3「跨範疇黏合」。
 
 ## 不展開聯合表的推論
 
@@ -73,6 +103,7 @@ let net = @markov.Vars([0, 1]) | @markov.Vars([3])
 | 2026-12-23 | **eDSL v2**：103 種語法改為描述值＋執行分離、不變量進型別、五範疇名錄可稽核；修 Čech 執行層 |
 | 2026-12-23 | **殘差與報告可信度**：NaN 不再被取大與門檻判定吞掉；定理報告、語法目錄有失敗即非零退出並納入 CI |
 | 2026-12-23 | **收斂為五範疇核心**：移除五個周邊套件與 14 族 ×3 的三空間特化；CI 改用 Linux（x64、arm64）與 Windows |
+| 2026-12-30 | **五範疇 26 種黏合**：新增 `glue/`（兩兩／三三／四四／五全）、`ops/iface.mbt` 補齊第五個 `Envelope` 端口；命令列定理報告 213、eDSL 133、測試 493；重新下載官方最新工具鏈核對語法。同日審查除錯去重：層論遮罩 0b1111、FEP 先驗對齊、步長單一實作、清除冗餘快取欄位 |
 | 2026-12-24 | **因子化與數學修正**：`markov/`、`edsl_low/` 兩個資料夾；快學慢存、強凸譜、等變補全；推論不再展開 2ⁿ；規則推理、精度加權層擴散與最省修復（eDSL→107）；theory 章節重編為 §0–§47 |
 
 ## 五範疇總覽
@@ -84,9 +115,10 @@ let net = @markov.Vars([0, 1]) | @markov.Vars([3])
 | 3 自由能 | `fep/` | FEP、主動推論、Bethe、固定點、費雪 | `T3-*` |
 | 4 層論 | `sheaf/` | 胞腔層、團樹、超圖、語境性、精度加權擴散 | `T4-*` |
 | 5 操作元 | `ops/` | 線路圖、粗粒化、列生成、商圖壓縮 | `T5-*` |
+| 跨範疇黏合 | `glue/` | 五範疇共同邊界投影與 26 種 Čech 相容黏合 | `T-glue-2..5`、`T-glue-*` |
 | 底層 | `edsl_low/` | 圖重寫、零拷貝、編碼、載荷、快取、稀疏、V128、tcore、LDLᵀ | `T-rw`、`T-zc`、`T-enc`、`T-low` |
 
-相依方向：`markov` ← `edsl_low` ← `optics` ← `fep`、`sheaf` ← `ops`。
+相依方向：`markov` ← `edsl_low` ← `optics` ← `fep`、`sheaf` ← `ops` ← `glue`。
 
 可執行套件：`cmd/main`（定理報告）、`cmd/catalog`（語法目錄產生器）。
 深度查表（eDSL 目錄、檔案地圖、定理/測試清單）見 **[docs/catalog.md](docs/catalog.md)**。
@@ -107,14 +139,14 @@ let net = @markov.Vars([0, 1]) | @markov.Vars([3])
 moon check --deny-warn   # 靜態檢查（0 errors / 0 warnings）
 moon test --target all   # 黑盒 + 白盒 × 4 目標
 moon run cmd/main   # 定理報告：逐條裁決；有一條不成立即非零退出
-moon run cmd/catalog   # 語法目錄：107 種語法逐一裁決並印成 Markdown
+moon run cmd/catalog   # 語法目錄：133 種語法逐一裁決並印成 Markdown
 moon fmt      # 格式化（統一 moonfmt 排版）
 ```
 
 
-## 工具鏈與語法基線（2026-12 核查）
+## 工具鏈與語法基線（2026-12-30 重新下載核查）
 
-本輪重新下載工具鏈並核查官方最新語法，記錄「採用／暫不採用」以免無謂改動：
+2026-12-30 再次由官方 `latest` 下載並核查，`moon 0.1.20261218` / `moonc v1.0.0-rc3+59b6157b9` 仍為最新（1.0 正式版目標 2027-02-18）；本輪黏合層採用 `#derive`、`pub impl`／`pub extend` 顯式方法宣傳、`guard ... else`、列表推導、標籤／可選參數與 `///|` block 風格，記錄「採用／暫不採用」以免無謂改動：
 
 - **工具鏈**：`moon 0.1.20261218` / `moonc v1.0.0-rc3+59b6157b9`（`curl -fsSL https://cli.moonbitlang.com/install/unix.sh | bash`，
   安裝於 `~/.moon`）；1.0 正式版尚未發布，此為官方 `latest`。
@@ -167,7 +199,7 @@ moon fmt      # 格式化（統一 moonfmt 排版）
 | [README.md](README.md) | 本檔：入口、總覽、快速開始、架構圖 |
 | [CHANGELOG.md](CHANGELOG.md) | 版本歷程（Keep a Changelog 格式） |
 | [AGENTS.md](AGENTS.md) | 開發守則＋**文檔架構守則** |
-| [docs/edsl.md](docs/edsl.md) | eDSL 設計規格：手法、規則、107 種語法決策表 |
+| [docs/edsl.md](docs/edsl.md) | eDSL 設計規格：手法、規則、133 種語法決策表（含 26 種跨範疇黏合） |
 | [docs/notation.md](docs/notation.md) | 記號、容差與命名約定 |
 | [docs/catalog.md](docs/catalog.md) | 深度目錄：eDSL 表、檔案地圖、定理/測試清單 |
 | [docs/theory.md](docs/theory.md) | 數學結構與可執行定理正文（原 `THEORY.md`） |
@@ -190,7 +222,7 @@ C4Context
     title 馬可夫範疇專案 — 系統上下文
     Person(dev, "開發者", "以 MoonBit 撰寫 eDSL、結構與定理")
     Person(math, "使用者", "呼叫結構 API、以 Envelope 收發載荷")
-    System(markov, "markov 專案", "公理基底 + 五範疇結構 + 107 eDSL + 底層引擎（系統本體）")
+    System(markov, "markov 專案", "公理基底 + 五範疇結構 + 133 eDSL + 底層引擎（系統本體）")
     System_Ext(gh, "GitHub Actions", "stable_check.yml：deny-warn / fmt / 4 target × debug+release / 定理報告 / 目錄比對")
     System_Ext(mbt, "MoonBit 工具鏈", "moon check / test / fmt / run")
     Rel(dev, markov, "開發與審查")
@@ -232,11 +264,18 @@ C4Container
         Container(opc, "操作元與動力系統", "typed / circuit / traced / bisim / sds", "TypedOp、OpenSys、Poly")
         Container(edsl5, "eDSL edsl.mbt", "14 種語法", "描述值 + gallery()")
     }
+    Container_Boundary(c6, "markov/glue（跨範疇黏合）") {
+        Container(gl, "黏合執行層", "component / glue / edsl", "Component、Glue、26 種具名入口、coherence_residual")
+        Container(edsl6, "eDSL edsl.mbt", "26 種語法", "描述值 + gallery()")
+    }
     Rel(edsl0, base1, "實作 Syntax")
     Rel(edsl2, base1, "實作 Syntax")
     Rel(edsl3, base1, "實作 Syntax")
     Rel(edsl4, base1, "實作 Syntax")
     Rel(edsl5, base1, "實作 Syntax")
+    Rel(edsl6, base1, "實作 Syntax")
+    Rel(gl, env1, "五範疇共同邊界投影", "overlap / fiber")
+    Rel(gl, core1, "joint / patch / project")
     Rel(ntf2, low0, "TCore、V128")
     Rel(shc, inf1, "sum_product、farkas")
     Rel(shc, low0, "LDLᵀ")
@@ -244,6 +283,10 @@ C4Container
     Rel(fepc, env1, "Envelope", "glue ↔ release")
     Rel(shc, env1, "Envelope", "glue ↔ release")
     Rel(opc, env1, "Envelope", "glue ↔ release")
+    Rel(gl, opt, "Component::of_optics")
+    Rel(gl, fepc, "Component::of_fep / VarFree::prior")
+    Rel(gl, shc, "Component::of_sheaf / bell_violation")
+    Rel(gl, opc, "Component::of_ops / iface_roundtrip_residual")
 ```
 
 ### 實體關聯圖（ER）
@@ -359,19 +402,38 @@ erDiagram
     Envelope ||--|| MonoOptic : "（optics@cat2）"
     Envelope ||--|| VarFree : "（fep@cat3）"
     Envelope ||--|| TypedOp : "（ops@cat5）"
+    Component {
+        String cat "Cat 列舉"
+        Law overlap "共同邊界 1×|A|"
+        Stoch fiber "局部翼 A ⇝ B_c"
+        Double native_gap "原生定理殘差"
+    }
+    Glue {
+        Array cats "2..5 個相異範疇"
+        Kernel joint "1×(|A|·∏|B_c|)"
+        Int32 width
+        Array strides "各翼之後的步長"
+    }
+    Kernel ||--o{ Component : "overlap / fiber"
+    Component ||--o{ Glue : "comps（黏合族）"
+    Glue ||--|| Kernel : "joint（預計算）"
+    Envelope ||--o{ Component : "iface_release → overlap / fiber"
 ```
 
 ### 資料流圖（DFD）
 
 ```mermaid
 flowchart TB
-    U["外部使用者 / 外部數據"] -->|"描述值 T(...)"| ED[("eDSL 描述值<br/>六個 edsl.mbt（107 種）")]
+    U["外部使用者 / 外部數據"] -->|"描述值 T(...)"| ED[("eDSL 描述值<br/>七個 eDSL 入口（133 種，含 26 種黏合）")]
     U -->|"values, layout, port"| P[/"Envelope<br/>共享緩衝載荷"/]
     ED -->|"run / judge"| C1
     ED -->|"run / judge"| C2
     ED -->|"run / judge"| C3
     ED -->|"run / judge"| C4
     ED -->|"run / judge"| C5
+    ED -->|"26 種黏合"| GL[("跨範疇黏合 glue/<br/>Component · Glue · Čech 相容")]
+    GL -->|"overlap / fiber"| P
+    GL -->|"joint / patch / project"| R
     P <-->|"glue ↔ release"| I1["markov 接口<br/>markov@cat1"]
     P <-->|"glue ↔ release"| I2["optics 接口<br/>optics@cat2"]
     P <-->|"glue ↔ release"| I3["fep 接口<br/>fep@cat3"]

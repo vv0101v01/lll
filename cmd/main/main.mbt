@@ -1522,11 +1522,83 @@ fn slave_sample() -> @optics.SlaveSys {
 }
 
 ///|
+// ————— 跨範疇黏合（26 種兩兩／三三／四四／五全組合）—————
+
+///|
+fn t_glue_arity(k : Int32) -> Bool raise @markov.IllFormed {
+  let masks = @glue.all_masks().filter(m => @glue.combo_cats(m).length() == k)
+  masks.all(m => {
+    let g = @glue.glue_of_mask(m)
+    @markov.is_stochastic(g.run()) && g.judge().ok
+  })
+}
+
+///|
+fn t_glue_coh() -> Bool raise @markov.IllFormed {
+  let all = @glue.all_masks()
+  for s in all {
+    let gs = @glue.glue_of_mask(s)
+    for t in all {
+      if (s & t) == t {
+        let gt = @glue.glue_of_mask(t)
+        if !(@glue.coherence_residual(gs, gt) <= 1.0e-9) {
+          return false
+        }
+      }
+    }
+  }
+  true
+}
+
+///|
+fn t_glue_neg() -> Bool raise @markov.IllFormed {
+  let cs = @glue.default_components()
+  // 不同於 glue_test 的交集不一致見證：此處用 FEP 私先驗偏離共同邊界
+  let mu_bad = @markov.Law::of([0.5, 0.5])
+  let v_bad = @fep.VarFree(prior=mu_bad.kernel(), likelihood=cs[2].kernel())
+  let bad = [
+    cs[0],
+    cs[1],
+    @glue.Component::of_fep(v_bad, obs=0, overlap=cs[2].overlap),
+  ]
+  let weak = @glue.Glue::Glue(bad)
+  if weak.judge().ok || !(weak.judge().gap > 1.0e-3) {
+    return false
+  }
+  let label = try {
+    let _ = @glue.Glue::strict(bad)
+    "ok"
+  } catch {
+    @markov.IllFormed(by=who, ..) => who
+  }
+  label == "glue"
+}
+
+///|
+fn t_glue_env() -> Bool raise @markov.IllFormed {
+  let cs = @glue.default_components()
+  if !cs.all(c => c.native_gap <= 1.0e-9) {
+    return false
+  }
+  let k = cs[0].kernel()
+  if !@edsl_low.zshare_witness(@edsl_low.iface_release(k)) {
+    return false
+  }
+  let op = @ops.op_from_markov(k)
+  if !(@ops.iface_roundtrip_residual(op) <= 1.0e-9) {
+    return false
+  }
+  let rows = @markov.audit(@glue.gallery())
+  rows.length() == 26 && rows.all(r => r.verdict.ok)
+}
+
+///|
 fn main {
   let sizes = everything().map(g => g.length()) catch { _ => [] }
   println(
     "════ 馬可夫範疇 · 定理報告（eDSL：\{sizes.map(n => n.to_string()).join(" + ")} = \{sizes.fold(init=0, (a, b) => a + b)} 種；定理閉環）════",
   )
+
   let thms = [
     // —— 公理層（局部可執行公理套件；不公設 copy 自然性）——
     Thm::{ id: "——", name: "公理層 (A1)-(A5)", ok: true, },
@@ -3800,6 +3872,46 @@ fn main {
       id: "T5-br-4",
       name: "Cat 4↔5 橋接：OpenSys 時間區間層黏合與雙模擬⇔強可聚併性",
       ok: t5_bridge_cat4(),
+    },
+    Thm::{
+      id: "——",
+      name: "【跨範疇黏合：兩兩／三三／四四／五全 26 組】",
+      ok: true,
+    },
+    Thm::{
+      id: "T-glue-2",
+      name: "兩兩黏合：C(5,2)=10 組 Čech 相容與限制復原",
+      ok: t_glue_arity(2),
+    },
+    Thm::{
+      id: "T-glue-3",
+      name: "三三黏合：C(5,3)=10 組 Čech 相容與限制復原",
+      ok: t_glue_arity(3),
+    },
+    Thm::{
+      id: "T-glue-4",
+      name: "四四黏合：C(5,4)=5 組 Čech 相容與限制復原",
+      ok: t_glue_arity(4),
+    },
+    Thm::{
+      id: "T-glue-5",
+      name: "五全黏合：五大範疇全體 Čech 相容與限制復原",
+      ok: t_glue_arity(5),
+    },
+    Thm::{
+      id: "T-glue-coh",
+      name: "跨 arity 協調律：G(S)|_T = G(T)（全部子覆蓋）",
+      ok: t_glue_coh(),
+    },
+    Thm::{
+      id: "T-glue-neg",
+      name: "可證偽負見證：FEP 先驗偏離共同邊界時 judge 失敗且 strict 拒絕",
+      ok: t_glue_neg(),
+    },
+    Thm::{
+      id: "T-glue-env",
+      name: "五範疇中立載荷 Envelope 零拷貝往返與黏合語法全綠",
+      ok: t_glue_env(),
     },
   ]
   let mut pass = 0

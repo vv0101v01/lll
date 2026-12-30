@@ -46,6 +46,12 @@ pub fn VarFree::VarFree(
 }
 
 ///|
+/// 先驗 μ（1×X）；回傳共享緩衝的零拷貝視圖，與 `iface_release` 的包裝一致。
+pub fn VarFree::prior(self : VarFree) -> @markov.Kernel {
+  self.mu
+}
+
+///|
 /// 證據分佈 ν = μ∘o（1×Y）。
 pub fn vfe_predict(v : VarFree) -> @markov.Kernel {
   @markov.pushforward(v.mu, v.o)

@@ -2,10 +2,10 @@
 
 > 本檔是**深度目錄**：給需要查表的讀者。入門從 [README.md](../README.md) 開始；
 > 數學正文見 [theory.md](theory.md)；記號約定見 [notation.md](notation.md)。
-> 計數基準（2026-12-24）：eDSL **107** 種、cmd 定理 **206** 項、測試 **487** 條
+> 計數基準（2026-12-30）：eDSL **133** 種、cmd 定理 **213** 項、測試 **493** 條
 > （四後端相同）。
 
-## 一、eDSL 語法目錄（107 種）
+## 一、eDSL 語法目錄（133 種）
 
 設計規格（參數、描述值、trait、運算子的決策表）見 [edsl.md](edsl.md)。
 名稱標 `*` 者為底層語法；「主張」欄是產生當下對範例集逐一裁決的結果。
@@ -124,6 +124,37 @@
 | 13 | `coarsen` | coarsen | T5-qc-1..2 | ‖KP − PḠ‖ ≤ 1e-9, 4 ↠ 2 | 成立 |
 | 14 | `colgen` | colgen | T-cg-1 | min c·x : Ax = b, x ≥ 0, A : 2×3 | 成立 |
 
+### 跨範疇黏合（`glue/`） · 26 種
+
+| # | 語法 | 模組 | 定理 | 記號（範例集） | 主張 |
+|---|---|---|---|---|---|
+| 1 | `glue[1,2]` | glue | T-glue-2 | ⟨1 ⊞ 2⟩ | 成立 |
+| 2 | `glue[1,3]` | glue | T-glue-2 | ⟨1 ⊞ 3⟩ | 成立 |
+| 3 | `glue[2,3]` | glue | T-glue-2 | ⟨2 ⊞ 3⟩ | 成立 |
+| 4 | `glue[1,4]` | glue | T-glue-2 | ⟨1 ⊞ 4⟩ | 成立 |
+| 5 | `glue[2,4]` | glue | T-glue-2 | ⟨2 ⊞ 4⟩ | 成立 |
+| 6 | `glue[3,4]` | glue | T-glue-2 | ⟨3 ⊞ 4⟩ | 成立 |
+| 7 | `glue[1,5]` | glue | T-glue-2 | ⟨1 ⊞ 5⟩ | 成立 |
+| 8 | `glue[2,5]` | glue | T-glue-2 | ⟨2 ⊞ 5⟩ | 成立 |
+| 9 | `glue[3,5]` | glue | T-glue-2 | ⟨3 ⊞ 5⟩ | 成立 |
+| 10 | `glue[4,5]` | glue | T-glue-2 | ⟨4 ⊞ 5⟩ | 成立 |
+| 11 | `glue[1,2,3]` | glue | T-glue-3 | ⟨1 ⊞ 2 ⊞ 3⟩ | 成立 |
+| 12 | `glue[1,2,4]` | glue | T-glue-3 | ⟨1 ⊞ 2 ⊞ 4⟩ | 成立 |
+| 13 | `glue[1,3,4]` | glue | T-glue-3 | ⟨1 ⊞ 3 ⊞ 4⟩ | 成立 |
+| 14 | `glue[2,3,4]` | glue | T-glue-3 | ⟨2 ⊞ 3 ⊞ 4⟩ | 成立 |
+| 15 | `glue[1,2,5]` | glue | T-glue-3 | ⟨1 ⊞ 2 ⊞ 5⟩ | 成立 |
+| 16 | `glue[1,3,5]` | glue | T-glue-3 | ⟨1 ⊞ 3 ⊞ 5⟩ | 成立 |
+| 17 | `glue[2,3,5]` | glue | T-glue-3 | ⟨2 ⊞ 3 ⊞ 5⟩ | 成立 |
+| 18 | `glue[1,4,5]` | glue | T-glue-3 | ⟨1 ⊞ 4 ⊞ 5⟩ | 成立 |
+| 19 | `glue[2,4,5]` | glue | T-glue-3 | ⟨2 ⊞ 4 ⊞ 5⟩ | 成立 |
+| 20 | `glue[3,4,5]` | glue | T-glue-3 | ⟨3 ⊞ 4 ⊞ 5⟩ | 成立 |
+| 21 | `glue[1,2,3,4]` | glue | T-glue-4 | ⟨1 ⊞ 2 ⊞ 3 ⊞ 4⟩ | 成立 |
+| 22 | `glue[1,2,3,5]` | glue | T-glue-4 | ⟨1 ⊞ 2 ⊞ 3 ⊞ 5⟩ | 成立 |
+| 23 | `glue[1,2,4,5]` | glue | T-glue-4 | ⟨1 ⊞ 2 ⊞ 4 ⊞ 5⟩ | 成立 |
+| 24 | `glue[1,3,4,5]` | glue | T-glue-4 | ⟨1 ⊞ 3 ⊞ 4 ⊞ 5⟩ | 成立 |
+| 25 | `glue[2,3,4,5]` | glue | T-glue-4 | ⟨2 ⊞ 3 ⊞ 4 ⊞ 5⟩ | 成立 |
+| 26 | `glue[1,2,3,4,5]` | glue | T-glue-5 | ⟨1 ⊞ 2 ⊞ 3 ⊞ 4 ⊞ 5⟩ | 成立 |
+
 ### 底層（`edsl_low/`） · 20 種
 
 | # | 語法 | 模組 | 定理 | 記號（範例集） | 主張 |
@@ -149,7 +180,7 @@
 | 19 | `pim`* | tile | T5-pim-1 | Σx = Σ_{b<2} Σ x_b | 成立 |
 | 20 | `ntf_sched`* | fma | T-ntf-sch-1 | V128(K·QᵀQ) / 2, K : 4→4 | 成立 |
 
-合計 107 種：87 種高階、20 種底層（標 `*`）。
+合計 133 種：113 種高階、20 種底層（標 `*`）。
 
 ## 二、檔案地圖
 
@@ -231,6 +262,16 @@
 | `sds.mbt` / `behavior.mbt` | 隨機動力系統（CK／遍歷）、行為函子 |
 | `coarsen.mbt` / `colgen.mbt` | 有界損失商圖壓縮；列生成（revised simplex 與對偶憑證） |
 | `prim.mbt` / `edsl.mbt` | `OperadMorphism` 與 `dist_step`（平面原語引自 `edsl_low`）；14 種語法 |
+| `iface.mbt` | 範疇5 中立載荷：`TypedOp` ↔ `Envelope`（`Dense(inn, out)`、`In(Ops)`）與 `iface_roundtrip_residual` 零拷貝往返 |
+
+### `glue/` 跨範疇黏合
+
+| 檔案 | 內容 |
+|------|------|
+| `component.mbt` | 五範疇局部截面 `Component`：共同邊界先驗與各範疇原生不變量（`Stoch`、`Ctx`、`VarFree::prior`＋VFE、`glue_marginals`／`bell_violation`／`ipfp_marginal_residual`、`TypedOp` 非單位函子性）經 `Envelope` 投影；退化補丁／先驗失配／維度不合皆明確拒絕 |
+| `glue.mbt` | `Glue` 描述值與執行層：`fiber_strides`／`marginal_patch` 單一實作、`glue_joint`、交集／原生／歸一／限制復原殘差、`patch`、`project`、`coherence_residual`、`Notation`／`Syntax` |
+| `edsl.mbt` | 校驗過的 `glue_of`、`glue_of_mask`、26 個具名入口 `glue_1_2`…`glue_1_2_3_4_5`、`all_masks`、`gallery()` |
+| `glue_test.mbt` | 六條測試：Envelope 往返、26 語法、逐格乘積公式、跨 arity 協調律、可證偽負見證、具名入口 |
 
 ### 其他
 
@@ -242,10 +283,10 @@
 | `{optics,fep,sheaf}/hctx.mbt` | 層級上下文定理 T-hctx-2..10 的檢查函式 |
 
 
-## 三、定理目錄（`cmd/main` 206 項）
+## 三、定理目錄（`cmd/main` 213 項）
 
 以 `moon run cmd/main` 執行，逐條印 ✓／✗，末行為合計；有任何一條不成立即以非零狀態結束。
-內容分 **14 個分區**（`id: "——"` 的標題列，不計入定理數）。報告的 id 是定理編號或族名
+內容分 **15 個分區**（`id: "——"` 的標題列，不計入定理數）。報告的 id 是定理編號或族名
 （如 `T-kp-1`、`T3-ness`），與測試是同一族定理的獨立實例，不保證逐一同名。
 
 ### 3.1 分區與 id 域
@@ -266,6 +307,7 @@
 | 神經張量融合層 | 16 | T-ntf、T-dsl |
 | 幾何尾巴、tcore、快學慢存、層級上下文 | 23 | T-ntf-tail、T-ntf-tcore、T-ntf-2ts、T-hctx |
 | 範疇5 三空間、衍生演算法與橋接（見 3.2） | 14 | T5-typed、T5-trace、T5-odsys、T5-circuit、T5-br |
+| 跨範疇黏合（見 3.3） | 7 | T-glue-* |
 
 ### 3.2 範疇5：三空間、衍生演算法與跨範疇橋接（14 條）
 
@@ -278,7 +320,14 @@
 | Cat 1–4 ↔ Cat 5 橋接 | `ops/{typed,circuit,poly,dyncat,bisim,tangent,sds,behavior}.mbt` | `T5-br-1/2/3/4` | `ops/bridge_and_algo_test.mbt` |
 | 範疇5 永久回歸測試 | `ops/{coarsen,dyncat,traced,colgen,odsys,circuit}.mbt`、`edsl_low/tile.mbt` | `REG-1`..`REG-9` | `ops/regression_test.mbt` |
 
-## 四、測試目錄（487 條）
+### 3.3 跨範疇黏合（7 條）
+
+| 族 | 模組 | id | 測試落點 |
+|---|---|---|---|
+| 兩兩／三三／四四／五全黏合 | `glue/{glue,edsl}.mbt` | `T-glue-2`、`T-glue-3`、`T-glue-4`、`T-glue-5` | `glue/glue_test.mbt` |
+| 跨 arity 協調律、負見證、Envelope 往返 | `glue/glue.mbt`、`ops/iface.mbt` | `T-glue-coh`、`T-glue-neg`、`T-glue-env` | `glue/glue_test.mbt` |
+
+## 四、測試目錄（493 條）
 
 四後端（wasm／wasm-gc／js／native）數目相同，debug 與 release 皆全過。
 
@@ -290,6 +339,7 @@
 | `fep/` | 37 |
 | `sheaf/` | 71 |
 | `ops/` | 75 |
+| `glue/` | 6 |
 
 - 命名：定理測試的標題以定理 id 開頭（`T-kp-5 …`）；回歸測試用 `REG-n` 或「回歸：…」；
   語法、接口與輔助函式的測試用描述式標題。

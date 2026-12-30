@@ -40,11 +40,12 @@
 
 - 專案語言：**MoonBit**，模組名 `markov`；根目錄不放程式碼，全部在子套件。
 - 五範疇：1 馬可夫範疇（`markov/`）、2 作用範疇（`optics/`）、3 自由能（`fep/`）、
-  4 層論（`sheaf/`）、5 操作元（`ops/`）；零拷貝、編碼與硬體導向的底層一律進 `edsl_low/`。
-- 相依方向：`markov` ← `edsl_low` ← `optics` ← `fep`、`sheaf` ← `ops`，不得反向。
+  4 層論（`sheaf/`）、5 操作元（`ops/`）；零拷貝、編碼與硬體導向的底層一律進 `edsl_low/`；
+  五範疇兩兩／三三／四四／五全黏合（26 組）進 `glue/`。
+- 相依方向：`markov` ← `edsl_low` ← `optics` ← `fep`、`sheaf` ← `ops` ← `glue`，不得反向。
 - 模組地圖：見 [docs/catalog.md](docs/catalog.md) §2「檔案地圖」——
   **以該處為準**（本文不重抄）。
-- eDSL 語法目錄（107 種）：見 [docs/catalog.md](docs/catalog.md) §1；
+- eDSL 語法目錄（133 種）：見 [docs/catalog.md](docs/catalog.md) §1；
   設計規格與新增步驟見 [docs/edsl.md](docs/edsl.md)。
 - 理論正文：見 [docs/theory.md](docs/theory.md)（含驗證策略，優先於任何摘要）。
 - 主驗證入口：`moon test`、`cmd/main` 定理報告、`cmd/catalog` 語法裁決。

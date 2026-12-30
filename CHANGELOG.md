@@ -7,6 +7,60 @@
 
 ## [Unreleased]
 
+### 新增程式碼審查：除錯、去重、減債與圖表同步（2026-12-30）
+
+#### Fixed
+
+- `glue/component.mbt` 範疇4：Envelope 的 `Dense(mask, len)` 遮罩由 `0b0011` 修正為
+  `0b1111`（補丁 4 格對應有限點集 0..3）；Voroběv 可黏合性由 `bell_violation` 給出
+  精確缺口而非常數 1.0；A 邊緣為零時以 `glue.component.sheaf` 名義拒絕，
+  避免 `NaN` 流入 `Stoch`。
+- `glue/component.mbt` 範疇3：新增 `VarFree::prior()` 並將私先驗與共同邊界逐格比對，
+  原先 `VarFree` 的先驗偏移會悄悄通過 `overlap_residual`；範疇5 以 `k` 自身作第二態射
+  避免僅測單位律，並要求方陣維度對齊共同邊界。
+- `glue/glue.mbt`：`Glue::project` 的 `Array::foldi` 回呼引數次序與 `all_masks()`
+  分組排序修正；`Glue::strict` 以 `max_err` 傳播 NaN，任何 NaN 或超容差殘差皆被拒絕。
+- `glue/edsl.mbt`：`glue_of` 補上未知範疇／重複子集／arity 校驗；`combo_cats` 越界位元忽略。
+- `cmd/main/main.mbt`：`T-glue-neg` 改用與 `glue_test.mbt` 互異的 FEP 先驗失配負見證，
+  定理名稱同步修正；`cmd/main` 四個頂層輔助函式抽出以消除內嵌例外處理重複。
+
+#### Removed / Changed（減債去重）
+
+- `glue/glue.mbt` 移除可重算的冗餘快取欄位（`overlap_gap`、`native_gap`、
+  `repro_gap`、`norm_gap`），`judge` 由執行層獨立重算並只核對預計算 `joint`；
+  抽出 `fiber_strides`／`marginal_patch` 單一 stride 實作，`Glue` 預存 `strides`。
+- 文件與圖表同步：`README.md` C4 容器圖新增 `markov/glue` 邊界與五範疇關係、
+  ER 圖新增 `Component`／`Glue` 實體、DFD 新增黏合節點；`docs/edsl.md`、
+  `docs/catalog.md` 與 `CHANGELOG.md` 同步修正描述與計數（133／213／493 不變）。
+
+### 五範疇黏合：兩兩／三三／四四／五全 26 組（2026-12-30）
+
+現行計數：測試四後端各 493、cmd 213（15 分區）、eDSL 133（含 26 種黏合）。
+
+#### Added
+
+- 新套件 `glue/`：以馬可夫範疇的共同隨機通道為基底，從五範疇原生物件
+  （`Stoch`、`MonoOptic`、`VarFree`、`ZView`/`Gibbs`、`TypedOp`）經中立載荷
+  `Envelope` 投影出 `(overlap, fiber)`，對 C(5,2)+C(5,3)+C(5,4)+C(5,5) = 26 個
+  範疇子集建構 Čech 相容黏合聯合 `P(a,(b_c)) = μ(a)·∏ f_c(a,b_c)`。
+- `glue_1_2`…`glue_1_2_3_4_5` 26 個具名入口、`gallery()`、`Glue::strict`、
+  `run`、`patch`、`project`、`coherence_residual` 與 `Notation`／`Syntax`／`extend`；
+  主張涵蓋交集一致、各範疇原生不變量、列隨機、逐補丁限制復原、預計算一致性。
+- `ops/iface.mbt`：`TypedOp` ↔ `Envelope`（`Dense(inn, out)`）零拷貝往返，
+  補齊五範疇的第五個端口 `In(Ops)`；`iface_roundtrip_residual`。
+- `cmd/main` 新增 `T-glue-2/3/4/5`、`T-glue-coh`、`T-glue-neg`、`T-glue-env`（7 項）；
+  `cmd/catalog` 新增「跨範疇黏合（`glue/`）」26 種語法表；`glue/glue_test.mbt` 6 條測試
+  （含逐格獨立乘積公式、全部子覆蓋協調律、先驗／交集不一致負見證）。
+
+#### Changed
+
+- 2026-12-30 由官方 `latest` 重新下載工具鏈：`moon 0.1.20261218`、
+  `moonc v1.0.0-rc3+59b6157b9`（與 2026-12 基線一致）；黏合層採用 MoonBit 1.0
+  顯式 `pub impl`／`pub extend`、`#derive`、`guard ... else`、列表推導與標籤參數。
+- 文件計數同步：`README.md`、`AGENTS.md`、`docs/edsl.md`（§3 新增跨範疇黏合決策表）、
+  `docs/catalog.md`、`CHANGELOG.md`。
+
+
 ### 零成本分期：描述值建構時預計算（2026-12-24）
 
 #### Changed

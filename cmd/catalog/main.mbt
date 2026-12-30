@@ -42,6 +42,7 @@ fn main raise {
     ("範疇3 自由能（`fep/`）", @fep.gallery()),
     ("範疇4 層論（`sheaf/`）", @sheaf.gallery()),
     ("範疇5 操作元（`ops/`）", @ops.gallery()),
+    ("跨範疇黏合（`glue/`）", @glue.gallery()),
     ("底層（`edsl_low/`）", @edsl_low.gallery()),
   ]
   println("<!-- 以下由 `moon run cmd/catalog` 產生，請勿手改 -->")

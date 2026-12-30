@@ -6,6 +6,7 @@ import {
   "markov/fep",
   "markov/sheaf",
   "markov/ops",
+  "markov/glue",
 }
 
 pkgtype(kind: "executable")

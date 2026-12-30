@@ -1,0 +1,129 @@
+// Generated file, DON'T EDIT IT
+package "markov/glue"
+
+import {
+  "markov/fep",
+  "markov/markov",
+  "markov/ops",
+  "markov/optics",
+}
+
+// Values
+pub fn all_masks() -> Array[Int32]
+
+pub fn coherence_residual(Glue, Glue) -> Double
+
+pub fn combo_cats(Int32) -> Array[@markov.Cat]
+
+pub fn default_components() -> Array[Component] raise @markov.IllFormed
+
+pub fn default_overlap() -> @markov.Law raise @markov.IllFormed
+
+pub fn gallery() -> Array[&@markov.Syntax] raise @markov.IllFormed
+
+pub fn glue_1_2() -> Glue raise @markov.IllFormed
+
+pub fn glue_1_2_3() -> Glue raise @markov.IllFormed
+
+pub fn glue_1_2_3_4() -> Glue raise @markov.IllFormed
+
+pub fn glue_1_2_3_4_5() -> Glue raise @markov.IllFormed
+
+pub fn glue_1_2_3_5() -> Glue raise @markov.IllFormed
+
+pub fn glue_1_2_4() -> Glue raise @markov.IllFormed
+
+pub fn glue_1_2_4_5() -> Glue raise @markov.IllFormed
+
+pub fn glue_1_2_5() -> Glue raise @markov.IllFormed
+
+pub fn glue_1_3() -> Glue raise @markov.IllFormed
+
+pub fn glue_1_3_4() -> Glue raise @markov.IllFormed
+
+pub fn glue_1_3_4_5() -> Glue raise @markov.IllFormed
+
+pub fn glue_1_3_5() -> Glue raise @markov.IllFormed
+
+pub fn glue_1_4() -> Glue raise @markov.IllFormed
+
+pub fn glue_1_4_5() -> Glue raise @markov.IllFormed
+
+pub fn glue_1_5() -> Glue raise @markov.IllFormed
+
+pub fn glue_2_3() -> Glue raise @markov.IllFormed
+
+pub fn glue_2_3_4() -> Glue raise @markov.IllFormed
+
+pub fn glue_2_3_4_5() -> Glue raise @markov.IllFormed
+
+pub fn glue_2_3_5() -> Glue raise @markov.IllFormed
+
+pub fn glue_2_4() -> Glue raise @markov.IllFormed
+
+pub fn glue_2_4_5() -> Glue raise @markov.IllFormed
+
+pub fn glue_2_5() -> Glue raise @markov.IllFormed
+
+pub fn glue_3_4() -> Glue raise @markov.IllFormed
+
+pub fn glue_3_4_5() -> Glue raise @markov.IllFormed
+
+pub fn glue_3_5() -> Glue raise @markov.IllFormed
+
+pub fn glue_4_5() -> Glue raise @markov.IllFormed
+
+pub fn glue_joint(@markov.Kernel, Array[@markov.Kernel]) -> @markov.Kernel
+
+pub fn glue_of(Array[@markov.Cat]) -> Glue raise @markov.IllFormed
+
+pub fn glue_of_mask(Int32) -> Glue raise @markov.IllFormed
+
+pub fn native_residual(Array[Component]) -> Double
+
+pub fn norm_residual(@markov.Kernel) -> Double
+
+pub fn overlap_residual(Array[Component]) -> Double
+
+pub fn repro_residual(Array[Component], @markov.Kernel) -> Double
+
+// Errors
+
+// Types and methods
+pub struct Component {
+  cat : @markov.Cat
+  overlap : @markov.Law
+  fiber : @markov.Stoch
+  native_gap : Double
+}
+pub fn Component::kernel(Self) -> @markov.Kernel
+pub fn Component::of_fep(@fep.VarFree, obs? : Int32, overlap? : @markov.Law) -> Self raise @markov.IllFormed
+pub fn Component::of_markov(@markov.Stoch, overlap? : @markov.Law) -> Self raise @markov.IllFormed
+pub fn Component::of_ops(@ops.TypedOp, overlap? : @markov.Law) -> Self raise @markov.IllFormed
+pub fn Component::of_optics(@optics.MonoOptic, overlap? : @markov.Law) -> Self raise @markov.IllFormed
+pub fn Component::of_sheaf(@markov.Kernel, overlap? : @markov.Law) -> Self raise @markov.IllFormed
+
+pub struct Glue {
+  cats : Array[@markov.Cat]
+  comps : Array[Component]
+  overlap : @markov.Law
+  fibers : Array[@markov.Kernel]
+  joint : @markov.Kernel
+  width : Int32
+  strides : Array[Int32]
+}
+pub fn Glue::Glue(Array[Component]) -> Self raise @markov.IllFormed
+pub fn Glue::cats(Self) -> Array[@markov.Cat]
+pub fn Glue::judge(Self) -> @markov.Verdict
+pub fn Glue::overlap(Self) -> @markov.Law
+pub fn Glue::patch(Self, @markov.Cat) -> @markov.Kernel
+pub fn Glue::project(Self, Array[@markov.Cat]) -> @markov.Kernel
+pub fn Glue::run(Self) -> @markov.Kernel
+pub fn Glue::sign(Self) -> @markov.Sign
+pub fn Glue::strict(Array[Component]) -> Self raise @markov.IllFormed
+pub impl @markov.Notation for Glue
+pub impl @markov.Syntax for Glue
+
+// Type aliases
+
+// Traits

@@ -1,6 +1,6 @@
 # eDSL 設計規格（v2）
 
-> 本檔先於實作寫成，是 107 種語法的**唯一設計依據**。查表（名稱／模組／定理／記號）
+> 本檔先於實作寫成，是 133 種語法的**唯一設計依據**。查表（名稱／模組／定理／記號）
 > 請看 `moon run cmd/catalog` 的輸出；數學正文見 [theory.md](theory.md)。
 > 語法基準：MoonBit `v1.0.0-rc3+59b6157b9`。
 
@@ -205,6 +205,33 @@ pub(open) trait Syntax : Notation {
 | coarsen | `Coarsen(k, by~, tol?=1e-9)` | `Double` | 缺陷 ≤ tol |
 | colgen | `ColGen(lp, basis~, max_iter?=64)` | `CgResult` | 最優且對偶間隙 0 |
 
+### 跨範疇黏合（`glue/`，26）
+
+五範疇在馬可夫範疇的共同隨機通道上黏合：每個範疇的原生物件經由 §4 的中立載荷
+`Envelope` 投影為一對 `(overlap : Law, fiber : Stoch)`——`overlap` 是覆蓋交集
+A 上的限制，`fiber : A ⇝ B_c` 是局部翼——並由各範疇原生定理算出 `native_gap`。
+對任一個子集 S ⊆ {1,2,3,4,5}、|S| ≥ 2（C(5,2)+C(5,3)+C(5,4)+C(5,5) = 26），
+`Glue::strict` 建構 k 翼黏合聯合
+`P(a, (b_c)) = μ(a) · ∏_{c∈S} f_c(a, b_c)`（|A|·∏|B_c| ≤ 4096）。
+
+| 語法 | 建構 | `run` | 主張 |
+|---|---|---|---|
+| `glue[i,…]`（26 種，2 ≤ k ≤ 5） | `Glue::strict([Component, …])`／`glue_1_2`…`glue_1_2_3_4_5` | `Kernel`（黏合聯合，1×(|A|·∏\|B_c\|)） | Čech 交集一致、各範疇原生不變量、列隨機、逐補丁限制復原、預計算一致性 |
+
+- 題名 `Sign.name = "glue[1,2,…]"`、`Sign.cat = Markov`（共同基底）、
+  `Sign.home = "glue"`、`Sign.theorems = "T-glue-k"`；記號 `⟨1 ⊞ 2 ⊞ …⟩`。
+- `Glue::patch(c)` 由 joint 邊緣化還原補丁 A×B_c；`Glue::project(T)` 邊緣化到子覆蓋 T，
+  協調律 `G(S)|_T = G(T)` 由 `coherence_residual` 對所有子覆蓋逐格裁決。
+- 五個原生投影：範疇1 `Stoch`、範疇2 `MonoOptic` → `Envelope` → `Ctx`（全概率＋貝氏）、
+  範疇3 `VarFree`（`VarFree::prior` 對齊共同邊界 + 精確後驗 VFE 下界等式）、
+  範疇4 `ZView` → `Envelope`（補丁 4 格遮罩 `0b1111`）→ `glue_marginals`／
+  `bell_violation`／`ipfp_marginal_residual`、範疇5 `TypedOp` → `Envelope` →
+  `op_to_markov` + 非單位函子性 + `iface_roundtrip_residual`。
+- 可證偽性：交集或原生不變量不一致時 `Glue::Glue(...).judge().ok = false` 且
+  `Glue::strict` 以 `IllFormed(by="glue")` 拒絕；`glue_test.mbt` 以交集不一致、
+  `cmd/main` 以 FEP 先驗偏離為**互異**負見證；`ops/iface.mbt` 補齊第五個端口，
+  五範疇零拷貝往返全綠。
+
 ### 底層（`edsl_low/`，20）
 
 | 語法 | 建構 | `run` | 主張 |
@@ -235,7 +262,8 @@ pub(open) trait Syntax : Notation {
 - 端口由字串改為型別：`Cat`（五範疇）與 `Port = In(Cat) | External`。未知端口不可能存在；
   外部字串只在邊界經 `Port::parse` 進來。
 - 封包佈局由 `marks : Array[Int32]` 改為 `Layout = Dense(a, b) | Stepped(rows, cols, rs, cs)`。
-- 各範疇以 `iface_glue`／`iface_release` 在原生型別與 `Envelope` 之間互轉，共享同一緩衝。
+- 各範疇以 `iface_glue`／`iface_release` 在原生型別與 `Envelope` 之間互轉，共享同一緩衝
+  （`ops/iface.mbt` 的 `Dense(inn, out)` 補齊第五個端口 `In(Ops)`）。
 
 ## 5. 新增一種語法的步驟
 
